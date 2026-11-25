@@ -239,6 +239,13 @@ async def test_catalog_model_scope_and_invalid_manual_selections(agent_scope):
     assert data["features"] == {"management": True, "direct_dispatch": True, "conversation_membership": True, "collaboration": True}
     assert set(data["dispatch_capabilities"]) == {"AssistantAgent", "CoordinatorAgent", "MultimodalEvidenceAgent", "LearningDecisionAgent", "CriticVerificationAgent"}
     assert {item["config"]["capability"] for item in data["templates"]} == set(data["dispatch_capabilities"])
+    from app.schemas.agents import AgentWrite
+    for template in data["templates"]:
+        AgentWrite.model_validate({key: value for key, value in template.items() if key != "id"})
+        assert len(template["config"]["tool_ids"]) <= 16
+        assert "create_document_file:v1" not in template["config"]["tool_ids"]
+    assistant = next(item for item in data["capabilities"] if item["id"] == "AssistantAgent")
+    assert "create_document_file:v1" in assistant["tool_ids"]
     assert scope.models == [scope.users[0]]
     for model in ["not-registered", "fixture-disabled", "image-generator"]:
         value = body()

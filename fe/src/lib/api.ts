@@ -3,6 +3,8 @@ import { assertCurrentSession, isCurrentSession, sessionGeneration } from './ses
 import type { AgentIdentity } from './agentIdentity';
 import { AUTH_STORAGE_KEY, readStoredSession, writeStoredTokens, tokenSubject, isTerminalAuthError, TOKENS_REFRESHED_EVENT } from './authSessionStorage';
 import { isNotebookAssistantSaved, notebookAssistantRequest, notebookAssistantTurnComplete, parseNotebookAssistantHistory, type NotebookAssistantHistory, type NotebookAssistantRequest, type NotebookAssistantSaved } from './notebookAssistant';
+import type { NoteEditOperation, NoteProposal, NoteThread } from './notebookEdits';
+import type { ExecutionSummary, ExecutionPage, ExecutionSurface } from './executionDiagnostics';
 export type { NotebookAssistantMessage, NotebookAssistantHistory, NotebookAssistantRequest, NotebookAssistantSaved } from './notebookAssistant';
 
 // Backend API configuration
@@ -292,7 +294,33 @@ export interface StudyToolCall {
   };
 }
 
+export interface ContextUsage {
+  version: string;
+  surface: 'chat' | 'agent' | 'group';
+  items?: Array<{ id: string; kind: string; source_id: string; revision: number }>;
+  memory_items?: Array<{ id: string; revision: number }>;
+  memory_scope?: 'agent' | 'group';
+  recall_method?: string;
+  memory_recall_method?: string;
+}
+
+export interface DocumentFileLink { artifact_id: string; filename: string; format?: string }
+
+export interface TeamTaskMetadata {
+  id: string;
+  key: string;
+  title: string;
+  expected_output: string;
+  depends_on: string[];
+  state: string;
+  reason?: string | null;
+  assignee?: AgentIdentity | null;
+}
+
 export interface ChatRuntimeMetadata {
+  document_files?: DocumentFileLink[];
+  document_file_error?: string;
+  context_usage?: ContextUsage;
   source_policy?: SourcePolicy;
   model?: string;
   provider?: string;
@@ -312,7 +340,7 @@ export interface ChatRuntimeMetadata {
   agent_variant?: 'p0' | 'p1' | 'p2' | 'p3';
   agent_run_id?: string;
   responding_agent?: AgentIdentity | null;
-  collaboration?: Array<{ id: string; author: AgentIdentity; kind: string; content: string; recipient_id: string | null; reply_to: string | null; sequence: number; actor_run_id?: string; actor_session_id?: string; metrics?: AgentReplyMetrics; source_policy?: SourcePolicy; artifact?: { artifact_id: string; filename: string; draft: boolean } }>;
+  collaboration?: Array<{ id: string; author: AgentIdentity; recipient?: AgentIdentity; task?: TeamTaskMetadata; kind: string; content: string; cited_content?: string; citations?: import('@/utils/citationParser').Citation[]; recipient_id: string | null; reply_to: string | null; sequence: number; actor_run_id?: string; actor_session_id?: string; metrics?: AgentReplyMetrics; source_policy?: SourcePolicy; context_usage?: ContextUsage; artifact?: { artifact_id: string; filename: string; draft: boolean } }>;
   responding_agent_metrics?: AgentReplyMetrics;
   group_revision?: number | null;
   group_coordinator?: AgentIdentity | null;
@@ -324,6 +352,7 @@ export interface ChatRuntimeMetadata {
 
 export interface AgentReplyMetrics {
   status?: 'completed';
+  actor_run_id?: string;
   model_used?: string | null;
   provider?: string | null;
   input_tokens?: number;
@@ -341,7 +370,8 @@ export interface SourcePolicy {
   source_only?: boolean;
   supported_claims?: number;
   assessed_claims?: number;
-  sources?: Array<{ id: string; title: string; origin: 'document' | 'web'; url?: string | null }>;
+  assistance?: 'none' | 'general' | 'guidance';
+  sources?: Array<{ id: string; title: string; origin: 'document' | 'web' | 'image'; url?: string | null }>;
 }
 
 export interface LearningActionCandidate {
@@ -617,7 +647,7 @@ export interface StudyTransformationRun {
 
 export interface StudyArtifactExportStatus {
   artifactId: string;
-  extension: 'md' | 'mp3' | 'mp4';
+  extension: 'md' | 'mp3' | 'mp4' | 'txt' | 'csv' | 'json' | 'docx' | 'xlsx' | 'pdf' | 'pptx';
   status: 'queued' | 'processing' | 'completed' | 'failed';
   progress: number;
   stage: string;
@@ -1245,6 +1275,38 @@ class ApiClient {
         new_password: newPassword
       }),
     }, true);
+  }
+
+  getExecutionSummary(params: { minutes: number; surface?: ExecutionSurface }, signal?: AbortSignal): Promise<ExecutionSummary> {
+    const query = new URLSearchParams({ minutes: String(params.minutes) });
+    if (params.surface) query.set('surface', params.surface);
+    return this.executionDiagnosticsRequest('summary?' + query, { signal });
+  }
+
+  getExecutionSpans(params: { minutes: number; surface?: ExecutionSurface; offset: number }, signal?: AbortSignal): Promise<ExecutionPage> {
+    const query = new URLSearchParams({ minutes: String(params.minutes), offset: String(params.offset) });
+    if (params.surface) query.set('surface', params.surface);
+    return this.executionDiagnosticsRequest('spans?' + query, { signal });
+  }
+
+  getExecutionTrace(traceId: string, offset: number, signal?: AbortSignal): Promise<ExecutionPage> {
+    return this.executionDiagnosticsRequest('traces/' + encodeURIComponent(traceId) + '?offset=' + offset, { signal });
+  }
+
+  acknowledgeExecutionAlert(key: string): Promise<{ alert_key: string; acknowledged_at: string }> {
+    return this.executionDiagnosticsRequest('alerts/' + encodeURIComponent(key) + '/ack', { method: 'POST' });
+  }
+
+  private async executionDiagnosticsRequest<T>(path: string, options: RequestInit): Promise<T> {
+    const generation = sessionGeneration();
+    const response = await this.fetchWithAuthRetry(this.baseUrl + '/api/v1/admin/ai-execution/' + path, {
+      ...options, cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+    });
+    if (!response.ok) throw await this.parseError(response);
+    const data: T = await response.json();
+    assertCurrentSession(generation);
+    options.signal?.throwIfAborted();
+    return data;
   }
 
   async getAdminUsers(params: { q?: string; role?: 'ADMIN' | 'USER' | 'admin' | 'user'; includeInactive?: boolean; limit?: number; offset?: number } = {}): Promise<AdminUserListResponse> {
@@ -1908,8 +1970,12 @@ class ApiClient {
     return page.items;
   }
 
-  async getWorkspaceImages(workspaceId: string): Promise<WorkspaceImage[]> {
-    return await this.request<WorkspaceImage[]>(`/api/v1/chat/workspace/${workspaceId}/images`, {}, true);
+  async getWorkspaceImages(workspaceId: string, conversationId?: string, agentId?: string): Promise<WorkspaceImage[]> {
+    const params = new URLSearchParams();
+    if (conversationId) params.set('conversation_id', conversationId);
+    if (agentId) params.set('agent_id', agentId);
+    const query = params.size ? `?${params}` : '';
+    return await this.request<WorkspaceImage[]>(`/api/v1/chat/workspace/${workspaceId}/images${query}`, {}, true);
   }
 
   async createConversation(workspaceId: string, title?: string): Promise<Conversation> {
@@ -2970,9 +3036,10 @@ class ApiClient {
     };
   }
 
-  async getNotebookAssistantHistory(pageKey: string, workspaceId: string, signal?: AbortSignal): Promise<NotebookAssistantHistory> {
+  async getNotebookAssistantHistory(pageKey: string, workspaceId: string, signal?: AbortSignal, threadId?: string): Promise<NotebookAssistantHistory> {
     const generation = sessionGeneration();
     const query = new URLSearchParams({ workspace_id: workspaceId });
+    if (threadId) query.set('thread_id', threadId);
     const response = await this.fetchWithAuthRetry(`${this.baseUrl}/api/v1/study/notebook-assistant/${encodeURIComponent(pageKey)}?${query}`, {
       method: 'GET', cache: 'no-store', signal,
     });
@@ -2983,10 +3050,11 @@ class ApiClient {
     return parseNotebookAssistantHistory(data, pageKey);
   }
 
-  async resetNotebookAssistantHistory(pageKey: string, workspaceId: string, expectedRevision: number, signal?: AbortSignal): Promise<NotebookAssistantHistory> {
+  async resetNotebookAssistantHistory(pageKey: string, workspaceId: string, expectedRevision: number, signal?: AbortSignal, threadId?: string): Promise<NotebookAssistantHistory> {
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error('Invalid notebook assistant revision.');
     const generation = sessionGeneration();
     const query = new URLSearchParams({ workspace_id: workspaceId, expected_revision: String(expectedRevision) });
+    if (threadId) query.set('thread_id', threadId);
     const response = await this.fetchWithAuthRetry(`${this.baseUrl}/api/v1/study/notebook-assistant/${encodeURIComponent(pageKey)}?${query}`, {
       method: 'DELETE', cache: 'no-store', signal,
     });
@@ -3023,6 +3091,43 @@ class ApiClient {
     options.signal?.throwIfAborted();
     if (!notebookAssistantTurnComplete(content, saved, done, failed)) throw new Error('Notebook assistant stream interrupted or missing saved/done confirmation. Reload history before retrying.');
     return saved!;
+  }
+
+  async listNotebookThreads(pageKey: string, workspaceId: string, offset = 0, signal?: AbortSignal): Promise<{ page_key: string; items: NoteThread[]; next_offset: number | null }> {
+    const query = new URLSearchParams({ workspace_id: workspaceId, offset: String(offset) });
+    return this.notebookWorkspaceRequest(`${encodeURIComponent(pageKey)}/threads?${query}`, { signal });
+  }
+
+  async createNotebookThread(pageKey: string, workspaceId: string, idempotencyKey: string, title = '', signal?: AbortSignal): Promise<NoteThread> {
+    return this.notebookWorkspaceRequest(`${encodeURIComponent(pageKey)}/threads`, { method: 'POST', signal,
+      body: JSON.stringify({ workspace_id: workspaceId, idempotency_key: idempotencyKey, title }) });
+  }
+
+  async listNotebookProposals(pageKey: string, workspaceId: string, threadId?: string, offset = 0, signal?: AbortSignal): Promise<{ items: NoteProposal[]; next_offset: number | null }> {
+    const query = new URLSearchParams({ workspace_id: workspaceId, offset: String(offset) });
+    if (threadId) query.set('thread_id', threadId);
+    return this.notebookWorkspaceRequest(`${encodeURIComponent(pageKey)}/proposals?${query}`, { signal });
+  }
+
+  async suggestNotebookEdit(pageKey: string, payload: { workspace_id: string; thread_id?: string; message_id: string; operation: NoteEditOperation;
+    page_hash: string; start: number; end: number; idempotency_key: string }, signal?: AbortSignal): Promise<NoteProposal> {
+    return this.notebookWorkspaceRequest(`${encodeURIComponent(pageKey)}/proposals`, { method: 'POST', signal, body: JSON.stringify(payload) });
+  }
+
+  async resolveNotebookEdit(pageKey: string, proposalId: string, payload: { workspace_id: string; decision: 'accept' | 'reject'; expected_page_hash: string }, signal?: AbortSignal): Promise<{ proposal: NoteProposal; page_content?: string; page_hash?: string }> {
+    return this.notebookWorkspaceRequest(`${encodeURIComponent(pageKey)}/proposals/${encodeURIComponent(proposalId)}/resolve`, { method: 'POST', signal, body: JSON.stringify(payload) });
+  }
+
+  private async notebookWorkspaceRequest<T>(path: string, options: RequestInit): Promise<T> {
+    const generation = sessionGeneration();
+    const response = await this.fetchWithAuthRetry(`${this.baseUrl}/api/v1/study/notebook-assistant/${path}`, {
+      ...options, cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+    });
+    if (!response.ok) throw await this.parseError(response);
+    const data: T = await response.json();
+    assertCurrentSession(generation);
+    options.signal?.throwIfAborted();
+    return data;
   }
 
   async aiEditStudyText(payload: StudyAIEditPayload): Promise<StudyAIEditResult> {
@@ -3665,7 +3770,8 @@ class ApiClient {
   async updateFactContent(
     factId: number,
     content: string,
-    workspaceId: string
+    workspaceId: string,
+    expectedContentHash?: string
   ): Promise<{ success: boolean; factId: number; content: string }> {
     const queryParams = new URLSearchParams();
     queryParams.set('workspace_id', workspaceId);
@@ -3674,7 +3780,7 @@ class ApiClient {
       `/api/v1/memori/facts/${factId}/content?${queryParams}`,
       {
         method: 'PATCH',
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, ...(expectedContentHash ? { expected_content_hash: expectedContentHash } : {}) }),
       },
       true
     );

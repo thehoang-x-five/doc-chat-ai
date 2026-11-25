@@ -57,10 +57,18 @@ def test_private_resource_validation(values):
         AgentConfig(**values)
 
 
-@pytest.mark.parametrize("values", [{"enabled": True}, {"max_rounds": 0}, {"max_rounds": 5}, {"max_rounds": True}, {"skill_ids": ["shell"]}])
+@pytest.mark.parametrize("values", [{"enabled": True}, {"max_rounds": 0}, {"max_rounds": 13}, {"max_rounds": True}, {"skill_ids": ["shell"]}])
 def test_group_config_is_strict(values):
     with pytest.raises(ValidationError):
         AgentGroupConfig(**values)
+
+
+def test_assignment_limit_is_not_the_concurrency_limit_or_a_migration():
+    from app.schemas.agents import AgentGroupCreate
+    assert AgentGroupConfig(max_rounds=7).max_rounds == 7
+    assert AgentGroupConfig(max_rounds=12).max_rounds == 12
+    assert AgentGroupConfig().max_rounds == 2  # Legacy missing-field behavior stays unchanged.
+    assert AgentGroupCreate.model_fields["max_rounds"].default == 7
 
 
 @pytest.mark.asyncio

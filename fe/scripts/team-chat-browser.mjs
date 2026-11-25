@@ -40,6 +40,7 @@ import { MessageContent } from '/src/components/chat/MessageContent.tsx';
 import { AgentReplies } from '/src/components/agents/AgentReplies.tsx';
 import { AgentReplyMetadata } from '/src/components/agents/AgentReplyMetadata.tsx';
 import { GroupThinking } from '/src/components/agents/GroupThinking.tsx';
+import { ContextUsageSummary } from '/src/components/agents/ContextUsageSummary.tsx';
 import '/src/index.css'; import '/src/workspace.css';
 const h = React.createElement, content = ${JSON.stringify(content)};
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -55,10 +56,11 @@ function Harness() {
   const insert = value => window.probe.inserts.push(value);
   const actions = { ready: answerActionsReady(message), messageId: message.id, conversationId: 'room', workspaceId: 'workspace', vi: true, group, active: true, onGroupSaved: setGroup, onNotebook: insert };
   return h('main', { className: 'workspace-main', style: { maxWidth: 960, margin: '0 auto', padding: 20, minHeight: '100vh' } },
+    h(ContextUsageSummary, { vi: true, usage: { version: 'scoped-context:v1', surface: 'group', memory_scope: 'group', items: [{ kind: 'recent', id: 'one' }, { kind: 'summary', id: 'two' }], memory_items: [{ id: 'approved', revision: 2 }] } }),
     h(GroupThinking, { events, runId: 'root', vi: true, poll }),
     h(AgentReplies, { vi: true, coordinatorId: 'lead', renderActions: exchange => h(CompletedAnswerActions, { ...actions, ready: peerAnswerActionsReady(exchange, 'root', actions.ready), sourceRunId: 'root', content: exchange.content, exchangeId: exchange.id }), exchanges: [
       { id: 'request', actor_run_id: 'lead-run', author: { id: 'lead', name: 'Minh · Trưởng nhóm' }, kind: 'request', content: 'Lan hãy đề xuất bài tập dựa trên mục tiêu hiện tại.', recipient_id: 'peer' },
-      ...(peerCompleted ? [{ id: 'reply', actor_run_id: 'peer-run', reply_to: 'request', author: { id: 'peer', name: peerName }, kind: 'response', content, metrics: { status: 'completed', model_used: 'Peer model', total_tokens: 120, latency_ms: 1230, usage_source: 'provider' } }] : []),
+      ...(peerCompleted ? [{ id: 'reply', actor_run_id: 'peer-run', reply_to: 'request', author: { id: 'peer', name: peerName }, kind: 'response', content, source_policy: { version: 'shared-evidence:v1', state: 'partial', basis: 'sources', next_action: 'offer_web' }, metrics: { status: 'completed', model_used: 'Peer model', total_tokens: 120, latency_ms: 1230, usage_source: 'provider' } }] : []),
     ] }),
     h('section', { 'data-probe-root': true, style: { marginTop: 24, paddingLeft: 42 } },
       h('p', { className: 'mb-2 text-xs text-muted-foreground' }, 'Minh · Trưởng nhóm'),
@@ -100,6 +102,10 @@ try {
   await page.goto(origin, { waitUntil: 'networkidle0' });
   await page.waitForSelector('[data-probe-root] [data-answer-actions]');
   check('peer_and_root_share_core_actions', await page.$$eval('[data-answer-actions]', rows => rows.length === 2 && rows.every(row => row.querySelector('[data-answer-to-notebook]') && row.querySelector('button[aria-label="Sao chép trả lời"]'))));
+  check('peer_source_metadata_does_not_render_info_icon_or_popover', await page.$('[data-agent-reply] [aria-label="Thông tin nguồn"], [data-agent-reply] [aria-label="Source details"], [data-source-policy], [data-source-details]') === null);
+  check('legacy_source_metadata_does_not_restore_web_action', await page.$('[aria-label="Tìm nguồn trên web"]') === null);
+  await page.click('[data-context-usage] summary');
+  check('context_usage_reports_supplied_counts_not_private_memory_text', await page.$eval('[data-context-usage]', el => el.textContent.includes('Tin nhắn gần đây') && el.textContent.includes('Ghi nhớ nhóm') && el.querySelectorAll('dd').length === 3 && !el.textContent.includes('PRIVATE')));
   check('assignment_handoff_not_rendered', await page.$('[data-agent-handoff]') === null);
   check('markdown_horizontal_rules_not_rendered', await page.$('.chat-markdown hr') === null);
   check('empty_and_disabled_action_rows_not_rendered', await page.$('[data-empty-actions-probe] [data-answer-actions]') === null);

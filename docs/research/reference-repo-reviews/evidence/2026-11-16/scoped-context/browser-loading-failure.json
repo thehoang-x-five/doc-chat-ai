@@ -1,0 +1,26 @@
+{
+  "scope": "Serving5173, retained actual model replies, isolated service-issued owner session. No new model turns or Google consent test.",
+  "workspace_id": "552f9b76-b120-47d1-8daf-ca8c87a7b0e3",
+  "checks": [
+    {
+      "name": "ordinary_chat_has_personal_memory_not_group_profile",
+      "passed": true
+    },
+    {
+      "name": "ordinary_reply_has_no_source_info_icon",
+      "passed": true
+    },
+    {
+      "name": "ordinary_reply_keeps_real_inline_citation",
+      "passed": false
+    }
+  ],
+  "screenshots": [
+    "failure.png"
+  ],
+  "errors": [],
+  "error": "AssertionError [ERR_ASSERTION]: ordinary_reply_keeps_real_inline_citation\n    at check (file:///C:/Users/THINKPAD/Documents/GitHub/doc-chat-ai/fe/scripts/source-workspace-browser.mjs:23:137)\n    at file:///C:/Users/THINKPAD/Documents/GitHub/doc-chat-ai/fe/scripts/source-workspace-browser.mjs:67:3",
+  "failure_links": [],
+  "archive_states_restored": true,
+  "evaluation_session_revoked": true
+}

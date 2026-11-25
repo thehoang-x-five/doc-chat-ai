@@ -1,9 +1,461 @@
 # Repository Guidelines for TheDocAI
 
+24/11 plan3.42: the user explicitly removed item6 (extensions) from completion
+scope. Do not reintroduce ZIP skill packages, HTTP/MCP connectors, Agent cron,
+channels or browser sync as unfinished mandatory work. CLOSE26-13 is retired
+from current scope, not implemented/PASS. Preserve existing Skills/SKILL.md
+and grants; no connector enablement or deletion. Research remains internal.
+This is a documentation-only scope change; FE source stays3.41/backend3.40.
+Older snapshots mentioning open extensions are historical, not current gates.
+
+24/11 plan3.41 records remaining scope and shared Send/Edit/Stop + read-only
+event-cursor reconciliation. Backend stays3.40; do not infer a serving rollout.
+Web-search UI was removed. Do not restore web CTA/consent/search as a missing
+product feature; Research backlog now means authorized internal learning
+sources only. Legacy optional web backend code is not a request to enable or
+delete it. Read the final remaining-work section at the top of the plan:
+items1/2 remain partial,3/4/5 need implementation. Item6 was explicitly removed
+by the user in3.42, not completed; it no longer blocks whole-plan closure.
+Existing Skills UI is not ZIP/MCP/cron/channel implementation. Preserve all
+historical receipts and never change verdicts to fit the new scope.
+
+24/11 plan3.40: actor-action-approval:v1 pauses only an explicitly requested,
+already granted Study action on a quiescent root/lead. Bind owner/room/root/
+actor/model/arguments/source versions and configured approval TTL. Decision
+requires hash/revision/nonce; text reply cannot approve. One claimed worker
+executes the frozen call before another model action, preserving remaining32k.
+Rejection fences the tool across the root, including changed payloads/peers.
+Approval never enables another connector/tool. Offer its schema only where
+eligible, not in unrelated actor prompts. No migration, grants/model/budget
+change or replay of an interrupted worker/tool. Main/bubble share Stop ACK/
+ownership/completion-race handling; full Send/Edit/reconnect remains open.
+Deployment guard now refuses pending actor waits as well as active runs/jobs.
+Use current3.40 receipts in the plan; earlier3.39 and below are historical.
+
+24/11 plan3.39 continues BUILD-31: retire only pending/unclaimed queued actor
+waits when the latest branch anchor changes. Root -> room lock and fresh recheck
+keep a just-accepted reply valid; never modify or replay the new turn. Cancel/
+fail/expiry remove the wait checkpoint and atomically sync question metadata,
+public contract and root/child/outbox. Public errors are finite, not raw failure
+text. Query candidates before limit and redispatch only remaining queued roots.
+280 shared regressions/123 Notebook passed on isolated DB/provider doubles;
+keep two raw fixture failures. No model/grant/32k change, migration, FE rebuild
+or backfill. Approval/unfinished tool-peer recovery and whole-plan gates remain
+open. Source/API/PUML and acceptance AWAIT26 document this bounded lifecycle.
+API + only Agentic worker loaded after0 active/pending-wait/job guard; FE stays
+3.38. Serving49/smoke15 passed, QA sessions revoked/protected unchanged. Helper
+stopped; final actor-wait-terminal-final-20261124-v1 guard0 run/job/6 idle workers.
+
+24/11 plan3.38: actor-wait:v1 resumes only committed quiescent clarification
+checkpoints on the same root/actor. Owner/member/room, revision/nonce/TTL,
+runtime/checkpoint/source/branch hashes and generation/lease fence every reply.
+One exclusive Celery claim; retry delivery only before claim, never replay a
+claimed actor/tool. Restore usage and remaining32k/steps/tools/cost/active time;
+human wait is excluded from active time, fixed24h TTL is not renewed. Max3
+continuations/256KiB. Edit/media/web/Study/files/unfinished peers remain fallback.
+No new migration, no full crash/approval recovery or all-plan acceptance.
+264 regression/123 Notebook/FE208/browser69+15+16 passed with doubles.
+Notebook header keeps one New action, More and Close; files/reset live in menu,
+confirmed reset and error-only retry. Chat uses ChatTurnNotice for one stopped/
+unfinished notice+Retry, not stacked warning bars. Stop ACK errors stay separate.
+Notebook history/catalog/proposals share advisory read locks; writers remain
+exclusive with bounded brief acquisition waits, no POST/model retry. Reply
+actions are28px icon-only with accessible labels/tooltips and inserted state.
+
+24/11 plan3.37: new independent team roots persist AgentTeamTask/Attempt in
+PostgreSQL under team-task-store:v1. Root-first locks, unique active claims,
+actor-bound immutable tokens and root deadline +30s; never renew32k/time.
+Dependencies require correlated committed public outbox, not completed activity.
+Result/outbox commit together; append live transcript only after commit.
+Stop/fail/expired reconciliation closes open tasks/children, preserves results
+and never replays actors/tools. Scheduler control may outlive the requester
+lease, but deferred delivery must bind an existing public sender/recipient
+message; it must never authorize renewed model/tool work. Keep legacy JSON/UI,
+no historical backfill. Owner-only task API is metadata/no-store, no private
+prose/history/tool args/lease token. Head team_task_store_v1 is applied;
+71 old business tables unchanged.195 regression/119 Notebook/serving43/smoke15
+passed, raw harness/fixture fails stay. API + Agentic worker loaded; FE unchanged.
+Helper stopped, final guard0 run/job/6 idle workers. This is SQL task audit/
+fencing, not durable actor wait/resume or full-plan/research acceptance.
+
+23/11 plan3.36: execution-store:v1 adds central PostgreSQL diagnostics,
+per-process bounded nonblocking export, finite content-free spans, heartbeat,
+windowed error/p95 alerts, admin-only no-store explorer/ack and Settings UI.
+Terminal replay/collision cannot overwrite a committed finish. Telemetry retries
+never retry AI. Prefork owns its exporter; queue/drop/failure/stale signals mean
+best-effort, not lossless audit or durable Agent recovery. Retention affects
+telemetry only, never user notes/files/history/memory. Migration head is
+execution_store_v1;71 business tables preserved.34 store/91 shared/FE206/
+browser14/serving36/smoke15 passed; raw harness/migration fails stay.
+API,FE and6 workers loaded,11 live exporter instances. Keep model/grants/32k
+and all remaining durable/governance/research/learning/live gates open.
+
+23/11 plan3.35: Notebook threads/proposals source + additive migration are
+applied, not pending temp patches. Legacy missing-thread-ID stays default;
+explicit ID must match owner/workspace/page. Keep per-thread history/summary/
+image/receipt/reset/file boundaries. Proposal text comes from saved answers,
+not client replacement; full-page hash/codepoint anchors, locked source/ACL
+recheck and atomic accept/status. Comments/reject never edit content. Replays
+do not queue enrichment again. Manual Notebook save uses expected-content hash;
+accept updates actual NotebookNotes/BlockNote without losing unsaved draft.
+Export source binds the actual thread before checking image-context receipts.
+No persistent block IDs, draft promotion, new tool grant or durable loop is
+implied.119 Notebook/shared134/FE204/browser65+64 passed; keep raw failures.
+Migration backup is affected Notebook tables/revision only, not full DB restore.
+Keep model/grants/32k/data and open NOTE/durable/governance/live/research gates.
+
+23/11 plan3.34: public-run:v1 is a public projection, not a new durable actor
+engine. Root wait is server-recorded from its action, not inferred from peer
+questions. Terminal/handoff/new-turn differs from task completion; respect
+staged versus committed and recompute authorized history without mutating rows.
+Study action-approval:v1 binds scope/model/payload/source versions + immutable
+expiry. Never auto-rebind legacy pending approvals or extend TTL on replay.
+Keep root/member/room/payload locks and commit-before-dispatch; one Job is not
+proof of exactly-once provider execution. Unknown non-read-only tools fail
+closed before handlers; no generic exec/MCP/HTTP/delete permission is added.
+surface_regression is offline, hash-frozen and needs attributed rubric labels;
+missing/quota/partial/unknown cost must never become pass/zero or learning gain.
+Focused158, Notebook93, adapters45, serving23/smoke15 passed; raw fails stay.
+API and only Agentic recovery worker reloaded, FE5173 unchanged. Preserve
+grants/model/32k, user data and all remaining CLOSE26/OBS26 durable/ops/live gates.
+
+23/11 plan3.33 adds turn-execution:v1 at shared runtime and ToolRegistry
+boundaries. Keep finite execution errors/outcomes distinct from published
+answer quality/task completion/billing. ContextVar spans are per coroutine;
+stream spans never bind a token across yield and close deterministically.
+Agent/team model+tool use root UUID; Notebook persists the execution trace
+with its receipt, replay emits no model execution. Production JSON logs use
+JsonLogFormatter; never add raw errors/prompts/tool args or client text as
+trace labels. Admin metrics are no-store/process-local, not global worker
+aggregation or a quality dashboard. Keep approval/durable/governance/eval
+gates open. Focused135, Notebook93, serving14/smoke15 passed; raw failures stay.
+API is loaded, FE5173 unchanged; do not auto retry models/change grants/32k.
+
+23/11 plan3.32 adds native JSON to the same renderer/schema/catalog/filter/export
+and create_document_file:v1 grant. JSON is a document-json:v1 envelope with exact
+Markdown and typed blocks, not a guessed dataset or executable model code. Keep
+the seven previous formats, lineage/ACL/nonce/reset/Stop behavior and old grants
+unchanged. Do not rewrite historical samples/receipts. CLOSE26 in the existing
+acceptance file separates runnable tests from missing implementation/external
+gates; all-plan completion is NOT achieved by preparing a test catalogue.
+
+23/11 shared-task-team:v2 supersedes fixed batches: team_scheduler.py owns a
+request-local dependency queue with exclusive per-member claims, FIRST_COMPLETED
+dispatch and incremental results. Advertise create_tasks/wait_for_tasks, not
+legacy assign_tasks/call_agent; preserve legacy parser/tests. Public task DTOs
+contain goal/title/expected output/dependency UUIDs/owner/status, no private tool
+args or reasoning. Worker sessions keep their own context across task deliveries;
+one bounded idle-member wakeup via send_message consumes configured quota and
+the SAME32k/cost/time budget. Input topups use only unreserved root capacity.
+Claim rechecks dependency results under the root lock. Stop/revoke/disconnect
+cancel and await all workers; human-input/budget pause marks unfinished tasks
+deferred. No automatic process recovery or cross-user-turn background Agents.
+Tasks UI freezes historical progress (no spinners on completed tasks), shows
+expected output/dependencies/tool labels/timestamps, and never invents old details.
+No new endpoint/migration/grant/model or rewrite of old acceptance receipts.
+
+Latest23/11 Chat presentation: typed @recipient is inline with the first prose
+paragraph. No Assignment/Discussion protocol label in chat; task/progress detail
+stays in the Tasks pane. Do not change message kinds, stored text, citations,
+permission checks or completed-answer actions to achieve this presentation.
+
+23/11 follow-up: assign_tasks is NOT capped at two. Admit distinct idle members
+up to group capacity (seven workers plus lead), configured total assignments
+and shared step/tool/token/cost/deadline limits. Preflight recipients' own
+prompt/history before dispatch; reject the whole unaffordable batch, never
+silently drop tasks or give every worker32k. max_rounds is total assignments,
+1..12, new groups default7; preserve existing persisted/missing-field default2.
+Real model receipt group-live-20261123-fdada479.json sent3 turns and did NOT
+pass quality: wrong synthesis, budget handoff, then actor failure/session401.
+Transport/nonempty checks are not acceptance. Do not retry/switch models or
+claim full team/Chat parity. Team remains request-local: no open queue claiming,
+durable teammates, dependency scheduler or worker reactivation after finish.
+Standalone Agent is independent; subagent describes a delegated caller-child role.
+
+23/11 bounded-team:v1: lead assign_tasks (distinct teammates/batch),
+separate AsyncSessions and disjoint budget leases within original32k/time/cost.
+Serialize public journal/global evidence indices; never gather deliveries on
+one AsyncSession or give each worker a full turn budget. Root-lock task claims
+bind one actor run; Stop/revoke fence all workers. send_message is bounded
+public mailbox context read between actions, not evidence or a spawned Agent.
+Workers cannot create nested teams. Legacy call_agent is compatibility-only
+in group parsing. Group profile adds Tasks beside Profile/Memory, projecting
+authorized room messages/events, never raw state/arguments/reasoning. Typed
+recipient @mentions and task-answer anchors preserve existing agent-answer
+pin navigation. Keep config drafts/footer scoped to Profile. File/discussion
+alone is not task completion, nor publication user acceptance. Model-quality
+and equal-budget research gates remain separate from deterministic tests.
+
+23/11 latest clarification supersedes profile Files tabs: use AgentFilesPopover
+directly below bound documents inside Agent/group configuration. Keep scoped
+API filters, draft/readonly behavior and nested Select/Escape handling. Notebook
+composer has textarea first, one bottom row for image/sources/model/send.
+No permanent reload in Agent picker, nested recall, group configuration header
+or healthy notifications; retain error retry. Main memory reload also invalidates
+its scoped recall. Keep useful single refresh controls for files/resources and
+lists without full auto-sync. Do not add polling or remove reset/undo/regenerate.
+
+23/11 follow-up: only ordinary Chat keeps the workspace Files header action.
+Group Files lives in its profile; Agent Files is a profile subview beside Memory,
+filtered by actual author/creator agent_id at API before pagination, including
+public answer exports. Never derive authorship from group membership/leader.
+Reader embeds viewer actions in the upper source toolbar via toolbarHost;
+standalone DocumentViewer retains its header. Excerpt relevance uses a nonmodal
+Popover, not the centered CitationModal or answer accuracy. Keep denial/cache
+fencing and the closed directory-files-ui evidence pack unchanged.
+
+23/11 directory/file follow-up: header breadcrumb must override the workspace
+h1 rule (14px regular). Directory cards use the existing Agent launcher and
+profile drawer, not the legacy split editor or implicit room creation. All
+after Create exits with a draft confirmation; Cancel preserves the form.
+Group profile has its own Files view, filtered at API by conversation_id.
+Shared file rows show origin, name opens source-content preview, download is
+separate. Preview revalidates lineage just like download. Never delete QA
+artifacts or change existing grants/model/32k. Read AGENT_DIRECTORY_FILES_UI_2026_11_23.md.
+Latest23/11 clarification: overview, members and configuration are ONE continuous
+Profile tab, with separate Memory/Files icons; no five-view dropdown. Group title
+is13px regular. AgentActionsMenu is shared by launcher/Chat/group; conversation
+soft-delete is separate from deleting an Agent, confirmed and blocked while
+running. Existing Agent save/revisions are28px-high outlined icon+label buttons
+(Luu/Phien ban), on one row, not bare icons or large text actions. Creating
+an Agent opens its launcher only after save succeeds. Memory merge stays on the
+reload/add row. Keep scope/CAS/confirmation guards.
+Personal and Group directories use compact unframed rows, not tall cards:
+28px avatar/actions,13px names, optional one-line descriptions; preserve entry,
+profile, permissions and pagination. No empty description spacer or text Chat button.
+Keep directories centered within1040px, with existing24px desktop/12px mobile
+gutters. Compact rows must not make the page edge-to-edge.
+The group's dirty/save footer belongs only to its Profile/config view; hide it
+in Memory/Files without discarding configuration drafts.
+Group directory Configure navigates to its Chat with agent_group=1 to open the
+right profile; name/Chat open only the conversation. No standalone group editor.
+
+22/11 file-library UI supersedes creation wizard notes below: one continuous
+Agent/group form, desktop two-column/mobile single-column. Shared Files dock
+replaces image header action; Notebook lists only its page, group removes
+its separate file list. GET /study/files is owner/no-store and revalidates
+publication/source/session lineage, including legacy Markdown. Failed saved
+answers never expose/export/download files; preserve old receipts unchanged.
+Do not claim UI work fixed provider quota. Read FILE_LIBRARY_UI_2026_11_22.md.
+
+22/11 Chat file live follow-up: read CHAT_FILE_LIVE_2026_11_22.md. Partial
+source review preserves complete verified table rows and their scaffolding,
+never unverified values. One file-draft repair uses the same model/evidence
+and existing32k/review budget; publish only after an independent supported
+review. No repair on verification outage or source-only. Never auto-package
+generation/verification error messages as files (FILE_ANSWER_UNAVAILABLE).
+Office grant stays opt-in in new templates, keeping the16-grant schema and
+old definitions unchanged. Preserve quota failures; no automatic live retries.
+
+Latest22/11 document-file:v1 adds bounded native MD/TXT/CSV/DOCX/XLSX/PDF/PPTX.
+Read DOCUMENT_FILES_2026_11_22.md. Never execute model scripts, fetch embedded
+URLs or grant Office file tools implicitly. create_text_file remains Markdown;
+create_document_file:v1 is an explicit actor grant. Export accepts saved source
+IDs, not client content; downloads revalidate branch/page/session/source hashes.
+Native files bypass media queues. Preserve flush-only Edit and Notebook reset
+purge, one spoken response plus its file, and the group's existing32k limit.
+
+Latest22/11 supersedes four inner configuration tabs: existing Agent config is
+one continuous form, creation keeps its wizard. AgentDetail and Chat share
+ChatSidePanel; the desktop dock pushes both header and body. No profile subtitle
+or choose-Agent flash during loading. Agent/group memory has owner-only recall
+preview using the same bounded selector as runtime, not a grant or consumption
+receipt. POST /memory/{agent|group}/{id}/recall rolls back temporary index work;
+never persist preview as memory/config or expose private text in public events.
+Keep actual context_usage ID/revision counts distinct from related current text.
+See AGENT_PANEL_RECALL_2026_11_22.md; no migration, model or32k changes.
+
+Latest21/11 Agent profile UI supersedes separate header tabs and the old
+unconfirmed-Stop retry rule below. AgentDetail resumes the newest authorized
+non-archived direct room, skipping group rooms, or offers a central Start.
+Chat has one Agent profile control and one right-hand pane for configuration,
+reviewed Agent memory and history. Keep configuration/memory drafts across
+its tabs; compact grant/resource menus preserve existing payloads and ACL.
+Before an independent root is discoverable, cancel the active local stream;
+disconnect cancels the server stream task, not remote provider compute.
+Confirmed roots still require server Stop ACK; outages preserve retry.
+409 plus a confirmed terminal root reconciles saved history. Never cancel a
+newer transport or change grants/model/32k limits. See AGENT_PROFILE_UI_2026_11_21.md.
+
+Latest21/11: scoped_context_v2 adds owner-only memory revision snapshots,
+restore/explicit merge/undo and persistent local vector recall. Read
+AGENT_NOTEBOOK_COMPLETION_2026_11_21.md before reusing old receipts. Metadata
+audit remains immutable; deletion purges snapshots/vectors and hidden merged
+originals, never recover deleted text. Index binds scope/revision/hash/model,
+uses only already-warm local embeddings, no download/egress. Entity links are
+context hints, not factual triples. Group delta repair is bounded within32k.
+Notebook has page-summary:v1 original-paragraph extracts and explicit raster
+Vision. Revalidate original turns/sources/reset; never replay raw image pixels
+or personal memory next turn. History/reset retain existing page/session ACL.
+No old Agent grants/model changes, no extra room cleanup or hidden same-run
+resume. Technical/source/serving/model acceptance remain distinct.
+
 Start any handoff with docs/READ_FIRST_CURRENT_WORK.md. It records the user's
 independent-Agent intent, reading order, current in-flight work, verified receipts
 and deployment gaps. Update its current-session and next-step sections after
 continuing; it is an orientation index, not a second implementation plan.
+
+21/11 actor-actions:v1 adds explicit Study preparation, pending USER-quote
+memory suggestions and opt-in generate_image:v1. Read AGENT_ACTIONS_2026_11_21.md
+for receipts/limits. Study Jobs are staged with Message and dispatched only
+after commit/Edit CAS; failed peer preparations never queue. Image generation
+uses only the current user prompt/optional reference, never private context,
+requires mode + actual recipient grant, and has a durable operation receipt.
+Started/uncertain image operations never auto-retry; image billing is unreported,
+not a zero-cost guarantee. No old Agent grants/model or32k limits are changed.
+FE media admission checks readiness AND the actual recipient, never peer union.
+Optional memory capacity must not discard an answer; scope denial still fails.
+These adapters do not close full memory lifecycle or scientific quality gates.
+
+21/11 actor Vision supersedes the old blanket media rejection below. Agent/group
+request images use analyze_attached_image:v1 under the actual recipient's grant,
+model, shared32k budget and TurnRuntime checks. Raw image stays request-local to
+the actor adapter, never in its checkpoint/tool input/outbox; ordinary Chat USER
+attachment persistence is unchanged. Observation Evidence is hash-bound and
+Critic-reviewed, origin=image, not a Document/Chunk/consented web source. Finalizer
+matches the persisted request hash and recorded tool observation. Never silently
+reroute to Chat, share raw pixels with an ungranted peer or enable generation.
+Full generation/Study acceptance, memory lifecycle and quality gates remain open. Read the
+Vision report for exact source/test/serving receipts; prior packs stay immutable.
+
+21/11 actor-workspace:v1 adds five read-only tools on AssistantAgent: source
+listing/exact canonical chunks and public room draft list/read/search. Existing
+definitions receive no new grants; new templates use the existing grant picker.
+None/[] source semantics remain distinct. No filesystem, arbitrary code, URL
+fetch or web grant is added. Source metadata is navigation, not a citation;
+exact reads still pass EvidencePolicy/Critic. Draft files never become Evidence.
+File reads require a genuine public file outbox receipt in the current root or
+a surviving published past branch; exclude failed, staged and future Edit work.
+workspace_reads holds hash-only server dependencies shared with the root and
+rechecked at model/tool/publication, including uncited reads and peer work.
+Raw workspace action results are not replayed into next-turn private history.
+Tool count is not quality acceptance; see AGENT_TOOLS_2026_11_21.md. DeepTutor
+was reviewed, not installed or vendored; preserve its pinned source/license map.
+
+20/11 follow-up: user-turn continuation resolves the original USER goal only
+from the same committed branch; goal_message_id requires a selected kind=goal
+hash receipt. "Continue" is navigation, not a new grant or same-run resume.
+Actor Critic receives the same bounded visible excerpts as drafting, retaining
+global indices and full persisted Evidence. Accepted reviewed assistance does
+not force another source repair; factual drafts still require evidence. Peer
+assistance serves its assigned task without weakening original-goal identity.
+Critic provider refusal with no provider/model identity is verification outage,
+not proof of a model mismatch; real mismatched model identities still fail.
+Notebook shares bounded context selection: up to256 same-page candidate pairs,
+eight recent plus four ranked older pairs, whole-pair byte budgets, local-only
+ranking. UI history stays20 pairs. Flatten and revalidate recalled source
+dependencies before calls/publication/history/replay, never as fresh citations.
+Notebook read locks allow overlapping source readers without waiving revoke,
+content hashes, reset, session or page ACL. No page rolling summary, personal
+Memori, cross-page recall or full CAP26-04/05 acceptance is implied.
+
+20/11 answer-quality:v1 shares the answer standard, not permissions, across
+Chat/RAG/research/actors/Notebook. action_policy applies execution ceilings over
+existing actor grants; never union group grants. Notebook may invoke only the
+explicit read-only source adapter, never autonomous tools, personal memory,
+page writes or web. Empty Notebook document_ids stays page-only, never all-docs.
+notebook_evidence reuses retrieval_tools + EvidencePolicy/Critic, validates
+selection/Chunk ownership and content again before publication/history/replay.
+notebook_evidence_v1 adds one JSONB receipt column; reset erases it with text.
+Keep page provenance distinct from verified document evidence. Read the20/11
+quality report for tests/deployment limits; this does not close CAP26-03..08.
+Assistance v4 may regenerate one source-boundary-rejected proposal only when
+caller reserves permit, then independently review the new text (max3 calls).
+No repaired source claim is published directly; unsafe/citation failures do
+not trigger this path. Actor total budgets stay unchanged; local Chat/Notebook
+review step ceilings add one slot, not input/output/time/cost or tool grants.
+20/11 team follow-up compacts duplicate source instructions. Text-only empty-
+document peers may reserve one initial call; every later call still fences
+the caller reserve. Capacity is a turn budget limit, never "Agent busy".
+Inline-code field/value echoes only trigger at most one budgeted fresh draft;
+never delete quantities/citations/code mechanically or bypass source review.
+User chose to retain32k input and continue over new USER turns, not64k. A
+preflight MAX_INPUT_TOKENS in a group may publish a typed operational handoff
+only with already public completed peer work. No model call after the limit,
+no interrupted draft, automatic retry, same-run resume or new grants. Observed
+overspend, Stop, scope/source errors, other budgets and web/source-only keep
+their existing failures. Finalizer binds exact notice and public outbox IDs,
+rechecks sources/ACL, and stores continuation separately from task completion.
+After a saved handoff, only selected/hash-fenced public work can populate the
+next turn's team_reply, once. No previous private session union or reuse of
+old citation indices. Review budget/verification outage must not masquerade
+as retrieval outage; policy:v26 invalidates older Chat cache presentation.
+
+19/11 team-continuation:v1: chat_context.team_reply_context supplies bounded
+member public responses after actor history, never private stores. Evidence
+review may suggest one visible-citation alignment rewrite within the existing
+repair quota; actor must generate and independently verify a fresh draft.
+Recheck input reserve after Critic before optional rewrite. Never publish
+Critic prose or a blind marker replacement. Assistance v3 requires explicit
+verified/team repetition flags; an incomplete review does not admit content.
+test_team_continuation.py covers three-actor continuation and repair/reserve
+boundaries using provider doubles, not research-quality acceptance. Keep raw
+live failures and separate source/ASGI/serving tests in the19/11 evidence pack.
+No new runtime engine or directory replaces TurnRuntime/actor_execution.
+
+16/11 product target: read UNIFIED_AI_CAPABILITIES_2026_11_16.md and plan3.13.
+Equal quality is the goal, not current acceptance. surface-capabilities:v1 is
+authenticated adapter-readiness discovery only; never use it as permission,
+provider health or evidence. Keep existing tool/config registries and ACL/grant/
+consent/publication authorities. No automatic web, group-wide union of grants,
+personal memory in Notebook, or silent actor-to-Chat fallback for media.
+
+16/11 scoped-context:v1 supersedes task-only/literal-recall limitations below:
+ContextService shares scoped recent/verified-summary/old-episode selection across
+standard text Chat and actors, not private stores. Group is room-bound; exclude
+agent.config.memory and deny private memory tools in group prompts. Automatic
+approved recall requires existing memory-read/search grants. Only a loaded local
+embedder can assist ranking; no memory egress/model download from recall. Actor
+context receipts and memory revisions are revalidated before publication. Owner
+memory edits are CAS/idempotent, omitted expiry preserves retention. Group state
+is a projection of the public ledger, not proof of task completion. No implicit
+personal extraction, new grants, cross-room group identity or full semantic/index/
+graph parity. Read SCOPED_CONTEXT_2026_11_16.md for verification/remaining gates.
+
+16/11 latest UI: remove source-info notices below answers, not source_policy
+metadata, evidence gates or inline citations. Header memory follows context:
+personal Memori for ordinary Chat, reviewed Agent memory for a direct Agent,
+shared memory inside group profile for groups. Never carry/render the personal
+memory pane into Agent/group rooms or unresolved room context. This does not
+implement automatic semantic recall parity; read CHAT_HEADER_CONTEXT_2026_11_16.md.
+
+16/11 supersedes labelled-background/auto-web UX below: one default Chat,
+no visible old mode names (including FloatingChatBubble), no hardcoded AI
+label or mandatory lead-in. Keep factual source gates; model-written assistance
+may add uncited concepts/methods/hypothetical examples after an independent
+bounded review, never new private/document/live facts or forged citations.
+Provider/review/budget failure retains safe limits; review is heuristic, not
+proof of accuracy. Web API is retained optional, not offered by main Chat UI.
+Public peers carry their own validated cited_content/citations; legacy plain
+content remains the feedback/pin/public-context identity. Group files and
+speech by actor_run_id, not merely author ID; root files join its final answer.
+
+16/11 source follow-up: Critic v12 carries optional bounded source_quote for
+source-wide negative/exclusive claims. Quote presence alone is not a semantic
+exemption: v7 found a real negative about another field used for an unrelated
+absence. The bounded VI/EN guard now requires the original negative assertion
+itself in currently cited evidence; paraphrased/translated absence is conservative.
+This is a heuristic, not a complete-source audit. Assistance cannot restore
+unverified corpus audits. Out-of-visible citations get at most one budgeted
+actor rewrite, never more grants; repeated invalid citations fail closed.
+Strip prose citations from delegated tasks (preserve literal code); recipient
+tasks never grant caller evidence indices. A repeated citation failure is
+local only for a peer delivery: publish no invalid response, report failure to
+the caller and let it use valid completed work. Root invalid citations still
+fail closed. Model/scope/Stop/budget failures are never swallowed by this path.
+Mixed-draft refusals may retain only independently supported original factual
+claims, never a rejected rewrite or unsupported sibling. Contract issues,
+conflicts, invalid citations and retrieval/review outages still veto that path.
+Parenthetical calculation sentences keep their final citation as one claim;
+do not split comma clauses into orphaned fragments. Assistance v2 strips
+markers only from its copied verified context, never the published source text,
+and asks the model to name the unanswered field without prescribed prose.
+Explicit VI/EN invoice/contract/document identifiers use a bounded source-ID
+gate: a true fact about another identifier is not an answer. Original user
+identifiers take precedence over delegated task identifiers. This is not full
+entity resolution; require the ID in currently cited title/excerpt and keep
+general help separate. Cache policy v20-requested-source-identity; historical
+messages stay unchanged.
 
 15/11 shared-evidence:v1 gates standard RAG text Chat and every independent
 actor response before public publication. Preserve original goal source intent

@@ -1,0 +1,146 @@
+{
+  "scope": "Native parsers reopen final serving huhuhu downloads; not model-quality acceptance",
+  "checks": [
+    {
+      "file": "agent.csv",
+      "size_bytes": 105,
+      "reopened": true
+    },
+    {
+      "file": "agent.docx",
+      "size_bytes": 36703,
+      "reopened": true
+    },
+    {
+      "file": "agent.md",
+      "size_bytes": 91,
+      "reopened": true
+    },
+    {
+      "file": "agent.pdf",
+      "size_bytes": 23806,
+      "reopened": true
+    },
+    {
+      "file": "agent.pptx",
+      "size_bytes": 28490,
+      "reopened": true
+    },
+    {
+      "file": "agent.txt",
+      "size_bytes": 91,
+      "reopened": true
+    },
+    {
+      "file": "agent.xlsx",
+      "size_bytes": 5171,
+      "reopened": true
+    },
+    {
+      "file": "chat.csv",
+      "size_bytes": 95,
+      "reopened": true
+    },
+    {
+      "file": "chat.docx",
+      "size_bytes": 36694,
+      "reopened": true
+    },
+    {
+      "file": "chat.md",
+      "size_bytes": 79,
+      "reopened": true
+    },
+    {
+      "file": "chat.pdf",
+      "size_bytes": 23717,
+      "reopened": true
+    },
+    {
+      "file": "chat.pptx",
+      "size_bytes": 28480,
+      "reopened": true
+    },
+    {
+      "file": "chat.txt",
+      "size_bytes": 79,
+      "reopened": true
+    },
+    {
+      "file": "chat.xlsx",
+      "size_bytes": 5163,
+      "reopened": true
+    },
+    {
+      "file": "group.csv",
+      "size_bytes": 186,
+      "reopened": true
+    },
+    {
+      "file": "group.docx",
+      "size_bytes": 36759,
+      "reopened": true
+    },
+    {
+      "file": "group.md",
+      "size_bytes": 172,
+      "reopened": true
+    },
+    {
+      "file": "group.pdf",
+      "size_bytes": 24158,
+      "reopened": true
+    },
+    {
+      "file": "group.pptx",
+      "size_bytes": 28553,
+      "reopened": true
+    },
+    {
+      "file": "group.txt",
+      "size_bytes": 172,
+      "reopened": true
+    },
+    {
+      "file": "group.xlsx",
+      "size_bytes": 5225,
+      "reopened": true
+    },
+    {
+      "file": "notebook.csv",
+      "size_bytes": 23,
+      "reopened": true
+    },
+    {
+      "file": "notebook.docx",
+      "size_bytes": 36842,
+      "reopened": true
+    },
+    {
+      "file": "notebook.md",
+      "size_bytes": 109,
+      "reopened": true
+    },
+    {
+      "file": "notebook.pdf",
+      "size_bytes": 22862,
+      "reopened": true
+    },
+    {
+      "file": "notebook.pptx",
+      "size_bytes": 29630,
+      "reopened": true
+    },
+    {
+      "file": "notebook.txt",
+      "size_bytes": 85,
+      "reopened": true
+    },
+    {
+      "file": "notebook.xlsx",
+      "size_bytes": 5110,
+      "reopened": true
+    }
+  ],
+  "passed": true
+}

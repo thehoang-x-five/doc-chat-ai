@@ -1,0 +1,1073 @@
+{
+    "generated_at":  "2026-11-16T02:24:55.7436946Z",
+    "scope":  "Source/artifact identity and observed scoped receipts only; not full acceptance, Google consent or an independent intelligence/security benchmark.",
+    "head":  "297d8f720ad688e906c51fb0e3a83253cd36d65e",
+    "worktree_dirty":  true,
+    "serving_url":  "http://localhost:5173",
+    "contracts":  {
+                      "cache":  "policy:v20-requested-source-identity",
+                      "critic":  "critic-verification:v12",
+                      "assistance":  "natural-source-assistance:v2",
+                      "fe_package":  "20261116-natural-source-v4"
+                  },
+    "summary":  {
+                    "backend_tests":  465,
+                    "backend_failures":  0,
+                    "backend_errors":  0,
+                    "fe_unit_tests":  163,
+                    "browser_checks":  31,
+                    "browser_passed":  31,
+                    "browser_archive_restored":  true,
+                    "browser_session_revoked":  true,
+                    "latest_model_receipt":  "agent-workspace-acceptance-20261116-v11.json",
+                    "latest_model_scope":  "14 targeted cases, not full23 or same-model benchmark",
+                    "latest_model_cases":  14,
+                    "latest_model_passed":  13,
+                    "latest_model_session_revoked":  true,
+                    "latest_model_active_runs":  0,
+                    "model_failures":  [
+                                           {
+                                               "name":  "Thiếu một phần",
+                                               "surface":  "chat",
+                                               "checks":  {
+                                                              "saved_answer":  true,
+                                                              "no_sse_error":  true,
+                                                              "source_policy_present":  true,
+                                                              "supported_total_kept":  false,
+                                                              "missing_account_disclosed":  true
+                                                          }
+                                           }
+                                       ],
+                    "original_644_campaign_executed":  false,
+                    "appended_checklist_unchecked":  17
+                },
+    "credential_pattern_scan":  {
+                                    "files":  66,
+                                    "findings":  0,
+                                    "scope":  "Bounded pattern scan of portable text only, not proof that every secret is detectable"
+                                },
+    "sources":  [
+                    {
+                        "path":  "AGENTS.md",
+                        "sha256":  "aea123a8b267bb292ef1d1b96d695994b0d669f0a25bddd1246b10c1fa31e01b",
+                        "bytes":  104116
+                    },
+                    {
+                        "path":  "docs/agent-build-2026-11-13/NATURAL_SOURCE_RESPONSES_2026_11_16.md",
+                        "sha256":  "14cc97e3e77f7fa67210c4afff4bfa88262af5b1a22591b844a47d9c74bc7098",
+                        "bytes":  24229
+                    },
+                    {
+                        "path":  "docs/agent-build-2026-11-13/README.md",
+                        "sha256":  "d7ad422689f130d2f985e23d0af0aa939a6558e070370b9e31c76b0b14ad74a1",
+                        "bytes":  6625
+                    },
+                    {
+                        "path":  "docs/agent-build-2026-11-13/SOURCE_POLICY_IMPLEMENTATION_2026_11_15.md",
+                        "sha256":  "196ef6b0f84d4742d67fd1781091dd619501eea580868e17bfbbd7b9ac1a60ee",
+                        "bytes":  9819
+                    },
+                    {
+                        "path":  "docs/agent-build-2026-11-13/SOURCE_POLICY_RESEARCH_PLAN_2026_11_15.md",
+                        "sha256":  "c4fe1e4e06693193290b2cb7b47e346e938eeb0914a6b7fe288e108156f564c6",
+                        "bytes":  15090
+                    },
+                    {
+                        "path":  "docs/chat_modes_matrix.md",
+                        "sha256":  "d629a98fc7174d8b706e55d6533406b3a14340e10d027ef8c1fce496ad5f4a79",
+                        "bytes":  14522
+                    },
+                    {
+                        "path":  "docs/CODEBASE_INVENTORY.md",
+                        "sha256":  "ea5abb50c92294d25d5b6a3d88e86978c6a384ae8c321a926cfbda8f061e2d15",
+                        "bytes":  326493
+                    },
+                    {
+                        "path":  "docs/IMPLEMENTATION_PLAN.md",
+                        "sha256":  "0a384694fe9f8694ef87015b7bfe68d5d37c0cc58b2cef0a07a6634e75ae34b3",
+                        "bytes":  103310
+                    },
+                    {
+                        "path":  "docs/READ_FIRST_CURRENT_WORK.md",
+                        "sha256":  "de07aee636df0b54a4eb1afa8ab34ae4ed29f49bd73566b3ceb708e3fa7549eb",
+                        "bytes":  36241
+                    },
+                    {
+                        "path":  "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+                        "sha256":  "7431b842a5bf6a9a9e98d27ba4c7ab95e373f7391d2d87735acca3bae751ea73",
+                        "bytes":  154125
+                    },
+                    {
+                        "path":  "docs/uml/06_chat_full_flow.puml",
+                        "sha256":  "0f5cff656425b4a040182b6399cd5a2eb68bfeb131e7c8436f0e444d5910fbbe",
+                        "bytes":  62444
+                    },
+                    {
+                        "path":  "docs/uml/chat_full_flow.png",
+                        "sha256":  "41ba5e34f9c6ff4adc7194d28830e8d5941f48a20aac6825bd5253af4ec9b57b",
+                        "bytes":  400101
+                    },
+                    {
+                        "path":  "docs/uml/chat_full_flow.svg",
+                        "sha256":  "536a3f41c7e9beab1783e2999a088a911a263134160cd9153431b492b3cb7e92",
+                        "bytes":  632978
+                    },
+                    {
+                        "path":  "fe/AGENTS.md",
+                        "sha256":  "ba7d159bc727bcfc45c0a3f114648c0aa644a54bec7612230511b9038b984285",
+                        "bytes":  38700
+                    },
+                    {
+                        "path":  "fe/scripts/source-library-browser.mjs",
+                        "sha256":  "3fa48371a5becb0916f0333917761d18ec3eab5ab73dcf95298b892b6f3fe4f3",
+                        "bytes":  38177
+                    },
+                    {
+                        "path":  "fe/scripts/source-policy-browser.mjs",
+                        "sha256":  "e359c9a42cbb79d4d8220bc34d140ed48a7ca6841af8e79b8cc490246907a31d",
+                        "bytes":  5488
+                    },
+                    {
+                        "path":  "fe/scripts/source-workspace-browser.mjs",
+                        "sha256":  "067ca36e89a8cd90027c755e36da8ee687638c6ff329a6adde55199416049ba7",
+                        "bytes":  17255
+                    },
+                    {
+                        "path":  "fe/src/components/agents/AgentReplies.tsx",
+                        "sha256":  "82cce744fb145e71a571a0f355829faa65b1a7d236b2b403d2872c71ffddb9d3",
+                        "bytes":  3097
+                    },
+                    {
+                        "path":  "fe/src/components/agents/AgentSidebar.tsx",
+                        "sha256":  "e00c7caa00e349afe68bde163e790d32c6b5a04e374de5cb6be82e6ce14afb13",
+                        "bytes":  5296
+                    },
+                    {
+                        "path":  "fe/src/components/chat/FloatingChatBubble.tsx",
+                        "sha256":  "562697f0573afb261c07c7ceb89f0bf67011e6b750e8714af67f7afddda790bb",
+                        "bytes":  16751
+                    },
+                    {
+                        "path":  "fe/src/components/chat/SourcePolicyNotice.tsx",
+                        "sha256":  "36e1d958b4996582680334bbd8ee6644c6c9ac9c8ea50798ba0e47a836e7772e",
+                        "bytes":  1394
+                    },
+                    {
+                        "path":  "fe/src/components/deeptutor/ConversationTimeline.tsx",
+                        "sha256":  "33d1ac6ee26ef779bff6e330a1bd289ef90c93856406b672090b5c1df2858961",
+                        "bytes":  14166
+                    },
+                    {
+                        "path":  "fe/src/components/deeptutor/workspace.module.css",
+                        "sha256":  "a9dcccf627e0be12386fe5570627f231f40ecf3ca149f7ca6c4f41b7d7605c5b",
+                        "bytes":  17678
+                    },
+                    {
+                        "path":  "fe/src/components/settings/AccountSettings.tsx",
+                        "sha256":  "0c81707cc568e35da8146dee7c74d063900286863fcb1d374b82f9824bd83730",
+                        "bytes":  26581
+                    },
+                    {
+                        "path":  "fe/src/components/workspace/SourceLibrary.tsx",
+                        "sha256":  "f90d4a69e873f94294a00361aa34d64ea4b7e4f242a13f95237e1ae6d4c1d8e1",
+                        "bytes":  42668
+                    },
+                    {
+                        "path":  "fe/src/lib/agentFiles.test.ts",
+                        "sha256":  "3536b854eb796480d59c11d31880b016fc67d6a198aade39530e98b68943655d",
+                        "bytes":  1385
+                    },
+                    {
+                        "path":  "fe/src/lib/agentFiles.ts",
+                        "sha256":  "1df7b6cd734f0950286f8cf3db5dc99ea13eb29670120c2e7e16c231a08710be",
+                        "bytes":  696
+                    },
+                    {
+                        "path":  "fe/src/lib/api.ts",
+                        "sha256":  "a66eaeeafbc381c7b42783cb2bf9a566257ed07f2de78b6ab0f372e93b68a2c5",
+                        "bytes":  149114
+                    },
+                    {
+                        "path":  "fe/src/lib/hooks/useConversationActions.ts",
+                        "sha256":  "cef0c228bd759fae49137be27ab83e5fdbc38a400b5bdf3460cd89c5310c6d5a",
+                        "bytes":  3284
+                    },
+                    {
+                        "path":  "fe/src/lib/sourcePolicy.ts",
+                        "sha256":  "508eb2f9b54e4a082ea18d917587d13292e53b7b21b91298418cd7c24f0b86f9",
+                        "bytes":  1015
+                    },
+                    {
+                        "path":  "fe/src/routes/AIConfig.tsx",
+                        "sha256":  "f03472db917b89d739cf05e93518c2334cb6976909e001ab69ce7c609f0f8cf4",
+                        "bytes":  67857
+                    },
+                    {
+                        "path":  "fe/src/routes/Chat.tsx",
+                        "sha256":  "26bfaa1a795e3cdd1ea9c2b7b15e4e60ecd585c8219709522366b7e31f26a215",
+                        "bytes":  133985
+                    },
+                    {
+                        "path":  "fe/src/routes/Settings.tsx",
+                        "sha256":  "6963b82c8bc429fa9660ef7964d205db8e0f10e95fa8f09a67b6bf94aee89eb8",
+                        "bytes":  3832
+                    },
+                    {
+                        "path":  "scripts/generate_codebase_inventory.py",
+                        "sha256":  "dbeda3a35ebf6d9163d91abf09ee2236cf62785011962d855cef1a46f5380c1c",
+                        "bytes":  29831
+                    },
+                    {
+                        "path":  "server/app/services/agentic/actor_execution.py",
+                        "sha256":  "8ea65afc0f27a2302e3fe1c5f11aff37839dba8603f4d0e7befc178e245b15ad",
+                        "bytes":  49422
+                    },
+                    {
+                        "path":  "server/app/services/agentic/adapters/retrieval_tools.py",
+                        "sha256":  "2e666bcbf245886f1f14e388ed3fcc4074d31125200fb57b67b32490e208746f",
+                        "bytes":  12422
+                    },
+                    {
+                        "path":  "server/app/services/agentic/agent_registry.py",
+                        "sha256":  "29d32c17f3a4513dd796ef3eb1b2dd35641c490722554f8a947177e5079bd9fd",
+                        "bytes":  4130
+                    },
+                    {
+                        "path":  "server/app/services/agentic/contracts.py",
+                        "sha256":  "3263ae2196549a6a571698f55c016debeb91bef4692bdcbaec47ef7c7ec30969",
+                        "bytes":  16032
+                    },
+                    {
+                        "path":  "server/app/services/agentic/group_execution.py",
+                        "sha256":  "7a0c242255a4f8f3ebe0c7a4df31a9d67ee69a20446918a35d3afa8f9ea170ba",
+                        "bytes":  30653
+                    },
+                    {
+                        "path":  "server/app/services/agentic/groups.py",
+                        "sha256":  "07ef8bb973b6fe811599819cfb41bafe24e916256e9cdf17be413e18804c24f5",
+                        "bytes":  13077
+                    },
+                    {
+                        "path":  "server/app/services/agentic/prompts.py",
+                        "sha256":  "68f9e156b0889e1b8d6f10a0c13243ad667cac5e960ce2bb8b6c60cb4fc06964",
+                        "bytes":  6223
+                    },
+                    {
+                        "path":  "server/app/services/agents/critic_agent.py",
+                        "sha256":  "0375ce9ed2b16a1632ff702deb6b904b38c2e5a9da1e16a200bd846738cd5ea3",
+                        "bytes":  35131
+                    },
+                    {
+                        "path":  "server/app/services/conversation/answer_assistance.py",
+                        "sha256":  "81229553a9be3e417a0fa00aaf3839e19be7dab9ca6b399da3313fb3b287f68d",
+                        "bytes":  9476
+                    },
+                    {
+                        "path":  "server/app/services/conversation/chat_pipeline.py",
+                        "sha256":  "e421bf70ea1732128528d300694febe0b1f61074aa3c97d16ca95adb9e4fb8eb",
+                        "bytes":  293369
+                    },
+                    {
+                        "path":  "server/app/services/conversation/evidence_policy.py",
+                        "sha256":  "0a31eaae9a8062459f0cbc08c567753fb46b7e335be3e7c2cdca0c77c85408ea",
+                        "bytes":  15594
+                    },
+                    {
+                        "path":  "server/app/services/conversation/evidence_review.py",
+                        "sha256":  "2d65c2fc7fd28aca763ea1198b0a92ab1b3a485a4b4ae3163fb96f9aa0358f60",
+                        "bytes":  3498
+                    },
+                    {
+                        "path":  "server/app/services/generation/prompt_builder.py",
+                        "sha256":  "ca8000bdd4cde94dc2a895190816e2b1ce217b5e53ee43f557e390e37d7cffcf",
+                        "bytes":  24658
+                    },
+                    {
+                        "path":  "server/evaluation/agent_workspace_acceptance.py",
+                        "sha256":  "8d3dd0025d1a051c14740fb82de4d68cb0185e4b3429deed6584f4b4a31e04ea",
+                        "bytes":  25521
+                    },
+                    {
+                        "path":  "server/tests/agentic/test_agent_directory_skills.py",
+                        "sha256":  "d2a4e66a8c4851123e8011a541077e367a60430caed04cc5b555e901c3fb908b",
+                        "bytes":  8756
+                    },
+                    {
+                        "path":  "server/tests/agentic/test_answer_assistance.py",
+                        "sha256":  "dfd181d6ceb453de0d6bddc0b7196fd09dc926bd3d0efe646084071b12777f58",
+                        "bytes":  8071
+                    },
+                    {
+                        "path":  "server/tests/agentic/test_chat_actor_context.py",
+                        "sha256":  "05e22374696d2abf6a2021c9032b94da6c561d67d7480b1fcb1af3d71180e545",
+                        "bytes":  8247
+                    },
+                    {
+                        "path":  "server/tests/agentic/test_evidence_and_critic.py",
+                        "sha256":  "93a79ca7b7e8ef222b2dc87fc46ae05076634709d240084c2b2ad24733ae8dec",
+                        "bytes":  64831
+                    },
+                    {
+                        "path":  "server/tests/agentic/test_evidence_policy.py",
+                        "sha256":  "f603234762d480faf290e9f03c9791ba3493849edb6ec66e311ecc6e0e4f7e1f",
+                        "bytes":  16398
+                    },
+                    {
+                        "path":  "server/tests/agentic/test_independent_actors.py",
+                        "sha256":  "ceb768eeb0f68f4ae320ec63e5d88ca8ed22fee5e5e707611a1e1992b46fea7b",
+                        "bytes":  35829
+                    },
+                    {
+                        "path":  "server/tests/test_06_rag_stream.py",
+                        "sha256":  "3afb45113a781a5b7bef5563413ccb14ee884c52777f73c8e52a47ef5e145f16",
+                        "bytes":  6353
+                    }
+                ],
+    "artifacts":  [
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/agent-workspace-acceptance-20261115-v1.json",
+                          "sha256":  "435e3ee374a83c57125c497b1b1e05898462aca1cab8da49bc2f0cb345e60c7f",
+                          "bytes":  260910
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/agent-workspace-acceptance-20261116-v10.json",
+                          "sha256":  "b014daa0bc27b3db71bae24370920d4b415c42d2a2a661f52ec8b0a62e7a7e1f",
+                          "bytes":  510404
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/agent-workspace-acceptance-20261116-v11.json",
+                          "sha256":  "e2688accfeaf7cd47e92b7eb01f1652354425fe7961d2a76e151db99c2c1a6b4",
+                          "bytes":  310261
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/agent-workspace-acceptance-20261116-v2.json",
+                          "sha256":  "7efa89f48504da15978531d2eae3c9142e6d368dd58862ca6d51bfa9c2847c10",
+                          "bytes":  481256
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/agent-workspace-acceptance-20261116-v3.json",
+                          "sha256":  "7628c6a2da8b8958e6b849c9f0ad0dd207df006eee54cd37ce06d234032ad33e",
+                          "bytes":  95535
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/agent-workspace-acceptance-20261116-v4.json",
+                          "sha256":  "f0d64e962923e87e6a5cbf6a7d44e60cf31304b4b4e59140e42fc5c11fae171d",
+                          "bytes":  523374
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/agent-workspace-acceptance-20261116-v5.json",
+                          "sha256":  "280757f2052d665c165e025fe2776aa241b050d28f3abcf643f17da2c71bb840",
+                          "bytes":  186042
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/agent-workspace-acceptance-20261116-v6.json",
+                          "sha256":  "c31acdb27a25532933b29ad2ae36553cd1b9bb87c3eb152352a2e690a9d445d2",
+                          "bytes":  22645
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/agent-workspace-acceptance-20261116-v7.json",
+                          "sha256":  "e2be0ede0bf977e4c8c6d175bfb826286c1ab0af5b557c25077d58105c725aa2",
+                          "bytes":  514786
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/agent-workspace-acceptance-20261116-v8.json",
+                          "sha256":  "71f0fd22cf59f6a8972d942c9f2e36900a4d283ad8827d19bcd007243de5b235",
+                          "bytes":  492078
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/agent-workspace-acceptance-20261116-v9.json",
+                          "sha256":  "274c64c95563d8069577ff23b49642ea2d37bfeedd827d820072e5efd4386ee2",
+                          "bytes":  434917
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/backend-source-identity.json",
+                          "sha256":  "0ac5accaf646525e41ec6ecd8558faa22ccd774c65e6abee57b61f22e55f6c69",
+                          "bytes":  51010
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/backend-source-identity-final.json",
+                          "sha256":  "fe389f161cbd6b5c25edacbfb11ab5983c749b265d60fc926a246c6a328b6561",
+                          "bytes":  51034
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/backend-source-identity-v20.json",
+                          "sha256":  "0e2afd80491f68f4f192a0e33c5c3ae0352de9fba8b71d9557a7eff939e1f05e",
+                          "bytes":  51025
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/checklist-preservation.json",
+                          "sha256":  "6a686c7a78ec8bb408a14c6fb722bb1d7f6a3b8ad51b14f70b294b73cdb25527",
+                          "bytes":  271
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/deployment.json",
+                          "sha256":  "68d43e0a51b6138c6d28ca589fa20c8985a174733ef78bbd2df63f878c40f5d6",
+                          "bytes":  1602
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/deployment-after-backend-reload.json",
+                          "sha256":  "1100924e878a00a5bf69ebb5d1b11cdfe3e7df068c38ca68df9549b9e1f67474",
+                          "bytes":  1602
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/deployment-after-policy-v18.json",
+                          "sha256":  "bc7953416bed7d66c019bd278da2bc37b056d92dd2c01f3d60f37308e5ba4a3c",
+                          "bytes":  1602
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/deployment-after-policy-v19.json",
+                          "sha256":  "805c3a15dca64aed21009faacb0893d5e6223ab3ef16e6dc1f6348301a94b723",
+                          "bytes":  1602
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/deployment-final.json",
+                          "sha256":  "72430b625d6ceb25dea2014d786bded318e2db560455e44f812ee2f5ea2bc69f",
+                          "bytes":  1602
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/deployment-v4.json",
+                          "sha256":  "d07666e87d00714c68ede0c62b0b9d9be994a8be3180bd92c4a9a5f9b44b31e8",
+                          "bytes":  1602
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/fe-final/lint.log",
+                          "sha256":  "fb05b0aa9a0e96b3bc20fce02850b1b3f206da1cbca4026a3ddf00b0a612838c",
+                          "bytes":  118
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/fe-final/result.json",
+                          "sha256":  "24c38ffe3c34259d50cf0e318ebb727b39569f05eb8aa1de0ebdb3cb4efdf688",
+                          "bytes":  888
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/fe-final/test.log",
+                          "sha256":  "731dae75807c8f6d397b4f045b8f660e7b4389b7cd53e776f0991aedef30e19d",
+                          "bytes":  71120
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/fe-final/typecheck.log",
+                          "sha256":  "cc39022fd53a34eda00a0ab7100507f7d88edeca5461038db15e68eac8fd61fe",
+                          "bytes":  254
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/health-final.json",
+                          "sha256":  "52746447e3f13b778a5efeb586b6bf1da5d3d80f940aca80805b0ae5bb6fedf8",
+                          "bytes":  3258
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/local-fe-package-20261116-natural-source-v1.json",
+                          "sha256":  "181e92e6b0b83951edaa401f177f8a9968cd531999d59711e6925ad7c3446925",
+                          "bytes":  644
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/local-fe-package-20261116-natural-source-v2.json",
+                          "sha256":  "66a0202ea27b033eda42c5140699159d144d0848e7f2e4e48a774df69e43bdb5",
+                          "bytes":  574
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/local-fe-package-20261116-natural-source-v3.json",
+                          "sha256":  "881f970fbea4081057cefb62ce5e517308736a7fb1fa7409c0c676814d56d265",
+                          "bytes":  644
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/local-fe-package-20261116-natural-source-v4.json",
+                          "sha256":  "83ef04d83ab718dd793d8a6dfab94ab34eab6db02964925e8a37904c1c8913c6",
+                          "bytes":  644
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-citation-20261116-v1.xml",
+                          "sha256":  "9d765cd524c72c2b31a143cc2429bd44fc0afcfa3fa6db197f9a2b43ed3bf72c",
+                          "bytes":  366
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-group-recovery-20261116-v1.xml",
+                          "sha256":  "ea32070f3387d03605d86ca1a680896389d644b88ef494ea58cc86a963f9ec79",
+                          "bytes":  218
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-group-recovery-20261116-v2.xml",
+                          "sha256":  "df0fce744df855d462e6ee3f9b3aa6cc57a58b24eb621ba000df3c77f7471721",
+                          "bytes":  12503
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-idle-20261116-v2.json",
+                          "sha256":  "6682a4111df80035623037936433d8a6f0091f7a47334658b549f148625e0d8e",
+                          "bytes":  124
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-idle-20261116-v3.json",
+                          "sha256":  "6682a4111df80035623037936433d8a6f0091f7a47334658b549f148625e0d8e",
+                          "bytes":  124
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-idle-20261116-v4.json",
+                          "sha256":  "6682a4111df80035623037936433d8a6f0091f7a47334658b549f148625e0d8e",
+                          "bytes":  124
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-idle-20261116-v5.json",
+                          "sha256":  "6682a4111df80035623037936433d8a6f0091f7a47334658b549f148625e0d8e",
+                          "bytes":  124
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-idle-20261116-v6.json",
+                          "sha256":  "6682a4111df80035623037936433d8a6f0091f7a47334658b549f148625e0d8e",
+                          "bytes":  124
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-idle-20261116-v7.json",
+                          "sha256":  "6682a4111df80035623037936433d8a6f0091f7a47334658b549f148625e0d8e",
+                          "bytes":  124
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-idle-20261116-v8.json",
+                          "sha256":  "6682a4111df80035623037936433d8a6f0091f7a47334658b549f148625e0d8e",
+                          "bytes":  124
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-regression-20261116-v10.xml",
+                          "sha256":  "3a34a3312a5dc84e347513a99e27fde774345ecb57b5d1e659861d0c07fac84c",
+                          "bytes":  93608
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-regression-20261116-v11.xml",
+                          "sha256":  "506714a9216cf795daab02e1eb48f46bc9d7f9154e1d306f6971616ee151b646",
+                          "bytes":  94430
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-regression-20261116-v12.xml",
+                          "sha256":  "e2fb5e51dd56254b9fba8c8dda80fc9ff6e65f57372552ccf90eb15b9f30c51c",
+                          "bytes":  94525
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-regression-20261116-v13.xml",
+                          "sha256":  "23edce1721c3be6d38e7690c964192d66ea07fd86230228bfcb1b2ecfa60be98",
+                          "bytes":  94525
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-regression-20261116-v14.xml",
+                          "sha256":  "1f772b9ee3a46eb958842cb0dbfbf4761afb63246dfc39f15987b810dd2d6d8a",
+                          "bytes":  94841
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-regression-20261116-v15.xml",
+                          "sha256":  "f66d35c5a64515382fa866d670775941487139186a50b7c4dca87960d10c8a9e",
+                          "bytes":  106100
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-regression-20261116-v16.xml",
+                          "sha256":  "a18fc1c7983783db4bc0a5e376fdd2bcfe3df6032a152eb4ea42bf575077876f",
+                          "bytes":  108008
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-regression-20261116-v5.xml",
+                          "sha256":  "e3cf77d9a0b3d00fae1f2f9e85fa3399289569d7f2abb9a77f89e1e604124230",
+                          "bytes":  40710
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-regression-20261116-v6.xml",
+                          "sha256":  "fd2c2bf41fb1a1a02dd7a7bd8b821dd1887b2460c68c729abbe82dfe639ab456",
+                          "bytes":  37192
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-regression-20261116-v7.xml",
+                          "sha256":  "0343a61635b6a05f43af220f6cced239c5dcdaca4d906facc12cd3aca7c696bc",
+                          "bytes":  72921
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-regression-20261116-v8.xml",
+                          "sha256":  "90b299eb36f8048f399fe6b3bba62f79b7a06effdcf41bc5fed399a0fe0413b3",
+                          "bytes":  73892
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/natural-source-regression-20261116-v9.xml",
+                          "sha256":  "3a745028fe0c002ca9af5edfe2d356443784e33815525a31886c42c81778380f",
+                          "bytes":  77487
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/README.md",
+                          "sha256":  "28f107532888451a3ff6c4708bce2adfb2e20bd449d2141a03b1763d4fb4dd3f",
+                          "bytes":  5953
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser/file-with-spoken-answer.png",
+                          "sha256":  "fde0930a49a46eb2ea131c365e781f73477b2a8867599fedaa91b860543f557a",
+                          "bytes":  126764
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser/floating-chat.png",
+                          "sha256":  "40429880233bd574058a4c1ab5784e4c29ab10bf37530828711af8c5039ed492",
+                          "bytes":  156926
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser/group-source-1440.png",
+                          "sha256":  "ae5d661f5d31eecd6f7fdf3a721edb2c9d256ff6a21182bd6fc5a5e8e6860404",
+                          "bytes":  165779
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser/group-source-320.png",
+                          "sha256":  "5a348ffe60899afac87eb9c9fdbadba24986b555dbf993edad399e13ce15ebe8",
+                          "bytes":  62688
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser/group-source-390.png",
+                          "sha256":  "8404b1007f8c14d2b7810a0e7800e55083878242aa2f3d99650c3dcb10ff0b0b",
+                          "bytes":  74545
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser/result.json",
+                          "sha256":  "deaedb84253cc2469367d7cb470d9734fd37a1a5247593cf2989ea348eb0ae58",
+                          "bytes":  1441
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-directory-wait-failure/failure.png",
+                          "sha256":  "4684939b8948fb7e5d0854ffaf8b7aa4ceead3bd491f7191bc976664be34917d",
+                          "bytes":  79090
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-directory-wait-failure/file-with-spoken-answer.png",
+                          "sha256":  "437d2899c9367763cdde5e25f9d97664bca2cdc2c0e7b93e27322fec735b4503",
+                          "bytes":  126487
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-directory-wait-failure/floating-chat.png",
+                          "sha256":  "a3af442fae30a38909182ed862dc4a63ec1481dfd67d24ba7134edeaac3e23c1",
+                          "bytes":  176275
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-directory-wait-failure/result.json",
+                          "sha256":  "328dea4c644090468a8b316605bc5ab540427cfc8ecf3720c7a3d1c8ed104d0d",
+                          "bytes":  1848
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-expanded-v9/chat-answer-1440.png",
+                          "sha256":  "2e0f1139cf42585dc0a6af36773d45fb64a27a5bd54786ef16db33394bca6c72",
+                          "bytes":  138719
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-expanded-v9/chat-answer-320.png",
+                          "sha256":  "9a88676066d4b28a4a917cef36a35cb27e03ffc88a57a70269ace32e4a5c9922",
+                          "bytes":  60231
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-expanded-v9/chat-answer-390.png",
+                          "sha256":  "93987222f3ee9862ccee0ae50b0e55ec918cd7052adc034ac6f8f289dafcc97d",
+                          "bytes":  61632
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-expanded-v9/compact-agent-sidebar.png",
+                          "sha256":  "4b8d990ea2fc8a41bfed2de36c9598363d0ce6cf2b10507e7d9ef3028ac077be",
+                          "bytes":  134200
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-expanded-v9/file-with-spoken-answer.png",
+                          "sha256":  "abad50371b59b095fd2fc15ab608252d3fb51ffb7a06c1eac13fc022484e8f23",
+                          "bytes":  127602
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-expanded-v9/floating-chat.png",
+                          "sha256":  "afb277e4d06ec962cb891f6c201cb9daed8fc41b7bdc28bf1011251239998b64",
+                          "bytes":  175663
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-expanded-v9/group-source-1440.png",
+                          "sha256":  "c71cbbbdecb9dc6099a3e75a0024e67f9895576181fe9ace153da6324ab12a1c",
+                          "bytes":  134193
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-expanded-v9/group-source-320.png",
+                          "sha256":  "a5b1925eefe34820e483f9185ae33d153f28b081ba89870460c1364925aa9697",
+                          "bytes":  36623
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-expanded-v9/group-source-390.png",
+                          "sha256":  "03a1bfc1560b6a2dca8e7f6ab6fed2008f579b4076869117b60b299fcb47fb3f",
+                          "bytes":  6827
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-expanded-v9/result.json",
+                          "sha256":  "4ca58d3811ef723fde7ad01a2823cd9592f1c9a7f36c53134ba3cd9b0dd0bea5",
+                          "bytes":  3420
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-expanded-v9/separate-source-filter.png",
+                          "sha256":  "8495c3d6eed271549751415861d9ffbe794f4a670871764bd91dcde2be522894",
+                          "bytes":  90504
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-final/compact-agent-sidebar.png",
+                          "sha256":  "0bca0d58639bbdc9d0b2b393226ca4db387f492a826689c39e59d04774ee6d58",
+                          "bytes":  162953
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-final/file-with-spoken-answer.png",
+                          "sha256":  "d0d1b858028240cdd564ea8ed7cf9f6315305ca2d87dd6a1e4fb00dd47e3322a",
+                          "bytes":  128665
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-final/floating-chat.png",
+                          "sha256":  "5adfeb9f31450bd87fcf8095208c71d5d8b9b6bbe3952ce477b8ef3465a30ddb",
+                          "bytes":  163526
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-final/group-source-1440.png",
+                          "sha256":  "f2c33739609d586869ee9b05f7a9d7586546d50c284d8b75b5b25fd3199105f4",
+                          "bytes":  162963
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-final/group-source-320.png",
+                          "sha256":  "1285fd96424cdc4f42b1829fd186f31bc5ea4ad1a0eb329521801a71637719da",
+                          "bytes":  6449
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-final/group-source-390.png",
+                          "sha256":  "2659dbd9960cc15b2991c0f63627a914dbc28696cdd2fdf1d58d2093d9ca0218",
+                          "bytes":  6839
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-final/result.json",
+                          "sha256":  "c9bbcea1231cf8382b0050718f7228779de0b7339c22cb4917baace27ad190f0",
+                          "bytes":  3028
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-final/separate-source-filter.png",
+                          "sha256":  "407b2f6e562e68418306ce10cf253269d9ac7b9d59159a967233689eae4f92aa",
+                          "bytes":  92149
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-v9/compact-agent-sidebar.png",
+                          "sha256":  "d190baad5dc9f5121e71cbb50f76d295930b6cc5d85f704fbda19f98377d36ea",
+                          "bytes":  164748
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-v9/file-with-spoken-answer.png",
+                          "sha256":  "4af0e5faf8e1e9bdb2668a810105988f6caa9f1bea63af8885e7deef9c3d68a5",
+                          "bytes":  126772
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-v9/floating-chat.png",
+                          "sha256":  "388f68c66d33971948af97da1eb4ddffdfe23e59a36f628e3cc7d7abd46ac751",
+                          "bytes":  162487
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-v9/group-source-1440.png",
+                          "sha256":  "d190baad5dc9f5121e71cbb50f76d295930b6cc5d85f704fbda19f98377d36ea",
+                          "bytes":  164748
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-v9/group-source-320.png",
+                          "sha256":  "5d05a5cd1c405647840fcae80f9065f3a5fab98c14bee169e41d326ad7209742",
+                          "bytes":  36234
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-v9/group-source-390.png",
+                          "sha256":  "daef2f1d08ee93941aad3c73605b7d19945e630b2a6a68cd119e6848e15d9cf6",
+                          "bytes":  37217
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-v9/result.json",
+                          "sha256":  "c9bbcea1231cf8382b0050718f7228779de0b7339c22cb4917baace27ad190f0",
+                          "bytes":  3028
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-v9/separate-source-filter.png",
+                          "sha256":  "1e13426c93cbf26f968db37264cb706d139c5860999008fca467edfa3430be13",
+                          "bytes":  91653
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-verified-v11/chat-answer-1440.png",
+                          "sha256":  "d4a18c448349f337a9d03823f3e46e38c4c97d3793b3d2b3cd46fb133ac08a40",
+                          "bytes":  163193
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-verified-v11/chat-answer-320.png",
+                          "sha256":  "4d2e8096c55c60f5843901d66c271c2627df5a8cebe96790c32730c86133dceb",
+                          "bytes":  61503
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-verified-v11/chat-answer-390.png",
+                          "sha256":  "bec2ddd1d3787880978222c5c5d5252389eee396e497e3ab62d678166a17e84e",
+                          "bytes":  70518
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-verified-v11/compact-agent-sidebar.png",
+                          "sha256":  "e7d2b8a50fd3ecf9ee39289eeadae9bd683ac75ab844fab9e8beb06ac64b2e57",
+                          "bytes":  188416
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-verified-v11/file-with-spoken-answer.png",
+                          "sha256":  "6182acbfb6707106569cf7111945878e24e71042b80bfde2c50c119f2e9f00dd",
+                          "bytes":  127917
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-verified-v11/floating-chat.png",
+                          "sha256":  "b24d3a675b53265517a01cc9948e79adadc51d21363f4f93cd82943518b16fc3",
+                          "bytes":  163123
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-verified-v11/group-source-1440.png",
+                          "sha256":  "3f1fd00b4c012d18a6561eefc50c3edaf4ea4e1d63998fe220f7f3769eec6302",
+                          "bytes":  187044
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-verified-v11/group-source-320.png",
+                          "sha256":  "0353b9160c68b37d20651302da502f37fb1faeea6dc6d23aa3d3671e97c9080d",
+                          "bytes":  36274
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-verified-v11/group-source-390.png",
+                          "sha256":  "a9cdcff1306dc2a6e03a522cd4b6e509cc5a537091347edcedbd47f21652f37d",
+                          "bytes":  37260
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-verified-v11/result.json",
+                          "sha256":  "4ca58d3811ef723fde7ad01a2823cd9592f1c9a7f36c53134ba3cd9b0dd0bea5",
+                          "bytes":  3420
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-verified-v11/separate-source-filter.png",
+                          "sha256":  "328ef6941eaaf12386a34c97ebe9d39f873a811fdd15374319c191f4ef153c39",
+                          "bytes":  83696
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-wait-fixture-failure/failure.png",
+                          "sha256":  "816b6abe1716b4b25fb41bb4c48cc90a45cf378849027b09625f9472143ed122",
+                          "bytes":  21433
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-wait-fixture-failure/file-with-spoken-answer.png",
+                          "sha256":  "226bfd609b58df247899d36af2d6662963e7cc8a54d408e8afec93b5c8672049",
+                          "bytes":  127529
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-wait-fixture-failure/floating-chat.png",
+                          "sha256":  "bc6327ce3ed3f3bf20300c6cf2e2c77348f6e17f501cb5c2cb24c1500a409af9",
+                          "bytes":  162627
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-browser-wait-fixture-failure/result.json",
+                          "sha256":  "311a50e5a9fd9988a675272e60dbf5505a83871bdc148225f5f976753d641613",
+                          "bytes":  1913
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/serving-source-identity.json",
+                          "sha256":  "88b2817688df3dad3aec5a9b7238a039e11bbf041d1fbf0c2b0d72c4bce7b872",
+                          "bytes":  769
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-details-browser/dark-1440.png",
+                          "sha256":  "eaa556122f2e7ef7c2a93fa505ae9875753b310ce8400628938dc6883380fce5",
+                          "bytes":  39533
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-details-browser/dark-320.png",
+                          "sha256":  "85523dfb7d584c339fbd82ff44f2e4e0b20ac0e14d8f60293b5ee6ee18eebc44",
+                          "bytes":  11537
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-details-browser/dark-390.png",
+                          "sha256":  "e321c337d4b6ead1694de90f6f48912ff404311e67828b7abbd682792f94d62d",
+                          "bytes":  9109
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-details-browser/light-1440.png",
+                          "sha256":  "89460b71ae09b21a0d80f3ac5767430fce7b5319a55cc35e22d9fe2798d54fd3",
+                          "bytes":  21213
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-details-browser/light-320.png",
+                          "sha256":  "7235077837d84197224bfb0a9f8df5bb8d6281376634879e55631a2975acd328",
+                          "bytes":  11023
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-details-browser/light-390.png",
+                          "sha256":  "989333b34cd4cb32eff8783f54e124e8370c0ccd219463eb9f80c36758661970",
+                          "bytes":  9319
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-details-browser/result.json",
+                          "sha256":  "e73cb16d7def48c06f8b534ca09a33a795eeb7436e787d92d01fa5ce32d4e511",
+                          "bytes":  1215
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-details-final/dark-1440.png",
+                          "sha256":  "373e772cac7f93da12851f6dd3d7ed35b81d2848c67c8e069fcfca9431da9aec",
+                          "bytes":  41535
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-details-final/dark-320.png",
+                          "sha256":  "6b1cd633663e326e6c7a2c4b9407bdc65dd657436d953b05e98670b94cfe7f00",
+                          "bytes":  37474
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-details-final/dark-390.png",
+                          "sha256":  "2428f3b46edeb92e8ac4aa3b3a7bc2639ad60a9e07983002e400bcc2ecf15591",
+                          "bytes":  35822
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-details-final/light-1440.png",
+                          "sha256":  "8869897bb6cfbb8bd636a6ed9256687330ea96503f2136b23e4d2405a42c1225",
+                          "bytes":  42636
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-details-final/light-320.png",
+                          "sha256":  "30fc57d763eb3c4cf4742e0977913d1a2e8a733f8d005bd72c6e55d9a526f966",
+                          "bytes":  37228
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-details-final/light-390.png",
+                          "sha256":  "d45f01ebc2910ddd608055a3a0dedad613ca744f07f0652be03cd17354be58ba",
+                          "bytes":  36626
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-details-final/result.json",
+                          "sha256":  "e73cb16d7def48c06f8b534ca09a33a795eeb7436e787d92d01fa5ce32d4e511",
+                          "bytes":  1215
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-library-final/category-summary.png",
+                          "sha256":  "e8e8aa91c333b61a3e494db5cc8833ac27dfd33bc4434cbd425deb2b759fcea4",
+                          "bytes":  72512
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-library-final/multiple-files-desktop.png",
+                          "sha256":  "46c1944c3697ba3d4c0be01c837f7162aeb6b4559b7e86eb1fe219d1e3b428fd",
+                          "bytes":  82052
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-library-final/reader-mobile.png",
+                          "sha256":  "f444bdf2bc83c188c02fdd8e7fbfcd0e63a15a4212022a0052058c4cd0a22460",
+                          "bytes":  12833
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-library-final/result.json",
+                          "sha256":  "626c1dbb5ea5577a77a0ac6cef76ac60564cccd41deeadf81b376222c61e8e6d",
+                          "bytes":  76627
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-library-final/source-history-dark.png",
+                          "sha256":  "452eb87ca562e3322dc94e181d89080ac4d774dc5b9f2986b00d2a4133358009",
+                          "bytes":  68354
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-library-final/source-history-desktop.png",
+                          "sha256":  "74067158baac846e459f025f93790a2a156c19c3e61f839d83b32bc55a204ddd",
+                          "bytes":  69110
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-library-final/source-progress-desktop.png",
+                          "sha256":  "d5fd3f56a60463f746f32ba59cbf7c591b08ef3953af11192b7c68504ebaf64a",
+                          "bytes":  67651
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-library-final/sources-desktop.png",
+                          "sha256":  "e8c01b89894b45bc4541f8697f7c84a54a975e10d66e869858873f625164dab0",
+                          "bytes":  59412
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-library-final/sources-mobile.png",
+                          "sha256":  "a50bf4feb804592e7877c87ec914a6cfd799fd6c6d44e1bb79c8c4db4b4446e9",
+                          "bytes":  33210
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-library-final/source-upload-desktop.png",
+                          "sha256":  "6441334c382604272518e02626249c4ea7b9bf0fab58e7b06b00ea3878ae526b",
+                          "bytes":  75947
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/source-library-final/source-upload-mobile.png",
+                          "sha256":  "a06d7569a05b5a40e42748ff08694c1139c6df1bef90c7c0821581079e5a1c38",
+                          "bytes":  35848
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser/dark-1440.png",
+                          "sha256":  "88fc7d094cc5d26dc31b33d259e39b9485dd489118a27dc87697c572e6ce8853",
+                          "bytes":  39695
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser/dark-320.png",
+                          "sha256":  "a5a6c0641a342fa896d3dca4ae17f9e122a4db8a5c8e9460d7a3a321ad1c47d8",
+                          "bytes":  33817
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser/dark-390.png",
+                          "sha256":  "e4bce0ab375c79af9d1d5a0656bbd05aa8eb58f5fef99fd82f9ede8ec30be884",
+                          "bytes":  34124
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser/light-1440.png",
+                          "sha256":  "837f72e2b31bd106946f347f11735e0f150ddb08b0af34fa71a8a38d7061367c",
+                          "bytes":  40813
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser/light-320.png",
+                          "sha256":  "952376337721cc8acec9309f97f5d46eefa77c5828ec4d62f8050efa140e8df2",
+                          "bytes":  34431
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser/light-390.png",
+                          "sha256":  "16adedb55d2f368e3767e92eb5b07c36dcd06a234fd66c88735e3cedf09f6df7",
+                          "bytes":  34843
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser/peer-done-lead-thinking.png",
+                          "sha256":  "5a61913d16f90c846bc91163bc3f44e1a4179f9db240a63969eb2b44b0449d9d",
+                          "bytes":  27097
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser/result.json",
+                          "sha256":  "2ea297fdac300d2dd66575fd92c96cb49d6301dcbf8d830ef0b58aac191853ed",
+                          "bytes":  4962
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser/thinking-no-actions.png",
+                          "sha256":  "76daac7d32e0559e7aa6b1ef69f3d714f0692244e4763fa2b450b7025987a8be",
+                          "bytes":  9526
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser-final/dark-1440.png",
+                          "sha256":  "88fc7d094cc5d26dc31b33d259e39b9485dd489118a27dc87697c572e6ce8853",
+                          "bytes":  39695
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser-final/dark-320.png",
+                          "sha256":  "a5a6c0641a342fa896d3dca4ae17f9e122a4db8a5c8e9460d7a3a321ad1c47d8",
+                          "bytes":  33817
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser-final/dark-390.png",
+                          "sha256":  "e4bce0ab375c79af9d1d5a0656bbd05aa8eb58f5fef99fd82f9ede8ec30be884",
+                          "bytes":  34124
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser-final/light-1440.png",
+                          "sha256":  "837f72e2b31bd106946f347f11735e0f150ddb08b0af34fa71a8a38d7061367c",
+                          "bytes":  40813
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser-final/light-320.png",
+                          "sha256":  "952376337721cc8acec9309f97f5d46eefa77c5828ec4d62f8050efa140e8df2",
+                          "bytes":  34431
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser-final/light-390.png",
+                          "sha256":  "16adedb55d2f368e3767e92eb5b07c36dcd06a234fd66c88735e3cedf09f6df7",
+                          "bytes":  34843
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser-final/peer-done-lead-thinking.png",
+                          "sha256":  "16a38837599f70bb73271a642c1f6a88f2ee5819f6d89d8f3e73fc18ccae4c7e",
+                          "bytes":  27097
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser-final/result.json",
+                          "sha256":  "2ea297fdac300d2dd66575fd92c96cb49d6301dcbf8d830ef0b58aac191853ed",
+                          "bytes":  4962
+                      },
+                      {
+                          "path":  "docs/research/reference-repo-reviews/evidence/2026-11-16/natural-source/team-browser-final/thinking-no-actions.png",
+                          "sha256":  "462a871ebcef31e0d3e41753e1cf227d19696d3c0ccafcd5121b5937ccfba9b7",
+                          "bytes":  9528
+                      }
+                  ]
+}

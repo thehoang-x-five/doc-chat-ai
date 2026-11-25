@@ -1,0 +1,96 @@
+{
+    "date":  "2026-11-19",
+    "scope":  "Development/regression evidence; not held-out scientific or all-Agent acceptance",
+    "artifacts":  [
+                      {
+                          "file":  "browser-14.json",
+                          "bytes":  1539,
+                          "sha256":  "ae91f5ff4a6438aa62d35aff07988e03f902edfeec1ede0b0fccc16c370d167f"
+                      },
+                      {
+                          "file":  "group-1440.png",
+                          "bytes":  170653,
+                          "sha256":  "c1c41ced14202753cb4d10361f48cfd4237334eeea03570b116e50fc0e6950a5"
+                      },
+                      {
+                          "file":  "group-320.png",
+                          "bytes":  65413,
+                          "sha256":  "e0d9905ac6798e87f6994631e322c85185b1bce348a139a9b507c0f73edcde78"
+                      },
+                      {
+                          "file":  "group-390.png",
+                          "bytes":  74956,
+                          "sha256":  "62e12b44071ddc15d29053140821e219e43dde54a52d6f9c075d1b919f23a366"
+                      },
+                      {
+                          "file":  "idle-after-final.json",
+                          "bytes":  219,
+                          "sha256":  "b3cca7c08555370fdf2268bcfc7ef4119184a8b0c2e4c2632a8370ffaf3fff9c"
+                      },
+                      {
+                          "file":  "idle-before.json",
+                          "bytes":  219,
+                          "sha256":  "b3cca7c08555370fdf2268bcfc7ef4119184a8b0c2e4c2632a8370ffaf3fff9c"
+                      },
+                      {
+                          "file":  "idle-deploy-v1.json",
+                          "bytes":  219,
+                          "sha256":  "b3cca7c08555370fdf2268bcfc7ef4119184a8b0c2e4c2632a8370ffaf3fff9c"
+                      },
+                      {
+                          "file":  "idle-deploy-v2.json",
+                          "bytes":  219,
+                          "sha256":  "b3cca7c08555370fdf2268bcfc7ef4119184a8b0c2e4c2632a8370ffaf3fff9c"
+                      },
+                      {
+                          "file":  "live-20261117-v4.json",
+                          "bytes":  65976,
+                          "sha256":  "f4bf8b7a4adb74d5036ef5071688f6269c5dda67af62e8d461f44a8a7b63d770"
+                      },
+                      {
+                          "file":  "live-20261117-v5.json",
+                          "bytes":  143846,
+                          "sha256":  "df906c0bf3eadac3884ba4efd43803194e59b5ef88fb6401daa2e060adeca3cd"
+                      },
+                      {
+                          "file":  "live-20261119-v1.json",
+                          "bytes":  73229,
+                          "sha256":  "ff61e9a5ba084b9c0a4164dc1089518538d4ad09c40325fa96b5705abd307b5d"
+                      },
+                      {
+                          "file":  "live-20261119-v2.json",
+                          "bytes":  120992,
+                          "sha256":  "f3db263a038fd1c151ac3d4cc7cd54f637904fcb22a798a41e120832edfca1b5"
+                      },
+                      {
+                          "file":  "README.md",
+                          "bytes":  2414,
+                          "sha256":  "5daf3224361c35c1452e2becf79a2ffd1e294ac45ecf1f7c682a91f0bc303d8a"
+                      },
+                      {
+                          "file":  "regression-156.xml",
+                          "bytes":  25882,
+                          "sha256":  "cfec5202d79fd163453493ed6b00ec5f2bda72a7804d7d30e90336b00d5c1c6d"
+                      },
+                      {
+                          "file":  "regression-final-157.xml",
+                          "bytes":  26047,
+                          "sha256":  "042e9c4d8d07aac1fd865a657d546012ee62aa6c4dc5a6154230f727be1f4e2e"
+                      },
+                      {
+                          "file":  "regression-fixture-failure.xml",
+                          "bytes":  1581,
+                          "sha256":  "4905173c1474394379f6efde6cd79544e68245581afd18deaa6c16aa0c96a24a"
+                      },
+                      {
+                          "file":  "scope-93.xml",
+                          "bytes":  13701,
+                          "sha256":  "9736809a3c1720104fc09bf3f2a39c74303b0ddc9c82f95608dae23c6610472a"
+                      },
+                      {
+                          "file":  "source-fingerprint.json",
+                          "bytes":  2894,
+                          "sha256":  "be0f457d0ce9708baa28cc4e6e1a90b65d23876348c25b71a2fc6774f597cfab"
+                      }
+                  ]
+}

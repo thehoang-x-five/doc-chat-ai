@@ -1,0 +1,11 @@
+{
+  "scope": "Local Vite build plus existing serving Nginx image, no registry/dependency changes or service restart.",
+  "label": "20261116-natural-source-v3",
+  "passed": true,
+  "base_image_id": "sha256:a1b0029eb1c067a5fbeab905e6ac6798ece10a141092e171e545840413ff30ad",
+  "source_sha256": "00032e2dcb82377bda62a441235268b235bc74c16ce09a4532cc234d9d71281f",
+  "bundle_sha256": "58da80287762de1f74deb964c61404f7e579188403156c0a480089694a1ee1dd",
+  "bundle_files": 128,
+  "index_sha256": "d7ef8d9ed49f5bbdd32f3209a5fdbca3d2fa3d1e126b843e02e4ff684c6b829c",
+  "image_id": "sha256:ef520609a7e4f7218ef2a0747d3defe7e15d762297a0dcc50319345f471f7e0f"
+}

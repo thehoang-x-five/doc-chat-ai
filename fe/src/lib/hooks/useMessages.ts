@@ -3,6 +3,54 @@ import { QUERY_KEYS } from '../queryClient';
 import { apiClient } from '@/lib/api';
 import { useAuthStore } from '@/lib/authStore';
 import { isResourceUnavailable } from '../resourceAccess';
+import { replayChatRunEvents } from '../chatTurnControl';
+import { isCurrentSession, sessionGeneration } from '../sessionScope';
+
+/** Both surfaces read the same authorized snapshot/cursor; reconnect never submits a turn. */
+export function useChatRunControl(conversationId: string | null, workspaceId: string | null, enabled = true) {
+    const client = useQueryClient();
+    const userId = useAuthStore(state => state.user?.id);
+    const generation = sessionGeneration();
+    const scope = `${userId || ''}:${workspaceId || ''}`;
+    return useQuery({
+        queryKey: ['agent-run-control', scope, conversationId],
+        enabled: Boolean(enabled && userId && workspaceId && conversationId),
+        queryFn: async () => {
+            const current = () => isCurrentSession(generation);
+            const runs = await apiClient.listConversationAgentRuns(conversationId!);
+            if (!current()) throw new DOMException('Session changed', 'AbortError');
+            if (runs.some(run => run.conversation_id !== conversationId)) throw new Error('Chat run scope changed');
+            const run = runs[0];
+            if (run) {
+                const cursorKey = ['chat-event-cursor', scope, generation, conversationId, run.id];
+                const previous = client.getQueryData<number>(cursorKey) || 0;
+                const cursor = await replayChatRunEvents({ runId: run.id, afterSequence: previous, current,
+                    fetchEvents: (id, after) => apiClient.getAgentRunEvents(id, after),
+                    onEvents: events => {
+                        client.setQueryData<Message[]>(QUERY_KEYS.messages(conversationId!), old => old?.map(message => {
+                            if (message.role !== 'assistant' || (message.id !== run.response_message_id
+                                && message.messageMetadata?.agent_run_id !== run.id)) return message;
+                            const metadata = message.messageMetadata || {};
+                            const trace = new Map((metadata.agent_trace || []).map((event: import('../api').AgentEventEnvelope) => [event.event_id, event]));
+                            for (const event of events) trace.set(event.event_id, event);
+                            return { ...message, messageMetadata: { ...metadata, agent_run_id: run.id,
+                                agent_status: run.status, agent_trace: [...trace.values()].sort((a, b) =>
+                                    (a as import('../api').AgentEventEnvelope).sequence - (b as import('../api').AgentEventEnvelope).sequence) } };
+                        }));
+                    } });
+                if (!current()) throw new DOMException('Session changed', 'AbortError');
+                client.setQueryData(cursorKey, cursor);
+                if (cursor !== previous && !['running', 'queued', 'resume_queued'].includes(run.status)) {
+                    void client.invalidateQueries({ queryKey: QUERY_KEYS.messages(conversationId!) });
+                }
+            }
+            return runs;
+        },
+        retry: false, refetchOnMount: 'always', refetchOnReconnect: 'always',
+        refetchIntervalInBackground: false,
+        refetchInterval: query => query.state.data?.some(run => ['running', 'queued', 'resume_queued'].includes(run.status)) ? 2000 : false,
+    });
+}
 
 export interface Message {
     id: string;
@@ -17,7 +65,7 @@ export interface Message {
     isImageResponse?: boolean;
     images?: string[];
     mode?: string;
-    status?: 'pending' | 'saved' | 'error';
+    status?: 'pending' | 'saved' | 'error' | 'cancelled';
     isLocalStreaming?: boolean;
     paragraphCitations?: Record<string, number[]>;
     createdAt?: string;

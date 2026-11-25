@@ -142,6 +142,18 @@ async def test_tool_exception_message_cannot_leak_input_secrets():
     assert "labelled-private" not in result.error_message
 
 
+@pytest.mark.asyncio
+async def test_provider_tool_budget_exhaustion_remains_a_workflow_budget_error():
+    from app.services.agentic.budget import BudgetExceeded
+
+    async def handler(ctx, body):
+        raise BudgetExceeded("MAX_INPUT_TOKENS")
+
+    with pytest.raises(BudgetExceeded) as caught:
+        await execute(tools(handler))
+    assert caught.value.code == "MAX_INPUT_TOKENS"
+
+
 @pytest.mark.parametrize("timeout", [0, -1, float("inf"), float("nan")])
 def test_tool_registration_rejects_unbounded_timeout(timeout):
     with pytest.raises(ValueError):

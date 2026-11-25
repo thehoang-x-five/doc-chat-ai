@@ -261,7 +261,7 @@ class StudyArtifactResponse(BaseModel):
 
 class StudyArtifactExportStatusResponse(BaseModel):
     artifact_id: UUID
-    extension: Literal["md", "mp3", "mp4"]
+    extension: Literal["md", "mp3", "mp4", "txt", "csv", "json", "docx", "xlsx", "pdf", "pptx"]
     status: Literal["queued", "processing", "completed", "failed"]
     progress: int = Field(default=0, ge=0, le=100)
     stage: str = "queued"

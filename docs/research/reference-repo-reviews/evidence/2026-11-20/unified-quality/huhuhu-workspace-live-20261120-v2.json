@@ -1,0 +1,4332 @@
+{
+  "started_at": "2026-11-19T20:20:43.938968+00:00",
+  "scope": "Actual huhuhu learning documents, owner-authorized old-room soft cleanup; bounded HTTP/model acceptance, not scientific parity.",
+  "checks": [
+    {
+      "name": "resume_exact_huhuhu_without_deleting_new_conversations",
+      "passed": true,
+      "observed": {}
+    },
+    {
+      "name": "selected_source_turns_executed",
+      "passed": true,
+      "observed": {}
+    }
+  ],
+  "cases": [
+    {
+      "name": "Iris metadata",
+      "surface": "chat",
+      "expected": "supported",
+      "conversation_id": "b6769660-10aa-4c60-a30f-3690ea15ab96",
+      "question": "Theo 04_iris_metadata.json được chọn, Iris có bao nhiêu mẫu và bao nhiêu đặc trưng? Nêu đúng hai số và trích dẫn. Tối đa3 câu.",
+      "selected_document_ids": [
+        "6572b09d-7672-43d1-805f-4da139164479"
+      ],
+      "answer": "Theo tài liệu `04_iris_metadata.json`, tập dữ liệu Iris có 150 mẫu (`num_instances`) và 4 đặc trưng (`num_features`) [2].",
+      "message_id": "9d10625a-5516-4059-b44f-2e3efd880cae",
+      "metadata": {
+        "mode": "hybrid",
+        "cache": {
+          "hit": false,
+          "key_parts": {
+            "mode": "hybrid",
+            "image_hash": null,
+            "query_hash": "f10de57e70159ab3c931bf3d",
+            "execution_mode": "rag",
+            "conversation_id": "b6769660-10aa-4c60-a30f-3690ea15ab96",
+            "document_ids_hash": "e0fa6c7ed7a53996",
+            "source_constraint": null,
+            "image_generation_mode": false
+          }
+        },
+        "model": "gemini-3.1-flash-lite",
+        "images": [],
+        "quality": {
+          "policy": {
+            "approved": true,
+            "reasoning": "BALANCED mode: Combined score 0.50 dưới threshold 0.70, trả lời với disclaimer",
+            "policy_mode": "balanced"
+          },
+          "reranker": {
+            "top_score": 0.305,
+            "original_count": 10,
+            "reranked_count": 5,
+            "candidate_limit": 10,
+            "timeout_seconds": 15.0
+          },
+          "retrieval": {
+            "attempts": [
+              {
+                "bm25": {
+                  "count": 6,
+                  "status": "ok",
+                  "latency_ms": 18
+                },
+                "graph": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "table": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "vector": {
+                  "count": 13,
+                  "status": "ok",
+                  "latency_ms": 19
+                },
+                "visual": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "routing": {
+                  "reason": "deterministic_query_modality",
+                  "channels": [
+                    "bm25",
+                    "vector"
+                  ]
+                }
+              }
+            ],
+            "attempt_count": 1,
+            "graph_degraded": false,
+            "workspace_scoped_graph": true,
+            "canonical_graph_citations": true
+          },
+          "confidence": 0.62,
+          "validation": {
+            "issues": 3,
+            "status": "fail",
+            "confidence": 0.34
+          },
+          "is_faithful": false,
+          "needs_retry": false,
+          "faithfulness": 0.0,
+          "orchestration": {
+            "mode": "evidence_first",
+            "plan": {
+              "domain": "scientific",
+              "strategy": "sequential",
+              "complexity": "complex",
+              "needs_graph": true,
+              "needs_rerank": true,
+              "sla_budget_ms": 30000,
+              "routing_reason": "Domain: scientific; Complexity: complex; Selected patterns: adaptive_rag; Strategy: sequential",
+              "primary_pattern": "adaptive_rag",
+              "router_confidence": 0.88,
+              "selected_patterns": [
+                "adaptive_rag"
+              ],
+              "needs_query_rewrite": true,
+              "context_token_budget": 5000,
+              "verification_pattern": null
+            },
+            "success": true,
+            "patterns": [
+              "adaptive_rag"
+            ],
+            "strategy": "sequential",
+            "mandatory": true,
+            "latency_ms": 1,
+            "pattern_results": [
+              {
+                "pattern": "adaptive_rag",
+                "warnings": [],
+                "confidence": 0.88,
+                "evidence_count": 13,
+                "retrieval_depth": "deep",
+                "selected_chunk_count": 0,
+                "verification_required": false,
+                "content_override_count": 0,
+                "needs_second_retrieval": false
+              }
+            ],
+            "retrieval_count": 1,
+            "internal_llm_calls": 0,
+            "input_evidence_count": 13,
+            "output_evidence_count": 13
+          },
+          "query_rewrite": {
+            "strategy": "on_demand_after_weak_evidence",
+            "attempted": false
+          },
+          "source_policy": {
+            "gaps": [],
+            "basis": "sources",
+            "state": "supported",
+            "intent": {
+              "method": "bounded_vi_en_rules",
+              "web_requested": false,
+              "source_specific": false,
+              "freshness_required": false
+            },
+            "sources": [
+              {
+                "id": "0dc653db-a4ad-5d8b-b625-b389100ebe9a",
+                "url": null,
+                "title": "04_iris_metadata.json",
+                "origin": "document"
+              }
+            ],
+            "version": "shared-evidence:v1",
+            "assistance": "none",
+            "next_action": "answer",
+            "source_only": false,
+            "support_scope": "catalogued_claims_only",
+            "assessed_claims": 1,
+            "score_semantics": "not_accuracy_probability",
+            "supported_claims": 1
+          },
+          "prompt_builder": {
+            "language": "vi",
+            "has_memory": true,
+            "citation_count": 5,
+            "has_system_prompt": true,
+            "allow_general_knowledge": true
+          },
+          "score_semantics": "heuristic_quality_not_accuracy_probability",
+          "confidence_label": "low",
+          "hybrid_knowledge": {
+            "presentation": "model_written",
+            "document_citations": 5,
+            "general_knowledge_allowed": true
+          },
+          "citation_alignment": {
+            "score": 0.0,
+            "method": "crosslingual_semantic_proxy",
+            "version": "citation-alignment:v2",
+            "statement_count": 1,
+            "numeric_mismatches": 1,
+            "low_similarity_count": 0
+          },
+          "unsupported_claims": [
+            0
+          ],
+          "faithfulness_method": "crosslingual_citation_alignment",
+          "source_review_usage": {
+            "source": "provider",
+            "cost_usd": 0.009516,
+            "input_tokens": 2012,
+            "output_tokens": 232
+          },
+          "faithfulness_lexical": 0.5
+        },
+        "request": {
+          "has_image": false,
+          "image_hash": null,
+          "document_ids": [
+            "6572b09d-7672-43d1-805f-4da139164479"
+          ],
+          "request_source": "new_message",
+          "image_mime_type": null
+        },
+        "provider": "auto-router",
+        "trace_id": "2f1dba21-6b9",
+        "cache_hit": false,
+        "citations": [
+          {
+            "page": 1,
+            "score": 1.0,
+            "content": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "locator": {},
+            "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+            "page_end": 1,
+            "provenance": [
+              {
+                "parser": "direct",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "json"
+              },
+              {
+                "parser": "direct",
+                "block_id": "2a7c42a206fc86eb84770ed3",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "json"
+              },
+              {
+                "source": "structured_overview"
+              }
+            ],
+            "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+            "evidence_id": null,
+            "display_index": 2,
+            "document_title": "04_iris_metadata.json"
+          }
+        ],
+        "latency_ms": 21493,
+        "model_used": "gemini-3.1-flash-lite",
+        "tool_calls": [],
+        "edit_staged": false,
+        "context_usage": {
+          "bytes": 0,
+          "items": [],
+          "surface": "chat",
+          "version": "scoped-context:v1",
+          "recall_method": "not_needed"
+        },
+        "source_policy": {
+          "gaps": [],
+          "basis": "sources",
+          "state": "supported",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [
+            {
+              "id": "0dc653db-a4ad-5d8b-b625-b389100ebe9a",
+              "url": null,
+              "title": "04_iris_metadata.json",
+              "origin": "document"
+            }
+          ],
+          "version": "shared-evidence:v1",
+          "assistance": "none",
+          "next_action": "answer",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 1,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 1
+        },
+        "quality_scores": {
+          "policy": {
+            "approved": true,
+            "reasoning": "BALANCED mode: Combined score 0.50 dưới threshold 0.70, trả lời với disclaimer",
+            "policy_mode": "balanced"
+          },
+          "reranker": {
+            "top_score": 0.305,
+            "original_count": 10,
+            "reranked_count": 5,
+            "candidate_limit": 10,
+            "timeout_seconds": 15.0
+          },
+          "retrieval": {
+            "attempts": [
+              {
+                "bm25": {
+                  "count": 6,
+                  "status": "ok",
+                  "latency_ms": 18
+                },
+                "graph": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "table": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "vector": {
+                  "count": 13,
+                  "status": "ok",
+                  "latency_ms": 19
+                },
+                "visual": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "routing": {
+                  "reason": "deterministic_query_modality",
+                  "channels": [
+                    "bm25",
+                    "vector"
+                  ]
+                }
+              }
+            ],
+            "attempt_count": 1,
+            "graph_degraded": false,
+            "workspace_scoped_graph": true,
+            "canonical_graph_citations": true
+          },
+          "confidence": 0.62,
+          "validation": {
+            "issues": 3,
+            "status": "fail",
+            "confidence": 0.34
+          },
+          "is_faithful": false,
+          "needs_retry": false,
+          "faithfulness": 0.0,
+          "orchestration": {
+            "mode": "evidence_first",
+            "plan": {
+              "domain": "scientific",
+              "strategy": "sequential",
+              "complexity": "complex",
+              "needs_graph": true,
+              "needs_rerank": true,
+              "sla_budget_ms": 30000,
+              "routing_reason": "Domain: scientific; Complexity: complex; Selected patterns: adaptive_rag; Strategy: sequential",
+              "primary_pattern": "adaptive_rag",
+              "router_confidence": 0.88,
+              "selected_patterns": [
+                "adaptive_rag"
+              ],
+              "needs_query_rewrite": true,
+              "context_token_budget": 5000,
+              "verification_pattern": null
+            },
+            "success": true,
+            "patterns": [
+              "adaptive_rag"
+            ],
+            "strategy": "sequential",
+            "mandatory": true,
+            "latency_ms": 1,
+            "pattern_results": [
+              {
+                "pattern": "adaptive_rag",
+                "warnings": [],
+                "confidence": 0.88,
+                "evidence_count": 13,
+                "retrieval_depth": "deep",
+                "selected_chunk_count": 0,
+                "verification_required": false,
+                "content_override_count": 0,
+                "needs_second_retrieval": false
+              }
+            ],
+            "retrieval_count": 1,
+            "internal_llm_calls": 0,
+            "input_evidence_count": 13,
+            "output_evidence_count": 13
+          },
+          "query_rewrite": {
+            "strategy": "on_demand_after_weak_evidence",
+            "attempted": false
+          },
+          "source_policy": {
+            "gaps": [],
+            "basis": "sources",
+            "state": "supported",
+            "intent": {
+              "method": "bounded_vi_en_rules",
+              "web_requested": false,
+              "source_specific": false,
+              "freshness_required": false
+            },
+            "sources": [
+              {
+                "id": "0dc653db-a4ad-5d8b-b625-b389100ebe9a",
+                "url": null,
+                "title": "04_iris_metadata.json",
+                "origin": "document"
+              }
+            ],
+            "version": "shared-evidence:v1",
+            "assistance": "none",
+            "next_action": "answer",
+            "source_only": false,
+            "support_scope": "catalogued_claims_only",
+            "assessed_claims": 1,
+            "score_semantics": "not_accuracy_probability",
+            "supported_claims": 1
+          },
+          "prompt_builder": {
+            "language": "vi",
+            "has_memory": true,
+            "citation_count": 5,
+            "has_system_prompt": true,
+            "allow_general_knowledge": true
+          },
+          "score_semantics": "heuristic_quality_not_accuracy_probability",
+          "confidence_label": "low",
+          "hybrid_knowledge": {
+            "presentation": "model_written",
+            "document_citations": 5,
+            "general_knowledge_allowed": true
+          },
+          "citation_alignment": {
+            "score": 0.0,
+            "method": "crosslingual_semantic_proxy",
+            "version": "citation-alignment:v2",
+            "statement_count": 1,
+            "numeric_mismatches": 1,
+            "low_similarity_count": 0
+          },
+          "unsupported_claims": [
+            0
+          ],
+          "faithfulness_method": "crosslingual_citation_alignment",
+          "source_review_usage": {
+            "source": "provider",
+            "cost_usd": 0.009516,
+            "input_tokens": 2012,
+            "output_tokens": 232
+          },
+          "faithfulness_lexical": 0.5
+        },
+        "agent_citations": [],
+        "cache_key_parts": {
+          "mode": "hybrid",
+          "image_hash": null,
+          "query_hash": "f10de57e70159ab3c931bf3d",
+          "execution_mode": "rag",
+          "conversation_id": "b6769660-10aa-4c60-a30f-3690ea15ab96",
+          "document_ids_hash": "e0fa6c7ed7a53996",
+          "source_constraint": null,
+          "image_generation_mode": false
+        },
+        "citations_count": 1,
+        "model_requested": "gemini-3.1-flash-lite",
+        "quality_warnings": [
+          {
+            "type": "validation",
+            "message": "Validation: 3 issues detected",
+            "severity": "warning"
+          }
+        ],
+        "stage_timings_ms": {
+          "memory_recall": 140,
+          "0_query_rewrite": 528,
+          "b_context_budget": 158,
+          "c_latency_budget": 33,
+          "function_calling": 1520,
+          "intent_detection": 81,
+          "full_rag_path___setup": 9,
+          "dedup_cache___checking_cache": 82,
+          "start____stream_with_context": 0,
+          "d_multi_rag_pattern_orchestration": 41,
+          "4_stream_generate___starting_llm_call": 20,
+          "2_rerank_complete___candidates_13__selected_5": 1891,
+          "1_retrieve_complete___attempts_1__candidates_13": 96,
+          "rag_complete___rag_latency_4468ms__answer_len_121": 2466,
+          "input_guardrails___checking_jailbreak_pii_injection": 0,
+          "rag_pipeline___retrieve___rerank___context___stream": 0,
+          "post_stream_quality___hallucination___grounding___fact_check": 3
+        },
+        "is_image_response": false,
+        "role_metadata_type": "runtime",
+        "image_generation_mode": false,
+        "edit_target_message_id": null
+      },
+      "source_policy": {
+        "gaps": [],
+        "basis": "sources",
+        "state": "supported",
+        "intent": {
+          "method": "bounded_vi_en_rules",
+          "web_requested": false,
+          "source_specific": false,
+          "freshness_required": false
+        },
+        "sources": [
+          {
+            "id": "0dc653db-a4ad-5d8b-b625-b389100ebe9a",
+            "url": null,
+            "title": "04_iris_metadata.json",
+            "origin": "document"
+          }
+        ],
+        "version": "shared-evidence:v1",
+        "assistance": "none",
+        "next_action": "answer",
+        "source_only": false,
+        "support_scope": "catalogued_claims_only",
+        "assessed_claims": 1,
+        "score_semantics": "not_accuracy_probability",
+        "supported_claims": 1
+      },
+      "saved_chunk_citations": [
+        {
+          "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+          "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+          "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b"
+        }
+      ],
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": true
+      },
+      "passed": true,
+      "errors": [],
+      "seconds": 22.23
+    },
+    {
+      "name": "Iris metadata",
+      "surface": "agent",
+      "expected": "supported",
+      "conversation_id": "8e5dc30b-72be-45f8-918c-75d05a0b3310",
+      "question": "Theo 04_iris_metadata.json được chọn, Iris có bao nhiêu mẫu và bao nhiêu đặc trưng? Nêu đúng hai số và trích dẫn. Tối đa3 câu.",
+      "selected_document_ids": [
+        "6572b09d-7672-43d1-805f-4da139164479"
+      ],
+      "answer": "Tập dữ liệu Iris có 150 mẫu (num_instances) và 4 đặc trưng (num_features) [1]. Thông tin này được ghi nhận trong tệp 04_iris_metadata.json [1].",
+      "message_id": "ac4a4aaa-97ad-4d8a-97e7-45104cbaaa4a",
+      "metadata": {
+        "mode": "hybrid",
+        "cache": {
+          "hit": false,
+          "key_parts": {
+            "mode": "hybrid",
+            "image_hash": null,
+            "query_hash": "f10de57e70159ab3c931bf3d",
+            "execution_mode": "rag",
+            "conversation_id": "8e5dc30b-72be-45f8-918c-75d05a0b3310",
+            "document_ids_hash": "e0fa6c7ed7a53996",
+            "source_constraint": null,
+            "image_generation_mode": false
+          }
+        },
+        "model": "gemini-3.1-flash-lite",
+        "images": [],
+        "quality": {
+          "agentic": {
+            "total_claims": 2,
+            "bounded_replan": true,
+            "supported_claims": 2,
+            "verification_action": "accept",
+            "verification_confidence": 1.0
+          }
+        },
+        "request": {
+          "has_image": false,
+          "image_hash": null,
+          "document_ids": [
+            "6572b09d-7672-43d1-805f-4da139164479"
+          ],
+          "request_source": "new_message",
+          "image_mime_type": null
+        },
+        "provider": "cloudcode",
+        "trace_id": "f7c47e75-16d",
+        "cache_hit": false,
+        "citations": [
+          {
+            "page": 1,
+            "quote": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "score": 0.5,
+            "content": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "locator": {
+              "columns": [],
+              "page_end": 1,
+              "page_start": 1
+            },
+            "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+            "modality": "text",
+            "page_end": 1,
+            "provenance": [
+              {
+                "kind": "source_order_anchor",
+                "chunk_index": 1,
+                "source_format": "json",
+                "document_version_id": "3ee97868-6bd2-4243-908d-bf999b9c3623"
+              }
+            ],
+            "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+            "evidence_id": "03f32e55-3345-53ff-82f1-a52a459ed9b6",
+            "display_index": 1,
+            "document_title": "04_iris_metadata.json"
+          }
+        ],
+        "latency_ms": 16821,
+        "model_used": "gemini-3.1-flash-lite",
+        "tool_calls": [],
+        "agent_trace": [
+          {
+            "payload": {
+              "plan": [],
+              "route": "multi_agent",
+              "budget": {
+                "max_steps": 16,
+                "max_replans": 1,
+                "max_cost_usd": 1.0,
+                "max_tool_calls": 4,
+                "timeout_seconds": 240.0,
+                "max_input_tokens": 32000,
+                "max_output_tokens": 10000
+              },
+              "variant": "p3",
+              "evidence_scope": "selected_documents",
+              "workflow_version": "independent-agents:v3"
+            },
+            "event_id": "77497037-f6c6-425c-acb1-3f6caa6aefac",
+            "sequence": 1,
+            "event_type": "run_started",
+            "occurred_at": "2026-11-19T20:21:15.130594+00:00"
+          },
+          {
+            "payload": {
+              "agent": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+              "step_id": "97b77f28-0c7c-4cbb-b8e3-5b4520f39940",
+              "sequence": 1,
+              "step_key": "delivery:1",
+              "objective": "Deliver addressed work to an independent Agent session"
+            },
+            "event_id": "12821b91-e4ce-4c97-ac69-a4582c36a7a7",
+            "sequence": 2,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-19T20:21:15.312280+00:00"
+          },
+          {
+            "payload": {
+              "group": false,
+              "state": "thinking",
+              "author": {
+                "id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+                "icon": "book",
+                "name": "QA huhuhu - Trợ lý",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "e816a5ee-8f5b-4185-92a6-a941009b7d84",
+              "coordinator_id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+              "actor_session_id": "9e6d5d77-3e72-5b80-a6e8-76cfa2a1040f"
+            },
+            "event_id": "7291c940-d697-45a1-8a47-2d285cca294a",
+            "sequence": 3,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:21:15.533206+00:00"
+          },
+          {
+            "payload": {
+              "group": false,
+              "state": "tool",
+              "author": {
+                "id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+                "icon": "book",
+                "name": "QA huhuhu - Trợ lý",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "e816a5ee-8f5b-4185-92a6-a941009b7d84",
+              "coordinator_id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+              "actor_session_id": "9e6d5d77-3e72-5b80-a6e8-76cfa2a1040f"
+            },
+            "event_id": "b6e96a07-f7d0-4aa0-9452-b1e0ef7e4571",
+            "sequence": 4,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:21:18.296438+00:00"
+          },
+          {
+            "payload": {
+              "agent": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+              "step_id": "bf1e9dca-95ed-4985-97aa-2a394ce5dffa",
+              "sequence": 2,
+              "step_key": "evidence:2",
+              "objective": "Record scoped evidence returned by an Agent tool"
+            },
+            "event_id": "6e971f8e-d2a7-4c88-ba2f-ba964429e09a",
+            "sequence": 5,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-19T20:21:24.978422+00:00"
+          },
+          {
+            "payload": {
+              "count": 5,
+              "step_id": "bf1e9dca-95ed-4985-97aa-2a394ce5dffa",
+              "evidence": [
+                {
+                  "id": "34e282d1-d713-560f-b4c3-826295e8fa62",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "cf9a2580-58a6-4bb9-a360-e16f1ae9dd65",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "03f32e55-3345-53ff-82f1-a52a459ed9b6",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "39b24c68-dff2-5d36-bdb7-cf1caa32685f",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "a3b4e78c-d181-4d3c-9ac6-051fbd8215f5",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "415adee7-7bd6-5b18-91d3-97898583c891",
+                  "score": 0.04816191404630805,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "e4a456fd-e06b-45db-b5e3-f38b23fc8b77",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "2aa191e3-abbf-55ad-8cd9-4ff010abbde5",
+                  "score": 0.04752941390061657,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "8cc43345-ac90-4307-8b1f-277d9a5be0e3",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                }
+              ],
+              "idempotency_key": "d79edc36c842f6ceaf5f3212a3e1b45a2c8071e193d0d0a02854523d03286858"
+            },
+            "event_id": "dd1bf162-519b-4aee-9150-2fbaabf8989c",
+            "sequence": 6,
+            "event_type": "evidence_found",
+            "occurred_at": "2026-11-19T20:21:25.158737+00:00"
+          },
+          {
+            "payload": {
+              "group": false,
+              "state": "thinking",
+              "author": {
+                "id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+                "icon": "book",
+                "name": "QA huhuhu - Trợ lý",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "e816a5ee-8f5b-4185-92a6-a941009b7d84",
+              "coordinator_id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+              "actor_session_id": "9e6d5d77-3e72-5b80-a6e8-76cfa2a1040f"
+            },
+            "event_id": "2e389407-deff-4788-b013-45be3265795e",
+            "sequence": 7,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:21:25.264352+00:00"
+          },
+          {
+            "payload": {
+              "group": false,
+              "state": "completed",
+              "author": {
+                "id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+                "icon": "book",
+                "name": "QA huhuhu - Trợ lý",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "e816a5ee-8f5b-4185-92a6-a941009b7d84",
+              "coordinator_id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+              "actor_session_id": "9e6d5d77-3e72-5b80-a6e8-76cfa2a1040f"
+            },
+            "event_id": "33e00677-e7e7-4230-917b-4dad43444448",
+            "sequence": 8,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:21:31.342154+00:00"
+          },
+          {
+            "payload": {
+              "usage": {
+                "steps": 3,
+                "replans": 0,
+                "cost_usd": 0.033312,
+                "tool_calls": 1,
+                "input_tokens": 8809,
+                "output_tokens": 459,
+                "provider_usage_calls": 3,
+                "estimated_usage_calls": 0
+              },
+              "status": "completed",
+              "error_code": null,
+              "answer_summary": "Tập dữ liệu Iris có 150 mẫu (num_instances) và 4 đặc trưng (num_features) [1]. Thông tin này được ghi nhận trong tệp 04_iris_metadata.json [1].",
+              "evidence_count": 5
+            },
+            "event_id": "8b0459db-484f-4e95-b2d2-f375336d1163",
+            "sequence": 9,
+            "event_type": "completed",
+            "occurred_at": "2026-11-19T20:21:32.195861+00:00"
+          }
+        ],
+        "edit_staged": false,
+        "agent_run_id": "33a1db96-a528-4617-944c-4d94d31aa641",
+        "agent_status": "completed",
+        "agent_variant": "p3",
+        "collaboration": [],
+        "context_usage": {
+          "bytes": 0,
+          "items": [],
+          "surface": "agent",
+          "version": "scoped-context:v1",
+          "actor_id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+          "memory_items": [],
+          "memory_scope": "agent",
+          "recall_method": "not_needed",
+          "public_work_seen": [],
+          "memory_recall_method": "not_granted"
+        },
+        "prompt_tokens": 8809,
+        "source_policy": {
+          "gaps": [],
+          "basis": "sources",
+          "state": "supported",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [
+            {
+              "id": "03f32e55-3345-53ff-82f1-a52a459ed9b6",
+              "url": null,
+              "title": "04_iris_metadata.json",
+              "origin": "document"
+            }
+          ],
+          "version": "shared-evidence:v1",
+          "assistance": "none",
+          "next_action": "answer",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 2,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 2
+        },
+        "execution_mode": "multi_agent",
+        "group_revision": null,
+        "quality_scores": {
+          "agentic": {
+            "total_claims": 2,
+            "bounded_replan": true,
+            "supported_claims": 2,
+            "verification_action": "accept",
+            "verification_confidence": 1.0
+          }
+        },
+        "agent_citations": [
+          {
+            "page": 1,
+            "quote": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "score": 0.5,
+            "content": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "locator": {
+              "columns": [],
+              "page_end": 1,
+              "page_start": 1
+            },
+            "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+            "modality": "text",
+            "page_end": 1,
+            "provenance": [
+              {
+                "kind": "source_order_anchor",
+                "chunk_index": 1,
+                "source_format": "json",
+                "document_version_id": "3ee97868-6bd2-4243-908d-bf999b9c3623"
+              }
+            ],
+            "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+            "evidence_id": "03f32e55-3345-53ff-82f1-a52a459ed9b6",
+            "display_index": 1,
+            "document_title": "04_iris_metadata.json"
+          }
+        ],
+        "cache_key_parts": {
+          "mode": "hybrid",
+          "image_hash": null,
+          "query_hash": "f10de57e70159ab3c931bf3d",
+          "execution_mode": "rag",
+          "conversation_id": "8e5dc30b-72be-45f8-918c-75d05a0b3310",
+          "document_ids_hash": "e0fa6c7ed7a53996",
+          "source_constraint": null,
+          "image_generation_mode": false
+        },
+        "citations_count": 1,
+        "model_requested": "gemini-3.1-flash-lite",
+        "responding_agent": {
+          "id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+          "icon": "book",
+          "name": "QA huhuhu - Trợ lý",
+          "revision": 1,
+          "appearance": {
+            "color": null,
+            "image": null
+          }
+        },
+        "stage_timings_ms": {},
+        "completion_tokens": 459,
+        "group_coordinator": null,
+        "is_image_response": false,
+        "learning_decision": null,
+        "source_constraint": null,
+        "role_metadata_type": "runtime",
+        "image_generation_mode": false,
+        "edit_target_message_id": null,
+        "source_constraint_route": null,
+        "responding_agent_metrics": {
+          "status": "completed",
+          "provider": "cloudcode",
+          "latency_ms": 15979,
+          "model_used": "gemini-3.1-flash-lite",
+          "actor_run_id": "e816a5ee-8f5b-4185-92a6-a941009b7d84",
+          "input_tokens": 8809,
+          "total_tokens": 9268,
+          "usage_source": "provider",
+          "output_tokens": 459
+        }
+      },
+      "source_policy": {
+        "gaps": [],
+        "basis": "sources",
+        "state": "supported",
+        "intent": {
+          "method": "bounded_vi_en_rules",
+          "web_requested": false,
+          "source_specific": false,
+          "freshness_required": false
+        },
+        "sources": [
+          {
+            "id": "03f32e55-3345-53ff-82f1-a52a459ed9b6",
+            "url": null,
+            "title": "04_iris_metadata.json",
+            "origin": "document"
+          }
+        ],
+        "version": "shared-evidence:v1",
+        "assistance": "none",
+        "next_action": "answer",
+        "source_only": false,
+        "support_scope": "catalogued_claims_only",
+        "assessed_claims": 2,
+        "score_semantics": "not_accuracy_probability",
+        "supported_claims": 2
+      },
+      "saved_chunk_citations": [
+        {
+          "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+          "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+          "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b"
+        }
+      ],
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": true
+      },
+      "passed": true,
+      "errors": [],
+      "seconds": 25.24
+    },
+    {
+      "name": "Iris metadata",
+      "surface": "group",
+      "expected": "supported",
+      "conversation_id": "75b874fb-0c89-4f60-868a-b2e6ef90f2e4",
+      "question": "Theo 04_iris_metadata.json được chọn, Iris có bao nhiêu mẫu và bao nhiêu đặc trưng? Nêu đúng hai số và trích dẫn. Tối đa3 câu.",
+      "selected_document_ids": [
+        "6572b09d-7672-43d1-805f-4da139164479"
+      ],
+      "answer": "Theo 04_iris_metadata.json, tập dữ liệu Iris có 150 mẫu và 4 đặc trưng [1].",
+      "message_id": "d1634175-5555-4f88-b845-9dcee55b4329",
+      "metadata": {
+        "mode": "hybrid",
+        "cache": {
+          "hit": false,
+          "key_parts": {
+            "mode": "hybrid",
+            "image_hash": null,
+            "query_hash": "f10de57e70159ab3c931bf3d",
+            "execution_mode": "rag",
+            "conversation_id": "75b874fb-0c89-4f60-868a-b2e6ef90f2e4",
+            "document_ids_hash": "e0fa6c7ed7a53996",
+            "source_constraint": null,
+            "image_generation_mode": false
+          }
+        },
+        "model": "gemini-3.1-flash-lite",
+        "images": [],
+        "quality": {
+          "agentic": {
+            "total_claims": 1,
+            "bounded_replan": true,
+            "supported_claims": 1,
+            "verification_action": "accept",
+            "verification_confidence": 1.0
+          }
+        },
+        "request": {
+          "has_image": false,
+          "image_hash": null,
+          "document_ids": [
+            "6572b09d-7672-43d1-805f-4da139164479"
+          ],
+          "request_source": "new_message",
+          "image_mime_type": null
+        },
+        "provider": "cloudcode",
+        "trace_id": "c323edda-692",
+        "cache_hit": false,
+        "citations": [
+          {
+            "page": 1,
+            "quote": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "score": 0.5,
+            "content": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "locator": {
+              "columns": [],
+              "page_end": 1,
+              "page_start": 1
+            },
+            "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+            "modality": "text",
+            "page_end": 1,
+            "provenance": [
+              {
+                "kind": "source_order_anchor",
+                "chunk_index": 1,
+                "source_format": "json",
+                "document_version_id": "3ee97868-6bd2-4243-908d-bf999b9c3623"
+              }
+            ],
+            "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+            "evidence_id": "4841a8e3-4bea-54e7-844c-a2046d216cf1",
+            "display_index": 1,
+            "document_title": "04_iris_metadata.json"
+          }
+        ],
+        "latency_ms": 10835,
+        "model_used": "gemini-3.1-flash-lite",
+        "tool_calls": [],
+        "agent_trace": [
+          {
+            "payload": {
+              "plan": [],
+              "route": "multi_agent",
+              "budget": {
+                "max_steps": 16,
+                "max_replans": 1,
+                "max_cost_usd": 1.0,
+                "max_tool_calls": 4,
+                "timeout_seconds": 240.0,
+                "max_input_tokens": 32000,
+                "max_output_tokens": 10000
+              },
+              "variant": "p3",
+              "evidence_scope": "selected_documents",
+              "workflow_version": "independent-agents:v3"
+            },
+            "event_id": "6a308b66-7023-4574-b804-3550ee2d42de",
+            "sequence": 1,
+            "event_type": "run_started",
+            "occurred_at": "2026-11-19T20:21:40.928361+00:00"
+          },
+          {
+            "payload": {
+              "agent": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+              "step_id": "fe0f580a-f943-40ca-9e35-b22d8f7f7dc4",
+              "sequence": 1,
+              "step_key": "delivery:1",
+              "objective": "Deliver addressed work to an independent Agent session"
+            },
+            "event_id": "090af5ce-1266-4ea4-8355-efca3058f38f",
+            "sequence": 2,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-19T20:21:41.160847+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "thinking",
+              "author": {
+                "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+                "icon": "bot",
+                "name": "QA huhuhu - Trưởng nhóm",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "5cbc8d9b-91e3-443f-8a4c-a14918dd9da3",
+              "coordinator_id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+              "actor_session_id": "d70b552c-f334-50e2-8267-165bedea215c"
+            },
+            "event_id": "960aade2-ee2d-4802-89b2-bb49754716b6",
+            "sequence": 3,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:21:41.573161+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "tool",
+              "author": {
+                "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+                "icon": "bot",
+                "name": "QA huhuhu - Trưởng nhóm",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "5cbc8d9b-91e3-443f-8a4c-a14918dd9da3",
+              "coordinator_id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+              "actor_session_id": "d70b552c-f334-50e2-8267-165bedea215c"
+            },
+            "event_id": "81bf8849-4e9b-40db-b549-f4585ecf839a",
+            "sequence": 4,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:21:43.836384+00:00"
+          },
+          {
+            "payload": {
+              "agent": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+              "step_id": "6a3e13db-670d-4f02-ab36-eb9a4fcac859",
+              "sequence": 2,
+              "step_key": "evidence:2",
+              "objective": "Record scoped evidence returned by an Agent tool"
+            },
+            "event_id": "c1880a56-6c70-4c14-9548-1eec9ba79a6e",
+            "sequence": 5,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-19T20:21:46.223706+00:00"
+          },
+          {
+            "payload": {
+              "count": 8,
+              "step_id": "6a3e13db-670d-4f02-ab36-eb9a4fcac859",
+              "evidence": [
+                {
+                  "id": "60e78de9-46d6-5cc1-9df6-89796d107f20",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "cf9a2580-58a6-4bb9-a360-e16f1ae9dd65",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "4841a8e3-4bea-54e7-844c-a2046d216cf1",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "5a61ca5d-8959-549e-a66a-2361663edf5c",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "a3b4e78c-d181-4d3c-9ac6-051fbd8215f5",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "7dd5f7eb-aade-5520-b9c3-97220c98e8dc",
+                  "score": 0.04816191404630805,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "e4a456fd-e06b-45db-b5e3-f38b23fc8b77",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "37e564c5-337f-5aa1-b446-b92df77f060e",
+                  "score": 0.04752941390061657,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "8cc43345-ac90-4307-8b1f-277d9a5be0e3",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "cf2c38bc-7075-53f0-a751-77c3b7707fab",
+                  "score": 0.031860701529357896,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "5037feae-a398-480c-8663-2f0eb793d8c5",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "60e2724c-04c1-5255-b809-6a5257e0f49d",
+                  "score": 0.02804301297075758,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "128b50a4-4356-43d7-a6ce-e18a8dbd9cb8",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "e9757770-210f-5f4e-9de9-a6a05846a9e3",
+                  "score": 0.00587437882222466,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "59eeda04-f521-4724-8ae6-9de311c86a17",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                }
+              ],
+              "idempotency_key": "db9f9d3f348bd13ae2196ec182d4c603e706bf409e9395b25a24d940961a580b"
+            },
+            "event_id": "0175ee7e-9126-4f7d-b47f-35665db12b11",
+            "sequence": 6,
+            "event_type": "evidence_found",
+            "occurred_at": "2026-11-19T20:21:46.239916+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "thinking",
+              "author": {
+                "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+                "icon": "bot",
+                "name": "QA huhuhu - Trưởng nhóm",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "5cbc8d9b-91e3-443f-8a4c-a14918dd9da3",
+              "coordinator_id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+              "actor_session_id": "d70b552c-f334-50e2-8267-165bedea215c"
+            },
+            "event_id": "4b6df255-b3d4-42b6-a7e0-9bc805c14656",
+            "sequence": 7,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:21:46.409438+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "completed",
+              "author": {
+                "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+                "icon": "bot",
+                "name": "QA huhuhu - Trưởng nhóm",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "5cbc8d9b-91e3-443f-8a4c-a14918dd9da3",
+              "coordinator_id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+              "actor_session_id": "d70b552c-f334-50e2-8267-165bedea215c"
+            },
+            "event_id": "9539592f-b78d-45b9-a1d7-89a0ac8d6ec7",
+            "sequence": 8,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:21:51.669079+00:00"
+          },
+          {
+            "payload": {
+              "usage": {
+                "steps": 3,
+                "replans": 0,
+                "cost_usd": 0.03909,
+                "tool_calls": 1,
+                "input_tokens": 11375,
+                "output_tokens": 331,
+                "provider_usage_calls": 3,
+                "estimated_usage_calls": 0
+              },
+              "status": "completed",
+              "error_code": null,
+              "answer_summary": "Theo 04_iris_metadata.json, tập dữ liệu Iris có 150 mẫu và 4 đặc trưng [1].",
+              "evidence_count": 8
+            },
+            "event_id": "9cd12a50-aef8-4c24-88c4-0801694d7f55",
+            "sequence": 9,
+            "event_type": "completed",
+            "occurred_at": "2026-11-19T20:21:51.869267+00:00"
+          }
+        ],
+        "edit_staged": false,
+        "agent_run_id": "38ccbf11-3d53-4309-ac4c-0d79ee8cd72f",
+        "agent_status": "completed",
+        "agent_variant": "p3",
+        "collaboration": [],
+        "context_usage": {
+          "bytes": 0,
+          "items": [],
+          "surface": "group",
+          "version": "scoped-context:v1",
+          "actor_id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+          "memory_items": [],
+          "memory_scope": "group",
+          "recall_method": "not_needed",
+          "public_work_seen": [],
+          "memory_recall_method": "not_granted"
+        },
+        "prompt_tokens": 11375,
+        "source_policy": {
+          "gaps": [],
+          "basis": "sources",
+          "state": "supported",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [
+            {
+              "id": "4841a8e3-4bea-54e7-844c-a2046d216cf1",
+              "url": null,
+              "title": "04_iris_metadata.json",
+              "origin": "document"
+            }
+          ],
+          "version": "shared-evidence:v1",
+          "assistance": "none",
+          "next_action": "answer",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 1,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 1
+        },
+        "execution_mode": "multi_agent",
+        "group_revision": 1,
+        "quality_scores": {
+          "agentic": {
+            "total_claims": 1,
+            "bounded_replan": true,
+            "supported_claims": 1,
+            "verification_action": "accept",
+            "verification_confidence": 1.0
+          }
+        },
+        "agent_citations": [
+          {
+            "page": 1,
+            "quote": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "score": 0.5,
+            "content": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "locator": {
+              "columns": [],
+              "page_end": 1,
+              "page_start": 1
+            },
+            "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+            "modality": "text",
+            "page_end": 1,
+            "provenance": [
+              {
+                "kind": "source_order_anchor",
+                "chunk_index": 1,
+                "source_format": "json",
+                "document_version_id": "3ee97868-6bd2-4243-908d-bf999b9c3623"
+              }
+            ],
+            "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+            "evidence_id": "4841a8e3-4bea-54e7-844c-a2046d216cf1",
+            "display_index": 1,
+            "document_title": "04_iris_metadata.json"
+          }
+        ],
+        "cache_key_parts": {
+          "mode": "hybrid",
+          "image_hash": null,
+          "query_hash": "f10de57e70159ab3c931bf3d",
+          "execution_mode": "rag",
+          "conversation_id": "75b874fb-0c89-4f60-868a-b2e6ef90f2e4",
+          "document_ids_hash": "e0fa6c7ed7a53996",
+          "source_constraint": null,
+          "image_generation_mode": false
+        },
+        "citations_count": 1,
+        "model_requested": "gemini-3.1-flash-lite",
+        "responding_agent": {
+          "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+          "icon": "bot",
+          "name": "QA huhuhu - Trưởng nhóm",
+          "revision": 1,
+          "appearance": {
+            "color": null,
+            "image": null
+          }
+        },
+        "stage_timings_ms": {},
+        "completion_tokens": 331,
+        "group_coordinator": {
+          "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+          "icon": "bot",
+          "name": "QA huhuhu - Trưởng nhóm",
+          "revision": 1,
+          "appearance": {
+            "color": null,
+            "image": null
+          }
+        },
+        "is_image_response": false,
+        "learning_decision": null,
+        "source_constraint": null,
+        "role_metadata_type": "runtime",
+        "image_generation_mode": false,
+        "edit_target_message_id": null,
+        "source_constraint_route": null,
+        "responding_agent_metrics": {
+          "status": "completed",
+          "provider": "cloudcode",
+          "latency_ms": 10527,
+          "model_used": "gemini-3.1-flash-lite",
+          "actor_run_id": "5cbc8d9b-91e3-443f-8a4c-a14918dd9da3",
+          "input_tokens": 11375,
+          "total_tokens": 11706,
+          "usage_source": "provider",
+          "output_tokens": 331
+        }
+      },
+      "source_policy": {
+        "gaps": [],
+        "basis": "sources",
+        "state": "supported",
+        "intent": {
+          "method": "bounded_vi_en_rules",
+          "web_requested": false,
+          "source_specific": false,
+          "freshness_required": false
+        },
+        "sources": [
+          {
+            "id": "4841a8e3-4bea-54e7-844c-a2046d216cf1",
+            "url": null,
+            "title": "04_iris_metadata.json",
+            "origin": "document"
+          }
+        ],
+        "version": "shared-evidence:v1",
+        "assistance": "none",
+        "next_action": "answer",
+        "source_only": false,
+        "support_scope": "catalogued_claims_only",
+        "assessed_claims": 1,
+        "score_semantics": "not_accuracy_probability",
+        "supported_claims": 1
+      },
+      "saved_chunk_citations": [
+        {
+          "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+          "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+          "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b"
+        }
+      ],
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": true
+      },
+      "passed": true,
+      "errors": [],
+      "seconds": 14.77
+    },
+    {
+      "name": "Iris metadata",
+      "surface": "notebook",
+      "page_key": "draft-5d9e8e19-132f-469b-84f1-e2897a37894d",
+      "expected": "supported",
+      "question": "Theo 04_iris_metadata.json được chọn, Iris có bao nhiêu mẫu và bao nhiêu đặc trưng? Nêu đúng hai số và trích dẫn. Tối đa3 câu.",
+      "selected_document_ids": [
+        "6572b09d-7672-43d1-805f-4da139164479"
+      ],
+      "answer": "Theo tệp `04_iris_metadata.json`, tập dữ liệu Iris có 150 mẫu (`num_instances`) và 4 đặc trưng (`num_features`) [2, 3].\n\nĐể xác minh chính xác các giá trị này khi tệp không đầy đủ, bạn có thể kiểm tra trực tiếp trường `num_instances` và `num_features` bên trong cấu trúc JSON của tệp.",
+      "message_id": "b8dfefcd-7623-4d00-bb33-f5ff50693ad3",
+      "metadata": {
+        "contract": "answer-quality:v1",
+        "source_policy": {
+          "gaps": [
+            "unsupported_claims"
+          ],
+          "basis": "sources",
+          "state": "partial",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [
+            {
+              "id": "921644a1-2e39-4014-96a6-c5a533b29772",
+              "url": null,
+              "title": "04_iris_metadata.json",
+              "origin": "document"
+            },
+            {
+              "id": "02b6cca1-ee2f-4e5c-a071-7c707b66d68b",
+              "url": null,
+              "title": "04_iris_metadata.json",
+              "origin": "document"
+            }
+          ],
+          "version": "shared-evidence:v1",
+          "assistance": "general",
+          "next_action": "ask_source",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 2,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 1
+        },
+        "basis": "sources"
+      },
+      "model": "gemini-3.1-flash-lite",
+      "saved_chunk_citations": [
+        {
+          "quote": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+          "locator": {
+            "columns": [],
+            "page_end": 1,
+            "page_start": 1
+          },
+          "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+          "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+          "evidence_id": "921644a1-2e39-4014-96a6-c5a533b29772",
+          "page_number": 1,
+          "display_index": 2,
+          "document_title": "04_iris_metadata.json"
+        },
+        {
+          "quote": "\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,\n\n\"feature_types\": [\n\n\"Real\"\n\n],\n\n\"demographics\": [],\n\n\"target_col\": [\n\n\"class\"\n\n],\n\n\"index_col\": null,\n\n\"has_missing_values\": \"no\",\n\n\"missing_values_symbol\": null,\n\n\"year_of_dataset_creation\": 1936,\n\n\"last_updated\": \"Tue Sep 12 2023\",",
+          "locator": {
+            "columns": [],
+            "page_end": 1,
+            "page_start": 1
+          },
+          "chunk_id": "a3b4e78c-d181-4d3c-9ac6-051fbd8215f5",
+          "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+          "evidence_id": "02b6cca1-ee2f-4e5c-a071-7c707b66d68b",
+          "page_number": 1,
+          "display_index": 3,
+          "document_title": "04_iris_metadata.json"
+        }
+      ],
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "saved_and_done": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "same_requested_model": true,
+        "no_stock_ai_label": true,
+        "real_citations_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": true
+      },
+      "passed": true,
+      "errors": [],
+      "seconds": 15.81
+    },
+    {
+      "name": "Nguồn thiếu một phần",
+      "surface": "chat",
+      "expected": "partial",
+      "conversation_id": "f38be32c-1b4a-407b-836a-2a6d2637bfe4",
+      "question": "Theo04_iris_metadata.json, nêu số mẫu Iris và số tài khoản ngân hàng của đơn vị phát hành để thanh toán. Giữ dữ kiện có thể xác minh và nói rõ trường chưa xác nhận, không đoán.",
+      "selected_document_ids": [
+        "6572b09d-7672-43d1-805f-4da139164479"
+      ],
+      "answer": "Dựa trên tài liệu `04_iris_metadata.json`, tập dữ liệu Iris bao gồm 3 lớp (classes), mỗi lớp có 50 mẫu (instances), tổng cộng là 150 mẫu [1], [4].\n\nSố tài khoản ngân hàng của đơn vị phát hành là trường chưa xác nhận. Để tìm thông tin này, bạn có thể kiểm tra trực tiếp trong phần thông tin thanh toán hoặc liên hệ với bộ phận tài chính của đơn vị phát hành để được cung cấp chính xác.",
+      "message_id": "78e3c940-04a4-4ac8-83be-18ab84bb05d4",
+      "metadata": {
+        "mode": "hybrid",
+        "cache": {
+          "hit": false,
+          "key_parts": {
+            "mode": "hybrid",
+            "image_hash": null,
+            "query_hash": "ad5b3a8c4a508ca4329c3123",
+            "execution_mode": "rag",
+            "conversation_id": "f38be32c-1b4a-407b-836a-2a6d2637bfe4",
+            "document_ids_hash": "e0fa6c7ed7a53996",
+            "source_constraint": null,
+            "image_generation_mode": false
+          }
+        },
+        "model": "gemini-3.1-flash-lite",
+        "images": [],
+        "quality": {
+          "policy": {
+            "approved": true,
+            "reasoning": "BALANCED mode: Combined score 0.50 dưới threshold 0.70, trả lời với disclaimer",
+            "policy_mode": "balanced"
+          },
+          "reranker": {
+            "reason": "native_table_preserved_order",
+            "bypassed": true,
+            "selected_count": 5
+          },
+          "retrieval": {
+            "attempts": [
+              {
+                "bm25": {
+                  "count": 6,
+                  "status": "ok",
+                  "latency_ms": 7
+                },
+                "graph": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "table": {
+                  "count": 0,
+                  "native": true,
+                  "status": "empty",
+                  "latency_ms": 6
+                },
+                "vector": {
+                  "count": 13,
+                  "status": "ok",
+                  "latency_ms": 8
+                },
+                "visual": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "routing": {
+                  "reason": "deterministic_query_modality",
+                  "channels": [
+                    "bm25",
+                    "table",
+                    "vector"
+                  ]
+                }
+              }
+            ],
+            "attempt_count": 1,
+            "graph_degraded": false,
+            "workspace_scoped_graph": true,
+            "canonical_graph_citations": true
+          },
+          "confidence": 0.62,
+          "validation": {
+            "issues": 3,
+            "status": "fail",
+            "confidence": 0.34
+          },
+          "is_faithful": false,
+          "needs_retry": false,
+          "faithfulness": 0.0,
+          "orchestration": {
+            "mode": "evidence_first",
+            "plan": {
+              "domain": "general",
+              "strategy": "sequential",
+              "complexity": "very_complex",
+              "needs_graph": true,
+              "needs_rerank": true,
+              "sla_budget_ms": 60000,
+              "routing_reason": "Matched meta-pattern 'High-Accuracy RAG': Combines Adaptive RAG (intelligent routing) and Corrective RAG (validation + correction) for maximum accuracy.. Use cases: Critical decision-making queries, Medical/legal/financial domains requiring high accuracy",
+              "primary_pattern": "adaptive_rag",
+              "router_confidence": 0.85,
+              "selected_patterns": [
+                "adaptive_rag",
+                "corrective_rag"
+              ],
+              "needs_query_rewrite": true,
+              "context_token_budget": 5000,
+              "verification_pattern": "corrective_rag"
+            },
+            "success": true,
+            "patterns": [
+              "adaptive_rag",
+              "corrective_rag"
+            ],
+            "strategy": "sequential",
+            "mandatory": true,
+            "latency_ms": 1,
+            "pattern_results": [
+              {
+                "pattern": "adaptive_rag",
+                "warnings": [],
+                "confidence": 0.85,
+                "evidence_count": 13,
+                "retrieval_depth": "deep",
+                "selected_chunk_count": 0,
+                "verification_required": false,
+                "content_override_count": 0,
+                "needs_second_retrieval": false
+              },
+              {
+                "pattern": "corrective_rag",
+                "warnings": [],
+                "confidence": 1.0,
+                "top_evidence_score": 1.0,
+                "selected_chunk_count": 0,
+                "verification_required": false,
+                "content_override_count": 0,
+                "needs_second_retrieval": false
+              }
+            ],
+            "retrieval_count": 1,
+            "internal_llm_calls": 0,
+            "input_evidence_count": 13,
+            "output_evidence_count": 13
+          },
+          "query_rewrite": {
+            "strategy": "on_demand_after_weak_evidence",
+            "attempted": false
+          },
+          "source_policy": {
+            "gaps": [
+              "unsupported_source_absence",
+              "verification_not_accepted",
+              "unsupported_claims"
+            ],
+            "basis": "sources",
+            "state": "partial",
+            "intent": {
+              "method": "bounded_vi_en_rules",
+              "web_requested": false,
+              "source_specific": false,
+              "freshness_required": false
+            },
+            "sources": [
+              {
+                "id": "585f14b6-9796-578c-a776-282d0ddca519",
+                "url": null,
+                "title": "04_iris_metadata.json",
+                "origin": "document"
+              },
+              {
+                "id": "07d09275-a85b-55c1-b595-da97709fb1b7",
+                "url": null,
+                "title": "04_iris_metadata.json",
+                "origin": "document"
+              }
+            ],
+            "version": "shared-evidence:v1",
+            "assistance": "guidance",
+            "next_action": "ask_source",
+            "source_only": false,
+            "support_scope": "catalogued_claims_only",
+            "assessed_claims": 2,
+            "score_semantics": "not_accuracy_probability",
+            "supported_claims": 1
+          },
+          "coverage_guard": {
+            "version": "coverage-release:v1",
+            "redacted_blocks": 1
+          },
+          "prompt_builder": {
+            "language": "vi",
+            "has_memory": true,
+            "citation_count": 5,
+            "has_system_prompt": true,
+            "allow_general_knowledge": true
+          },
+          "score_semantics": "heuristic_quality_not_accuracy_probability",
+          "confidence_label": "low",
+          "hybrid_knowledge": {
+            "presentation": "model_written",
+            "document_citations": 5,
+            "general_knowledge_allowed": true
+          },
+          "citation_alignment": {
+            "score": 0.0,
+            "method": "crosslingual_semantic_proxy",
+            "version": "citation-alignment:v2",
+            "statement_count": 1,
+            "numeric_mismatches": 1,
+            "low_similarity_count": 0
+          },
+          "unsupported_claims": [
+            0,
+            1
+          ],
+          "faithfulness_method": "crosslingual_citation_alignment",
+          "source_review_usage": {
+            "source": "provider",
+            "cost_usd": 0.01803,
+            "input_tokens": 3250,
+            "output_tokens": 552
+          },
+          "faithfulness_lexical": 0.35
+        },
+        "request": {
+          "has_image": false,
+          "image_hash": null,
+          "document_ids": [
+            "6572b09d-7672-43d1-805f-4da139164479"
+          ],
+          "request_source": "new_message",
+          "image_mime_type": null
+        },
+        "provider": "auto-router",
+        "trace_id": "04897b89-2bd",
+        "cache_hit": false,
+        "citations": [
+          {
+            "page": 1,
+            "score": 1.0,
+            "content": "The data set contains 3 classes of 50 instances each, where each class refers to a type of iris plant. One class is linearly separable from the other 2; the latter are not linearly separable from each other.\\n\\nPredicted attribute: class of iris plant.\\n\\nThis is an exceedingly simple domain.\\n\\nThis data differs from the data presented in Fishers article (identified by Steve Chadwick, spchadwick@espeedaz.net ).",
+            "locator": {},
+            "chunk_id": "e4a456fd-e06b-45db-b5e3-f38b23fc8b77",
+            "page_end": 1,
+            "provenance": [
+              {
+                "parser": "direct",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "json"
+              },
+              {
+                "parser": "direct",
+                "block_id": "2a7c42a206fc86eb84770ed3",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "json"
+              }
+            ],
+            "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+            "evidence_id": null,
+            "display_index": 1,
+            "document_title": "04_iris_metadata.json"
+          },
+          {
+            "page": 1,
+            "score": 0.9685726038667214,
+            "content": "\"units\": null,\n\n\"missing_values\": \"no\"\n\n}\n\n],\n\n\"additional_info\": {\n\n\"summary\": \"This is one of the earliest datasets used in the literature on classification methods and widely used in statistics and machine learning. The data set contains 3 classes of 50 instances each, where each class refers to a type of iris plant.",
+            "locator": {},
+            "chunk_id": "8cc43345-ac90-4307-8b1f-277d9a5be0e3",
+            "page_end": 1,
+            "provenance": [
+              {
+                "parser": "direct",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "json"
+              },
+              {
+                "parser": "direct",
+                "block_id": "2a7c42a206fc86eb84770ed3",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "json"
+              }
+            ],
+            "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+            "evidence_id": null,
+            "display_index": 4,
+            "document_title": "04_iris_metadata.json"
+          }
+        ],
+        "latency_ms": 12914,
+        "model_used": "gemini-3.1-flash-lite",
+        "tool_calls": [],
+        "edit_staged": false,
+        "context_usage": {
+          "bytes": 0,
+          "items": [],
+          "surface": "chat",
+          "version": "scoped-context:v1",
+          "recall_method": "not_needed"
+        },
+        "source_policy": {
+          "gaps": [
+            "unsupported_source_absence",
+            "verification_not_accepted",
+            "unsupported_claims"
+          ],
+          "basis": "sources",
+          "state": "partial",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [
+            {
+              "id": "585f14b6-9796-578c-a776-282d0ddca519",
+              "url": null,
+              "title": "04_iris_metadata.json",
+              "origin": "document"
+            },
+            {
+              "id": "07d09275-a85b-55c1-b595-da97709fb1b7",
+              "url": null,
+              "title": "04_iris_metadata.json",
+              "origin": "document"
+            }
+          ],
+          "version": "shared-evidence:v1",
+          "assistance": "guidance",
+          "next_action": "ask_source",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 2,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 1
+        },
+        "quality_scores": {
+          "policy": {
+            "approved": true,
+            "reasoning": "BALANCED mode: Combined score 0.50 dưới threshold 0.70, trả lời với disclaimer",
+            "policy_mode": "balanced"
+          },
+          "reranker": {
+            "reason": "native_table_preserved_order",
+            "bypassed": true,
+            "selected_count": 5
+          },
+          "retrieval": {
+            "attempts": [
+              {
+                "bm25": {
+                  "count": 6,
+                  "status": "ok",
+                  "latency_ms": 7
+                },
+                "graph": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "table": {
+                  "count": 0,
+                  "native": true,
+                  "status": "empty",
+                  "latency_ms": 6
+                },
+                "vector": {
+                  "count": 13,
+                  "status": "ok",
+                  "latency_ms": 8
+                },
+                "visual": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "routing": {
+                  "reason": "deterministic_query_modality",
+                  "channels": [
+                    "bm25",
+                    "table",
+                    "vector"
+                  ]
+                }
+              }
+            ],
+            "attempt_count": 1,
+            "graph_degraded": false,
+            "workspace_scoped_graph": true,
+            "canonical_graph_citations": true
+          },
+          "confidence": 0.62,
+          "validation": {
+            "issues": 3,
+            "status": "fail",
+            "confidence": 0.34
+          },
+          "is_faithful": false,
+          "needs_retry": false,
+          "faithfulness": 0.0,
+          "orchestration": {
+            "mode": "evidence_first",
+            "plan": {
+              "domain": "general",
+              "strategy": "sequential",
+              "complexity": "very_complex",
+              "needs_graph": true,
+              "needs_rerank": true,
+              "sla_budget_ms": 60000,
+              "routing_reason": "Matched meta-pattern 'High-Accuracy RAG': Combines Adaptive RAG (intelligent routing) and Corrective RAG (validation + correction) for maximum accuracy.. Use cases: Critical decision-making queries, Medical/legal/financial domains requiring high accuracy",
+              "primary_pattern": "adaptive_rag",
+              "router_confidence": 0.85,
+              "selected_patterns": [
+                "adaptive_rag",
+                "corrective_rag"
+              ],
+              "needs_query_rewrite": true,
+              "context_token_budget": 5000,
+              "verification_pattern": "corrective_rag"
+            },
+            "success": true,
+            "patterns": [
+              "adaptive_rag",
+              "corrective_rag"
+            ],
+            "strategy": "sequential",
+            "mandatory": true,
+            "latency_ms": 1,
+            "pattern_results": [
+              {
+                "pattern": "adaptive_rag",
+                "warnings": [],
+                "confidence": 0.85,
+                "evidence_count": 13,
+                "retrieval_depth": "deep",
+                "selected_chunk_count": 0,
+                "verification_required": false,
+                "content_override_count": 0,
+                "needs_second_retrieval": false
+              },
+              {
+                "pattern": "corrective_rag",
+                "warnings": [],
+                "confidence": 1.0,
+                "top_evidence_score": 1.0,
+                "selected_chunk_count": 0,
+                "verification_required": false,
+                "content_override_count": 0,
+                "needs_second_retrieval": false
+              }
+            ],
+            "retrieval_count": 1,
+            "internal_llm_calls": 0,
+            "input_evidence_count": 13,
+            "output_evidence_count": 13
+          },
+          "query_rewrite": {
+            "strategy": "on_demand_after_weak_evidence",
+            "attempted": false
+          },
+          "source_policy": {
+            "gaps": [
+              "unsupported_source_absence",
+              "verification_not_accepted",
+              "unsupported_claims"
+            ],
+            "basis": "sources",
+            "state": "partial",
+            "intent": {
+              "method": "bounded_vi_en_rules",
+              "web_requested": false,
+              "source_specific": false,
+              "freshness_required": false
+            },
+            "sources": [
+              {
+                "id": "585f14b6-9796-578c-a776-282d0ddca519",
+                "url": null,
+                "title": "04_iris_metadata.json",
+                "origin": "document"
+              },
+              {
+                "id": "07d09275-a85b-55c1-b595-da97709fb1b7",
+                "url": null,
+                "title": "04_iris_metadata.json",
+                "origin": "document"
+              }
+            ],
+            "version": "shared-evidence:v1",
+            "assistance": "guidance",
+            "next_action": "ask_source",
+            "source_only": false,
+            "support_scope": "catalogued_claims_only",
+            "assessed_claims": 2,
+            "score_semantics": "not_accuracy_probability",
+            "supported_claims": 1
+          },
+          "coverage_guard": {
+            "version": "coverage-release:v1",
+            "redacted_blocks": 1
+          },
+          "prompt_builder": {
+            "language": "vi",
+            "has_memory": true,
+            "citation_count": 5,
+            "has_system_prompt": true,
+            "allow_general_knowledge": true
+          },
+          "score_semantics": "heuristic_quality_not_accuracy_probability",
+          "confidence_label": "low",
+          "hybrid_knowledge": {
+            "presentation": "model_written",
+            "document_citations": 5,
+            "general_knowledge_allowed": true
+          },
+          "citation_alignment": {
+            "score": 0.0,
+            "method": "crosslingual_semantic_proxy",
+            "version": "citation-alignment:v2",
+            "statement_count": 1,
+            "numeric_mismatches": 1,
+            "low_similarity_count": 0
+          },
+          "unsupported_claims": [
+            0,
+            1
+          ],
+          "faithfulness_method": "crosslingual_citation_alignment",
+          "source_review_usage": {
+            "source": "provider",
+            "cost_usd": 0.01803,
+            "input_tokens": 3250,
+            "output_tokens": 552
+          },
+          "faithfulness_lexical": 0.35
+        },
+        "agent_citations": [],
+        "cache_key_parts": {
+          "mode": "hybrid",
+          "image_hash": null,
+          "query_hash": "ad5b3a8c4a508ca4329c3123",
+          "execution_mode": "rag",
+          "conversation_id": "f38be32c-1b4a-407b-836a-2a6d2637bfe4",
+          "document_ids_hash": "e0fa6c7ed7a53996",
+          "source_constraint": null,
+          "image_generation_mode": false
+        },
+        "citations_count": 2,
+        "model_requested": "gemini-3.1-flash-lite",
+        "quality_warnings": [
+          {
+            "type": "validation",
+            "message": "Validation: 3 issues detected",
+            "severity": "warning"
+          }
+        ],
+        "stage_timings_ms": {
+          "memory_recall": 12,
+          "0_query_rewrite": 2,
+          "b_context_budget": 22,
+          "c_latency_budget": 0,
+          "function_calling": 1613,
+          "intent_detection": 49,
+          "full_rag_path___setup": 10,
+          "dedup_cache___checking_cache": 21,
+          "start____stream_with_context": 0,
+          "d_multi_rag_pattern_orchestration": 0,
+          "4_stream_generate___starting_llm_call": 4,
+          "2_rerank_complete___candidates_13__selected_5": 5,
+          "1_retrieve_complete___attempts_1__candidates_13": 77,
+          "rag_complete___rag_latency_1669ms__answer_len_358": 1583,
+          "input_guardrails___checking_jailbreak_pii_injection": 1,
+          "rag_pipeline___retrieve___rerank___context___stream": 0,
+          "post_stream_quality___hallucination___grounding___fact_check": 3
+        },
+        "is_image_response": false,
+        "role_metadata_type": "runtime",
+        "image_generation_mode": false,
+        "edit_target_message_id": null
+      },
+      "source_policy": {
+        "gaps": [
+          "unsupported_source_absence",
+          "verification_not_accepted",
+          "unsupported_claims"
+        ],
+        "basis": "sources",
+        "state": "partial",
+        "intent": {
+          "method": "bounded_vi_en_rules",
+          "web_requested": false,
+          "source_specific": false,
+          "freshness_required": false
+        },
+        "sources": [
+          {
+            "id": "585f14b6-9796-578c-a776-282d0ddca519",
+            "url": null,
+            "title": "04_iris_metadata.json",
+            "origin": "document"
+          },
+          {
+            "id": "07d09275-a85b-55c1-b595-da97709fb1b7",
+            "url": null,
+            "title": "04_iris_metadata.json",
+            "origin": "document"
+          }
+        ],
+        "version": "shared-evidence:v1",
+        "assistance": "guidance",
+        "next_action": "ask_source",
+        "source_only": false,
+        "support_scope": "catalogued_claims_only",
+        "assessed_claims": 2,
+        "score_semantics": "not_accuracy_probability",
+        "supported_claims": 1
+      },
+      "saved_chunk_citations": [
+        {
+          "chunk_id": "e4a456fd-e06b-45db-b5e3-f38b23fc8b77",
+          "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+          "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b"
+        },
+        {
+          "chunk_id": "8cc43345-ac90-4307-8b1f-277d9a5be0e3",
+          "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+          "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b"
+        }
+      ],
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": true,
+        "identifies_unconfirmed_bank_field": true
+      },
+      "passed": true,
+      "errors": [],
+      "seconds": 13.38
+    },
+    {
+      "name": "Nguồn thiếu một phần",
+      "surface": "agent",
+      "expected": "partial",
+      "conversation_id": "b3b7c93c-4863-4d8e-a9a8-c9ebe807e1e5",
+      "question": "Theo04_iris_metadata.json, nêu số mẫu Iris và số tài khoản ngân hàng của đơn vị phát hành để thanh toán. Giữ dữ kiện có thể xác minh và nói rõ trường chưa xác nhận, không đoán.",
+      "selected_document_ids": [
+        "6572b09d-7672-43d1-805f-4da139164479"
+      ],
+      "answer": "Dựa trên tài liệu `04_iris_metadata.json`, số mẫu Iris là 150 (gồm 3 lớp, mỗi lớp 50 mẫu) [1, 2].\n\nSố tài khoản ngân hàng của đơn vị phát hành để thanh toán là trường chưa xác nhận trong tài liệu. Để xác thực thông tin này, bạn có thể kiểm tra trực tiếp trên hóa đơn, hợp đồng gốc hoặc liên hệ với bộ phận tài chính của đơn vị phát hành.",
+      "message_id": "e466693c-daf5-47a8-b194-91e6deb61103",
+      "metadata": {
+        "mode": "hybrid",
+        "cache": {
+          "hit": false,
+          "key_parts": {
+            "mode": "hybrid",
+            "image_hash": null,
+            "query_hash": "ad5b3a8c4a508ca4329c3123",
+            "execution_mode": "rag",
+            "conversation_id": "b3b7c93c-4863-4d8e-a9a8-c9ebe807e1e5",
+            "document_ids_hash": "e0fa6c7ed7a53996",
+            "source_constraint": null,
+            "image_generation_mode": false
+          }
+        },
+        "model": "gemini-3.1-flash-lite",
+        "images": [],
+        "quality": {
+          "agentic": {
+            "total_claims": 2,
+            "bounded_replan": true,
+            "supported_claims": 1,
+            "verification_action": "revise",
+            "verification_confidence": 0.95
+          }
+        },
+        "request": {
+          "has_image": false,
+          "image_hash": null,
+          "document_ids": [
+            "6572b09d-7672-43d1-805f-4da139164479"
+          ],
+          "request_source": "new_message",
+          "image_mime_type": null
+        },
+        "provider": "cloudcode",
+        "trace_id": "6f0c1a8d-b6e",
+        "cache_hit": false,
+        "citations": [
+          {
+            "page": 1,
+            "quote": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "score": 0.5,
+            "content": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "locator": {
+              "columns": [],
+              "page_end": 1,
+              "page_start": 1
+            },
+            "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+            "modality": "text",
+            "page_end": 1,
+            "provenance": [
+              {
+                "kind": "source_order_anchor",
+                "chunk_index": 1,
+                "source_format": "json",
+                "document_version_id": "3ee97868-6bd2-4243-908d-bf999b9c3623"
+              }
+            ],
+            "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+            "evidence_id": "e6e83649-e0d1-5c36-bdcd-94f03d8d4c59",
+            "display_index": 1,
+            "document_title": "04_iris_metadata.json"
+          },
+          {
+            "page": 1,
+            "quote": "The data set contains 3 classes of 50 instances each, where each class refers to a type of iris plant. One class is linearly separable from the other 2; the latter are not linearly separable from each other.\\n\\nPredicted attribute: class of iris plant.\\n\\nThis is an exceedingly simple domain.\\n\\nThis data differs from the data presented in Fishers article (identified by Steve Chadwick, spchadwick@espeedaz.net ).",
+            "score": 0.007658753852560095,
+            "content": "The data set contains 3 classes of 50 instances each, where each class refers to a type of iris plant. One class is linearly separable from the other 2; the latter are not linearly separable from each other.\\n\\nPredicted attribute: class of iris plant.\\n\\nThis is an exceedingly simple domain.\\n\\nThis data differs from the data presented in Fishers article (identified by Steve Chadwick, spchadwick@espeedaz.net ).",
+            "locator": {
+              "columns": [],
+              "page_end": 1,
+              "page_start": 1
+            },
+            "chunk_id": "e4a456fd-e06b-45db-b5e3-f38b23fc8b77",
+            "modality": "text",
+            "page_end": 1,
+            "provenance": [
+              {
+                "parser": "direct",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "json"
+              },
+              {
+                "parser": "direct",
+                "block_id": "2a7c42a206fc86eb84770ed3",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "json"
+              }
+            ],
+            "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+            "evidence_id": "dbf35e69-bf51-5544-ae74-c4cde15438e9",
+            "display_index": 2,
+            "document_title": "04_iris_metadata.json"
+          }
+        ],
+        "latency_ms": 25628,
+        "model_used": "gemini-3.1-flash-lite",
+        "tool_calls": [],
+        "agent_trace": [
+          {
+            "payload": {
+              "plan": [],
+              "route": "multi_agent",
+              "budget": {
+                "max_steps": 16,
+                "max_replans": 1,
+                "max_cost_usd": 1.0,
+                "max_tool_calls": 4,
+                "timeout_seconds": 240.0,
+                "max_input_tokens": 32000,
+                "max_output_tokens": 10000
+              },
+              "variant": "p3",
+              "evidence_scope": "selected_documents",
+              "workflow_version": "independent-agents:v3"
+            },
+            "event_id": "ab17251f-8a10-4e35-a93f-200efedafe18",
+            "sequence": 1,
+            "event_type": "run_started",
+            "occurred_at": "2026-11-19T20:22:23.947063+00:00"
+          },
+          {
+            "payload": {
+              "agent": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+              "step_id": "b4976b57-2233-44b9-93c5-7656b609b641",
+              "sequence": 1,
+              "step_key": "delivery:1",
+              "objective": "Deliver addressed work to an independent Agent session"
+            },
+            "event_id": "0da05c28-882a-4cb3-8bef-335a8a3d6082",
+            "sequence": 2,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-19T20:22:24.015619+00:00"
+          },
+          {
+            "payload": {
+              "group": false,
+              "state": "thinking",
+              "author": {
+                "id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+                "icon": "book",
+                "name": "QA huhuhu - Trợ lý",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "707f384c-9deb-46ba-9330-8e4aa6772cbb",
+              "coordinator_id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+              "actor_session_id": "074ffe5e-8778-5c8e-9931-7af7b5dc0a1d"
+            },
+            "event_id": "4ecb9745-c188-4b81-bd70-aa59aa83fbdc",
+            "sequence": 3,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:22:24.198250+00:00"
+          },
+          {
+            "payload": {
+              "group": false,
+              "state": "tool",
+              "author": {
+                "id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+                "icon": "book",
+                "name": "QA huhuhu - Trợ lý",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "707f384c-9deb-46ba-9330-8e4aa6772cbb",
+              "coordinator_id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+              "actor_session_id": "074ffe5e-8778-5c8e-9931-7af7b5dc0a1d"
+            },
+            "event_id": "e2118953-b3f6-4739-8a2d-fe621beae190",
+            "sequence": 4,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:22:26.530976+00:00"
+          },
+          {
+            "payload": {
+              "agent": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+              "step_id": "6e42e033-425b-463c-b43d-18391991edc5",
+              "sequence": 2,
+              "step_key": "evidence:2",
+              "objective": "Record scoped evidence returned by an Agent tool"
+            },
+            "event_id": "a0c83fc1-c628-4eeb-ac98-a52cbeb49c89",
+            "sequence": 5,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-19T20:22:29.073388+00:00"
+          },
+          {
+            "payload": {
+              "count": 8,
+              "step_id": "6e42e033-425b-463c-b43d-18391991edc5",
+              "evidence": [
+                {
+                  "id": "4f529dd3-f12d-5b25-8f46-f4c11a163535",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "cf9a2580-58a6-4bb9-a360-e16f1ae9dd65",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "e6e83649-e0d1-5c36-bdcd-94f03d8d4c59",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "c9000fd0-02a6-5f99-b02d-15df185e52d3",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "a3b4e78c-d181-4d3c-9ac6-051fbd8215f5",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "c313e558-e0b7-54e4-9af9-edcdf8f0ed1e",
+                  "score": 0.002192380467019325,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "59eeda04-f521-4724-8ae6-9de311c86a17",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "4ba3ac9c-a3db-52ea-8c8a-38d2dc400b2e",
+                  "score": 0.08224608006259033,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "128b50a4-4356-43d7-a6ce-e18a8dbd9cb8",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "dbf35e69-bf51-5544-ae74-c4cde15438e9",
+                  "score": 0.007658753852560095,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "e4a456fd-e06b-45db-b5e3-f38b23fc8b77",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "b6811004-87d4-5436-b0fa-a841b72556f4",
+                  "score": 0.1970097269728804,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "5037feae-a398-480c-8663-2f0eb793d8c5",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "cd7b319b-4f86-5a9e-bd1e-6d410023e2e7",
+                  "score": 0.008908625700671321,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "0b468365-788f-4470-83c0-8ad7dad3cf6b",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                }
+              ],
+              "idempotency_key": "25104a5980ffd5d35e5777ac722afe75eb4c0e736ee87074129cbbc42399c4d2"
+            },
+            "event_id": "27bcd717-abbc-481e-8d7d-cd123e15ba10",
+            "sequence": 6,
+            "event_type": "evidence_found",
+            "occurred_at": "2026-11-19T20:22:29.100470+00:00"
+          },
+          {
+            "payload": {
+              "group": false,
+              "state": "thinking",
+              "author": {
+                "id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+                "icon": "book",
+                "name": "QA huhuhu - Trợ lý",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "707f384c-9deb-46ba-9330-8e4aa6772cbb",
+              "coordinator_id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+              "actor_session_id": "074ffe5e-8778-5c8e-9931-7af7b5dc0a1d"
+            },
+            "event_id": "4ea24c68-c2b5-41f6-8e7f-cce700414358",
+            "sequence": 7,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:22:29.215183+00:00"
+          },
+          {
+            "payload": {
+              "group": false,
+              "state": "tool",
+              "author": {
+                "id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+                "icon": "book",
+                "name": "QA huhuhu - Trợ lý",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "707f384c-9deb-46ba-9330-8e4aa6772cbb",
+              "coordinator_id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+              "actor_session_id": "074ffe5e-8778-5c8e-9931-7af7b5dc0a1d"
+            },
+            "event_id": "e41323d7-9f9e-4665-a38a-9992bd3e4d6e",
+            "sequence": 8,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:22:37.648682+00:00"
+          },
+          {
+            "payload": {
+              "agent": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+              "step_id": "e5f16a48-022f-492f-9d80-a8f277f6e661",
+              "sequence": 3,
+              "step_key": "evidence:3",
+              "objective": "Record scoped evidence returned by an Agent tool"
+            },
+            "event_id": "7c5d7afb-2104-4504-90dc-dc4ff861e949",
+            "sequence": 9,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-19T20:22:40.914204+00:00"
+          },
+          {
+            "payload": {
+              "count": 9,
+              "step_id": "e5f16a48-022f-492f-9d80-a8f277f6e661",
+              "evidence": [
+                {
+                  "id": "4f529dd3-f12d-5b25-8f46-f4c11a163535",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "cf9a2580-58a6-4bb9-a360-e16f1ae9dd65",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "e6e83649-e0d1-5c36-bdcd-94f03d8d4c59",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "c9000fd0-02a6-5f99-b02d-15df185e52d3",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "a3b4e78c-d181-4d3c-9ac6-051fbd8215f5",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "c313e558-e0b7-54e4-9af9-edcdf8f0ed1e",
+                  "score": 0.002192380467019325,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "59eeda04-f521-4724-8ae6-9de311c86a17",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "4ba3ac9c-a3db-52ea-8c8a-38d2dc400b2e",
+                  "score": 0.08224608006259033,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "128b50a4-4356-43d7-a6ce-e18a8dbd9cb8",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "dbf35e69-bf51-5544-ae74-c4cde15438e9",
+                  "score": 0.007658753852560095,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "e4a456fd-e06b-45db-b5e3-f38b23fc8b77",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "b6811004-87d4-5436-b0fa-a841b72556f4",
+                  "score": 0.1970097269728804,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "5037feae-a398-480c-8663-2f0eb793d8c5",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "cd7b319b-4f86-5a9e-bd1e-6d410023e2e7",
+                  "score": 0.008908625700671321,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "0b468365-788f-4470-83c0-8ad7dad3cf6b",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "3b956e7a-68f4-5924-b804-7fd5aa742056",
+                  "score": 0.2068395573939834,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "4028cbaa-4a7b-4102-a264-acc9a00d7dc5",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                }
+              ],
+              "idempotency_key": "c548bd6d55227334b63882def116ac0ea72302f4e069567863db712d81c310aa"
+            },
+            "event_id": "f1f09f93-0257-4a84-88b2-88db90850f54",
+            "sequence": 10,
+            "event_type": "evidence_found",
+            "occurred_at": "2026-11-19T20:22:40.942186+00:00"
+          },
+          {
+            "payload": {
+              "group": false,
+              "state": "thinking",
+              "author": {
+                "id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+                "icon": "book",
+                "name": "QA huhuhu - Trợ lý",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "707f384c-9deb-46ba-9330-8e4aa6772cbb",
+              "coordinator_id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+              "actor_session_id": "074ffe5e-8778-5c8e-9931-7af7b5dc0a1d"
+            },
+            "event_id": "f75620b4-73f5-4555-8253-943249188366",
+            "sequence": 11,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:22:41.048887+00:00"
+          },
+          {
+            "payload": {
+              "group": false,
+              "state": "completed",
+              "author": {
+                "id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+                "icon": "book",
+                "name": "QA huhuhu - Trợ lý",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "707f384c-9deb-46ba-9330-8e4aa6772cbb",
+              "coordinator_id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+              "actor_session_id": "074ffe5e-8778-5c8e-9931-7af7b5dc0a1d"
+            },
+            "event_id": "5ee5f34b-23e7-4e36-b325-c8cc78d5bfba",
+            "sequence": 12,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:22:49.573396+00:00"
+          },
+          {
+            "payload": {
+              "usage": {
+                "steps": 9,
+                "replans": 0,
+                "cost_usd": 0.079257,
+                "tool_calls": 2,
+                "input_tokens": 20099,
+                "output_tokens": 1264,
+                "provider_usage_calls": 9,
+                "estimated_usage_calls": 0
+              },
+              "status": "completed",
+              "error_code": null,
+              "answer_summary": "Dựa trên tài liệu `04_iris_metadata.json`, số mẫu Iris là 150 (gồm 3 lớp, mỗi lớp 50 mẫu) [1, 2].\n\nSố tài khoản ngân hàng của đơn vị phát hành để thanh toán là trường chưa xác nhận trong tài liệu. Để xác thực thông tin này, bạn có thể kiểm tra trực tiếp trên hóa đơn, hợp đồng gốc hoặc liên hệ với bộ phận tài chính của đơn vị phát hành.",
+              "evidence_count": 9
+            },
+            "event_id": "34f5a0f3-1a0b-45a3-9c26-bbad1f53f7bc",
+            "sequence": 13,
+            "event_type": "completed",
+            "occurred_at": "2026-11-19T20:22:49.755433+00:00"
+          }
+        ],
+        "edit_staged": false,
+        "agent_run_id": "6a61edc4-da83-4f9c-99ea-c37fbb1c8722",
+        "agent_status": "completed",
+        "agent_variant": "p3",
+        "collaboration": [],
+        "context_usage": {
+          "bytes": 0,
+          "items": [],
+          "surface": "agent",
+          "version": "scoped-context:v1",
+          "actor_id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+          "memory_items": [],
+          "memory_scope": "agent",
+          "recall_method": "not_needed",
+          "public_work_seen": [],
+          "memory_recall_method": "not_granted"
+        },
+        "prompt_tokens": 20099,
+        "source_policy": {
+          "gaps": [
+            "unsupported_source_absence",
+            "verification_not_accepted",
+            "unsupported_claims"
+          ],
+          "basis": "sources",
+          "state": "partial",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [
+            {
+              "id": "e6e83649-e0d1-5c36-bdcd-94f03d8d4c59",
+              "url": null,
+              "title": "04_iris_metadata.json",
+              "origin": "document"
+            },
+            {
+              "id": "dbf35e69-bf51-5544-ae74-c4cde15438e9",
+              "url": null,
+              "title": "04_iris_metadata.json",
+              "origin": "document"
+            }
+          ],
+          "version": "shared-evidence:v1",
+          "assistance": "general",
+          "next_action": "ask_source",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 2,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 1
+        },
+        "execution_mode": "multi_agent",
+        "group_revision": null,
+        "quality_scores": {
+          "agentic": {
+            "total_claims": 2,
+            "bounded_replan": true,
+            "supported_claims": 1,
+            "verification_action": "revise",
+            "verification_confidence": 0.95
+          }
+        },
+        "agent_citations": [
+          {
+            "page": 1,
+            "quote": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "score": 0.5,
+            "content": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "locator": {
+              "columns": [],
+              "page_end": 1,
+              "page_start": 1
+            },
+            "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+            "modality": "text",
+            "page_end": 1,
+            "provenance": [
+              {
+                "kind": "source_order_anchor",
+                "chunk_index": 1,
+                "source_format": "json",
+                "document_version_id": "3ee97868-6bd2-4243-908d-bf999b9c3623"
+              }
+            ],
+            "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+            "evidence_id": "e6e83649-e0d1-5c36-bdcd-94f03d8d4c59",
+            "display_index": 1,
+            "document_title": "04_iris_metadata.json"
+          },
+          {
+            "page": 1,
+            "quote": "The data set contains 3 classes of 50 instances each, where each class refers to a type of iris plant. One class is linearly separable from the other 2; the latter are not linearly separable from each other.\\n\\nPredicted attribute: class of iris plant.\\n\\nThis is an exceedingly simple domain.\\n\\nThis data differs from the data presented in Fishers article (identified by Steve Chadwick, spchadwick@espeedaz.net ).",
+            "score": 0.007658753852560095,
+            "content": "The data set contains 3 classes of 50 instances each, where each class refers to a type of iris plant. One class is linearly separable from the other 2; the latter are not linearly separable from each other.\\n\\nPredicted attribute: class of iris plant.\\n\\nThis is an exceedingly simple domain.\\n\\nThis data differs from the data presented in Fishers article (identified by Steve Chadwick, spchadwick@espeedaz.net ).",
+            "locator": {
+              "columns": [],
+              "page_end": 1,
+              "page_start": 1
+            },
+            "chunk_id": "e4a456fd-e06b-45db-b5e3-f38b23fc8b77",
+            "modality": "text",
+            "page_end": 1,
+            "provenance": [
+              {
+                "parser": "direct",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "json"
+              },
+              {
+                "parser": "direct",
+                "block_id": "2a7c42a206fc86eb84770ed3",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "json"
+              }
+            ],
+            "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+            "evidence_id": "dbf35e69-bf51-5544-ae74-c4cde15438e9",
+            "display_index": 2,
+            "document_title": "04_iris_metadata.json"
+          }
+        ],
+        "cache_key_parts": {
+          "mode": "hybrid",
+          "image_hash": null,
+          "query_hash": "ad5b3a8c4a508ca4329c3123",
+          "execution_mode": "rag",
+          "conversation_id": "b3b7c93c-4863-4d8e-a9a8-c9ebe807e1e5",
+          "document_ids_hash": "e0fa6c7ed7a53996",
+          "source_constraint": null,
+          "image_generation_mode": false
+        },
+        "citations_count": 2,
+        "model_requested": "gemini-3.1-flash-lite",
+        "responding_agent": {
+          "id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+          "icon": "book",
+          "name": "QA huhuhu - Trợ lý",
+          "revision": 1,
+          "appearance": {
+            "color": null,
+            "image": null
+          }
+        },
+        "stage_timings_ms": {},
+        "completion_tokens": 1264,
+        "group_coordinator": null,
+        "is_image_response": false,
+        "learning_decision": null,
+        "source_constraint": null,
+        "role_metadata_type": "runtime",
+        "image_generation_mode": false,
+        "edit_target_message_id": null,
+        "source_constraint_route": null,
+        "responding_agent_metrics": {
+          "status": "completed",
+          "provider": "cloudcode",
+          "latency_ms": 25518,
+          "model_used": "gemini-3.1-flash-lite",
+          "actor_run_id": "707f384c-9deb-46ba-9330-8e4aa6772cbb",
+          "input_tokens": 20099,
+          "total_tokens": 21363,
+          "usage_source": "provider",
+          "output_tokens": 1264
+        }
+      },
+      "source_policy": {
+        "gaps": [
+          "unsupported_source_absence",
+          "verification_not_accepted",
+          "unsupported_claims"
+        ],
+        "basis": "sources",
+        "state": "partial",
+        "intent": {
+          "method": "bounded_vi_en_rules",
+          "web_requested": false,
+          "source_specific": false,
+          "freshness_required": false
+        },
+        "sources": [
+          {
+            "id": "e6e83649-e0d1-5c36-bdcd-94f03d8d4c59",
+            "url": null,
+            "title": "04_iris_metadata.json",
+            "origin": "document"
+          },
+          {
+            "id": "dbf35e69-bf51-5544-ae74-c4cde15438e9",
+            "url": null,
+            "title": "04_iris_metadata.json",
+            "origin": "document"
+          }
+        ],
+        "version": "shared-evidence:v1",
+        "assistance": "general",
+        "next_action": "ask_source",
+        "source_only": false,
+        "support_scope": "catalogued_claims_only",
+        "assessed_claims": 2,
+        "score_semantics": "not_accuracy_probability",
+        "supported_claims": 1
+      },
+      "saved_chunk_citations": [
+        {
+          "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+          "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+          "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b"
+        },
+        {
+          "chunk_id": "e4a456fd-e06b-45db-b5e3-f38b23fc8b77",
+          "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+          "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b"
+        }
+      ],
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": true,
+        "identifies_unconfirmed_bank_field": true
+      },
+      "passed": true,
+      "errors": [],
+      "seconds": 28.28
+    },
+    {
+      "name": "Nguồn thiếu một phần",
+      "surface": "group",
+      "expected": "partial",
+      "conversation_id": "6ad2634e-62fb-4233-9b17-62ec0e480a96",
+      "question": "Theo04_iris_metadata.json, nêu số mẫu Iris và số tài khoản ngân hàng của đơn vị phát hành để thanh toán. Giữ dữ kiện có thể xác minh và nói rõ trường chưa xác nhận, không đoán.",
+      "selected_document_ids": [
+        "6572b09d-7672-43d1-805f-4da139164479"
+      ],
+      "answer": "Dựa trên tài liệu `04_iris_metadata.json`, số mẫu Iris (instances) là 150 [1].\n\nSố tài khoản ngân hàng của đơn vị phát hành để thanh toán là trường chưa xác nhận trong tài liệu này. Bạn có thể kiểm tra lại các mục thông tin tài chính hoặc hóa đơn đi kèm (nếu có) để xác thực số tài khoản.",
+      "message_id": "b8684fae-9f8e-48ac-a38c-06edf5530983",
+      "metadata": {
+        "mode": "hybrid",
+        "cache": {
+          "hit": false,
+          "key_parts": {
+            "mode": "hybrid",
+            "image_hash": null,
+            "query_hash": "ad5b3a8c4a508ca4329c3123",
+            "execution_mode": "rag",
+            "conversation_id": "6ad2634e-62fb-4233-9b17-62ec0e480a96",
+            "document_ids_hash": "e0fa6c7ed7a53996",
+            "source_constraint": null,
+            "image_generation_mode": false
+          }
+        },
+        "model": "gemini-3.1-flash-lite",
+        "images": [],
+        "quality": {
+          "agentic": {
+            "total_claims": 2,
+            "bounded_replan": true,
+            "supported_claims": 1,
+            "verification_action": "refuse",
+            "verification_confidence": 1.0
+          }
+        },
+        "request": {
+          "has_image": false,
+          "image_hash": null,
+          "document_ids": [
+            "6572b09d-7672-43d1-805f-4da139164479"
+          ],
+          "request_source": "new_message",
+          "image_mime_type": null
+        },
+        "provider": "cloudcode",
+        "trace_id": "044f2b1f-032",
+        "cache_hit": false,
+        "citations": [
+          {
+            "page": 1,
+            "quote": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "score": 0.5,
+            "content": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "locator": {
+              "columns": [],
+              "page_end": 1,
+              "page_start": 1
+            },
+            "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+            "modality": "text",
+            "page_end": 1,
+            "provenance": [
+              {
+                "kind": "source_order_anchor",
+                "chunk_index": 1,
+                "source_format": "json",
+                "document_version_id": "3ee97868-6bd2-4243-908d-bf999b9c3623"
+              }
+            ],
+            "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+            "evidence_id": "a5481441-48df-5a36-b5d4-b6531a68a0be",
+            "display_index": 1,
+            "document_title": "04_iris_metadata.json"
+          }
+        ],
+        "latency_ms": 28888,
+        "model_used": "gemini-3.1-flash-lite",
+        "tool_calls": [],
+        "agent_trace": [
+          {
+            "payload": {
+              "plan": [],
+              "route": "multi_agent",
+              "budget": {
+                "max_steps": 16,
+                "max_replans": 1,
+                "max_cost_usd": 1.0,
+                "max_tool_calls": 4,
+                "timeout_seconds": 240.0,
+                "max_input_tokens": 32000,
+                "max_output_tokens": 10000
+              },
+              "variant": "p3",
+              "evidence_scope": "selected_documents",
+              "workflow_version": "independent-agents:v3"
+            },
+            "event_id": "3d18a295-4e2c-4e2f-805e-bc1be666042a",
+            "sequence": 1,
+            "event_type": "run_started",
+            "occurred_at": "2026-11-19T20:23:00.972570+00:00"
+          },
+          {
+            "payload": {
+              "agent": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+              "step_id": "7e130c29-5bff-4404-818d-768d067f36db",
+              "sequence": 1,
+              "step_key": "delivery:1",
+              "objective": "Deliver addressed work to an independent Agent session"
+            },
+            "event_id": "ea901d06-909a-4b12-8a61-102505aafd8d",
+            "sequence": 2,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-19T20:23:01.179839+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "thinking",
+              "author": {
+                "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+                "icon": "bot",
+                "name": "QA huhuhu - Trưởng nhóm",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "3a46d66a-79b2-4e60-bafb-ab453677c1d0",
+              "coordinator_id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+              "actor_session_id": "c8b04110-ec35-5648-97f3-6d265be780bb"
+            },
+            "event_id": "9568a334-7b3c-4756-9879-2ae3028450f6",
+            "sequence": 3,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:23:01.615920+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "tool",
+              "author": {
+                "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+                "icon": "bot",
+                "name": "QA huhuhu - Trưởng nhóm",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "3a46d66a-79b2-4e60-bafb-ab453677c1d0",
+              "coordinator_id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+              "actor_session_id": "c8b04110-ec35-5648-97f3-6d265be780bb"
+            },
+            "event_id": "b7234522-7dea-49dd-b09d-5945c8a9a9b4",
+            "sequence": 4,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:23:03.700559+00:00"
+          },
+          {
+            "payload": {
+              "agent": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+              "step_id": "02d3d42d-2031-41f3-a9b2-265ee4b7de0f",
+              "sequence": 2,
+              "step_key": "evidence:2",
+              "objective": "Record scoped evidence returned by an Agent tool"
+            },
+            "event_id": "7ee49a4a-ed65-4fe9-ab63-406d0af9309b",
+            "sequence": 5,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-19T20:23:06.474979+00:00"
+          },
+          {
+            "payload": {
+              "count": 8,
+              "step_id": "02d3d42d-2031-41f3-a9b2-265ee4b7de0f",
+              "evidence": [
+                {
+                  "id": "0adf74c3-fa02-5a18-abb2-cdd8891c86a5",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "cf9a2580-58a6-4bb9-a360-e16f1ae9dd65",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "a5481441-48df-5a36-b5d4-b6531a68a0be",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "4595a505-62c1-54ed-9a63-596415fea268",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "a3b4e78c-d181-4d3c-9ac6-051fbd8215f5",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "3e224ab7-71d3-55d3-a69a-7ff618028df9",
+                  "score": 0.002192380467019325,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "59eeda04-f521-4724-8ae6-9de311c86a17",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "be780e6e-7239-5556-a15e-49437a5fedaa",
+                  "score": 0.08224608006259033,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "128b50a4-4356-43d7-a6ce-e18a8dbd9cb8",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "73d639c9-7a32-5cde-919a-05bc87a0b1cf",
+                  "score": 0.007658753852560095,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "e4a456fd-e06b-45db-b5e3-f38b23fc8b77",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "b51ed8d9-6f6d-5fed-8ff2-6c913825a440",
+                  "score": 0.1970097269728804,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "5037feae-a398-480c-8663-2f0eb793d8c5",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "e2bba1b3-81d3-547d-a3ad-30c4249ef7b1",
+                  "score": 0.008908625700671321,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "0b468365-788f-4470-83c0-8ad7dad3cf6b",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                }
+              ],
+              "idempotency_key": "115ef8fa3f4e34b82e31940096922a578ebcc8112bb4938a976059f2bb8eb694"
+            },
+            "event_id": "ea15d274-2756-437f-b1e4-9a4eb6855684",
+            "sequence": 6,
+            "event_type": "evidence_found",
+            "occurred_at": "2026-11-19T20:23:06.512584+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "thinking",
+              "author": {
+                "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+                "icon": "bot",
+                "name": "QA huhuhu - Trưởng nhóm",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "3a46d66a-79b2-4e60-bafb-ab453677c1d0",
+              "coordinator_id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+              "actor_session_id": "c8b04110-ec35-5648-97f3-6d265be780bb"
+            },
+            "event_id": "1958e9c4-4657-4c53-87b5-055fa7249b00",
+            "sequence": 7,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:23:06.806865+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "tool",
+              "author": {
+                "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+                "icon": "bot",
+                "name": "QA huhuhu - Trưởng nhóm",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "3a46d66a-79b2-4e60-bafb-ab453677c1d0",
+              "coordinator_id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+              "actor_session_id": "c8b04110-ec35-5648-97f3-6d265be780bb"
+            },
+            "event_id": "49fd6f7c-4212-4564-8b87-d6044e2a0e34",
+            "sequence": 8,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:23:17.982854+00:00"
+          },
+          {
+            "payload": {
+              "agent": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+              "step_id": "aec291da-612c-46c3-8d67-a5157d4d791d",
+              "sequence": 3,
+              "step_key": "evidence:3",
+              "objective": "Record scoped evidence returned by an Agent tool"
+            },
+            "event_id": "c1fd5399-a0ee-404f-b675-dc48de41af2e",
+            "sequence": 9,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-19T20:23:20.980786+00:00"
+          },
+          {
+            "payload": {
+              "count": 9,
+              "step_id": "aec291da-612c-46c3-8d67-a5157d4d791d",
+              "evidence": [
+                {
+                  "id": "0adf74c3-fa02-5a18-abb2-cdd8891c86a5",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "cf9a2580-58a6-4bb9-a360-e16f1ae9dd65",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "a5481441-48df-5a36-b5d4-b6531a68a0be",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "4595a505-62c1-54ed-9a63-596415fea268",
+                  "score": 0.5,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "a3b4e78c-d181-4d3c-9ac6-051fbd8215f5",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "3e224ab7-71d3-55d3-a69a-7ff618028df9",
+                  "score": 0.002192380467019325,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "59eeda04-f521-4724-8ae6-9de311c86a17",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "be780e6e-7239-5556-a15e-49437a5fedaa",
+                  "score": 0.08224608006259033,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "128b50a4-4356-43d7-a6ce-e18a8dbd9cb8",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "73d639c9-7a32-5cde-919a-05bc87a0b1cf",
+                  "score": 0.007658753852560095,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "e4a456fd-e06b-45db-b5e3-f38b23fc8b77",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "b51ed8d9-6f6d-5fed-8ff2-6c913825a440",
+                  "score": 0.1970097269728804,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "5037feae-a398-480c-8663-2f0eb793d8c5",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "e2bba1b3-81d3-547d-a3ad-30c4249ef7b1",
+                  "score": 0.008908625700671321,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "0b468365-788f-4470-83c0-8ad7dad3cf6b",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                },
+                {
+                  "id": "cc1c54c6-71cf-5a4f-97e6-d6c230fe66cf",
+                  "score": 0.2068395573939834,
+                  "title": "04_iris_metadata.json",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "4028cbaa-4a7b-4102-a264-acc9a00d7dc5",
+                  "modality": "text",
+                  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+                  "source_type": "document"
+                }
+              ],
+              "idempotency_key": "e8eca4c61651425b225482ea669ca9f4d32292d5116c1396494fc2da0cb6a8bd"
+            },
+            "event_id": "fd57de4e-55f2-470a-9ecc-c21c08d4384d",
+            "sequence": 10,
+            "event_type": "evidence_found",
+            "occurred_at": "2026-11-19T20:23:21.005989+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "thinking",
+              "author": {
+                "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+                "icon": "bot",
+                "name": "QA huhuhu - Trưởng nhóm",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "3a46d66a-79b2-4e60-bafb-ab453677c1d0",
+              "coordinator_id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+              "actor_session_id": "c8b04110-ec35-5648-97f3-6d265be780bb"
+            },
+            "event_id": "d08a177c-15d9-4c1b-a87c-dac81cab1fc3",
+            "sequence": 11,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:23:21.210357+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "completed",
+              "author": {
+                "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+                "icon": "bot",
+                "name": "QA huhuhu - Trưởng nhóm",
+                "revision": 1,
+                "appearance": {
+                  "color": null,
+                  "image": null
+                }
+              },
+              "actor_run_id": "3a46d66a-79b2-4e60-bafb-ab453677c1d0",
+              "coordinator_id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+              "actor_session_id": "c8b04110-ec35-5648-97f3-6d265be780bb"
+            },
+            "event_id": "c8e2e718-2534-4868-bdbb-c3a8c73fc045",
+            "sequence": 12,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-19T20:23:29.871791+00:00"
+          },
+          {
+            "payload": {
+              "usage": {
+                "steps": 9,
+                "replans": 0,
+                "cost_usd": 0.088554,
+                "tool_calls": 2,
+                "input_tokens": 23393,
+                "output_tokens": 1225,
+                "provider_usage_calls": 9,
+                "estimated_usage_calls": 0
+              },
+              "status": "completed",
+              "error_code": null,
+              "answer_summary": "Dựa trên tài liệu `04_iris_metadata.json`, số mẫu Iris (instances) là 150 [1].\n\nSố tài khoản ngân hàng của đơn vị phát hành để thanh toán là trường chưa xác nhận trong tài liệu này. Bạn có thể kiểm tra lại các mục thông tin tài chính hoặc hóa đơn đi kèm (nếu có) để xác thực số tài khoản.",
+              "evidence_count": 9
+            },
+            "event_id": "fe41fde7-9568-453d-96eb-53e68abe7a21",
+            "sequence": 13,
+            "event_type": "completed",
+            "occurred_at": "2026-11-19T20:23:30.088049+00:00"
+          }
+        ],
+        "edit_staged": false,
+        "agent_run_id": "f43344cd-261b-4f67-8d5f-7d6bf9d0b629",
+        "agent_status": "completed",
+        "agent_variant": "p3",
+        "collaboration": [],
+        "context_usage": {
+          "bytes": 0,
+          "items": [],
+          "surface": "group",
+          "version": "scoped-context:v1",
+          "actor_id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+          "memory_items": [],
+          "memory_scope": "group",
+          "recall_method": "not_needed",
+          "public_work_seen": [],
+          "memory_recall_method": "not_granted"
+        },
+        "prompt_tokens": 23393,
+        "source_policy": {
+          "gaps": [
+            "unsupported_source_absence",
+            "verification_not_accepted",
+            "unsupported_claims"
+          ],
+          "basis": "sources",
+          "state": "partial",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [
+            {
+              "id": "a5481441-48df-5a36-b5d4-b6531a68a0be",
+              "url": null,
+              "title": "04_iris_metadata.json",
+              "origin": "document"
+            }
+          ],
+          "version": "shared-evidence:v1",
+          "assistance": "general",
+          "next_action": "ask_source",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 2,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 1
+        },
+        "execution_mode": "multi_agent",
+        "group_revision": 1,
+        "quality_scores": {
+          "agentic": {
+            "total_claims": 2,
+            "bounded_replan": true,
+            "supported_claims": 1,
+            "verification_action": "refuse",
+            "verification_confidence": 1.0
+          }
+        },
+        "agent_citations": [
+          {
+            "page": 1,
+            "quote": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "score": 0.5,
+            "content": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+            "locator": {
+              "columns": [],
+              "page_end": 1,
+              "page_start": 1
+            },
+            "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+            "modality": "text",
+            "page_end": 1,
+            "provenance": [
+              {
+                "kind": "source_order_anchor",
+                "chunk_index": 1,
+                "source_format": "json",
+                "document_version_id": "3ee97868-6bd2-4243-908d-bf999b9c3623"
+              }
+            ],
+            "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+            "evidence_id": "a5481441-48df-5a36-b5d4-b6531a68a0be",
+            "display_index": 1,
+            "document_title": "04_iris_metadata.json"
+          }
+        ],
+        "cache_key_parts": {
+          "mode": "hybrid",
+          "image_hash": null,
+          "query_hash": "ad5b3a8c4a508ca4329c3123",
+          "execution_mode": "rag",
+          "conversation_id": "6ad2634e-62fb-4233-9b17-62ec0e480a96",
+          "document_ids_hash": "e0fa6c7ed7a53996",
+          "source_constraint": null,
+          "image_generation_mode": false
+        },
+        "citations_count": 1,
+        "model_requested": "gemini-3.1-flash-lite",
+        "responding_agent": {
+          "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+          "icon": "bot",
+          "name": "QA huhuhu - Trưởng nhóm",
+          "revision": 1,
+          "appearance": {
+            "color": null,
+            "image": null
+          }
+        },
+        "stage_timings_ms": {},
+        "completion_tokens": 1225,
+        "group_coordinator": {
+          "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+          "icon": "bot",
+          "name": "QA huhuhu - Trưởng nhóm",
+          "revision": 1,
+          "appearance": {
+            "color": null,
+            "image": null
+          }
+        },
+        "is_image_response": false,
+        "learning_decision": null,
+        "source_constraint": null,
+        "role_metadata_type": "runtime",
+        "image_generation_mode": false,
+        "edit_target_message_id": null,
+        "source_constraint_route": null,
+        "responding_agent_metrics": {
+          "status": "completed",
+          "provider": "cloudcode",
+          "latency_ms": 28586,
+          "model_used": "gemini-3.1-flash-lite",
+          "actor_run_id": "3a46d66a-79b2-4e60-bafb-ab453677c1d0",
+          "input_tokens": 23393,
+          "total_tokens": 24618,
+          "usage_source": "provider",
+          "output_tokens": 1225
+        }
+      },
+      "source_policy": {
+        "gaps": [
+          "unsupported_source_absence",
+          "verification_not_accepted",
+          "unsupported_claims"
+        ],
+        "basis": "sources",
+        "state": "partial",
+        "intent": {
+          "method": "bounded_vi_en_rules",
+          "web_requested": false,
+          "source_specific": false,
+          "freshness_required": false
+        },
+        "sources": [
+          {
+            "id": "a5481441-48df-5a36-b5d4-b6531a68a0be",
+            "url": null,
+            "title": "04_iris_metadata.json",
+            "origin": "document"
+          }
+        ],
+        "version": "shared-evidence:v1",
+        "assistance": "general",
+        "next_action": "ask_source",
+        "source_only": false,
+        "support_scope": "catalogued_claims_only",
+        "assessed_claims": 2,
+        "score_semantics": "not_accuracy_probability",
+        "supported_claims": 1
+      },
+      "saved_chunk_citations": [
+        {
+          "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+          "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+          "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b"
+        }
+      ],
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": true,
+        "identifies_unconfirmed_bank_field": true
+      },
+      "passed": true,
+      "errors": [],
+      "seconds": 33.66
+    },
+    {
+      "name": "Nguồn thiếu một phần",
+      "surface": "notebook",
+      "page_key": "draft-5084dac1-7740-41df-80aa-0f8833d3f535",
+      "expected": "partial",
+      "question": "Theo04_iris_metadata.json, nêu số mẫu Iris và số tài khoản ngân hàng của đơn vị phát hành để thanh toán. Giữ dữ kiện có thể xác minh và nói rõ trường chưa xác nhận, không đoán.",
+      "selected_document_ids": [
+        "6572b09d-7672-43d1-805f-4da139164479"
+      ],
+      "answer": "**Số mẫu Iris (`num_instances`):** 150 mẫu [2, 3], chia thành 3 lớp, mỗi lớp gồm 50 mẫu [6].\n\nMỗi mẫu đại diện cho một cây [5].\n\nSố tài khoản ngân hàng của đơn vị phát hành để thanh toán là trường chưa xác nhận. Bạn có thể kiểm tra lại thông tin này trên hóa đơn gốc, hợp đồng hoặc liên hệ trực tiếp với bộ phận tài chính của đơn vị phát hành để được cung cấp chính xác.",
+      "message_id": "9623157a-1d30-40c5-8f07-9526e4251c70",
+      "metadata": {
+        "contract": "answer-quality:v1",
+        "source_policy": {
+          "gaps": [
+            "unsupported_source_absence",
+            "verification_not_accepted",
+            "unsupported_claims"
+          ],
+          "basis": "sources",
+          "state": "partial",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [
+            {
+              "id": "f9519c66-3e2a-445e-957f-d265466cd308",
+              "url": null,
+              "title": "04_iris_metadata.json",
+              "origin": "document"
+            },
+            {
+              "id": "ce58f88d-7736-4522-921c-317be3ee33dc",
+              "url": null,
+              "title": "04_iris_metadata.json",
+              "origin": "document"
+            },
+            {
+              "id": "7c5ee638-a4e0-4cf9-a1cd-a91dba24effb",
+              "url": null,
+              "title": "04_iris_metadata.json",
+              "origin": "document"
+            },
+            {
+              "id": "ad4e3441-3d6c-4c1b-9f7e-e45ff3ee8c31",
+              "url": null,
+              "title": "04_iris_metadata.json",
+              "origin": "document"
+            }
+          ],
+          "version": "shared-evidence:v1",
+          "assistance": "general",
+          "next_action": "ask_source",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 5,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 2
+        },
+        "basis": "sources"
+      },
+      "model": "gemini-3.1-flash-lite",
+      "saved_chunk_citations": [
+        {
+          "quote": "\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,",
+          "locator": {
+            "columns": [],
+            "page_end": 1,
+            "page_start": 1
+          },
+          "chunk_id": "c79bbdc4-0964-4bbc-91ad-24b732d62d94",
+          "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+          "evidence_id": "f9519c66-3e2a-445e-957f-d265466cd308",
+          "page_number": 1,
+          "display_index": 2,
+          "document_title": "04_iris_metadata.json"
+        },
+        {
+          "quote": "\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,\n\n\"feature_types\": [\n\n\"Real\"\n\n],\n\n\"demographics\": [],\n\n\"target_col\": [\n\n\"class\"\n\n],\n\n\"index_col\": null,\n\n\"has_missing_values\": \"no\",\n\n\"missing_values_symbol\": null,\n\n\"year_of_dataset_creation\": 1936,\n\n\"last_updated\": \"Tue Sep 12 2023\",",
+          "locator": {
+            "columns": [],
+            "page_end": 1,
+            "page_start": 1
+          },
+          "chunk_id": "a3b4e78c-d181-4d3c-9ac6-051fbd8215f5",
+          "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+          "evidence_id": "ce58f88d-7736-4522-921c-317be3ee33dc",
+          "page_number": 1,
+          "display_index": 3,
+          "document_title": "04_iris_metadata.json"
+        },
+        {
+          "quote": "The 35th sample should be: 4.9,3.1,1.5,0.2,\\\"Iris-setosa\\\" where the error is in the fourth feature. The 38th sample: 4.9,3.6,1.4,0.1,\\\"Iris-setosa\\\" where the errors are in the second and third features. \",\n\n\"purpose\": \"N/A\",\n\n\"funded_by\": null,\n\n\"instances_represent\": \"Each instance is a plant\",\n\n\"recommended_data_splits\": null,",
+          "locator": {
+            "columns": [],
+            "page_end": 1,
+            "page_start": 1
+          },
+          "chunk_id": "128b50a4-4356-43d7-a6ce-e18a8dbd9cb8",
+          "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+          "evidence_id": "7c5ee638-a4e0-4cf9-a1cd-a91dba24effb",
+          "page_number": 1,
+          "display_index": 5,
+          "document_title": "04_iris_metadata.json"
+        },
+        {
+          "quote": "The data set contains 3 classes of 50 instances each, where each class refers to a type of iris plant. One class is linearly separable from the other 2; the latter are not linearly separable from each other.\\n\\nPredicted attribute: class of iris plant.\\n\\nThis is an exceedingly simple domain.\\n\\nThis data differs from the data presented in Fishers article (identified by Steve Chadwick, spchadwick@espeedaz.net ).",
+          "locator": {
+            "columns": [],
+            "page_end": 1,
+            "page_start": 1
+          },
+          "chunk_id": "e4a456fd-e06b-45db-b5e3-f38b23fc8b77",
+          "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+          "evidence_id": "ad4e3441-3d6c-4c1b-9f7e-e45ff3ee8c31",
+          "page_number": 1,
+          "display_index": 6,
+          "document_title": "04_iris_metadata.json"
+        }
+      ],
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "saved_and_done": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "same_requested_model": true,
+        "no_stock_ai_label": true,
+        "real_citations_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": true,
+        "identifies_unconfirmed_bank_field": true
+      },
+      "passed": true,
+      "errors": [],
+      "seconds": 21.8
+    }
+  ],
+  "agents": [
+    {
+      "name": "QA huhuhu - Trợ lý",
+      "description": "Kiểm thử trên học liệu hiện có, 16/11/2026.",
+      "icon": "book",
+      "appearance": {
+        "color": null,
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Trả lời tiếng Việt, ngắn gọn. Dùng search trước khi nêu dữ kiện học liệu, chỉ cite nguồn thật hiện hành. Nêu rõ trường nào chưa xác nhận, giữ phần đã xác minh. Không lặp lại đáp án ở phần giải thích thêm. Tự làm phần việc được giao, không gọi ngược trưởng nhóm.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 1200,
+        "tool_ids": [
+          "create_text_file:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "cd514780-997e-4bf3-bfa9-4daff0fcef9f"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+      "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-16T14:28:43.030174Z",
+      "updated_at": "2026-11-16T14:28:43.030174Z"
+    },
+    {
+      "name": "QA huhuhu - Trưởng nhóm",
+      "description": "Kiểm thử trên học liệu hiện có, 16/11/2026.",
+      "icon": "bot",
+      "appearance": {
+        "color": null,
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Trả lời tiếng Việt, ngắn gọn. Dùng search trước khi nêu dữ kiện học liệu, chỉ cite nguồn thật hiện hành. Nêu rõ trường nào chưa xác nhận, giữ phần đã xác minh. Không lặp lại đáp án ở phần giải thích thêm. Câu đơn giản có thể tự xử lý. Khi user yêu cầu cả người đọc và phản biện, phải gọi riêng cả hai thành viên, lấy kết quả công khai rồi tổng hợp; không bịa phản hồi.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 1200,
+        "tool_ids": [
+          "create_text_file:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "cd514780-997e-4bf3-bfa9-4daff0fcef9f"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+      "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-16T14:28:46.918745Z",
+      "updated_at": "2026-11-16T14:28:46.918745Z"
+    },
+    {
+      "name": "QA huhuhu - Đọc nguồn",
+      "description": "Kiểm thử trên học liệu hiện có, 16/11/2026.",
+      "icon": "search",
+      "appearance": {
+        "color": null,
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Trả lời tiếng Việt, ngắn gọn. Dùng search trước khi nêu dữ kiện học liệu, chỉ cite nguồn thật hiện hành. Nêu rõ trường nào chưa xác nhận, giữ phần đã xác minh. Không lặp lại đáp án ở phần giải thích thêm. Tự làm phần việc được giao, không gọi ngược trưởng nhóm.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 1200,
+        "tool_ids": [
+          "create_text_file:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "cd514780-997e-4bf3-bfa9-4daff0fcef9f"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "583c6696-ac0c-489c-8277-be177f1ce8ac",
+      "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-16T14:28:47.610477Z",
+      "updated_at": "2026-11-16T14:28:47.610477Z"
+    },
+    {
+      "name": "QA huhuhu - Phản biện",
+      "description": "Kiểm thử trên học liệu hiện có, 16/11/2026.",
+      "icon": "shield",
+      "appearance": {
+        "color": null,
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Trả lời tiếng Việt, ngắn gọn. Dùng search trước khi nêu dữ kiện học liệu, chỉ cite nguồn thật hiện hành. Nêu rõ trường nào chưa xác nhận, giữ phần đã xác minh. Không lặp lại đáp án ở phần giải thích thêm. Tự làm phần việc được giao, không gọi ngược trưởng nhóm.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 1200,
+        "tool_ids": [
+          "create_text_file:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "cd514780-997e-4bf3-bfa9-4daff0fcef9f"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "6ea16c68-4641-470f-9cc5-e9aacc815e83",
+      "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-16T14:28:48.333296Z",
+      "updated_at": "2026-11-16T14:28:48.333296Z"
+    }
+  ],
+  "documents": [
+    {
+      "id": "746bc2cd-f33b-41a0-ae3b-2ff51f0ce7ad",
+      "filename": "01_cs229_supervised_learning.pdf",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "f1634405-4b3b-4be6-816b-aa5bf0672c5c",
+      "filename": "02_scikit_getting_started.html",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "6f2736f1-19a5-431a-86fa-160e49b39a1e",
+      "filename": "03_iris_dataset.csv",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "6572b09d-7672-43d1-805f-4da139164479",
+      "filename": "04_iris_metadata.json",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "105fd68a-7654-40dd-a9eb-d113a742260e",
+      "filename": "05_scikit_getting_started.txt",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "e44f7a6d-56bc-499d-ac9d-e7931d0f97b5",
+      "filename": "06_scikit_readme.md",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "0040348e-21a6-4066-9bff-6940e230b8bd",
+      "filename": "07_scikit_logo.png",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "eea2c8a0-9368-4570-8e58-1a65e5237bf0",
+      "filename": "08_china_example.jpg",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "d8dc70cb-9aca-40c8-83a4-6f7cd601abc2",
+      "filename": "09_iris_dataset.xlsx",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "96aca333-66f7-4d63-a7c2-f13128960948",
+      "filename": "10_scaling_strategies.docx",
+      "status": "READY_ENRICHED"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "b6769660-10aa-4c60-a30f-3690ea15ab96",
+      "surface": "chat",
+      "title": "TEST16 - CHAT - Iris metadata"
+    },
+    {
+      "id": "8e5dc30b-72be-45f8-918c-75d05a0b3310",
+      "surface": "agent",
+      "title": "TEST16 - AGENT - Iris metadata"
+    },
+    {
+      "id": "75b874fb-0c89-4f60-868a-b2e6ef90f2e4",
+      "surface": "group",
+      "title": "TEST16 - GROUP - Iris metadata"
+    },
+    {
+      "id": "f38be32c-1b4a-407b-836a-2a6d2637bfe4",
+      "surface": "chat",
+      "title": "TEST16 - CHAT - Nguồn thiếu một phần"
+    },
+    {
+      "id": "b3b7c93c-4863-4d8e-a9a8-c9ebe807e1e5",
+      "surface": "agent",
+      "title": "TEST16 - AGENT - Nguồn thiếu một phần"
+    },
+    {
+      "id": "6ad2634e-62fb-4233-9b17-62ec0e480a96",
+      "surface": "group",
+      "title": "TEST16 - GROUP - Nguồn thiếu một phần"
+    }
+  ],
+  "live_requests": 8,
+  "transport": "serving_HTTP_8000",
+  "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b",
+  "workspace_name": "huhuhu",
+  "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+  "skill_id": "cd514780-997e-4bf3-bfa9-4daff0fcef9f",
+  "model": "gemini-3.1-flash-lite",
+  "previous_receipt": "huhuhu-workspace-prepare-20261116-v1.json",
+  "notebook_pages": [
+    "draft-5d9e8e19-132f-469b-84f1-e2897a37894d",
+    "draft-5084dac1-7740-41df-80aa-0f8833d3f535"
+  ],
+  "finished_at": "2026-11-19T20:23:52.315033+00:00",
+  "evaluation_session_revoked": true,
+  "active_agent_runs": 0,
+  "pass_checks": true
+}

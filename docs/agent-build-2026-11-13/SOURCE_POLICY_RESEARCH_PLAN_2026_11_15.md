@@ -1,5 +1,10 @@
 # Đối chiếu năng lực và kế hoạch nguồn yếu
 
+**Lưu ý hiện hành16/11:** bảng và mô tả sau là khảo sát trước triển khai.
+Nguồn policy đã nối cho mỗi independent peer; nhãn AI/web CTA đã bỏ. Đọc
+[report16/11](NATURAL_SOURCE_RESPONSES_2026_11_16.md) cho source, live receipts
+và giới hạn. Không áp dụng lại các đề xuất nhãn/câu dẫn cố định ở bản cũ này.
+
 Ngày15/11/2026. **Bản đề xuất lịch sử; người dùng đã duyệt thực thi.** Phần đã
 nối và phần còn thiếu được ghi tại [báo cáo triển khai](SOURCE_POLICY_IMPLEMENTATION_2026_11_15.md),
 plan chính revision3.10. Không dùng bảng hiện trạng lúc lập đề xuất bên dưới

@@ -4,10 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
+import unicodedata
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
+from app.db.models import Chunk, Document, DocumentVersion
 
 from app.core.config import settings
 from app.services.agentic.contracts import Evidence, EvidenceLocator, ExecutionContext, ToolResult
@@ -18,6 +23,43 @@ from app.services.conversation.evidence_policy import failed_retrieval
 
 TOOL_NAME = "search_multimodal_evidence"
 TOOL_VERSION = "v2"
+
+
+async def structured_source_prefix(session, context, query, results, limit):
+    """Retrieve source-order anchors, never a search-ranked row as file ordinal."""
+    folded = unicodedata.normalize("NFKD", query.casefold().replace("đ", "d")).encode("ascii", "ignore").decode()
+    first_row = bool(re.search(r"\b(?:first (?:data )?row|(?:dong|hang)(?: du lieu)? dau(?: tien)?)\b", folded))
+    overview = bool(re.search(r"bao nhieu|so (?:mau|luong)|dac trung|how many|number of|features|fields|columns", folded))
+    if not first_row and not overview:
+        return []
+    # Explicit selection may supply a missing anchor; workspace-wide recall
+    # only enriches documents already retrieved, not every file in the corpus.
+    ids = context.document_ids if context.document_ids is not None else [
+        value for item in results if (value := _uuid(getattr(item, "document_id", None)))]
+    if not ids:
+        return []
+    documents = list(await session.scalars(select(Document).where(
+        Document.workspace_id == context.workspace_id, Document.id.in_(ids),
+        Document.status.not_in(["DELETED", "ARCHIVED"])).order_by(Document.id).limit(6)))
+    anchors = []
+    for document in documents:
+        title = document.title.casefold()
+        if not ((first_row and title.endswith(".csv")) or (overview and title.endswith(".json"))):
+            continue
+        version = await session.scalar(select(DocumentVersion.id).where(
+            DocumentVersion.document_id == document.id).order_by(DocumentVersion.version.desc()).limit(1))
+        chunks = list(await session.scalars(select(Chunk).where(
+            Chunk.document_version_id == version, Chunk.chunk_index < (1 if first_row and title.endswith(".csv") else 3))
+            .order_by(Chunk.chunk_index).limit(min(limit, 3))))
+        for chunk in chunks:
+            if not (chunk.content or "").strip():
+                continue
+            anchors.append(SimpleNamespace(chunk_id=chunk.id, document_id=document.id,
+                document_title=document.title, content=chunk.content, source_metadata=chunk.source_metadata,
+                page_start=chunk.page_start, page_end=chunk.page_end, score=0.5,
+                provenance=[{"kind": "source_order_anchor", "chunk_index": chunk.chunk_index,
+                    "document_version_id": str(version), "source_format": title.rsplit(".", 1)[-1]}]))
+    return anchors[:limit]
 
 
 def _uuid(value: Any) -> UUID | None:
@@ -210,7 +252,7 @@ def _result_to_evidence(
     )
 
 
-def register_retrieval_tools(registry: ToolRegistry, session: AsyncSession) -> None:
+def register_retrieval_tools(registry: ToolRegistry, session: AsyncSession, *, source_question: str | None = None) -> None:
     async def search(
         context: ExecutionContext,
         tool_input: dict[str, Any],
@@ -226,12 +268,19 @@ def register_retrieval_tools(registry: ToolRegistry, session: AsyncSession) -> N
             tool_input.get("channels")
             or ("vector", "bm25", "graph", "visual", "table")
         )
+        # An explicit empty selection grants no documents; None alone means
+        # workspace scope. Some retrievers treat [] as an unfiltered corpus.
+        if context.document_ids == []:
+            return ToolResult(success=True, data={
+                "query": query, "channels": sorted(channels),
+                "diagnostics": {"scope": "empty_selection"}, "retrieval_state": "ok",
+            }, evidence=[])
         retriever = HybridRetriever(session=session, enable_hyde=False)
         results = await retriever.retrieve(
             query=query,
             workspace_id=context.workspace_id,
             top_k=requested_top_k,
-            document_ids=context.document_ids or None,
+            document_ids=context.document_ids,
             use_graph="graph" in channels,
             use_vector="vector" in channels,
             use_bm25="bm25" in channels,
@@ -239,9 +288,21 @@ def register_retrieval_tools(registry: ToolRegistry, session: AsyncSession) -> N
             use_table="table" in channels,
             use_hyde=False,
         )
+        anchors = await structured_source_prefix(session, context, source_question or query, results, requested_top_k)
+        anchored_csv = {str(item.document_id) for item in anchors
+                        if item.provenance[0].get("source_format") == "csv"}
+        seen = set()
+        ordered = []
+        for item in [*anchors, *results]:
+            key = str(getattr(item, "chunk_id", ""))
+            if item not in anchors and str(getattr(item, "document_id", "")) in anchored_csv:
+                continue
+            if key not in seen:
+                ordered.append(item)
+                seen.add(key)
         evidence = [
             _result_to_evidence(item, context, tool_name=registered_name)
-            for item in results
+            for item in ordered[:requested_top_k]
             if getattr(item, "content", None)
         ]
         return ToolResult(

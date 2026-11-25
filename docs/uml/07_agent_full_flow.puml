@@ -12,11 +12,29 @@ skinparam noteBorderColor #C69A31
 
 |#E8F3FC|Chat.tsx / API|
 start
+note left
+  23/11 document-file:v1: native8-format shared renderer, including JSON.
+  JSON is a document-json:v1 envelope, not an inferred dataset schema.
+  Explicit command may package the final reviewed Chat answer.
+  Addressed actors use separately granted create_document_file:v1;
+  this DAG never inherits their tools. Export is not new evidence.
+  Source/branch-bound receipts commit with publication or Edit CAS.
+  Shared partial table presentation preserves only complete verified rows.
+  Standard Chat file repair is bounded and independently reviewed, not
+  an extra DAG retry or permission. Review outages do not create a file.
+end note
 note right
   This is the fixed capability research workflow, not personal/group
   Agent execution. Addressed actors use IndependentAgentExecution v3,
   each with its own model/session/tools; see 06_chat_full_flow.puml.
+  17/11: addressed group actors use team-continuation:v1 for latest
+  public work and actor-specific assistance v3; this does not change
+  this fixed research DAG into a conversation between personal Agents.
   Ordinary Chat is unified: no legacy three-source-mode selector.
+  23/11 shared-task-team:v2 has a dynamic dependency queue, exclusive
+  claims, FIRST_COMPLETED results, separate DB sessions and peer wakeups.
+  Its shared32k/cost/deadline and permissions remain bounded.
+  That runtime is in 06, NOT this fixed research DAG.
   This map is not acceptance of all UAG-00..08 plan packages.
 end note
 :User sends a prompt with workspace, conversation,
@@ -645,6 +663,10 @@ note right
   and stores execution_job_id in the same transaction as resolution.
   Durable Study dispatch happens only after commit. Reject creates
   no Job; replaying the same approval cannot duplicate the action.
+  action-approval:v1 binds scope/action/model/source hashes/versions
+  with an immutable expiry (default 1800s). Root -> member -> room
+  locks precede validation/staging; expired/changed/unbound legacy
+  approval cannot execute. This is Study approval, not arbitrary exec.
   The event API supports after_sequence pagination,
   but AgentTracePanel currently requests only page 1.
 end note

@@ -48,6 +48,31 @@ def register_actor_file_tools(registry, session, parent_run_id):
                            "content": {"type": "string", "minLength": 1, "maxLength": 65536}}},
         output_schema={"type": "object", "required": ["artifact_id", "filename", "download_path", "draft"]}, handler=create))
 
+    async def create_document(context, values):
+        from app.services.agentic.dispatch import ensure_dispatch_valid
+        from app.services.study.document_file_repository import stage_document
+        await ensure_dispatch_valid(context, session, lock=True)
+        await AgentDefinitionRepository(session, context.user_id, context.workspace_id).access(write=True)
+        content, warnings = sanitize_output_content(values['content'])
+        if sanitize_output_content(values['filename'])[0] != values['filename']:
+            return ToolResult(success=False, error_code='AGENT_FILE_SENSITIVE_NAME')
+        try:
+            result = await stage_document(session, owner=context.user_id, workspace=context.workspace_id,
+                content=content, filename=values['filename'], agent_id=context.agent_snapshot.agent_id,
+                actor_run_id=context.run_id, parent_run_id=parent_run_id,
+                binding={'source_kind': 'actor', 'conversation_id': str(context.conversation_id)})
+        except ValueError as exc:
+            return ToolResult(success=False, error_code=str(exc))
+        await ensure_dispatch_valid(context, session, lock=True)
+        await session.commit()
+        return ToolResult(success=True, data=result)
+
+    registry.register(ToolDefinition(name='create_document_file', version='v1', risk='write', timeout_seconds=20,
+        input_schema={'type': 'object', 'additionalProperties': False, 'required': ['filename', 'content'],
+            'properties': {'filename': {'type': 'string', 'minLength': 4, 'maxLength': 100},
+                'content': {'type': 'string', 'minLength': 1, 'maxLength': 65536}}},
+        output_schema={'type': 'object', 'required': ['artifact_id', 'filename', 'download_path', 'draft']}, handler=create_document))
+
 
 async def list_actor_files(session, user_id, workspace_id, conversation_id, limit=50, offset=0):
     from app.services.agentic.groups import AgentGroupRepository

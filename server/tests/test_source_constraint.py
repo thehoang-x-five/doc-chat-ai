@@ -120,7 +120,7 @@ def test_source_constraint_separates_cache_and_persists_typed_recovery_scope():
 
 
 def _register_result(result, observations):
-    def register(registry, _session):
+    def register(registry, _session, *, source_question=None):
         async def handler(context, tool_input):
             observations.append((context.model_copy(deep=True), tool_input))
             return result

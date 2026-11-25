@@ -55,6 +55,7 @@ def unit_service(provider, no_provider_scope, guard):
     thread = NotebookAssistantThread(id=uuid4(), owner_id=user_id, workspace_id=workspace_id,
                                      page_key=value.page_key, revision=0, reset_revision=0)
     value._write_lock = AsyncMock()
+    value._read_lock = AsyncMock()
     value.authorize = AsyncMock(return_value=SimpleNamespace(id=user_id))
     value._thread = AsyncMock(return_value=thread)
     value._receipt = AsyncMock(return_value=None)
@@ -75,9 +76,25 @@ async def test_safe_completed_pair_and_runtime(unit_service, provider):
     assert provider.calls[0]["user_id"] == str(unit_service.user_id)
     assert "English" in provider.calls[0]["messages"][0]["content"]
     assert result.metadata()["turn_runtime"]["surface"] == "notebook"
-    assert set(result.saved_event()) == {"message_id", "user_message_id", "revision", "page_hash"}
+    assert set(result.saved_event()) == {"message_id", "user_message_id", "revision", "page_hash", "run_contract"}
+    contract = result.saved_event()["run_contract"]
+    assert contract["schema_version"] == "public-run:v1" and contract["surface"] == "notebook"
+    assert contract["terminal"] and contract["publication"] == "committed"
+    assert contract == result.metadata()["run_contract"]
     assert unit_service.db.add.call_count == 1
     unit_service.db.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_general_help_without_sources_uses_shared_policy_not_page_overlap(unit_service, provider, guard):
+    from app.services.conversation.evidence_policy import PublishedAnswer
+    provider.answer = "Use a for loop to visit each element."
+    result = await unit_service.send(payload(workspace_id=unit_service.workspace_id,
+        question="Explain Python for loops", page_content="An unrelated writing draft."))
+    assert result.messages[1].content == provider.answer
+    assert result.messages[1].citations == []
+    assert isinstance(guard.check_output.await_args.kwargs["grounding_review"], PublishedAnswer)
+    assert result.messages[1].quality["basis"] == "background"
 
 
 @pytest.mark.asyncio

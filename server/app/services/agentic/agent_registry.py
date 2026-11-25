@@ -50,8 +50,10 @@ def build_product_agent_registry() -> AgentCapabilityRegistry:
         allowed_tools=frozenset({"search_semantic_evidence:v2", "search_lexical_evidence:v2",
             "search_relational_evidence:v2", "search_multimodal_evidence:v2",
             "search_visual_evidence:v2", "search_table_evidence:v2", "search_temporal_evidence:v2",
-            "get_learner_profile:v1", "create_text_file:v1", "memory_read:v1", "memory_search:v1", "memory_propose:v1",
-            "personal_memori_search:v1", "web_research:v1"}),
+            "get_learner_profile:v1", "create_text_file:v1", "create_document_file:v1", "memory_read:v1", "memory_search:v1", "memory_propose:v1",
+            "personal_memori_search:v1", "web_research:v1", "list_source_documents:v1", "read_source_chunks:v1",
+            "list_agent_files:v1", "read_agent_file:v1", "search_agent_files:v1", "analyze_attached_image:v1",
+            "create_study_artifact:v1", "generate_image:v1"}),
         input_schema="AgentInbox", output_schema="AgentAction", max_steps=8, timeout_seconds=180,
         risk="write",
     ))
@@ -102,7 +104,7 @@ def build_product_agent_registry() -> AgentCapabilityRegistry:
     ))
     registry.register(AgentCapability(
         name="CriticVerificationAgent",
-        version="critic-verification:v9",
+        version="critic-verification:v12",
         supported_tasks=frozenset({"verify"}),
         allowed_tools=frozenset(),
         input_schema="VerificationTask",

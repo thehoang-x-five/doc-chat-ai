@@ -5,10 +5,35 @@ kiểm chứng riêng: có code hoặc test đạt không đồng nghĩa đã ng
 
 ## Bắt đầu ở đây
 
+**Tiếp24/11, plan3.37:** [task/attempt SQL và lease nhóm](IMPLEMENTATION_PLAN.md#task-và-attempt-nhóm2411).
+Theo dõi kết quả kiểm/nạp trong plan; persistent task không đồng nghĩa durable actor resume.
+
+**Tạo file22/11, plan3.23:** [Renderer native, quyền và kiểm thử](agent-build-2026-11-13/DOCUMENT_FILES_2026_11_22.md).
+Chat/Agent/nhóm/Sổ tay cùng7 định dạng; không tự cấp quyền hoặc chứng nhận AI parity.
+
+**Mô tả đề tài sau nâng cấp16/11:** [Bản mô tả chi tiết mới](MO_TA_CHI_TIET_DE_TAI_THEDOCAI_2026_11_16.md)
+cập nhật từ bản ELIT cũ, bao quát FE mới, một Chat mặc định, Agent riêng/nhóm,
+Sổ tay, core capability/context, đóng góp và thiết kế thực nghiệm. V6 giữ làm
+tài liệu nền trước đợt nâng cấp theo mốc nhóm xác nhận; không ghi đè báo cáo
+hoặc gán kết quả cũ cho runtime mới. Bản mô tả không thay plan tiến độ.
+[Đọc bản Word mới](reports/proposal/MO_TA_CHI_TIET_DE_TAI_THEDOCAI_2026_11_16.docx).
+
 **Tiếp nhận dự án hoặc phiên làm việc:** đọc
 [Đọc trước khi tiếp nhận TheDocAI](READ_FIRST_CURRENT_WORK.md).
 Tài liệu chỉ dẫn thứ tự đọc, ý định người dùng, việc đã làm/đang dở, receipt,
 trạng thái triển khai và bước tiếp tục; plan chính bên dưới vẫn là nguồn kế hoạch duy nhất.
+
+**Mới nhất21/11:** [Vòng đời memory, cộng tác và Sổ tay summary/Vision](agent-build-2026-11-13/AGENT_NOTEBOOK_COMPLETION_2026_11_21.md).
+
+**UI Agent22/11:** [Panel và gợi nhớ theo hội thoại](agent-build-2026-11-13/AGENT_PANEL_RECALL_2026_11_22.md): drawer đẩy cả header, cấu hình liền trang, gợi nhớ owner-only; không đổi quyền hoặc nhận preview là đã dùng.
+
+**UI Agent tiếp21/11:** [Một panel hồ sơ và Stop](agent-build-2026-11-13/AGENT_PROFILE_UI_2026_11_21.md):
+launcher tiếp tục chat, cấu hình/memory/history cùng panel phải và menu chọn
+nhiều gọn; nguồn/kiểm thử/serving được ghi riêng trong báo cáo.
+
+**Nâng năng lực21/11:** [Study, memory có duyệt, Vision/tạo ảnh Agent](agent-build-2026-11-13/AGENT_ACTIONS_2026_11_21.md)
+ghi riêng source/test/serving, quota và những phần chưa ngang Chat; không nhận
+full parity hoặc nghiệm thu644 từ số lượng tool/hồi quy.
 
 **Học cá nhân, cập nhật theo chỉnh sửa mới nhất 04/11:** `fe/` mở Học tập với
 danh sách hoạt động bên trái và vùng làm bài bên phải, giữ đủ 16 loại Study.

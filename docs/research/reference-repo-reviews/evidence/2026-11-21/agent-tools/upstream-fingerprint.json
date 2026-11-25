@@ -1,0 +1,26 @@
+{
+    "reviewed_on":  "2026-11-21",
+    "repository":  "https://github.com/HKUDS/DeepTutor",
+    "commit":  "60fb3bdfddb30b7740c7ce3bd9b28d908f2af6db",
+    "dirty_worktree":  false,
+    "license":  "Apache-2.0",
+    "integration":  "Architecture reference only; no vendored source, dependency or upstream grants",
+    "files":  [
+                  {
+                      "path":  "LICENSE",
+                      "sha256":  "54fd41218117c6721f6cac325776e900adfe75bea3e51cc07248c11193babc7d"
+                  },
+                  {
+                      "path":  "deeptutor/agents/_shared/tool_composition.py",
+                      "sha256":  "bc9ba088f927302097e25cdeb5fa3be34d3f9d6a6bdad98cfb4571d005cb86d2"
+                  },
+                  {
+                      "path":  "deeptutor/tools/workspace.py",
+                      "sha256":  "aff45d0de14ed8ae815b46c7fb199d4dc115775a069bb1834a8e1e5e43d945bb"
+                  },
+                  {
+                      "path":  "deeptutor/tools/builtin/__init__.py",
+                      "sha256":  "7690e46cc7785223191ebccd2e5ed0177f56a2852825e14491f6b76646182824"
+                  }
+              ]
+}

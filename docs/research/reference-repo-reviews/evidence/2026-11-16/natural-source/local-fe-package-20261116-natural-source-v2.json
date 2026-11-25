@@ -1,0 +1,8 @@
+{
+  "scope": "Local Vite build plus existing serving Nginx image, no registry/dependency changes or service restart.",
+  "label": "20261116-natural-source-v2",
+  "passed": false,
+  "base_image_id": "sha256:a1b0029eb1c067a5fbeab905e6ac6798ece10a141092e171e545840413ff30ad",
+  "source_sha256": "00032e2dcb82377bda62a441235268b235bc74c16ce09a4532cc234d9d71281f",
+  "failure": "Command failed: C:\\WINDOWS\\system32\\cmd.exe /d /s /c npm.cmd run build\nmemory allocation of 1056768 bytes failed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+}

@@ -1,0 +1,23 @@
+{
+    "scope":  "FE unit, TypeScript and lint only; not model/Google consent/product acceptance",
+    "checks":  [
+                   {
+                       "command":  "npm run test",
+                       "started_at":  "2026-11-15T23:50:56.2835578Z",
+                       "exit_code":  0,
+                       "passed":  true
+                   },
+                   {
+                       "command":  "npm run typecheck",
+                       "started_at":  "2026-11-15T23:51:00.8540254Z",
+                       "exit_code":  0,
+                       "passed":  true
+                   },
+                   {
+                       "command":  "npm run lint",
+                       "started_at":  "2026-11-15T23:52:04.1951835Z",
+                       "exit_code":  0,
+                       "passed":  true
+                   }
+               ]
+}

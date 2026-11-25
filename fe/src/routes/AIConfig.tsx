@@ -41,7 +41,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { WebResearchStatus } from '@/components/settings/WebResearchStatus';
 
 type ModelFilter = 'all' | 'text' | 'image' | 'thinking';
 type ApiKeyCategory = 'all' | 'text' | 'image';
@@ -728,7 +727,6 @@ export default function AIConfig({ section = 'models' }: { section?: 'models' | 
       </header>
 
       <div className="settings-ai-content">
-        {section === 'keys' && <WebResearchStatus vi={language === 'vi'} />}
         <Panel
           active={section === 'models'}
           icon={<LayersIcon />}

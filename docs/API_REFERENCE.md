@@ -1,5 +1,363 @@
 # TheDocAI API Reference
 
+## Actor Clarification And Study Approval Wait (24/11/2026)
+
+`actor-wait:v1` applies only to eligible quiescent independent Agent/lead waits.
+GET `/api/v1/agent-runs/{run_id}/wait/{wait_id}` returns public identity,
+revision/status, question/reply/result message references, immutable expiry and
+automatic_retry=false. It never exposes the private checkpoint/history/tool results.
+For kind=approval only, proposed_action is an intentional owner-visible review
+of the frozen Study arguments/model/source list and payload_hash, not private reasoning.
+proposed_action.model=null denotes the frozen Auto policy, not a missing approval;
+the UI displays Auto and still submits only the original server payload hash.
+
+POST `.../{wait_id}/reply` accepts only `content` (1..2000 characters),
+strict integer `expected_revision` (1..3), and UUID `idempotency_key`.
+Active owner session + current member/owned room, latest question hash/branch,
+runtime/checkpoint/ACL/source fences are required. Unknown/foreign404,
+stale/consumed/expired/revision/hash/branch conflict409, malformed/unsafe422,
+safety unavailable503. GET missing wait404; POST missing wait409 (no pending question).
+Success202/no-store acknowledges the committed queued
+reply, not a completed model answer. Same nonce/content/revision is idempotent;
+a different nonce cannot replay a consumed wait. No client checkpoint is accepted.
+
+A Celery worker exclusively claims the committed continuation and restores the
+same root/actor, context, task results and remaining budgets. Human pause is
+excluded from active processing time, not from the fixed24h expiry. Root token,
+step/tool/output/cost/active-time consumption is never reset. Checkpoint256KiB,
+at most3 waits; engine hash mismatch rejects upgrades. A broker failure may
+redispatch an unclaimed queued reply; a claimed failed worker is not replayed.
+Stop/TTL/branch/revocation fence old work. Final answer clears private checkpoint.
+
+Plan3.39: new branch messages retire only pending/unclaimed queued waits during
+bounded reconciliation. The root and its open children become cancelled with
+wait status=superseded; accepted clarification replies remain valid anchors.
+Root/room locks recheck the anchor before commit, without modifying the new turn.
+Stop/failure/expiry also discard the unusable wait checkpoint and atomically
+update question metadata/public contract. Expired maps to public timeout; raw
+failure text is never copied into question metadata. Repeated reconciliation
+adds no terminal events or model execution. Claimed workers retain their existing
+generation/lease/branch fences; this does not add automatic recovery or replay.
+
+Edit/media/web-consent/prepared Study/files, unfinished peers or tasks are not
+eligible. Other waits retain new-turn fallback. This is not arbitrary crash,
+side-effect, nested-agent or generic approval recovery. No schema migration is added.
+
+Plan3.40 adds actor-action-approval:v1 only for the already granted, explicitly
+requested create_study_artifact:v1. Agent action request_approval pauses before
+the tool handler or a Study Job. Eligible roots/leads must be quiescent.
+The action hash binds owner/workspace/room/root/actor, model, exact arguments
+and selected source versions. It does not authorize a different tool or payload.
+
+POST .../{wait_id}/decision takes only decision=approve|reject,
+expected_revision, UUID idempotency_key and expected_action_hash (64 lower-case
+hex characters). It returns202/no-store after the queued decision commits.
+Clarification reply and approval decision endpoints reject the wrong wait kind409;
+client arguments/extra fields422. Foreign404 and expiry/branch/hash/revision409.
+Current ACL/source fences remain required. Nonce retries do not renew expiry.
+Approval TTL is AGENTIC_APPROVAL_TTL_SECONDS, unlike clarification's24h.
+
+One worker claims and restores the same actor. Approval executes exactly the
+frozen tool call before the next model action, within the remaining budgets;
+the result is only prepared and final publication atomically stages its Job.
+Rejection resumes without invoking the tool and fences that tool across the
+root, including changed payloads or another teammate. It grants no other authority.
+public-run:v1 continuation=actor_approval distinguishes this from actor_reply.
+No automatic replay of a claimed actor/tool after an interrupted worker.
+
+## Team Task Store (24/11/2026)
+
+GET `/api/v1/agent-runs/{run_id}/tasks?offset=0&limit=20`.
+Requires an active session, current workspace membership and ownership of both
+run and nondeleted conversation; no admin override. Unknown/foreign root404,
+non-team or child run409; offset0..64, limit1..64; success is no-store.
+
+`team-task-store:v1` returns run/status/storage, paginated task identity,
+requester/assignee/dependency IDs, phase/revision/timestamps, finite reason and
+result exchange/event references. Attempts include actor-run ID, attempt,
+status and lease/heartbeat timestamps, never the lease token. No task prose,
+private history, source text, tool arguments, grants or actor checkpoints.
+Full public assignments/results remain in the authorized room events/Tasks UI.
+
+New independent team roots persist `AgentTeamTask` and `AgentTeamTaskAttempt`.
+Root-locked claims, unique active attempt, actor-bound immutable token, root
+deadline +30s grace; heartbeat does not extend it. A dependency needs a stored,
+correlated response outbox; internal completed activity is only result_ready.
+Result and outbox commit atomically, without claiming provider exactly-once.
+Stop/fail/stale or expired root reconciliation closes active child runs and
+attempts; completed results are preserved. No automatic replay or budget top-up.
+
+Historical roots return storage=legacy_json, empty items and legacy_task_count;
+no backfill or history rewrite. Flags automatic_replay=false and
+durable_execution=false are explicit: this is persistent task audit/fencing,
+not actor wait/resume or cross-turn background execution.
+Migration head `team_task_store_v1` follows `execution_store_v1`, adds only two
+tables; downgrade refuses nonempty task receipts.
+
+## Central Execution Diagnostics (23/11/2026)
+
+Prefix `/api/v1/admin/ai-execution`, active global admin only (401/403).
+All success responses are `Cache-Control: no-store`.
+
+| Endpoint | Contract |
+| --- | --- |
+| GET `/metrics` | Existing immediate Prometheus metrics for this process only. |
+| GET `/summary?minutes=60&surface=group` | Central PostgreSQL execution aggregates, process heartbeats, alert windows, retention audit; minutes5..1440, finite optional surface. |
+| GET `/spans?minutes=60&offset=0&limit=50` | Content-free rows, limit1..100, offset0..10000, next_offset. Same optional surface. |
+| GET `/traces/{trace_id}?offset=0&limit=100` | Trace parent/child spans within retention, UUID correlation only; limit1..500, missing404. Not a source/history access token. |
+| POST `/alerts/{alert_key}/ack` | Idempotent first acknowledged_at; missing404. Does not clear/rewrite the alert or retry a task. |
+
+`execution-store:v1` stores span identity, finite surface/operation/outcome/error,
+timestamps/duration, heartbeat and counters only. Unknown duration is null.
+Running without a finish means unclosed, not successful or proven still active.
+No prompts/tool args/history/model/PII, provider billing or quality grades.
+
+Bounded exporter queue512/batch64; independent PostgreSQL writer/connection,
+three telemetry attempts, DB timeout and drop/failure counters. Data committed
+to PostgreSQL survives process exit, but the pre-commit queue is best-effort.
+Never automatic AI retry, durable task resume or lossless audit guarantees.
+API startup and each Celery child start their own exporter. Instrumentation
+covers connected shared-runtime/tool boundaries, not every legacy model call.
+
+Alerts are persisted in-app for closed5-minute windows, minimum10 samples:
+failed/(succeeded+failed) >=25% or p95 >=90s by surface/operation; cancellations
+are not successful samples. Re-evaluates recent closed windows for late events.
+No email/webhook/egress is enabled. Settings AI Diagnostics is admin-only.
+
+Migration `execution_store_v1`; configuration in `server/.env.example`.
+Telemetry retention30 days (1..90), alert90 days, heartbeat7 days. Cleanup uses
+a shared lock,5000 rows/table/pass and cumulative count audit. It never purges
+business data or backups. Disabling/stopping exporters also stops maintenance;
+operators must account for downtime before claiming a retention SLA.
+Downgrade refuses nonempty telemetry tables; export/remove explicitly first.
+
+
+## Notebook Threads And Reviewed Edits (23/11/2026)
+
+Prefix `/api/v1/study/notebook-assistant/{page_key}`; session, owner, membership
+và trang study hiện hành đều phải hợp lệ, không có admin override đọc trang riêng.
+History GET/reset DELETE nhận optional `thread_id`; stream body cũng nhận ID
+này. Không có ID dùng legacy default thread. `thread_id:null` không đổi hash
+receipt cũ; explicit ID không được truy cập trang/workspace/người khác.
+
+| Endpoint | Hợp đồng |
+| --- | --- |
+| GET `/threads` | workspace_id, offset0..1000, limit1..50; items + next_offset |
+| POST `/threads` | workspace_id, idempotency_key UUID, title tối đa120; trang phải lưu; replay cùng key giữ ID |
+| GET `/proposals` | workspace_id, optional thread_id, offset0..1000, limit1..50; nguồn mất trả identity/status unavailable, không prose |
+| POST `/proposals` | workspace_id, optional thread_id, message_id, operation insert/replace/delete/comment, page_hash SHA256, start/end codepoint, idempotency_key UUID |
+| POST `/proposals/{id}/resolve` | workspace_id, decision accept/reject, expected_page_hash; owner/page/source recheck, accept ghi trang/status nguyên tử |
+
+Các DTO mới extra-forbid; không nhận grants, client history hoặc replacement.
+Tạo/list/duyệt proposal không gọi model. Trang lưu và saved answer phải khớp
+hash khi tạo; insert dùng start=end, thao tác khác cần đoạn không rỗng. Preview
+trả original/replacement và anchor_version=page-codepoint:v1, không block ID
+bền. Full-page hash/range đổi trả409, không tự dò vị trí mới. Reject không đổi
+trang; comment chấp nhận chỉ ghi nhận. Accept replay chỉ trả receipt khi trang
+vẫn đúng result hash, không ghi/queue hai lần. Trang quá60000 ký tự không sửa
+qua proposal. Tạo luồng mới bị chặn khi trang đã có100 luồng; proposal tối đa200
+mỗi luồng. Danh sách và mutation DTO mới no-store.
+
+`PATCH /api/v1/memori/facts/{id}/content` nhận thêm optional
+`expected_content_hash`; NotebookNotes luôn gửi khi sửa trang đã lưu. Stale
+hash trả409 và giữ draft. Client cũ bỏ field vẫn tương thích. Reset thread
+purge proposal/file/history/context cùng luồng, không tác động luồng khác.
+File export revalidates image context theo actual source thread.
+
+## Native JSON Document (23/11/2026)
+
+`POST /study/files`, `GET /study/files?format=json` và native prepare/download
+nhận thêm `json`; đầy đủ8 định dạng MD/TXT/CSV/JSON/DOCX/XLSX/PDF/PPTX. Không
+thêm endpoint, migration hoặc grant. Agent vẫn cần `create_document_file:v1`.
+JSON UTF-8 có `{schema_version: "document-json:v1", title, content_markdown,
+blocks: [{kind,text,level,rows}]}`: xuất cấu trúc của tài liệu đã review, không
+suy đoán custom dataset hoặc execute/fetch nội dung. IDs/ô bảng giữ string,
+Markdown gốc giữ nguyên. Client chỉ gửi saved source IDs như các định dạng khác;
+owner/branch/page/reset/session/source-hash fences và idempotency không đổi.
+
+## Public Team Tasks (23/11/2026)
+
+Không thêm endpoint hoặc quyền truy cập. SSE `agent_message` kind=request có
+`task` tùy chọn: `{id,key,title,expected_output,depends_on: UUID[],state,reason,
+assignee: AgentIdentity|null}`. `id`/dependency UUID do server cấp, khác key nội
+bộ model. Task mở có recipient_id=null; event `agent_activity` mang task_id và
+task descriptor cập nhật khi nhận việc/kết thúc/chặn/hoãn. Actor progress vẫn
+có actor_run_id/tool ID khi có; không tool arguments, raw results hoặc reasoning.
+Saved collaboration giữ descriptor cuối, lịch sử cũ thiếu field vẫn đọc được.
+Client chỉ project public branch được cấp phép, không đoán assignee theo tên.
+Runtime-only actions create_tasks/wait_for_tasks không phải API cho client cấp
+quyền; giữ endpoint Chat/session/Stop hiện có và trần32k chung.
+
+## Memory Recall Preview (22/11/2026)
+
+`POST /api/v1/agents/memory/{agent|group}/{scope_id}/recall?workspace_id=...`
+nhận duy nhất `{query: string}` dài1..1000 ký tự; field lạ trả422. Yêu cầu
+session/owner/workspace/scope hiện hành như kho memory. Trả `items` gồm
+`id,revision,content` và `method`, không similarity/accuracy percent.
+Tối đa8 mục/4000 byte theo cùng selector runtime; chỉ approved, còn hạn,
+không superseded và lineage hợp lệ. Recheck scope/revision/hash trước trả,
+`Cache-Control: no-store`; rollback index tạm, không tạo/sửa memory/config,
+không gọi LLM/remote embedding hoặc tự bật grant. Đây là owner preview độc lập,
+không receipt model đã dùng hoặc API cho peer đọc bộ nhớ riêng. Auto-recall
+runtime vẫn yêu cầu grant đọc/tìm; UI dùng metadata riêng cho thống kê đã nạp.
+Không cần migration hoặc thay hợp đồng Chat/Stop.
+
+## Native Document Files (22/11/2026)
+
+`GET /api/v1/study/files?workspace_id=UUID&format=docx&limit=30&offset=0`
+liệt kê file generated_document/agent_file của owner; format tùy chọn thuộc
+8 native formats, limit1..50, offset0..100000. `conversation_id` tùy chọn lọc
+đúng native/legacy file trong cuộc chat owner chưa xóa trước phân trang.
+Không dùng đồng thời với `page_key` (422); phòng không được phép trả404.
+`agent_id` tùy chọn chọn đúng owner/workspace/Agent còn tồn tại (sai trả404),
+lọc trước phân trang theo creator_agent_id hoặc tác giả public answer/exchange
+đã xuất, không theo thành viên hay trưởng nhóm. Có thể kết hợp conversation_id
+để lấy giao phạm vi; không kết hợp page_key (422). Dùng cho tab Tệp riêng Agent.
+`page_key` tùy chọn chỉ chọn file Sổ tay của trang, không tự nhận nguồn toàn workspace. Trả `{items,
+next_offset}`; mỗi item có id/filename/format/created_at/draft/size_bytes và
+conversation_id hoặc page_key khi có; `source_kind` và `source_title` giúp
+phân biệt file trùng tên. Không trả nội dung file/private prompt trong list.
+Quét tối đa100 ứng viên/page; next_offset theo số đã quét nên page có thể
+rỗng nhưng vẫn còn tiếp. Kiểm source/branch/session trước hiện, no-store;
+loại file chưa công bố/nhánh cũ/nguồn đổi/turn lỗi. Download kiểm lại độc lập.
+Ảnh tiếp tục qua endpoint ảnh Chat, chỉ hội thoại owner chưa xóa/nonstaged;
+`conversation_id` lọc riêng ảnh của cuộc nhóm đang mở.
+Endpoint ảnh cũng nhận `agent_id`, chỉ assistant có responding_agent.id khớp;
+ảnh upload của user và của Agent khác không thuộc danh sách này.
+`GET /study/artifacts/{id}` cho preview native/legacy file kiểm lại lineage,
+source/hash/session như download và trả no-store; lỗi lịch sử không xem được.
+
+`POST /api/v1/study/files` trả201 với `artifact_id`, `filename`, `format`,
+`download_path`, `draft`. Body không nhận content/code/filename/path từ client:
+
+```json
+{"workspace_id":"UUID","source_kind":"chat","conversation_id":"UUID","source_id":"saved assistant UUID","format":"docx"}
+```
+
+Sổ tay dùng `source_kind=notebook`, `page_key`, `source_id` là turn đã lưu;
+không gửi conversation. Peer dùng `source_run_id` + `source_exchange_id`, hoặc
+message + exchange với lịch sử cũ. Chỉ public reply đúng branch được xuất.
+Định dạng: md/txt/csv/docx/xlsx/pdf/pptx. Retry cùng source/hash/format trả cùng
+receipt. Sai body422; source thiếu/sai quyền404; source đổi409; render timeout504.
+
+`POST /study/artifacts/{id}/export` trả202/download_ready cho native file,
+không Celery media job. `GET .../download` trả byte/MIME đúng định dạng,
+UTF-8 Content-Disposition, no-store/nosniff; kiểm lại nguồn/quyền, không trả
+bản cache sau revoke/reset/Edit. Không thay API media Study hiện có.
+Actor tool `create_document_file:v1` nhận filename + Markdown, theo grant riêng;
+giữ `create_text_file:v1` chỉ Markdown. File actor là draft, không factual evidence.
+Mẫu Agent không tự chọn quyền Office mới; schema vẫn tối đa16 tool grants.
+Lệnh tạo file từ Chat/Sổ tay khi generation hoặc source review bị lỗi không
+trả receipt tải tệp; metadata có `document_file_error=FILE_ANSWER_UNAVAILABLE`.
+Đây không phải lỗi renderer hay kết luận học liệu thiếu dữ kiện. Export và
+download cũng từ chối409 `FILE_ANSWER_UNAVAILABLE` cho phản hồi lỗi lịch sử;
+không sửa bytes hoặc xóa receipt cũ để làm đẹp kết quả kiểm thử.
+
+## Scoped Memory And Notebook Context (21/11/2026)
+
+Migration `scoped_context_v2` là additive sau `notebook_evidence_v1`.
+Memory endpoints giữ authenticated owner/workspace/scope ACL:
+
+| Endpoint dưới `/api/v1/agents/memory/{agent\|group}/{scope_id}` | Body |
+|---|---|
+| `POST /{entry_id}/restore` | expected_revision, target_revision; chỉ approved snapshot còn nguồn/thời hạn, tạo revision mới |
+| `POST /merge` | id nonce mới, content1..2000, expiry_days?, sources2..10 `{id,expected_revision}` cùng scope |
+| `POST /{entry_id}/undo-merge` | expected_revision; chỉ merge còn nguyên, kiểm CAS/thời hạn/lineage của originals |
+
+GET history thêm `restorable`, `is_merge`, `preview` cho owner được phép.
+Snapshot có nội dung là dữ liệu riêng, không public event/prompt peer; xóa
+erases mọi snapshot/vector, kể cả originals ẩn của merge. Audit metadata giữ
+bất biến; deleted không khôi phục. Restore không kéo dài expiry gốc.
+Index vector chỉ dùng local encoder đã warm, bind revision/hash/model; không
+client index API, remote embedding hoặc tự cấp grant. Entity edges chỉ gợi
+liên quan, không Evidence. Pending USER signal không tự được approved.
+
+Notebook POST thêm optional `has_image`, `image_data`, `image_mime_type` theo
+cặp hợp lệ PNG/JPEG/WebP/GIF, tối đa10MiB, không URL. GET user message thêm
+`attached_image`; ảnh được hash-bound, assistant citations có modality/image
+origin và không Document/Chunk giả. Vision, draft, review trong32k input.
+Ảnh chỉ được gửi ở lượt upload tường minh, context sau chỉ dùng observation.
+Reset xóa cả ảnh/hash/summary/evidence. Request không ảnh giữ idempotency hash
+cũ. Rolling `page-summary:v1` extractive64 mục/24KB có original-turn receipts,
+chọn tối đa3 summaries/4KB ngoài8 recent+4 episodes; không personal Memori.
+Malformed/stale/forged summary bị bỏ, nguồn mất quyền không được recall.
+
+[Receipt và giới hạn](agent-build-2026-11-13/AGENT_NOTEBOOK_COMPLETION_2026_11_21.md).
+
+## Agent Workspace Tools (21/11/2026)
+
+Catalog `GET /agents/catalog` thêm5 tool IDs vào AssistantAgent. Không endpoint
+thực thi công khai mới và không nhận workspace_reads từ Chat client. Agent cũ
+giữ nguyên tool_ids; owner chọn quyền qua hồ sơ Agent và revision CAS như cũ.
+
+| Tool | Input chính | Phạm vi và kết quả |
+|---|---|---|
+| `list_source_documents:v1` | query?, limit1..20, offset | READY sources trong document selection; [] không đọc corpus, None giữ scope workspace được phép. Metadata/UUID/version để điều hướng, không citation |
+| `read_source_chunks:v1` | document_id, expected_version_id?, start_chunk?, limit1..3 | Đúng latest version và thứ tự chunk, trả Evidence canonical cùng next_chunk. Expected version cũ bị từ chối, không tự thay tài liệu |
+| `list_agent_files:v1` | limit1..20, offset | Public Markdown drafts đúng owner/workspace/room, current root hoặc past published branch còn tồn tại |
+| `read_agent_file:v1` | artifact_id, offset?, limit1..8000 | Nội dung phân trang theo ký tự, draft context không thành Evidence; không nhận path hoặc URL |
+| `search_agent_files:v1` | query, limit1..20, offset | Tìm literal trong filename/title/content của cùng tập public draft, snippet giới hạn400 ký tự |
+
+Tất cả risk=read_only, deadline8s và dùng budget ToolRegistry hiện có. Grants
+đúng actor, không union nhóm; source tool không mount khi selected IDs=[] nhưng
+API vẫn kiểm quyền nếu model cố gọi. Receipt hash-only `workspace_reads` nội bộ
+theo root được recheck trước/sau call và dưới publication locks, kể cả uncited
+read/peer dependency. Source/tệp thay đổi hoặc branch mất thì409, không publish
+draft cũ. Raw action results có workspace_context không replay lượt sau.
+Không đọc filesystem, private memory của peer, file failed/staged/future Edit,
+thêm grant tự động, gọi web/exec hoặc chứng nhận đã có Office/PDF export.
+
+## Notebook Sources (20/11/2026)
+
+`POST /api/v1/study/notebook-assistant/{page_key}/stream` thêm
+`document_ids: UUID[]` tùy chọn, tối đa20 ID khác nhau. Bỏ trống hoặc `[]`
+giữ page-only, không tìm toàn workspace. Mỗi ID phải là nguồn READY hiện hành
+trong workspace đã xác thực. Không nhận client history/grants/web/tool actions.
+Các field question/page_content/selection/model/language/CAS/idempotency giữ cũ.
+
+Nguồn chọn dùng retriever và EvidencePolicy/Critic chung; câu hỏi dữ kiện riêng
+hoặc thời sự không được lách nguồn chỉ vì không chọn tài liệu. Trang người dùng
+không trở thành citation đã xác minh. Metadata SSE có `quality_contract`,
+`citations`, `quality`; `GET` history trả citation/quality theo từng assistant
+message. FE chỉ chấp nhận saved+done rồi tải history có citation đã lưu.
+
+Kiểm lại quyền và Chunk/hash tới commit, history và replay. Publication/replay
+nguồn hết quyền trả `SOURCE_UNAVAILABLE`. History giữ revision, ẩn content/cite
+của answer bị ảnh hưởng và đặt `quality.source_unavailable=true`; không đưa
+answer đó vào prompt lượt sau, nhưng trang vẫn có thể tiếp tục/reset. Không
+viết lại dữ liệu lịch sử trong DB chỉ vì nguồn đổi. DELETE reset xóa cả text
+và evidence receipt nhưng giữ idempotency tombstone. Migration additive
+`notebook_evidence_v1`; không tạo Chat Conversation/Message hoặc Memori.
+Sổ tay đã có Vision21/11; không mặc định web, Agent delegation hoặc personal memory.
+
+Context model dùng tối đa256 cặp đã commit sau reset của đúng owner/workspace/
+page; shared selector lấy tối đa8 gần +4 cũ theo budget10000/6000 byte, không
+cắt dở cặp. GET history vẫn20 cặp. `quality.context_usage` thêm
+`version=page-context:v1`, `surface`, `page_key`, `recall_method`, `candidates`
+và `items=[{id,revision,kind,hash}]`. Đây là receipt ngữ cảnh, không nguồn
+đã xác minh hoặc bằng chứng đạt parity. Source dependencies của câu cũ kiểm
+lại trước/sau call và commit/history/replay; không tự gán citation mới. Không
+đọc trang khác hoặc dùng personal Memori. Summary theo trang đã nối21/11 như trên.
+
+## Adapter Readiness (16/11/2026)
+
+`GET /api/v1/chat/capabilities` yêu cầu đăng nhập, trả `Cache-Control: no-store`:
+`version=surface-capabilities:v1`, `scope=adapter_readiness`,
+`authorization_evaluated=false`, `surfaces={chat,agent,group,notebook}`.
+Mỗi profile có readiness cho text/safety/context/memory/retrieval/vision/
+web_research/deep_research/tools/skills/delegation/image_generation/files/
+study/citation_verification/autonomous_steps.
+
+Readiness gồm `connected`, `bounded`, `separate_workflow`, `not_connected`.
+Đây chỉ là server adapter wiring, không phải quyền của user/workspace/Agent,
+provider/model health hoặc cam kết chất lượng. Không gọi provider/tool, không
+trả private config/history hoặc nhận lệnh cấp quyền. ACL/grant/consent/model/
+budget vẫn được kiểm ở endpoint thực thi và trước publication.
+
+Composer chỉ tải khi mở `+`, fail closed cho media khi lỗi/sai version/room
+chưa rõ; actor chưa nối media không âm thầm đổi thành Chat. Xem
+[mục tiêu và phần đã làm](agent-build-2026-11-13/UNIFIED_AI_CAPABILITIES_2026_11_16.md).
+
 ## Nguồn Và Web Có Xác Nhận (15/11/2026)
 
 Chat RAG text và independent Agent/nhóm có metadata `source_policy`:
@@ -8,6 +366,9 @@ Chat RAG text và independent Agent/nhóm có metadata `source_policy`:
 `support_scope=catalogued_claims_only`. `score_semantics=not_accuracy_probability`;
 không diễn giải số claim hoặc retrieval score thành xác suất câu trả lời đúng.
 Public peer mang policy riêng trước khi hiện; fixed P3 giữ contract riêng.
+20/11 phân biệt review limit (`gaps` có `verification_budget_exhausted`),
+review outage và retrieval outage thật; hai lỗi đầu không được báo là dịch vụ
+truy xuất nguồn không sẵn sàng. Không xuất draft chưa kiểm chứng.
 
 Authenticated endpoints:
 
@@ -41,6 +402,21 @@ không đọc private checkpoint. Run đã publish thì kiểm lại qua final M
 staged Edit chưa publish và source branch đã xóa bị chặn. Metadata response có
 `metrics` riêng; final có `responding_agent_metrics`. Aggregate usage/billing
 của root vẫn giữ, không lấy làm footer riêng cho trưởng nhóm.
+
+**Bàn giao qua lượt user20/11:** giữ trần32.000 input. Khi preflight input hết
+và có peer đã publish, final Message có `continuation` với
+`version=user-turn-continuation:v1`, `reason=input_budget`,
+`requires_user_turn=true`, `source_user_message_id`, `completed_exchange_ids`,
+optional `goal_message_id` trỏ USER goal gốc trên cùng branch. Tin nhắn tiếp
+ngắn như “tiếp tục” chỉ khôi phục goal khi có selected hash receipt `kind=goal`;
+không nhận goal từ client hoặc dùng tham chiếu nhánh đã xóa. Handoff cũ không
+có field mới vẫn đọc được trong giới hạn branch, không là durable resume.
+`agent_status=completed` là kết thúc run, không phải hoàn tất nhiệm vụ; body
+là notice vận hành (`provider/model=runtime`), các peer giữ metrics/citation
+riêng. Không tự gọi tiếp hoặc resume run cũ. Tin nhắn user mới dùng public
+carry có scope/hash/branch fence, không failed private draft hoặc citation cũ.
+Không áp dụng handoff này cho web/source-only, chưa có peer hoàn tất,
+observed overspend, timeout/Stop/quyền. Nghiệm thu nhiệm vụ nhóm dài vẫn mở.
 
 Whiteboard entry mới có `source_run_id` tùy chọn. Pin append-only trong lúc
 nhóm chạy không sửa prompt/snapshot đang dùng; chỉ áp dụng cho lượt tiếp theo.
@@ -443,6 +819,41 @@ Request tối thiểu:
 ```
 
 Các field tùy chọn gồm `document_ids`, `model`, `has_image`, `image_data`, `image_mime_type`, `execution_mode`, `agent_variant`, `max_agent_steps`, `max_replans` và `approval_mode`. `execution_mode` nhận `auto|fast|rag|multi_agent`; `agent_variant` nhận `p0|p1|p2|p3` và mặc định là `p3`. P2/P3 chỉ gọi Learning Decision Agent khi policy xác định yêu cầu cần learner state; `max_agent_steps` cho hai variant này phải từ 4 trở lên nếu được truyền. `approval_mode=manual` buộc learning action đã kiểm chứng phải chờ người dùng duyệt; `auto` dùng policy theo loại action. `top_k` nhận giá trị `1..20` và được truyền xuyên suốt retrieval/rerank. Schema không còn `rag_only`/`llm_only`; bất kỳ request nào gửi field đã bỏ, kể cả `false`, đều nhận `422` trên Stream, buffered Send và Edit. `execution_mode` vẫn chọn Fast/RAG/Agent trong một luồng Chat thống nhất.
+
+**Vision Agent/nhóm21/11:** Send/Edit cho phép `has_image=true` kèm base64/data
+URL ảnh hợp lệ và MIME khớp; không nhận URL mạng. Người nhận direct/được address
+hoặc coordinator phải có `analyze_attached_image:v1`; thiếu grant trả
+`AGENT_IMAGE_NOT_GRANTED` trước lưu USER/gọi provider. Tool không nhận tham số
+model/path/URL/quyền từ model. Phân tích tự chạy một lần/actor được cấp quyền,
+đúng model actor và tổng budget lượt hiện hành, không chuyển sang Chat. Peer
+không có grant không nhận pixels, registry không hợp quyền. Observation qua
+EvidencePolicy/Critic và citation `modality=image`, `origin=image`, không
+Document/Chunk giả. `ExecutionContext.attachment_hash` là hash server bind vào
+run; finalizer so với request đã lưu và observation trong AgentEvidence, không
+nhận hash/model do model tự khai. Không raw ảnh vào Agent checkpoint/tool
+input/outbox; Message USER vẫn lưu attachment như Chat hiện hành.
+Source-only/web+ảnh và Notebook media vẫn chưa bật. Readiness không xác nhận
+model/provider cụ thể hỗ trợ vision. Xem báo cáo Vision cho test/serving.
+
+**Hành động actor21/11:** `image_generation_mode=true` cần `generate_image:v1`
+trên người nhận/coordinator thật; thiếu quyền trả `AGENT_IMAGE_GENERATION_NOT_GRANTED`
+trước lưu USER. `model` lúc này chọn generator, không sửa text model của Agent.
+Prompt lấy từ USER hiện tại (tối đa2000 ký tự), reference nếu có cần quyền Vision;
+không forward history/memory/học liệu riêng. Một raster được lưu bằng durable
+operation receipt, không nhận URL. Nonce đã completed có thể replay, started/
+uncertain không tự thử lại; nonce đổi prompt/model/actor/scope bị conflict.
+`image_generation.billing_reported=false` không có nghĩa miễn phí hoặc đã đo USD.
+
+`create_study_artifact:v1` cần lệnh USER hiện tại tường minh, quyền ghi và nguồn
+READY hợp lệ. Actor chuẩn bị request; finalizer stage Job cùng Message, broker
+dispatch sau commit/Edit CAS. Tối đa4 loại/tổng16 loại; config model/nguồn do
+server bind, không cho model truyền scope riêng. Metadata `tool_calls` dùng
+StudyRunStatusCard hiện có. Job được queue không đồng nghĩa nội dung đã tạo xong.
+
+USER yêu cầu ghi nhớ rõ ràng có thể tạo `memory_proposals` pending cùng đáp án
+nếu actor có `memory_propose:v1`. Giữ nguyên quote, bỏ PII/unsafe, owner phải
+duyệt; nguồn sửa/xóa không được recall hoặc duyệt lại. Nhóm lưu room memory,
+không ghi private member/personal Memori. Không thay thế vòng đời memory đầy đủ.
 
 `image_data` chỉ chấp nhận base64 hợp lệ của JPEG, PNG, WebP hoặc GIF. Backend kiểm tra MIME khai báo khớp data URL và chữ ký file, đồng thời giới hạn kích thước decoded bằng `CHAT_MAX_IMAGE_BYTES` (mặc định 10 MiB); vi phạm trả `422` trước khi gọi provider.
 

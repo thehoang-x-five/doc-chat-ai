@@ -1,0 +1,34 @@
+{
+    "captured_at_utc":  "2026-11-20T16:11:12.5615037Z",
+    "scope":  "Serving image/health/startup only; no environment or credentials",
+    "containers":  [
+                       {
+                           "name":  "/thedocai-backend",
+                           "image":  "sha256:0194aef6c117ccb4fbbb7baa515b7bf030d212a8f4b06132dfe8596e906dd198",
+                           "status":  "running",
+                           "health":  "healthy",
+                           "started_at":  "2026-11-20T16:07:18.162029794Z"
+                       },
+                       {
+                           "name":  "/thedocai-celery-agentic",
+                           "image":  "sha256:0194aef6c117ccb4fbbb7baa515b7bf030d212a8f4b06132dfe8596e906dd198",
+                           "status":  "running",
+                           "health":  "healthy",
+                           "started_at":  "2026-11-20T16:07:21.359949962Z"
+                       },
+                       {
+                           "name":  "/thedocai-celery-study",
+                           "image":  "sha256:0194aef6c117ccb4fbbb7baa515b7bf030d212a8f4b06132dfe8596e906dd198",
+                           "status":  "running",
+                           "health":  "healthy",
+                           "started_at":  "2026-11-19T20:06:41.943648208Z"
+                       },
+                       {
+                           "name":  "/thedocai-frontend",
+                           "image":  "sha256:363004af1e97449c7e885385e965b06d96b79dcab69a3d8322393a2538686c53",
+                           "status":  "running",
+                           "health":  "healthy",
+                           "started_at":  "2026-11-19T21:31:16.92419704Z"
+                       }
+                   ]
+}

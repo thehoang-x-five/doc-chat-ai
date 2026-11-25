@@ -75,17 +75,16 @@
 .dayGroup { padding-bottom: 14px; }
 .dayGroup > h3 { font-size: 12px; color: hsl(var(--muted-foreground)); padding: 4px 10px 9px; font-weight: 400; }
 .conversation { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 7px 10px; border-radius: 6px; }
-.conversation:hover, .conversation[aria-current=page] { background: hsl(var(--foreground)/.045); }
 .conversation > i { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: hsl(var(--muted-foreground)/.4); }
 .conversation > i[data-running=true] { background: hsl(var(--primary)); animation: pulse 1.5s infinite; }
 .conversation > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .conversation > time { flex-shrink: 0; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: hsl(var(--muted-foreground)); font-size: 10px; }
 .conversationRow { display: flex; align-items: center; gap: 0; min-width: 0; border-radius: 6px; }
-.conversationRow:hover, .conversationRow:focus-within { background: hsl(var(--foreground)/.045); }
+.conversationRow:hover, .conversationRow:focus-within, .conversationRow[data-active=true], .conversationRow:has(.conversationMenu[data-state=open]) { background: hsl(var(--foreground)/.045); }
 .conversationRow .conversation { min-width: 0; flex: 1; padding-right: 4px; }
 .conversationRow .conversation > time { max-width: 68px; }
 .conversationMenu { display: grid; place-items: center; width: 25px; height: 28px; flex-shrink: 0; margin-right: 3px; border-radius: 4px; color: hsl(var(--muted-foreground)); }
-.conversationMenu:hover, .conversationMenu[data-state=open] { background: hsl(var(--foreground)/.08); color: hsl(var(--foreground)); }
+.conversationMenu:hover, .conversationMenu[data-state=open] { color: hsl(var(--foreground)); }
 .conversationMenu:disabled { opacity: .35; }
 .conversationNote { display: block; margin-top: 3px; font-size: 10px; color: hsl(var(--muted-foreground)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .timelineState { display: block; padding: 12px 10px; color: hsl(var(--muted-foreground)); font-size: 12px; }

@@ -1,0 +1,193 @@
+{
+  "scope": "Serving5173, retained actual model replies, isolated service-issued owner session. No new model turns or Google consent test.",
+  "workspace_id": "552f9b76-b120-47d1-8daf-ca8c87a7b0e3",
+  "checks": [
+    {
+      "name": "ordinary_chat_has_personal_memory_not_group_profile",
+      "passed": true
+    },
+    {
+      "name": "ordinary_reply_has_no_source_info_icon",
+      "passed": true
+    },
+    {
+      "name": "ordinary_reply_keeps_real_inline_citation",
+      "passed": true
+    },
+    {
+      "name": "ordinary_citation_still_opens_its_source_reader",
+      "passed": true
+    },
+    {
+      "name": "switching_to_group_never_keeps_personal_memory_panel",
+      "passed": true
+    },
+    {
+      "name": "group_memory_is_accessible_inside_group_profile",
+      "passed": true
+    },
+    {
+      "name": "direct_agent_header_does_not_show_group_profile",
+      "passed": true
+    },
+    {
+      "name": "direct_memory_opens_current_agent_not_personal_memori",
+      "passed": true
+    },
+    {
+      "name": "file_and_spoken_reply_have_one_root_avatar",
+      "passed": true
+    },
+    {
+      "name": "spoken_file_confirmation_is_visible",
+      "passed": true
+    },
+    {
+      "name": "direct_reply_has_no_source_info_icon",
+      "passed": true
+    },
+    {
+      "name": "f5_preserves_session_and_combined_reply",
+      "passed": true
+    },
+    {
+      "name": "actual_floating_chat_has_no_mode_label",
+      "passed": true
+    },
+    {
+      "name": "floating_title_is_compact_and_regular",
+      "passed": true
+    },
+    {
+      "name": "floating_user_prompt_uses_neutral_muted_background",
+      "passed": true
+    },
+    {
+      "name": "peer_renders_its_own_real_citation",
+      "passed": true
+    },
+    {
+      "name": "group_replies_have_no_source_info_icon",
+      "passed": true
+    },
+    {
+      "name": "group_header_has_profile_but_no_personal_memory_or_agent_settings",
+      "passed": true
+    },
+    {
+      "name": "peer_citation_still_opens_its_source_reader",
+      "passed": true
+    },
+    {
+      "name": "group_names_use_compact_sidebar_type",
+      "passed": true
+    },
+    {
+      "name": "conversation_and_menu_share_one_hover_background",
+      "passed": true
+    },
+    {
+      "name": "archive_toggle_is_next_to_multiselect",
+      "passed": true
+    },
+    {
+      "name": "group_archive_list_contains_saved_room",
+      "passed": true
+    },
+    {
+      "name": "archived_group_is_not_in_quick_groups",
+      "passed": true
+    },
+    {
+      "name": "group_archive_view_survives_open_and_f5",
+      "passed": true
+    },
+    {
+      "name": "group_restore_returns_room_to_active_list",
+      "passed": true
+    },
+    {
+      "name": "agent_archive_list_contains_saved_room",
+      "passed": true
+    },
+    {
+      "name": "agent_archive_view_survives_open_and_f5",
+      "passed": true
+    },
+    {
+      "name": "agent_restore_returns_room_to_active_list",
+      "passed": true
+    },
+    {
+      "name": "source_organize_has_two_label_commands_only",
+      "passed": true
+    },
+    {
+      "name": "source_filter_has_four_choices",
+      "passed": true
+    },
+    {
+      "name": "settings_no_longer_contains_archive_section",
+      "passed": true
+    },
+    {
+      "name": "old_settings_archive_link_redirects_preserving_workspace",
+      "passed": true
+    },
+    {
+      "name": "no_horizontal_overflow_1440",
+      "passed": true
+    },
+    {
+      "name": "no_horizontal_overflow_390",
+      "passed": true
+    },
+    {
+      "name": "no_horizontal_overflow_320",
+      "passed": true
+    },
+    {
+      "name": "actual_chat_answer_fits_without_profile_overlay_1440",
+      "passed": true
+    },
+    {
+      "name": "actual_chat_answer_fits_without_profile_overlay_390",
+      "passed": true
+    },
+    {
+      "name": "actual_chat_answer_fits_without_profile_overlay_320",
+      "passed": true
+    },
+    {
+      "name": "no_old_trace_or_mode_chip",
+      "passed": true
+    },
+    {
+      "name": "inspection_and_reload_do_not_resubmit_model",
+      "passed": true
+    },
+    {
+      "name": "no_automatic_web_requests",
+      "passed": true
+    },
+    {
+      "name": "no_browser_errors",
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "file-with-spoken-answer.png",
+    "floating-chat.png",
+    "separate-source-filter.png",
+    "compact-agent-sidebar.png",
+    "group-source-1440.png",
+    "group-source-390.png",
+    "group-source-320.png",
+    "chat-answer-1440.png",
+    "chat-answer-390.png",
+    "chat-answer-320.png"
+  ],
+  "errors": [],
+  "archive_states_restored": true,
+  "evaluation_session_revoked": true
+}

@@ -2,24 +2,24 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Bot, Download, FileCode2, MessageSquare, Plus, RefreshCw, Save, Sparkles, Upload, Users, X, Trash2 } from 'lucide-react';
+import { BookOpen, Bot, Download, FileCode2, Loader2, MessageSquare, Plus, RefreshCw, Save, Settings2, Sparkles, Upload, Users, X, Trash2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { apiClient } from '@/lib/api';
-import { agentsApi, type AgentGroupConfig, type AgentGroupEntry, type AgentSkill } from '@/lib/agentsApi';
+import { agentsApi, type AgentGroupConfig, type AgentSkill } from '@/lib/agentsApi';
 import { useWorkspace } from '@/components/workspace/WorkspaceContext';
 import { AgentManager } from '@/components/agents/AgentManager';
-import { AgentGroupPanel } from '@/components/agents/AgentGroupPanel';
 import { AgentResources } from '@/components/agents/AgentResources';
 import { AgentAppearanceEditor } from '@/components/agents/AgentAppearanceEditor';
 import { AgentAvatar } from '@/components/agents/AgentAvatar';
+import { AgentMultiSelect } from '@/components/agents/AgentMultiSelect';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import './agents.css';
 
-const field = 'w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary';
-const emptyGroup = (): AgentGroupConfig => ({ name: '', description: '', enabled: true, coordinator_id: null, max_rounds: 2, document_ids: [], skill_ids: [], memory: [] });
+const field = 'agent-field w-full';
+const emptyGroup = (): AgentGroupConfig => ({ name: '', description: '', enabled: true, coordinator_id: null, max_rounds: 7, document_ids: [], skill_ids: [], memory: [] });
 const sampleSkill = '---\nname: new-skill\ndescription: Describe when this skill is useful\nmetadata:\n  tags: learning\n---\n# Instructions\n\n';
 
 export default function Agents() {
@@ -69,24 +69,31 @@ function Groups({ workspaceId, userId, canWrite, actionsHost }: { workspaceId: s
     const all = []; for (let start = 0; ; start += 50) { const page = await agentsApi.list(workspaceId, start); all.push(...page.items); if (!page.items.length || all.length >= page.total) return all; }
   } });
   const [creating, setCreating] = useState(params.get('new') === '1');
-  const [selected, setSelected] = useState<AgentGroupEntry | null>(null);
   const [config, setConfig] = useState(emptyGroup);
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirmation, setConfirmation] = useState<{ run: () => void } | null>(null);
   const creationIntent = useRef(params.get('new') === '1' ? location.key : '');
+  const directoryIntent = useRef(location.key);
   const requestId = useRef(crypto.randomUUID());
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const dirty = creating && Boolean(config.name?.trim() || config.description?.trim() || memberIds.length || config.skill_ids.length || config.document_ids.length || config.memory.length || config.appearance?.image || config.appearance?.color);
-  const beginGroup = () => { requestId.current = crypto.randomUUID(); setConfig(emptyGroup()); setMemberIds([]); setSelected(null); setCreating(true); setError(''); };
+  const beginGroup = () => { requestId.current = crypto.randomUUID(); setConfig(emptyGroup()); setMemberIds([]); setCreating(true); setError(''); };
   useEffect(() => {
     if (params.get('new') !== '1' || creationIntent.current === location.key) return;
     creationIntent.current = location.key;
-    const begin = () => { requestId.current = crypto.randomUUID(); setConfig(emptyGroup()); setMemberIds([]); setSelected(null); setCreating(true); setError(''); };
+    const begin = () => { requestId.current = crypto.randomUUID(); setConfig(emptyGroup()); setMemberIds([]); setCreating(true); setError(''); };
     if (dirty) setConfirmation({ run: begin }); else begin();
   }, [params, location.key, dirty]);
+  useEffect(() => {
+    if (directoryIntent.current === location.key) return;
+    directoryIntent.current = location.key;
+    if (!creating || params.get('new') === '1') return;
+    const close = () => { setCreating(false); setError(''); };
+    if (dirty) setConfirmation({ run: close }); else close();
+  }, [location.key, params, creating, dirty]);
   useEffect(() => {
     if (!dirty) return;
     const guard = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
@@ -94,7 +101,7 @@ function Groups({ workspaceId, userId, canWrite, actionsHost }: { workspaceId: s
     return () => window.removeEventListener('beforeunload', guard);
   }, [dirty]);
   const replaceDraft = (run: () => void) => dirty ? setConfirmation({ run }) : run();
-  const chat = (id: string) => navigate(`/chat?workspace_id=${encodeURIComponent(workspaceId)}&conversation_id=${encodeURIComponent(id)}&agent_group=1`);
+  const chat = (id: string, configure = false) => navigate(`/chat?workspace_id=${encodeURIComponent(workspaceId)}&conversation_id=${encodeURIComponent(id)}${configure ? '&agent_group=1' : ''}`);
   async function create(event: React.FormEvent) {
     event.preventDefault(); if (busy || !canWrite) return;
     setBusy(true); setError('');
@@ -104,30 +111,40 @@ function Groups({ workspaceId, userId, canWrite, actionsHost }: { workspaceId: s
     } catch (cause) { if (alive.current) setError(cause instanceof Error ? cause.message : String(cause)); }
     finally { if (alive.current) setBusy(false); }
   }
-  if (selected) return <div className="agent-group-detail">
-    <div className="agents-toolbar"><Button size="icon" variant="ghost" aria-label={vi ? 'Trở lại danh sách nhóm' : 'Back to groups'} title={vi ? 'Trở lại danh sách nhóm' : 'Back to groups'} onClick={() => { setSelected(null); void client.invalidateQueries({ queryKey: key }); }}><ArrowLeft size={16} /></Button><span className="min-w-0 flex-1 truncate text-sm">{selected.name}</span><Button size="sm" variant="outline" onClick={() => chat(selected.conversation_id)}><MessageSquare size={14} className="mr-2" />{vi ? 'Trò chuyện' : 'Chat'}</Button></div>
-    <AgentGroupPanel workspaceId={workspaceId} conversationId={selected.conversation_id} disabled={!canWrite} onClose={() => { setSelected(null); void client.invalidateQueries({ queryKey: key }); }} onSaved={() => void client.invalidateQueries({ queryKey: key })} />
-  </div>;
   return <section data-group-directory>
     {actionsHost && createPortal(<><Button size="icon" variant="ghost" disabled={busy} aria-label={vi ? 'Tải lại nhóm' : 'Reload groups'} title={vi ? 'Tải lại nhóm' : 'Reload groups'} onClick={() => void list.refetch()}><RefreshCw size={16} /></Button><Button data-create-group size="icon" aria-label={vi ? 'Tạo nhóm' : 'New group'} title={vi ? 'Tạo nhóm' : 'New group'} disabled={!canWrite || busy || !catalog.data || !definitions.data} onClick={() => replaceDraft(beginGroup)}><Plus size={16} /></Button></>, actionsHost)}
     {(error || list.isError || catalog.isError || definitions.isError) && <p role="alert" className="my-3 text-sm text-destructive">{error || list.error?.message || catalog.error?.message || definitions.error?.message}</p>}
-    {creating ? <form data-group-create-form onSubmit={event => void create(event)} className="mx-auto max-w-3xl space-y-4 py-4">
-      <div className="flex items-center justify-between"><h3 className="text-sm font-normal">{vi ? 'Nhóm mới' : 'New group'}</h3><Button variant="ghost" size="icon" type="button" disabled={busy} aria-label={vi ? 'Đóng tạo nhóm' : 'Close new group'} onClick={() => replaceDraft(() => setCreating(false))}><X size={16} /></Button></div>
-      <fieldset disabled={busy || !canWrite} className="min-w-0 space-y-4">
-        <div data-group-preview className="flex min-w-0 items-center gap-3 rounded-md border border-border p-3"><AgentAvatar agent={{ id: requestId.current, name: config.name || (vi ? 'Nhóm mới' : 'New group'), appearance: config.appearance }} size={40} /><div className="min-w-0 flex-1"><h4 className="break-words text-sm font-normal">{config.name || (vi ? 'Nhóm mới' : 'New group')}</h4><p className="break-words text-xs text-muted-foreground">{config.description}</p><div className="mt-2 flex flex-wrap items-center gap-1">{definitions.data?.filter(agent => memberIds.includes(agent.id)).map(agent => <AgentAvatar key={agent.id} agent={agent} size={22} />)}<span className="ml-1 text-xs text-muted-foreground">{memberIds.length}/8</span></div></div></div>
-        <AgentAppearanceEditor key={requestId.current} agent={{ id: requestId.current, name: config.name || (vi ? 'Nhóm mới' : 'New group'), appearance: config.appearance }} vi={vi} disabled={busy || !canWrite} onChange={appearance => setConfig({ ...config, appearance })} />
-        <label className="block space-y-1 text-xs">{vi ? 'Tên nhóm' : 'Group name'}<input data-group-name required maxLength={100} value={config.name} onChange={e => setConfig({ ...config, name: e.target.value })} className={field} /></label>
-        <label className="block space-y-1 text-xs">{vi ? 'Mục đích nhóm' : 'Group purpose'}<textarea rows={2} maxLength={1000} value={config.description} onChange={e => setConfig({ ...config, description: e.target.value })} className={field} /></label>
-        <fieldset className="space-y-2"><legend className="mb-2 text-xs text-muted-foreground">{vi ? 'Thành viên' : 'Members'} · {memberIds.length}/8</legend><div className="grid min-w-0 gap-2 sm:grid-cols-2">{definitions.data?.filter(agent => agent.status === 'enabled').map(agent => <label key={agent.id} className="flex min-w-0 items-start gap-2 rounded-md border border-border p-3 text-sm"><input data-group-member={agent.id} type="checkbox" checked={memberIds.includes(agent.id)} disabled={!memberIds.includes(agent.id) && memberIds.length >= 8} onChange={e => { setMemberIds(old => e.target.checked ? [...old, agent.id] : old.filter(id => id !== agent.id)); if (!e.target.checked && config.coordinator_id === agent.id) setConfig({ ...config, coordinator_id: null }); }} /><span className="min-w-0 break-words">{agent.name}<span className="block text-xs text-muted-foreground">{agent.config.capability === 'CoordinatorAgent' ? (vi ? 'Có thể điều phối' : 'Can coordinate') : agent.description}</span></span></label>)}</div></fieldset>
-        <div className="space-y-1"><label id="new-group-leader" className="text-xs">{vi ? 'Điều phối' : 'Coordinator'}</label><Select value={config.coordinator_id || ''} onValueChange={value => setConfig({ ...config, coordinator_id: value })}><SelectTrigger data-new-group-coordinator aria-labelledby="new-group-leader"><SelectValue placeholder={vi ? 'Chọn Agent điều phối' : 'Choose coordinator'} /></SelectTrigger><SelectContent>{definitions.data?.filter(agent => memberIds.includes(agent.id) && ['CoordinatorAgent', 'AssistantAgent'].includes(agent.config.capability)).map(agent => <SelectItem value={agent.id} key={agent.id}>{agent.name}</SelectItem>)}</SelectContent></Select></div>
-        <details className="text-xs text-muted-foreground"><summary className="cursor-pointer py-2">{vi ? 'Nâng cao' : 'Advanced'}</summary><label className="block space-y-1" title={vi ? 'Giới hạn số lần gọi Agent khác để chống lặp, không ép tất cả Agent trả lời.' : 'Caps peer calls to prevent loops; does not require every Agent to answer.'}>{vi ? 'Số lần gọi Agent tối đa / yêu cầu' : 'Maximum peer calls / request'}<input type="number" required min={1} max={4} value={config.max_rounds} onChange={e => setConfig({ ...config, max_rounds: Number(e.target.value) })} className={field} /></label></details>
-        <AgentResources catalog={catalog.data || null} value={config} onChange={patch => setConfig({ ...config, ...patch })} disabled={busy || !canWrite} />
-        <Button data-group-create-submit type="submit" size="sm" disabled={memberIds.length < 2 || !config.coordinator_id || !config.name?.trim()}><Users size={15} className="mr-2" />{vi ? 'Tạo nhóm và mở hội thoại' : 'Create group and open chat'}</Button>
+    {creating ? <form data-group-create-form onSubmit={event => void create(event)} className="agent-editor-form agent-editor-create">
+      <div className="flex items-center gap-2"><h3 className="min-w-0 flex-1 text-sm font-medium">{vi ? 'Nhóm mới' : 'New group'}</h3><Button variant="ghost" size="icon" type="button" disabled={busy} title={vi ? 'Đóng tạo nhóm' : 'Close new group'} aria-label={vi ? 'Đóng tạo nhóm' : 'Close new group'} onClick={() => replaceDraft(() => setCreating(false))}><X size={16} /></Button></div>
+      <fieldset disabled={busy || !canWrite} className="agent-group-create-grid">
+        <section className="space-y-3">
+          <h4 className="agent-config-section-title">{vi ? 'Thông tin nhóm' : 'Group identity'}</h4>
+          <AgentAppearanceEditor key={requestId.current} agent={{ id: requestId.current, name: config.name || (vi ? 'Nhóm mới' : 'New group'), appearance: config.appearance }} vi={vi} disabled={busy || !canWrite} onChange={appearance => setConfig({ ...config, appearance })} />
+          <label className="block space-y-1 text-xs">{vi ? 'Tên nhóm' : 'Group name'}<input data-group-name required maxLength={100} value={config.name} onChange={event => setConfig({ ...config, name: event.target.value })} className={field} /></label>
+          <label className="block space-y-1 text-xs">{vi ? 'Mục đích' : 'Purpose'}<textarea rows={3} maxLength={1000} value={config.description} onChange={event => setConfig({ ...config, description: event.target.value })} className={field} /></label>
+        </section>
+        <section className="space-y-3">
+          <h4 className="agent-config-section-title">{vi ? 'Thành viên và điều phối' : 'Members and lead'}</h4>
+          <AgentMultiSelect label={(vi ? 'Thành viên' : 'Members') + ' · ' + memberIds.length + '/8'} max={8} disabled={busy || !canWrite} value={memberIds} emptyLabel={vi ? 'Chọn Agent' : 'Select Agents'} options={(definitions.data || []).filter(agent => agent.status === 'enabled').map(agent => ({ id: agent.id, label: agent.name, description: agent.description }))} onChange={ids => { setMemberIds(ids); if (config.coordinator_id && !ids.includes(config.coordinator_id)) setConfig({ ...config, coordinator_id: null }); }} />
+          <div className="space-y-1"><label id="new-group-leader" className="text-xs">{vi ? 'Trưởng nhóm' : 'Team lead'}</label><Select value={config.coordinator_id || ''} onValueChange={value => setConfig({ ...config, coordinator_id: value })}><SelectTrigger data-new-group-coordinator aria-labelledby="new-group-leader"><SelectValue placeholder={vi ? 'Chọn trưởng nhóm' : 'Select lead'} /></SelectTrigger><SelectContent>{definitions.data?.filter(agent => memberIds.includes(agent.id) && ['CoordinatorAgent', 'AssistantAgent'].includes(agent.config.capability)).map(agent => <SelectItem value={agent.id} key={agent.id}>{agent.name}</SelectItem>)}</SelectContent></Select></div>
+          <div data-group-preview className="divide-y divide-border">{definitions.data?.filter(agent => memberIds.includes(agent.id)).map(agent => <div key={agent.id} className="flex min-w-0 items-center gap-2 py-2"><AgentAvatar agent={agent} size={26} /><span className="min-w-0 flex-1 truncate text-xs">{agent.name}</span>{agent.id === config.coordinator_id && <span className="text-[11px] text-primary">{vi ? 'Trưởng nhóm' : 'Lead'}</span>}</div>)}</div>
+        </section>
+        <section className="space-y-3 border-t border-border pt-4"><h4 className="agent-config-section-title">{vi ? 'Tài nguyên chung' : 'Shared resources'}</h4><AgentResources catalog={catalog.data || null} value={config} onChange={patch => setConfig({ ...config, ...patch })} disabled={busy || !canWrite} /></section>
+        <section className="border-t border-border pt-4"><details className="text-xs"><summary className="cursor-pointer py-1 text-muted-foreground">{vi ? 'Nâng cao' : 'Advanced'}</summary><label className="mt-3 block space-y-1">{vi ? 'Số lần giao việc tối đa / lượt' : 'Maximum assignments / turn'}<input type="number" required min={1} max={12} value={config.max_rounds} onChange={event => setConfig({ ...config, max_rounds: Number(event.target.value) })} className={field} /></label></details></section>
       </fieldset>
+      <footer className="agent-editor-footer"><Button data-group-create-submit type="submit" size="sm" disabled={busy || !canWrite || memberIds.length < 2 || !config.coordinator_id || !config.name?.trim()}>{busy ? <Loader2 size={14} className="mr-2 animate-spin" /> : <Users size={14} className="mr-2" />}{vi ? 'Tạo nhóm' : 'Create group'}</Button></footer>
     </form> : <>
       {list.isPending && <p role="status" className="py-4 text-sm text-muted-foreground">{vi ? 'Đang tải…' : 'Loading…'}</p>}
       {list.data?.total === 0 && <div className="py-8 text-sm text-muted-foreground"><Users size={24} className="mb-3" /><p>{vi ? 'Chưa có nhóm.' : 'No groups yet.'}</p><Link to="/agents" className="mt-2 inline-block text-primary">{vi ? 'Agent cá nhân' : 'Personal agents'}</Link></div>}
-      <div className="agents-card-grid">{list.data?.items.map(group => <article key={group.conversation_id} data-group-card={group.conversation_id} className="agent-directory-card"><AgentAvatar agent={{ id: group.conversation_id, name: group.name, appearance: group.config.appearance }} size={32} /><button className="min-w-0 text-left" onClick={() => setSelected(group)}><h3 className="truncate text-sm font-normal">{group.name}</h3><p className="mt-2 line-clamp-2 min-h-8 break-words text-xs text-muted-foreground">{group.config.description}</p></button><div className="flex flex-wrap gap-2 text-xs text-muted-foreground"><span>{group.config.enabled ? (vi ? 'Đang bật' : 'Enabled') : (vi ? 'Đã tắt' : 'Disabled')}</span><span>{group.config.document_ids.length} {vi ? 'học liệu' : 'sources'}</span><span>{group.config.skill_ids.length} skills</span></div><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => setSelected(group)}>{vi ? 'Cấu hình' : 'Configure'}</Button><Button variant="ghost" size="sm" disabled={!group.config.enabled} onClick={() => chat(group.conversation_id)}><MessageSquare size={14} className="mr-2" />{vi ? 'Trò chuyện' : 'Chat'}</Button></div></article>)}</div>
+      <div className="agent-directory-list" data-group-directory>{list.data?.items.map(group => <article key={group.conversation_id} data-group-card={group.conversation_id} className="agent-directory-row">
+        <AgentAvatar agent={{ id: group.conversation_id, name: group.name, appearance: group.config.appearance }} size={28} />
+        <button type="button" className="agent-directory-identity" onClick={() => chat(group.conversation_id)} title={group.name}>
+          <h3>{group.name}</h3>
+          {group.config.description && <p>{group.config.description}</p>}
+          <span className="agent-directory-meta"><span className="inline-flex items-center gap-1.5"><span className={'h-1.5 w-1.5 shrink-0 rounded-full ' + (group.config.enabled ? 'bg-emerald-500' : 'bg-muted-foreground')} />{group.config.enabled ? (vi ? 'Đang bật' : 'Enabled') : (vi ? 'Đã tắt' : 'Disabled')}</span><span title={vi ? 'Học liệu' : 'Sources'}><BookOpen size={12} />{group.config.document_ids.length}</span><span title={vi ? 'Kỹ năng' : 'Skills'}><Sparkles size={12} />{group.config.skill_ids.length}</span></span>
+        </button>
+        <div className="agent-directory-actions"><button type="button" className="workspace-icon-button" data-group-configure title={vi ? 'Hồ sơ nhóm' : 'Group profile'} aria-label={(vi ? 'Hồ sơ nhóm ' : 'Group profile ') + group.name} onClick={() => chat(group.conversation_id, true)}><Settings2 size={14} /></button><button type="button" className="workspace-icon-button" data-group-chat title={vi ? 'Trò chuyện' : 'Chat'} aria-label={(vi ? 'Trò chuyện với ' : 'Chat with ') + group.name} disabled={!group.config.enabled} onClick={() => chat(group.conversation_id)}><MessageSquare size={14} /></button></div>
+      </article>)}</div>
       {list.data && list.data.total > 50 && <div className="agents-toolbar"><Button size="sm" variant="ghost" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>{vi ? 'Trước' : 'Previous'}</Button><span className="text-xs text-muted-foreground">{offset + 1}–{Math.min(offset + 50, list.data.total)} / {list.data.total}</span><Button size="sm" variant="ghost" disabled={offset + 50 >= list.data.total} onClick={() => setOffset(offset + 50)}>{vi ? 'Sau' : 'Next'}</Button></div>}
     </>}
     <AlertDialog open={Boolean(confirmation)} onOpenChange={open => { if (!open) setConfirmation(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{vi ? 'Bỏ bản nháp nhóm?' : 'Discard group draft?'}</AlertDialogTitle><AlertDialogDescription>{vi ? 'Những thay đổi chưa lưu sẽ bị mất.' : 'Unsaved changes will be lost.'}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{vi ? 'Hủy' : 'Cancel'}</AlertDialogCancel><AlertDialogAction data-group-discard onClick={() => { const run = confirmation?.run; setConfirmation(null); run?.(); }}>{vi ? 'Bỏ bản nháp' : 'Discard draft'}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>

@@ -1,0 +1,11 @@
+{
+  "scope": "Local Vite build plus existing serving Nginx image, no registry/dependency changes or service restart.",
+  "label": "20261122-agent-panel-recall-v2",
+  "passed": true,
+  "base_image_id": "sha256:632cdb1a7525b895d94670befa9034eeed74b5e9cceb5c6b90e149917114b4be",
+  "source_sha256": "75c756be25967dbb609739318e5366bd2ebf1be661dd1955309fddc90f4a3814",
+  "bundle_sha256": "4bf4fabc0c5978165f275d1120554d74ec48fe1799fb7e6eb48c8a074fa76fbd",
+  "bundle_files": 128,
+  "index_sha256": "14d1b5b9f0897cc09b01b6003237410fb734082146a1a133e7a4f51c59278b2f",
+  "image_id": "sha256:c0e9bc23c37038bed370de9bc5e05b140cfaad2f01a57fbddf37ad87781cff92"
+}

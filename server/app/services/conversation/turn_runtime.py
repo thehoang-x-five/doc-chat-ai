@@ -15,6 +15,7 @@ from uuid import UUID
 
 from app.services.infrastructure.ai_providers.manager import normalize_requested_model
 from app.services.quality.output_safety import sanitize_output_content
+from app.services.conversation.turn_observability import correlation_id, execution_span
 
 RUNTIME_VERSION = "shared-turn:v1"
 TurnSurface = Literal["chat", "agent", "group", "notebook", "study"]
@@ -117,11 +118,13 @@ class TurnRuntime:
         self, scope: TurnScope, *, manager: Any = None,
         validate: Callable[[], Awaitable[None]] | None = None,
         cancelled: Callable[[], bool] | None = None,
+        trace_id: str | None = None,
     ) -> None:
         self.scope = scope
         self._manager = manager
         self._validate = validate
         self._cancelled = cancelled
+        self.trace_id = correlation_id(trace_id)
 
     async def check(self) -> None:
         if self._cancelled and self._cancelled():
@@ -157,6 +160,10 @@ class TurnRuntime:
 
     async def invoke(self, operation: Callable[[], Awaitable[T]], *, timeout_seconds: float) -> T:
         """Adapt non-chat providers without duplicating admission/deadline policy."""
+        with execution_span(self.scope.surface, "adapter", trace_id=self.trace_id):
+            return await self._invoke(operation, timeout_seconds=timeout_seconds)
+
+    async def _invoke(self, operation: Callable[[], Awaitable[T]], *, timeout_seconds: float) -> T:
         timeout = self._deadline(timeout_seconds)
         await self.check()
         expires = time.monotonic() + timeout
@@ -173,18 +180,19 @@ class TurnRuntime:
         temperature: float = 0.2, max_tokens: int = 4096,
         timeout_seconds: float = 90.0, strict_model: bool = True,
     ) -> tuple[str, str, str]:
-        timeout = self._deadline(timeout_seconds)
-        if max_tokens < 1:
-            raise ValueError("A completion requires a positive output budget")
-        requested = normalize_requested_model(model)
-        result = await self.invoke(lambda: self.manager().generate_completion(
-            messages, model=requested, user_id=str(self.scope.user_id),
-            temperature=temperature, max_tokens=max_tokens,
-        ), timeout_seconds=timeout)
-        content, provider, actual_model = result
-        if strict_model and not matches_requested_model(requested, actual_model, provider):
-            raise ValueError("TURN_MODEL_MISMATCH")
-        return content, provider, actual_model
+        with execution_span(self.scope.surface, "completion", trace_id=self.trace_id):
+            timeout = self._deadline(timeout_seconds)
+            if max_tokens < 1:
+                raise ValueError("A completion requires a positive output budget")
+            requested = normalize_requested_model(model)
+            result = await self._invoke(lambda: self.manager().generate_completion(
+                messages, model=requested, user_id=str(self.scope.user_id),
+                temperature=temperature, max_tokens=max_tokens,
+            ), timeout_seconds=timeout)
+            content, provider, actual_model = result
+            if strict_model and not matches_requested_model(requested, actual_model, provider):
+                raise ValueError("TURN_MODEL_MISMATCH")
+            return content, provider, actual_model
 
     async def completion_stream(
         self, messages: list[dict[str, Any]], *, model: str | None = None,
@@ -192,26 +200,43 @@ class TurnRuntime:
         first_token_seconds: float = 90.0, idle_seconds: float = 30.0,
         total_seconds: float | None = None,
     ) -> AsyncIterator[Any]:
-        await self.check()
-        stream = self.manager().stream_chat_completion(
-            messages=messages, model=normalize_requested_model(model),
-            user_id=str(self.scope.user_id), temperature=temperature, max_tokens=max_tokens,
-        )
-        async for item in self.bounded_stream(
-            stream, first_token_seconds=first_token_seconds, idle_seconds=idle_seconds,
+        async def provider_stream():
+            stream = self.manager().stream_chat_completion(
+                messages=messages, model=normalize_requested_model(model),
+                user_id=str(self.scope.user_id), temperature=temperature, max_tokens=max_tokens,
+            )
+            try:
+                async for item in stream:
+                    yield item
+            finally:
+                close = getattr(stream, "aclose", None)
+                if callable(close):
+                    await close()
+
+        stream = self.bounded_stream(
+            provider_stream(), first_token_seconds=first_token_seconds, idle_seconds=idle_seconds,
             total_seconds=total_seconds,
-        ):
-            yield item
+        )
+        try:
+            async for item in stream:
+                yield item
+        finally:
+            await stream.aclose()
 
     async def bounded_stream(
         self, stream: Any, *, first_token_seconds: float, idle_seconds: float,
         total_seconds: float | None = None,
     ) -> AsyncIterator[Any]:
-        async for item in bounded_turn_stream(
-            stream, first_token_seconds=first_token_seconds,
-            idle_seconds=idle_seconds, total_seconds=total_seconds, check=self.check,
-        ):
-            yield item
+        with execution_span(self.scope.surface, "stream", trace_id=self.trace_id, bind=False):
+            iterator = bounded_turn_stream(
+                stream, first_token_seconds=first_token_seconds,
+                idle_seconds=idle_seconds, total_seconds=total_seconds, check=self.check,
+            )
+            try:
+                async for item in iterator:
+                    yield item
+            finally:
+                await iterator.aclose()
 
     @staticmethod
     def safe_output(content: str) -> tuple[str, list[dict[str, Any]]]:

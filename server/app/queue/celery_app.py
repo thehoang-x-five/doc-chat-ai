@@ -75,3 +75,19 @@ celery_app.conf.update(
 # Keep autodiscovery for future app-level task packages. Docker workers use
 # --include for their own queue modules so each process has a small import set.
 celery_app.autodiscover_tasks(["app"])
+
+
+# Each prefork child owns its exporter; never share a parent thread/connection.
+from celery.signals import worker_process_init, worker_process_shutdown
+
+
+@worker_process_init.connect
+def start_execution_exporter(**kwargs):
+    from app.services.conversation.execution_exporter import get_exporter
+    get_exporter()
+
+
+@worker_process_shutdown.connect
+def stop_execution_exporter(**kwargs):
+    from app.services.conversation.execution_exporter import close_exporter
+    close_exporter()

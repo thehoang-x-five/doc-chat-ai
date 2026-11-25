@@ -9,6 +9,33 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "docs" / "CODEBASE_INVENTORY.md"
 
 SECTION_NOTES: dict[str, list[str]] = {
+    "fe/src/components/chat/GeneratedFilesPanel.tsx": [
+        "- **Runtime contract:** shared owner-scoped file/image dock with native-format combobox, server pagination and source navigation; Notebook passes page_key and never requests workspace images. Query/principal scoping and existing download fences stay mandatory.",
+    ],
+    "server/app/services/conversation/document_answer_repair.py": [
+        "- **Runtime contract:** one metered same-model/evidence retry for an incomplete document reply; independent supported-only publication, no retrieval/grant/budget expansion or retry on review outage.",
+    ],
+    "server/app/services/study/document_files.py": [
+        "- **Runtime contract:** bounded native MD/TXT/CSV/DOCX/XLSX/PDF/PPTX rendering from parsed Markdown, Unicode PDF, formula-safe spreadsheets; no model-code execution, remote resource fetching or arbitrary paths.",
+    ],
+    "server/app/services/study/document_file_repository.py": [
+        "- **Runtime contract:** idempotent source/hash-bound file receipts staged in publication transactions, authenticated saved-reply export and download revalidation of owner/workspace/branch/page/session/source; Notebook reset purges copies.",
+    ],
+    "fe/src/components/chat/DocumentExportMenu.tsx": [
+        "- **Runtime contract:** shared seven-format export of saved response IDs with principal/scope fencing; file links stay with the spoken answer, never a second Agent bubble.",
+    ],
+    "server/app/services/agentic/memory_index.py": [
+        "- **Runtime contract:** scope/revision/hash/model-bound private pgvector recall using only already-warm local embeddings; bounded entity co-occurrence links are context hints, never factual evidence or cross-scope personal graph access.",
+    ],
+    "server/app/services/agentic/memory_repository.py": [
+        "- **Runtime contract:** owner-only reviewed memory lifecycle with CAS revision snapshots/restore, explicit merge/undo, source/expiry checks and erasure of hidden merged originals, snapshots and vectors; audit metadata remains immutable.",
+    ],
+    "server/app/services/study/notebook_context.py": [
+        "- **Runtime contract:** bounded extractive page summaries with original-turn receipts, reset/source validation and no personal Memori or raw-pixel replay.",
+    ],
+    "server/app/services/study/notebook_vision.py": [
+        "- **Runtime contract:** explicit raster observation under page TurnRuntime/model/32k budget, producing hash-bound image Evidence for shared review; no automatic image generation or external actions.",
+    ],
     "server/alembic/versions/add_agentic_workflow_tables.py": [
         "- **Purpose:**",
         "  - Adds persistent P0/P1 runs, steps, idempotent tool calls, evidence, decisions, approvals and versioned workflow events.",
@@ -34,8 +61,8 @@ SECTION_NOTES: dict[str, list[str]] = {
         "  intermediate LLM call; retrieval and reranking run once, then the final prompt is",
         "  streamed through the shared `TurnRuntime` and existing `AIProviderManager`. Legacy `RAGService.query_stream()`",
         "  is not re-entered from the normal Chat path. Unified Chat receives a",
-        "  source-aware Hybrid prompt that may supplement weak evidence",
-        "  with clearly labelled general AI knowledge.",
+        "  source-aware prompt with natural model-written explanations and reviewed",
+        "  uncited assistance for weak evidence; no fixed AI label or mode selector.",
     ],
     "server/app/services/conversation/turn_runtime.py": [
         "- **Runtime contract:** shared per-delivery scope, capability hosting, strict model normalization, provider deadlines/cancellation and iterator cleanup for Chat, independent actors, research and Notebook. No global history or implicit tool grants; domain publication stays separate.",

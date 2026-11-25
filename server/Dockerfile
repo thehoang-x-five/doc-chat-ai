@@ -23,6 +23,7 @@ RUN cp /etc/resolv.conf /etc/resolv.conf.bak; \
     libreoffice \
     ffmpeg \
     poppler-utils \
+    fonts-dejavu-core \
     tesseract-ocr tesseract-ocr-vie tesseract-ocr-eng \
     libgl1-mesa-glx libglib2.0-0 libsm6 libxext6 libxrender-dev libgomp1 \
     libxcb1 libxkbcommon-x11-0 libxcb-cursor0 \

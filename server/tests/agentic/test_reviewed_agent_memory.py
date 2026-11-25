@@ -91,6 +91,8 @@ async def test_agent_proposal_needs_review_before_recall_and_delete_erases_text(
     definitions, context = await actors(scope, db_session, ["memory_read:v1", "memory_search:v1", "memory_propose:v1"])
     beta = context.group_snapshot.members[1] if str(context.group_snapshot.members[1].agent_id) == definitions[1]["id"] else next(item for item in context.group_snapshot.members if str(item.agent_id) == definitions[1]["id"])
     context = context.model_copy(update={"agent_snapshot": beta, "model_requested": beta.config.model})
+    if kind == "agent":
+        context = context.model_copy(update={"group_snapshot": None})
     registry = ToolRegistry()
     register_actor_memory_tools(registry, db_session, "I prefer Python examples.", context.run_id)
     proposed, _ = await registry.execute("memory_propose:v1", context=context, step_key="propose",
@@ -173,11 +175,12 @@ async def test_expired_rejected_and_deleted_memory_never_recalled(agent_scope, d
 
 
 @pytest.mark.asyncio
-async def test_real_actor_uses_only_own_memory_tool_and_not_replays_deleted_recall(agent_scope, db_session, monkeypatch):
+async def test_group_actor_uses_shared_memory_and_not_replays_deleted_recall(agent_scope, db_session, monkeypatch):
     scope = agent_scope
     definitions, context = await actors(scope, db_session, ["memory_read:v1"])
     await add(scope, "agent", definitions[0]["id"], "PRIVATE ALPHA ONLY")
-    beta_memory = await add(scope, "agent", definitions[1]["id"], "PRIVATE BETA ONLY")
+    await add(scope, "agent", definitions[1]["id"], "PRIVATE BETA ONLY")
+    shared_memory = await add(scope, "group", scope.conversation, "SHARED GROUP PREFERENCE")
     mock = provider(monkeypatch, [
         {"action": "call_agent", "agent_id": definitions[1]["id"], "task": "Use own memory to tailor an example"},
         {"action": "tool", "tool": "memory_read:v1", "arguments": {}},
@@ -186,10 +189,10 @@ async def test_real_actor_uses_only_own_memory_tool_and_not_replays_deleted_reca
     execution, events = await run(db_session, context)
     assert execution.result.status == "completed", execution.result
     calls = [json.dumps(call.args[0]) for call in mock.generate_completion.await_args_list]
-    assert "PRIVATE BETA ONLY" in calls[2] and "PRIVATE ALPHA ONLY" not in calls[2]
-    assert "PRIVATE BETA ONLY" not in calls[3]
+    assert "SHARED GROUP PREFERENCE" in calls[2]
+    assert all("PRIVATE BETA ONLY" not in call and "PRIVATE ALPHA ONLY" not in call for call in calls)
     assert "PRIVATE BETA ONLY" not in json.dumps([event.model_dump(mode="json") for event in events])
-    await review(scope, "agent", definitions[1]["id"], beta_memory, "delete")
+    await review(scope, "group", scope.conversation, shared_memory, "delete")
     await db_session.rollback()
     context.group_snapshot = await AgentGroupRepository(db_session, scope.users[0], scope.workspaces[0]).execution_snapshot(scope.conversation)
     context.memory_read_revisions = {}
@@ -198,7 +201,7 @@ async def test_real_actor_uses_only_own_memory_tool_and_not_replays_deleted_reca
         {"action": "finish", "content": "Another exercise."}, {"action": "finish", "content": "Continue practicing."}])
     execution, _ = await run(db_session, context)
     assert execution.result.status == "completed"
-    assert "PRIVATE BETA ONLY" not in json.dumps([call.args[0] for call in followup.generate_completion.await_args_list])
+    assert "SHARED GROUP PREFERENCE" not in json.dumps([call.args[0] for call in followup.generate_completion.await_args_list])
 
 
 @pytest.mark.asyncio
@@ -215,7 +218,7 @@ async def test_audit_rows_cannot_be_rewritten(agent_scope, db_session):
 async def test_memory_revoked_during_model_call_blocks_publication(agent_scope, db_session, monkeypatch, change):
     scope = agent_scope
     definitions, context = await actors(scope, db_session, ["memory_read:v1"])
-    entry = await add(scope, "agent", definitions[1]["id"], "Private preference that must be revocable")
+    entry = await add(scope, "group", scope.conversation, "Shared preference that must be revocable")
     calls = 0
 
     async def complete(*args, **kwargs):
@@ -226,9 +229,9 @@ async def test_memory_revoked_during_model_call_blocks_publication(agent_scope, 
         elif calls == 2:
             action = {"action": "tool", "tool": "memory_read:v1", "arguments": {}}
         else:
-            assert "Private preference that must be revocable" in json.dumps(args[0])
+            assert "Shared preference that must be revocable" in json.dumps(args[0])
             if change == "delete":
-                repo = AgentMemoryRepository(db_session, scope.users[0], scope.workspaces[0], agent_id=UUID(definitions[1]["id"]))
+                repo = AgentMemoryRepository(db_session, scope.users[0], scope.workspaces[0], conversation_id=scope.conversation)
                 await repo.resolve(UUID(entry["id"]), AgentMemoryResolve(expected_revision=1, action="delete"))
             else:
                 await db_session.execute(update(AgentMemoryEntry).where(AgentMemoryEntry.id == UUID(entry["id"])).values(expires_at=datetime.now(timezone.utc) - timedelta(seconds=1)))
@@ -240,7 +243,7 @@ async def test_memory_revoked_during_model_call_blocks_publication(agent_scope, 
     execution, events = await run(db_session, context)
     assert calls == 3 and execution.result.status == "failed"
     assert not [event for event in events if event.event_type == "agent_message" and event.payload.get("kind") == "response"]
-    assert "Private preference that must be revocable" not in json.dumps([event.model_dump(mode="json") for event in events])
+    assert "Shared preference that must be revocable" not in json.dumps([event.model_dump(mode="json") for event in events])
     assert "Must not publish stale memory" not in json.dumps([event.model_dump(mode="json") for event in events])
     assert not await db_session.scalar(select(Message.id).where(Message.conversation_id == scope.conversation))
     runs = list(await db_session.scalars(select(AgentRun).where(AgentRun.conversation_id == scope.conversation)))

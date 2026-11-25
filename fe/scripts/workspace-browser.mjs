@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -18,13 +18,33 @@ const panelsOnly = process.argv.includes('--panels-only');
 const workspaceMenuOnly = process.argv.includes('--workspace-menu-only');
 const stateCacheOnly = process.argv.includes('--state-cache-only');
 const resourceAccessOnly = process.argv.includes('--resource-access-only');
+const readerCitationOnly = process.argv.includes('--reader-citation-only');
 const chatCoreOnly = process.argv.includes('--chat-core-only');
+const documentFilesOnly = process.argv.includes('--document-files-only');
+const groupTasksOnly = process.argv.includes('--group-tasks-only');
+const fileLibraryOnly = process.argv.includes('--file-library-only') || groupTasksOnly;
+const libraryReads = [];
+let libraryError = false;
+const documentFileRequests = [];
+let documentFileError = false;
+let documentFileDelay = 0;
+const documentFileFormats = ['docx', 'pdf', 'xlsx', 'pptx', 'csv', 'json', 'txt', 'md'];
+const documentFileBytes = documentFilesOnly || fileLibraryOnly ? Object.fromEntries(await Promise.all(documentFileFormats.map(async extension => [extension, await readFile(path.join(root, '../server/evaluation/results', extension === 'json' ? 'document-files-json-20261123-v1' : 'document-files-20261122-v3', `bao-cao.${extension}`))]))) : {};
 const agentLifecycleOnly = process.argv.includes('--agent-lifecycle-only');
 const chatGroupsOnly = process.argv.includes('--chat-groups-only');
 const authRefreshOnly = process.argv.includes('--auth-refresh-only');
 const agentMemoryOnly = process.argv.includes('--agent-memory-only');
-const agentDirectoryOnly = process.argv.includes('--agent-directory-only') || agentMemoryOnly;
+const agentProfileOnly = process.argv.includes('--agent-profile-only');
+const agentEntryOnly = process.argv.includes('--agent-entry-only');
+const conversationActionsOnly = process.argv.includes('--conversation-actions-only');
+const agentDirectoryOnly = process.argv.includes('--agent-directory-only') || agentMemoryOnly || agentProfileOnly || agentEntryOnly || fileLibraryOnly || conversationActionsOnly;
 const chatAgentsOnly = process.argv.includes('--chat-agents-only') || chatGroupsOnly || agentDirectoryOnly || agentLifecycleOnly;
+async function selectGroupView(page, view) {
+  if (['overview', 'members', 'settings'].includes(view)) view = 'profile';
+  await page.waitForSelector(`[data-group-view="${view}"]`);
+  await page.click(`[data-group-view="${view}"]`);
+  await page.waitForFunction(expected => document.querySelector('[data-chat-panel=group]')?.dataset.groupActiveView === expected, {}, view);
+}
 const settingsUpgradeFast = process.argv.includes('--settings-upgrade-fast');
 const settingsUpgradeOnly = process.argv.includes('--settings-upgrade-only') || settingsUpgradeFast;
 const settingsOnly = process.argv.includes('--settings-only') || workspaceMenuOnly || settingsUpgradeOnly;
@@ -85,8 +105,10 @@ const conversation = { id: convId, workspace_id: ws, title: 'Hội thoại kiể
 const conversationMutations = [];
 const extraConversations = [];
 let failConversationNote = false;
+let failConversationDelete = false;
 const citation = { document_id: docId, document_title: document.title, chunk_id: '50000000-0000-4000-8000-000000000001', quote: 'Bằng chứng từ học liệu kiểm thử.', display_index: 1, page: 1, relevance_score: .8 };
 const messages = [{ id: '60000000-0000-4000-8000-000000000001', conversation_id: convId, role: 'user', content: 'Tóm tắt học liệu kiểm thử.', created_at: stamp }, { id: '60000000-0000-4000-8000-000000000002', conversation_id: convId, role: 'assistant', content: 'Nội dung kiểm thử có nguồn [1].', citations: [citation], created_at: stamp, message_metadata: { mode: 'hybrid' } }];
+if (documentFilesOnly) messages[1].message_metadata.document_files = [{ artifact_id: 'file-docx', filename: 'bao-cao.docx', format: 'docx', download_path: '/api/v1/study/artifacts/file-docx/download', draft: false }];
 const lifecycleRun = { id: 'a9300000-0000-4000-8000-000000000001', conversation_id: convId,
   request_message_id: messages[0].id, response_message_id: null, status: 'running', state_version: 8,
   event_sequence: 205, error_code: null, created_at: stamp, updated_at: stamp };
@@ -110,6 +132,11 @@ let groupPinDelay = 0;
 let groupStatus = 200;
 const agentMemoryWrites = [];
 let agentMemoryStatus = 200, agentMemoryConflict = false, agentMemoryDelayMs = 0;
+let agentDefinitionDelayMs = 0;
+let agentCatalogDelayMs = 0;
+let agentRecallEmpty = false;
+let agentRecallStatus = 200;
+const agentRecallRequests = [];
 const agentMemoryRows = [
   { id: 'a9200000-0000-4000-8000-000000000001', kind: 'agent', target: dispatchAgent.id, content: 'PRIVATE ALPHA: prefer Python examples', status: 'approved' },
   { id: 'a9200000-0000-4000-8000-000000000002', kind: 'agent', target: dispatchUnsupported.id, content: 'PRIVATE BETA: never share', status: 'approved' },
@@ -153,8 +180,11 @@ if (notebookOnly) facts.push(...[
   { id: 13, content: '# Cuộc trao đổi học tập\n\nCác ý chính đã ghi lại.' },
 ].map(note => ({ ...note, memory_type: 'study', source_type: 'study_note', importance_score: 1, created_at: stamp })));
 const noteAiRequests = [];
+const notebookHistories = new Map(), notebookProposals = new Map();
+const notebookAppliedEdits = [];
 const notePatches = [];
 let noteAiScenario = 'success';
+let releaseNotebookDelay;
 let noteTaskScenario = 'normal';
 const artifactId = '80000000-0000-4000-8000-000000000001';
 const quizId = '80000000-0000-4000-8000-000000000002';
@@ -246,25 +276,87 @@ try {
         headers: { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' },
         body: contentType === 'application/json' ? JSON.stringify(body) : body });
       if (method === 'OPTIONS') return respond({});
-      if (agentMemoryOnly && endpoint.startsWith('/api/v1/agents/memory/')) {
+      if (fileLibraryOnly && endpoint === '/api/v1/study/files' && method === 'GET') {
+        libraryReads.push(Object.fromEntries(url.searchParams));
+        if (libraryError) return respond({ detail: 'Explicit file-library unavailable fixture' }, 503);
+        const scopes = [{ id: convId, title: 'Hội thoại xuất báo cáo', prefix: '', author: dispatchAgent.id }, ...directoryGroups.map(group => ({ id: group.conversation_id, title: group.name, prefix: 'group-', author: dispatchUnsupported.id }))];
+        const rows = scopes.filter(scope => !url.searchParams.has('agent_id') || url.searchParams.get('agent_id') === scope.author).flatMap(scope => Object.keys(documentFileBytes).map(format => ({ id: `${scope.prefix}file-${format}`, filename: `bao-cao.${format}`, format, created_at: stamp, conversation_id: scope.id, source_kind: 'chat', source_title: scope.title, draft: false })))
+          .filter(file => (!url.searchParams.has('format') || url.searchParams.get('format') === file.format) && (!url.searchParams.has('conversation_id') || url.searchParams.get('conversation_id') === file.conversation_id));
+        const offset = Number(url.searchParams.get('offset') || 0);
+        return respond({ items: url.searchParams.has('format') ? rows : rows.slice(offset, offset + 2), next_offset: !url.searchParams.has('format') && offset + 2 < rows.length ? offset + 2 : null });
+      }
+      if (fileLibraryOnly && endpoint.startsWith('/api/v1/agents/memory/')) return respond({ items: [], total: 0, method: 'fixture-only' });
+      if (fileLibraryOnly && /^\/api\/v1\/study\/artifacts\/(group-)?file-[a-z]+$/.test(endpoint)) return respond({ id: endpoint.split('/').at(-1), workspace_id: ws, title: 'Báo cáo', artifact_type: 'generated_document', content_markdown: '# Nội dung tệp đã lưu\n\nBản xem trước có nguồn gốc.', source_mode: 'saved_response_export', document_ids: [], source_chunks: [], meta: {}, created_at: stamp });
+      if (documentFilesOnly && endpoint === '/api/v1/study/files') {
+        const body = JSON.parse(request.postData()); documentFileRequests.push(body);
+        if (documentFileError) return respond({ detail: 'FILE_SOURCE_UNAVAILABLE' }, 409);
+        return respond({ artifact_id: `file-${body.format}`, filename: `bao-cao.${body.format}`, format: body.format, download_path: `/api/v1/study/artifacts/file-${body.format}/download`, draft: false }, 201);
+      }
+      if ((documentFilesOnly || fileLibraryOnly) && /^\/api\/v1\/study\/artifacts\/file-[a-z]+\/download$/.test(endpoint)) {
+        const extension = endpoint.split('/')[5].slice(5);
+        if (documentFileDelay) await new Promise(resolve => setTimeout(resolve, documentFileDelay));
+        return request.respond({ status: 200, contentType: 'application/octet-stream', headers: { 'Access-Control-Allow-Origin': origin, 'Access-Control-Expose-Headers': 'Content-Disposition', 'Content-Disposition': `attachment; filename="bao-cao.${extension}"` }, body: documentFileBytes[extension] });
+      }
+      if ((documentFilesOnly || fileLibraryOnly) && /^\/api\/v1\/study\/artifacts\/file-[a-z]+\/export$/.test(endpoint)) {
+        const extension = endpoint.split('/')[5].slice(5);
+        return respond({ artifact_id: `file-${extension}`, extension, status: 'completed', progress: 100, stage: 'completed', download_ready: true }, 202);
+      }
+      if ((agentMemoryOnly || agentProfileOnly) && endpoint.startsWith('/api/v1/agents/memory/')) {
         const [, , , , , kind, target, entryId, operation] = endpoint.split('/');
         if (method === 'GET' && !entryId) {
           if (agentMemoryDelayMs) await new Promise(resolve => setTimeout(resolve, agentMemoryDelayMs));
           if (agentMemoryStatus !== 200) return respond({ detail: 'Memory resource unavailable' }, agentMemoryStatus);
-          const matched = agentMemoryRows.filter(row => row.kind === kind && row.target === target && row.status === url.searchParams.get('status') && row.content.toLowerCase().includes((url.searchParams.get('query') || '').toLowerCase()));
+          const matched = agentMemoryRows.filter(row => row.kind === kind && row.target === target && !row.provenance.superseded_by && row.status === url.searchParams.get('status') && row.content.toLowerCase().includes((url.searchParams.get('query') || '').toLowerCase()));
           const offset = Number(url.searchParams.get('offset') || 0);
           return respond({ items: matched.slice(offset, offset + 25), total: matched.length });
         }
-        const payload = method === 'POST' ? JSON.parse(request.postData()) : {};
+        const payload = ['POST', 'PUT'].includes(method) ? JSON.parse(request.postData()) : {};
+        if (entryId === 'recall' && method === 'POST') {
+          agentRecallRequests.push({ kind, target, query: payload.query });
+          if (agentMemoryStatus !== 200) return respond({ detail: 'Recall unavailable' }, agentMemoryStatus);
+          if (agentRecallStatus !== 200) return respond({ detail: 'Recall unavailable' }, agentRecallStatus);
+          return respond({ items: agentRecallEmpty ? [] : agentMemoryRows.filter(row => row.kind === kind && row.target === target && row.status === 'approved' && !row.provenance.superseded_by).slice(0, 1).map(({ id, revision, content }) => ({ id, revision, content })), method: 'explicit-preview-fixture' });
+        }
         agentMemoryWrites.push({ kind, target, entryId, operation, ...structuredClone(payload) });
+        if (entryId === 'merge' && method === 'POST') {
+          const sources = payload.sources.map(item => agentMemoryRows.find(row => row.id === item.id && row.kind === kind && row.target === target && row.revision === item.expected_revision));
+          if (sources.some(row => !row)) return respond({ detail: 'Merge source changed' }, 409);
+          for (const row of sources) { row.provenance.superseded_by = payload.id; row.revision++; }
+          const row = { id: payload.id, kind, target, content: payload.content, revision: 1, status: 'approved', content_hash: 'e'.repeat(64), expires_at: null, created_at: stamp, updated_at: stamp, provenance: { source: 'manual' } };
+          agentMemoryRows.push(row);
+          agentMemoryAudit.set(row.id, [{ revision: 1, action: 'merge', is_merge: true, preview: row.content, occurred_at: stamp }]);
+          return respond(row, 201);
+        }
         if (method === 'POST' && !entryId) {
           if (agentMemoryConflict) return respond({ detail: 'Memory changed. Keep draft and retry.' }, 409);
           const row = { ...payload, kind, target, revision: 1, status: 'approved', content_hash: 'c'.repeat(64), expires_at: null, created_at: stamp, updated_at: stamp, provenance: { source: 'manual' } };
-          agentMemoryRows.push(row); agentMemoryAudit.set(row.id, [{ revision: 1, action: 'create', content_hash: row.content_hash, occurred_at: stamp }]); return respond(row, 201);
+          agentMemoryRows.push(row); agentMemoryAudit.set(row.id, [{ revision: 1, action: 'create', preview: row.content, content_hash: row.content_hash, occurred_at: stamp }]); return respond(row, 201);
         }
         const row = agentMemoryRows.find(item => item.kind === kind && item.target === target && item.id === entryId);
         if (!row) return respond({ detail: 'Memory not found' }, 404);
-        if (operation === 'history') return respond({ items: agentMemoryAudit.get(entryId) });
+        if (operation === 'history') return respond({ items: (agentMemoryAudit.get(entryId) || []).map(item => ({ ...item, restorable: item.revision < row.revision && Boolean(item.preview) && row.status === 'approved' })) });
+        if (operation === 'restore') {
+          if (payload.expected_revision !== row.revision) return respond({ detail: 'Memory changed' }, 409);
+          const old = agentMemoryAudit.get(row.id).find(item => item.revision === payload.target_revision);
+          row.content = old.preview; row.revision++;
+          agentMemoryAudit.get(row.id).push({ revision: row.revision, action: 'restore', preview: row.content, occurred_at: stamp });
+          return respond(row);
+        }
+        if (operation === 'undo-merge') {
+          if (payload.expected_revision !== row.revision) return respond({ detail: 'Memory changed' }, 409);
+          for (const original of agentMemoryRows.filter(item => item.provenance.superseded_by === row.id)) {
+            delete original.provenance.superseded_by; original.revision++;
+          }
+          row.status = 'deleted'; row.content = ''; row.revision++;
+          agentMemoryAudit.set(row.id, []);
+          return respond(row);
+        }
+        if (method === 'PUT') {
+          if (agentMemoryConflict || payload.expected_revision !== row.revision) return respond({ detail: 'Memory changed' }, 409);
+          row.content = payload.content; row.revision++;
+          agentMemoryAudit.get(row.id).push({ revision: row.revision, action: 'update', preview: row.content, content_hash: row.content_hash, occurred_at: stamp });
+          return respond(row);
+        }
         if (payload.expected_revision !== row.revision) return respond({ detail: 'Memory changed' }, 409);
         row.revision++; row.status = { approve: 'approved', reject: 'rejected', delete: 'deleted' }[payload.action];
         if (payload.action === 'delete') { row.content = ''; row.provenance = { source: 'deleted' }; }
@@ -288,7 +380,8 @@ try {
       }
       if (agentDirectoryOnly && endpoint.startsWith('/api/v1/agents')) {
         const payload = request.postData() ? JSON.parse(request.postData()) : {};
-        if (endpoint.endsWith('/catalog')) return respond({ schema_version: 'agent-definitions:v1', features: { management: true, direct_dispatch: true, conversation_membership: true, collaboration: true }, dispatch_capabilities: ['CoordinatorAgent', 'MultimodalEvidenceAgent'], skills: directorySkills, templates: [{ ...dispatchAgent, id: 'CoordinatorAgent' }], models: [{ id: 'fixture-model', name: 'Fixture model', available: true }], capabilities: [{ id: 'CoordinatorAgent', tool_ids: [], version: 'v1' }, { id: 'MultimodalEvidenceAgent', tool_ids: [], version: 'v1' }], icons: ['bot', 'search'] });
+        if (endpoint.endsWith('/catalog') && agentCatalogDelayMs) await new Promise(resolve => setTimeout(resolve, agentCatalogDelayMs));
+        if (endpoint.endsWith('/catalog')) return respond({ schema_version: 'agent-definitions:v1', features: { management: true, direct_dispatch: true, conversation_membership: true, collaboration: true }, dispatch_capabilities: ['CoordinatorAgent', 'MultimodalEvidenceAgent'], skills: directorySkills, templates: [{ ...dispatchAgent, id: 'CoordinatorAgent' }], models: [{ id: 'fixture-model', name: 'Fixture model', available: true }], capabilities: [{ id: 'CoordinatorAgent', tool_ids: agentProfileOnly ? ['memory_read:v1', 'memory_search:v1'] : [], version: 'v1' }, { id: 'MultimodalEvidenceAgent', tool_ids: [], version: 'v1' }], icons: ['bot', 'search'] });
         if (endpoint === '/api/v1/agents/skills') {
           if (method === 'GET') return respond({ items: directorySkills, total: directorySkills.length });
           const row = { ...payload, name: 'Personal review', description: 'Personal Markdown instructions', tags: [], builtin: false, revision: 1, version: 'fixture-custom' }; directorySkills.push(row); return respond(row, 201);
@@ -316,23 +409,24 @@ try {
           directoryAgentWrites.push(structuredClone(payload)); directoryAgents.push(agent); return respond(agent, 201);
         }
         const target = directoryAgents.find(agent => endpoint === `/api/v1/agents/${agent.id}` || endpoint.startsWith(`/api/v1/agents/${agent.id}/`));
+        if (target && endpoint.endsWith('/revisions') && method === 'GET') return respond({ items: [{ id: crypto.randomUUID(), revision: target.current_revision, created_at: stamp, snapshot: structuredClone(target) }], total: 1 });
         if (target && endpoint.endsWith('/clone')) {
           if (payload.expected_revision !== target.current_revision) return respond({ detail: 'Agent changed' }, 409);
           const clone = { ...structuredClone(target), id: payload.id, name: payload.name, current_revision: 1 }; directoryAgents.push(clone); return respond(clone, 201);
         }
         if (target && endpoint === `/api/v1/agents/${target.id}`) {
-          if (method === 'GET') return target.deleted ? respond({ detail: 'Agent not found' }, 404) : respond(target);
+          if (method === 'GET') { if (agentDefinitionDelayMs) await new Promise(resolve => setTimeout(resolve, agentDefinitionDelayMs)); return target.deleted ? respond({ detail: 'Agent not found' }, 404) : respond(target); }
           if (method === 'DELETE') { target.deleted = true; return request.respond({ status: 204 }); }
           if (payload.expected_revision !== target.current_revision) return respond({ detail: 'Agent changed' }, 409);
           const { expected_revision, ...write } = payload; Object.assign(target, write, { current_revision: expected_revision + 1 }); directoryAgentWrites.push(structuredClone(payload)); return respond(target);
         }
         if (endpoint.endsWith('/conversations')) {
-          if (method === 'GET') return respond({ items: extraConversations.map(room => ({ id: room.id, title: room.title, updated_at: stamp, archived: !!room.is_archived })), total: extraConversations.length });
+          if (method === 'GET') { const rooms = extraConversations.filter(room => !room.deleted); return respond({ items: rooms.map(room => ({ id: room.id, title: room.title, updated_at: stamp, archived: !!room.is_archived })), total: rooms.length }); }
           extraConversations.push({ ...conversation, id: payload.id, title: dispatchAgent.name });
           if (!dispatchMembers.some(item => item.agent_id === dispatchAgent.id)) dispatchMembers.push({ agent_id: dispatchAgent.id, name: dispatchAgent.name, icon: 'bot', status: 'active', version: 1, agent_status: 'enabled', added_at: stamp, updated_at: stamp });
           return respond({ conversation_id: payload.id, agent_id: dispatchAgent.id, agent_revision: dispatchAgent.current_revision }, 201);
         }
-        if (endpoint === `/api/v1/agents/${dispatchAgent.id}`) return respond(dispatchAgent);
+        if (endpoint === `/api/v1/agents/${dispatchAgent.id}`) { if (agentDefinitionDelayMs) await new Promise(resolve => setTimeout(resolve, agentDefinitionDelayMs)); return respond(dispatchAgent); }
       }
       if (endpoint.endsWith('/files') && endpoint.startsWith('/api/v1/agents/conversations/')) return respond({ items: [], total: 0 });
       if (!chatAgentsOnly && endpoint.endsWith('/group') && endpoint.startsWith('/api/v1/agents/conversations/')) return respond({ revision: 0, config: { enabled: false, coordinator_id: null, skill_ids: [], document_ids: [], memory: [], max_rounds: 2 } });
@@ -517,6 +611,60 @@ try {
         result.unhandled.push({ method, endpoint });
         return respond({ detail: 'Uncovered memory fixture' }, 404);
       }
+      const notebookRoute = notebookOnly && endpoint.match(/^\/api\/v1\/study\/notebook-assistant\/([^/]+)(?:\/(stream|threads|proposals)(?:\/([^/]+)\/resolve)?)?$/);
+      if (notebookRoute) {
+        const body = request.postData() ? JSON.parse(request.postData()) : null;
+        const pageKey = decodeURIComponent(notebookRoute[1]);
+        const selectedThread = body?.thread_id || url.searchParams.get('thread_id') || 'default';
+        const key = `${pageKey}:${selectedThread}`;
+        const row = notebookHistories.get(key) || { page_key: pageKey, thread_id: randomUUID(), revision: 0, messages: [] };
+        notebookHistories.set(key, row);
+        const note = facts.find(item => `note-${item.id}` === pageKey);
+        const hash = value => createHash('sha256').update(value).digest('hex');
+        const part = notebookRoute[2];
+        if (part === 'threads') return respond({ page_key: pageKey, items: [], next_offset: null });
+        if (part === 'proposals') {
+          if (method === 'GET') return respond({ items: [...notebookProposals.values()].filter(item => item.fixture_key === key).reverse(), next_offset: null });
+          if (notebookRoute[3]) {
+            const proposal = notebookProposals.get(notebookRoute[3]);
+            if (!proposal || !note) return respond({ detail: 'Proposal missing fixture' }, 404);
+            if (body.decision === 'reject') { proposal.status = 'rejected'; return respond({ proposal: { id: proposal.id, status: 'rejected' } }); }
+            if (hash(note.content) !== proposal.base_hash || body.expected_page_hash !== proposal.base_hash) return respond({ detail: 'Page conflict fixture' }, 409);
+            const chars = Array.from(note.content);
+            if (proposal.operation !== 'comment') note.content = chars.slice(0, proposal.start).join('') + (proposal.operation === 'delete' ? '' : proposal.replacement) + chars.slice(proposal.end).join('');
+            proposal.status = 'accepted'; proposal.result_hash = hash(note.content);
+            notebookAppliedEdits.push({ id: proposal.id, content: note.content });
+            return respond({ proposal, page_content: note.content, page_hash: proposal.result_hash });
+          }
+          const answer = row.messages.find(item => item.id === body.message_id && item.role === 'assistant');
+          if (!answer || !note || hash(note.content) !== body.page_hash || answer.page_hash !== body.page_hash) return respond({ detail: 'Page changed fixture' }, 409);
+          const proposal = { id: randomUUID(), fixture_key: key, thread_id: row.thread_id, message_id: answer.id,
+            operation: body.operation, status: 'pending', base_hash: body.page_hash, start: body.start, end: body.end,
+            original: Array.from(note.content).slice(body.start, body.end).join(''),
+            replacement: body.operation === 'delete' ? '' : (body.operation === 'insert' && !note.content.endsWith('\n\n') ? '\n\n' : '') + answer.content,
+            anchor_version: 'page-codepoint:v1' };
+          notebookProposals.set(proposal.id, proposal); return respond(proposal);
+        }
+        if (method === 'GET') return respond(row);
+        if (method === 'DELETE') {
+          if (Number(url.searchParams.get('expected_revision')) !== row.revision) return respond({ detail: 'History changed fixture' }, 409);
+          row.revision++; row.messages = [];
+          for (const [id, item] of notebookProposals) if (item.fixture_key === key) notebookProposals.delete(id);
+          return respond(row);
+        }
+        noteAiRequests.push(body);
+        const scenario = noteAiScenario;
+        if (scenario === 'delay') await new Promise(resolve => { releaseNotebookDelay = resolve; });
+        if (scenario === 'error') return respond({ detail: 'Fixture provider unavailable' }, 503);
+        if (body.expected_revision !== row.revision) return respond({ detail: 'History changed fixture' }, 409);
+        const answer = scenario === 'delay' ? 'Kết quả muộn không được chèn.' : '## Nội dung đề xuất\n\nĐối chiếu kết quả với nguồn trước khi kết luận.';
+        const id = randomUUID(), userId = randomUUID(), pageHash = hash(body.page_content), created = new Date().toISOString();
+        row.revision++;
+        row.messages.push({ id: userId, role: 'user', content: body.question, page_hash: pageHash, created_at: created },
+          { id, role: 'assistant', content: answer, page_hash: pageHash, created_at: created, model: 'fixture-model', provider: 'fixture', citations: [] });
+        const event = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+        return respond(event('token', { content: answer, index: 0 }) + event('saved', { message_id: id, user_message_id: userId, revision: row.revision, page_hash: pageHash }) + event('done', { total_time_ms: 1 }), 200, 'text/event-stream');
+      }
       if (notebookOnly && endpoint === '/api/v1/study/ai-edit' && method === 'POST') {
         noteAiRequests.push(JSON.parse(request.postData()));
         const scenario = noteAiScenario;
@@ -606,7 +754,7 @@ try {
         else if (endpoint.endsWith('/note')) {
           if (failConversationNote) return respond({ detail: 'Explicit note failure fixture' }, 503);
           row.note = payload.note;
-        } else if (method === 'DELETE') { row.deleted = true; return respond({}); }
+        } else if (method === 'DELETE') { if (failConversationDelete) return respond({ detail: 'Explicit delete failure fixture' }, 503); row.deleted = true; return respond({}); }
         return respond(row);
       }
       if (endpoint === '/api/v1/chat/conversations/bulk-delete' && method === 'POST') {
@@ -674,7 +822,7 @@ try {
       if (endpoint.endsWith('/members')) return respond([{ user_id: uid, email: 'fe-fixture@example.invalid', full_name: 'FE Fixture', role: 'OWNER', joined_at: stamp }]);
       if (endpoint === '/api/v1/documents') return respond({ documents: sourceDocuments, total: sourceDocuments.length });
       if (endpoint === `/api/v1/documents/${docId}`) return respond(documentStatus === 200 ? document : { detail: 'Fixture resource unavailable' }, documentStatus);
-      if (endpoint.includes(`/documents/${docId}/`) && /download|content|preview/.test(endpoint)) return respond('Bằng chứng từ học liệu kiểm thử.', 200, 'text/plain');
+      if (endpoint.includes(`/documents/${docId}/`) && /download|content|preview|text/.test(endpoint)) return respond('Bằng chứng từ học liệu kiểm thử.', 200, 'text/plain');
       if (endpoint.startsWith('/api/v1/categories/')) { categoryReads.push(endpoint); return respond({ categories: [], total: 0 }); }
       if (endpoint.includes('/conversations/') && endpoint.endsWith('/messages')) return respond(messagesStatus === 200 ? { items: messages, conversation_id: convId } : { detail: 'Fixture resource unavailable' }, messagesStatus);
       if (endpoint === `/api/v1/chat/conversations/${convId}`) return respond(conversation);
@@ -752,6 +900,7 @@ try {
   page.on('request', interceptRequest);
   await page.setViewport({ width: 1440, height: 960 });
   await page.goto(origin + '/chat', { waitUntil: 'networkidle2', timeout: 90000 });
+  await page.waitForFunction(() => location.pathname === '/login', { timeout: 30000 });
   check('anonymous_chat_requires_login', new URL(page.url()).pathname === '/login');
   await page.waitForSelector('.workspace-auth input[type=email]');
   check('login_uses_single_column_workspace_theme', await page.$eval('.workspace-auth', el => {
@@ -785,6 +934,372 @@ try {
   }
   await page.waitForSelector('[data-chat-main]');
   await page.waitForSelector('[data-conversation-timeline] [data-conversation-id]');
+  if (conversationActionsOnly) {
+    result.scope += ' Shared conversation menus, confirmed soft-delete and failure/running guards using API doubles only; no real workspace deletion.';
+    for (const surface of ['chat', 'agent', 'group']) {
+      conversation.deleted = false;
+      groupFixture = { revision: surface === 'group' ? 1 : 0, config: { name: 'QA group menu', description: '', enabled: surface === 'group', coordinator_id: dispatchAgent.id, skill_ids: [], document_ids: [], memory: [], member_instructions: {}, whiteboard: [], max_rounds: 2 } };
+      dispatchMembers.length = 0;
+      if (surface !== 'chat') dispatchMembers.push({ agent_id: dispatchAgent.id, name: dispatchAgent.name, icon: 'bot', status: 'active', version: 1, agent_status: 'enabled', added_at: stamp, updated_at: stamp });
+      const suffix = surface === 'agent' ? `&agent_id=${dispatchAgent.id}&agent_revision=${dispatchAgent.current_revision}` : surface === 'group' ? '&agent_group=1' : '';
+      await page.goto(`${origin}/chat?workspace_id=${ws}&conversation_id=${convId}${suffix}`, { waitUntil: 'networkidle2' });
+      await page.waitForSelector(`[data-chat-context=${surface}] [data-chat-actions]`);
+      for (const width of [1440, 390, 320]) {
+        await page.setViewport({ width, height: 960 });
+        check(`${surface}_header_with_actions_fits_${width}`, await page.$eval('.chat-session-toolbar', el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= innerWidth + 1));
+      }
+      await page.click('[data-chat-actions]'); await page.waitForSelector('[data-chat-actions-menu]');
+      check(`${surface}_menu_has_only_relevant_actions`, (await page.$$('[data-chat-actions-menu] [role=menuitem]')).length === (surface === 'agent' ? 7 : 3) && !!await page.$('[data-chat-delete-conversation]'));
+      const shot = `${surface}-conversation-actions-320.png`; await page.screenshot({ path: path.join(output, shot) }); result.screenshots.push(shot);
+      await page.click('[data-chat-delete-conversation]'); await page.waitForSelector('[data-chat-action-confirm]');
+      const before = conversationMutations.length;
+      await page.locator('[role=alertdialog] button').filter(el => el.textContent === 'Hủy').click(); await page.waitForSelector('[role=alertdialog]', { hidden: true });
+      check(`${surface}_delete_cancel_preserves_room_and_agent`, !conversation.deleted && !dispatchAgent.deleted && conversationMutations.length === before);
+      await page.evaluate(async id => { const suffix = '/src/stores/chatStore.ts'; const url = performance.getEntriesByType('resource').findLast(entry => new URL(entry.name).pathname === suffix)?.name || suffix; const { useChatStore } = await import(url); useChatStore.getState().setSending(id, true); }, convId);
+      await page.click('[data-chat-actions]'); await page.waitForSelector('[data-chat-delete-conversation][aria-disabled=true]');
+      check(`${surface}_delete_disabled_while_sending`, await page.$eval('[data-chat-delete-conversation]', el => el.getAttribute('aria-disabled') === 'true'));
+      await page.keyboard.press('Escape'); await page.waitForSelector('[data-chat-actions-menu]', { hidden: true });
+      await page.evaluate(async id => { const suffix = '/src/stores/chatStore.ts'; const url = performance.getEntriesByType('resource').findLast(entry => new URL(entry.name).pathname === suffix)?.name || suffix; const { useChatStore } = await import(url); useChatStore.getState().setSending(id, false); }, convId);
+      failConversationDelete = true;
+      await page.click('[data-chat-actions]'); await page.waitForSelector('[data-chat-delete-conversation]:not([aria-disabled=true])'); await page.click('[data-chat-delete-conversation]'); await page.waitForSelector('[data-chat-action-confirm]'); await page.click('[data-chat-action-confirm]');
+      await page.waitForFunction(() => document.body.textContent.includes('Chưa xóa được hội thoại'));
+      check(`${surface}_failed_delete_keeps_current_room`, !conversation.deleted && new URL(page.url()).searchParams.get('conversation_id') === convId);
+      failConversationDelete = false;
+      await page.waitForSelector('[role=alertdialog]', { hidden: true });
+      await new Promise(resolve => setTimeout(resolve, 350));
+      await page.waitForSelector('[data-chat-actions]:not(:disabled)'); await page.click('[data-chat-actions]'); await page.waitForSelector('[data-chat-delete-conversation]'); await page.click('[data-chat-delete-conversation]'); await page.waitForSelector('[data-chat-action-confirm]'); await page.click('[data-chat-action-confirm]');
+      await page.waitForFunction(id => new URL(location.href).searchParams.get('conversation_id') !== id, {}, convId);
+      check(`${surface}_confirmed_delete_uses_existing_soft_delete_only`, conversation.deleted && !dispatchAgent.deleted && conversationMutations.at(-1)?.endpoint === `/api/v1/chat/conversations/${convId}` && conversationMutations.at(-1)?.method === 'DELETE');
+    }
+    check('conversation_actions_never_call_model_or_change_agent_configuration', streamRequests.length === 0 && directoryAgentWrites.length === 0);
+    return;
+  }
+  if (agentEntryOnly) {
+    result.scope += ' Agent directory typography and chat/profile entry only; no model or persisted mutations.';
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(value => { localStorage.setItem('theme', value); document.documentElement.classList.toggle('dark', value === 'dark'); }, theme);
+      for (const view of ['personal', 'groups', 'skills']) {
+        await page.goto(`${origin}/agents?view=${view}`, { waitUntil: 'networkidle2' });
+        await page.waitForSelector('[data-agents-breadcrumb] h1');
+        for (const width of [1440, 390, 320]) {
+          await page.setViewport({ width, height: 960 });
+          check(`agent_${view}_title_14px_${theme}_${width}`, await page.$eval('[data-agents-breadcrumb] h1', el => {
+            const style = getComputedStyle(el), header = el.closest('header');
+            return style.fontSize === '14px' && style.fontWeight === '400' && header.scrollWidth <= header.clientWidth + 1;
+          }));
+          if (view === 'personal') {
+            await page.waitForSelector('[data-agent-directory-row]');
+            check(`personal_directory_rows_compact_${theme}_${width}`, await page.$$eval('[data-agent-directory-row]', rows => rows.every(row => row.getBoundingClientRect().height <= 90 && getComputedStyle(row.querySelector('h3')).fontSize === '13px' && [...row.querySelectorAll('.workspace-icon-button')].every(button => button.getBoundingClientRect().width === 28 && button.getBoundingClientRect().height === 28 && !button.textContent.trim() && !!button.title))));
+          }
+        }
+      }
+    }
+    await page.setViewport({ width: 1440, height: 960 });
+    const directory = `${origin}/agents?view=personal`;
+    await page.goto(directory, { waitUntil: 'networkidle2' });
+    await page.waitForSelector(`[data-agent-row="${dispatchAgent.id}"]`);
+    check('directory_does_not_show_configuration_on_entry', !await page.$('[data-agent-form]') && await page.$$eval('[data-agent-template]', entries => entries.every(el => el.getClientRects().length === 0)));
+    for (const width of [1440, 390, 320]) {
+      await page.setViewport({ width, height: 960 });
+      check(`personal_directory_has_balanced_gutters_${width}`, await page.$eval('.agents-page-content > [data-agent-manager]', el => { const r = el.getBoundingClientRect(), p = el.parentElement.getBoundingClientRect(); return r.width <= 1040 && r.left - p.left >= 11 && p.right - r.right >= 11 && Math.abs((r.left - p.left) - (p.right - r.right)) <= 18; }));
+    }
+    await page.setViewport({ width: 1440, height: 960 });
+    await page.click(`[data-agent-row="${dispatchAgent.id}"]`);
+    await page.waitForSelector('[data-agent-detail-new]');
+    check('agent_card_opens_launcher_not_legacy_split_editor', new URL(page.url()).pathname === `/agents/${dispatchAgent.id}` && !await page.$('[data-agent-form]'));
+    await page.click('[data-agent-detail-actions]'); await page.waitForSelector('[data-agent-detail-menu]');
+    check('agent_actions_menu_exists_before_first_chat', (await page.$$('[data-agent-detail-menu] [role=menuitem]')).length === 7 && await page.$eval('[data-agent-download-chat]', el => el.getAttribute('aria-disabled') === 'true') && await page.$eval('[data-chat-delete-conversation]', el => el.getAttribute('aria-disabled') === 'true'));
+    await page.keyboard.press('Escape'); await page.waitForSelector('[data-agent-detail-menu]', { hidden: true });
+    await page.goto(directory, { waitUntil: 'networkidle2' });
+    await page.waitForSelector(`[data-agent-configure="${dispatchAgent.id}"]`);
+    await page.click(`[data-agent-configure="${dispatchAgent.id}"]`);
+    await page.waitForSelector('.agent-profile-panel [data-agent-form]');
+    check('explicit_configuration_uses_right_profile_panel', !!await page.$('[data-agent-detail-main]') && await page.$$eval('[data-agent-list] [data-agent-row]', rows => rows.every(el => el.getClientRects().length === 0)));
+    check('configuration_has_no_redundant_large_version_heading', await page.$eval('[data-agent-form]', el => !el.querySelector('h3') && Number(el.dataset.agentConfigRevision) > 0));
+    for (const width of [1440, 390, 320]) {
+      await page.setViewport({ width, height: 960 });
+      await page.$eval('[data-agent-compact-actions]', el => el.scrollIntoView({ block: 'center' }));
+      check(`configuration_actions_are_compact_same_row_${width}`, await page.$eval('[data-agent-compact-actions]', el => {
+        const save = el.querySelector('[data-agent-save]'), history = el.querySelector('[data-agent-history]');
+        const a = save.getBoundingClientRect(), b = history.getBoundingClientRect();
+        return a.width >= 50 && a.width <= 120 && a.height === 28 && b.width >= 50 && b.width <= 120 && b.height === 28 && Math.abs(a.top - b.top) < 1 && save.textContent.trim() === 'Lưu' && history.textContent.trim() === 'Phiên bản' && getComputedStyle(history).borderTopWidth === '1px' && !!save.title && !!history.title && el.scrollWidth <= el.clientWidth + 1;
+      }));
+      const name = `agent-config-actions-${width}.png`; await page.screenshot({ path: path.join(output, name) }); result.screenshots.push(name);
+    }
+    await page.click('[data-agent-form] [data-agent-history]'); await page.waitForSelector('[data-agent-revisions]');
+    check('compact_configuration_history_still_opens', !!await page.$('[data-agent-revisions]'));
+    await page.goto(directory, { waitUntil: 'networkidle2' });
+    await page.waitForSelector(`[data-agent-start-chat="${dispatchAgent.id}"]`);
+    await page.click(`[data-agent-start-chat="${dispatchAgent.id}"]`);
+    await page.waitForSelector('[data-agent-detail-new]');
+    check('chat_entry_does_not_create_room_implicitly', extraConversations.length === 0);
+    extraConversations.push({ ...conversation, id: convId, title: 'Existing direct room' });
+    dispatchMembers.push({ agent_id: dispatchAgent.id, name: dispatchAgent.name, icon: 'bot', status: 'active', version: 1, agent_status: 'enabled', added_at: stamp, updated_at: stamp });
+    await page.goto(directory, { waitUntil: 'networkidle2' });
+    await page.waitForSelector(`[data-agent-row="${dispatchAgent.id}"]`);
+    await page.click(`[data-agent-row="${dispatchAgent.id}"]`);
+    await page.waitForSelector('[data-chat-context=agent]');
+    check('existing_agent_chat_resumes_same_room', new URL(page.url()).searchParams.get('conversation_id') === convId && extraConversations.length === 1);
+    await page.waitForSelector('[data-chat-context=agent] [data-agent-detail-actions]');
+    await page.click('[data-agent-detail-actions]'); await page.waitForSelector('[data-agent-detail-menu]');
+    check('agent_chat_keeps_same_action_menu_with_conversation_delete', (await page.$$('[data-agent-detail-menu] [role=menuitem]')).length === 7 && await page.$eval('[data-agent-download-chat]', el => el.getAttribute('aria-disabled') !== 'true'));
+    await page.click('[data-agent-status-toggle]'); await page.waitForSelector('[data-agent-detail-confirm]');
+    await page.locator('[role=alertdialog] button').filter(el => el.textContent === 'Hủy').click(); await page.waitForSelector('[role=alertdialog]', { hidden: true });
+    check('entry_makes_no_model_or_configuration_writes', streamRequests.length === 0 && directoryAgentWrites.length === 0);
+    await page.goto(directory, { waitUntil: 'networkidle2' });
+    await page.waitForSelector('[data-agent-list]');
+    for (const width of [1440, 390, 320]) {
+      await page.setViewport({ width, height: 960 });
+      const name = `agent-entry-${width}.png`;
+      await page.screenshot({ path: path.join(output, name) }); result.screenshots.push(name);
+    }
+    await page.setViewport({ width: 1440, height: 960 });
+    await page.goto(`${origin}/agents?view=personal&new=1`, { waitUntil: 'networkidle2' }); await page.waitForSelector('[data-agent-name]');
+    await page.locator('[data-agent-name]').fill('Keep unsaved Agent');
+    const allAgents = '.workspace-desktop-navigation [data-agent-sidebar] a[href="/agents?view=personal"]';
+    await page.click(allAgents); await page.waitForSelector('[data-agent-confirm]');
+    await page.locator('[role=alertdialog] button').filter(el => el.textContent === 'Hủy').click(); await page.waitForSelector('[role=alertdialog]', { hidden: true });
+    check('all_agents_cancel_keeps_creation_draft', await page.$eval('[data-agent-name]', el => el.value === 'Keep unsaved Agent'));
+    await page.click(allAgents); await page.waitForSelector('[data-agent-confirm]'); await page.click('[data-agent-confirm]'); await page.waitForSelector('[data-agent-form]', { hidden: true });
+    check('all_agents_exits_creation_and_shows_directory', (await page.$$('[data-agent-row]')).length === 2);
+    await page.goto(`${origin}/agents?view=groups&new=1`, { waitUntil: 'networkidle2' }); await page.waitForSelector('[data-group-name]');
+    await page.locator('[data-group-name]').fill('Keep unsaved group');
+    const allGroups = '.workspace-desktop-navigation [data-agent-sidebar] a[href="/agents?view=groups"]';
+    await page.click(allGroups); await page.waitForSelector('[data-group-discard]');
+    await page.locator('[role=alertdialog] button').filter(el => el.textContent === 'Hủy').click(); await page.waitForSelector('[role=alertdialog]', { hidden: true });
+    check('all_groups_cancel_keeps_creation_draft', await page.$eval('[data-group-name]', el => el.value === 'Keep unsaved group'));
+    await page.click(allGroups); await page.waitForSelector('[data-group-discard]'); await page.click('[data-group-discard]'); await page.waitForSelector('[data-group-create-form]', { hidden: true });
+    check('all_groups_exits_creation_without_saving', directoryGroups.length === 0 && directoryAgentWrites.length === 0);
+    return;
+  }
+  if (fileLibraryOnly) {
+    result.scope += ' Unified file library, compact Agent/group creation and group profile with explicit API doubles; no model or user-data mutation.';
+    const type = async (selector, value) => { await page.click(selector); await page.keyboard.down('Control'); await page.keyboard.press('A'); await page.keyboard.up('Control'); await page.keyboard.type(value); };
+    const fits = async selector => page.$eval(selector, el => { const box = el.getBoundingClientRect(); return box.left >= -1 && box.right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1; });
+    const shot = async name => { await page.screenshot({ path: path.join(output, name) }); result.screenshots.push(name); };
+    await page.click('[data-chat-files]'); await page.waitForSelector('[data-chat-panel=files] [data-managed-file]');
+    check('files_icon_replaces_image_only_action', await page.$eval('[data-chat-files]', el => el.getAttribute('aria-label').includes('Tệp') && !el.querySelector('.lucide-image')));
+    for (const extension of Object.keys(documentFileBytes)) {
+      await page.click('[data-file-type]'); await page.waitForSelector(`[data-file-type-option="${extension}"]`); await page.click(`[data-file-type-option="${extension}"]`);
+      await page.waitForSelector(`[data-managed-file="file-${extension}"]`);
+      check(`file_filter_${extension}_uses_typed_api`, libraryReads.at(-1).format === extension && libraryReads.at(-1).workspace_id === ws && (await page.$$('[data-managed-file]')).length === 1);
+    }
+    await page.click('[data-agent-file=file-md]');
+    for (let i = 0; i < 100 && !(await readdir(downloadFolder)).includes('bao-cao.md'); i++) await new Promise(resolve => setTimeout(resolve, 100));
+    check('file_library_downloads_actual_renderer_bytes', Buffer.compare(await readFile(path.join(downloadFolder, 'bao-cao.md')), documentFileBytes.md) === 0);
+    check('file_rows_show_source_conversation', await page.$eval('[data-managed-file=file-md] [data-file-origin]', el => el.textContent.includes('Hội thoại xuất báo cáo')));
+    await page.click('[data-file-open=file-md]'); await page.waitForSelector('[data-file-preview-content]');
+    check('file_name_opens_saved_content_preview', await page.$eval('[data-file-preview-content]', el => el.textContent.includes('Nội dung tệp đã lưu')));
+    await page.click('[aria-label="Về danh sách tệp"]'); await page.waitForSelector('[data-chat-panel=files]');
+    for (const width of [1440, 390, 320]) {
+      await page.setViewport({ width, height: 960 }); await new Promise(resolve => setTimeout(resolve, 250));
+      check(`file_header_and_list_fit_${width}`, await fits('[data-chat-panel=files]') && await fits('.generated-files-header'));
+      await shot(`file-library-${width}.png`);
+    }
+    await page.click('[data-file-type]'); await page.click('[data-file-type-option=all]');
+    await page.waitForSelector('[data-files-more]');
+    for (let i = 0; i < 4 && await page.$('[data-files-more]'); i++) {
+      const count = (await page.$$('[data-managed-file]')).length;
+      await page.click('[data-files-more]');
+      await page.waitForFunction(before => document.querySelectorAll('[data-managed-file]').length > before, {}, count);
+    }
+    check('file_library_pagination_keeps_all_native_files', (await page.$$('[data-managed-file]')).length === documentFileFormats.length);
+    await page.click('[data-file-source=file-md]'); await page.waitForSelector('[data-chat-panel=files]', { hidden: true });
+    check('file_source_reveals_original_conversation', new URL(page.url()).searchParams.get('conversation_id') === convId);
+    await page.click('[data-chat-files]'); await page.waitForSelector('[data-chat-panel=files] [data-managed-file]');
+    libraryError = true; await page.click('[data-files-refresh]'); await page.waitForSelector('[data-chat-panel=files] [role=alert]');
+    check('file_library_outage_is_not_an_empty_success', await page.$eval('[data-chat-panel=files]', el => el.querySelector('[role=alert]').textContent.includes('unavailable')));
+    libraryError = false;
+    await page.setViewport({ width: 1440, height: 960 });
+    await page.goto(`${origin}/agents/${dispatchAgent.id}?workspace_id=${ws}&tab=files`, { waitUntil: 'networkidle2' });
+    await page.waitForSelector('[data-agent-profile-panel] [data-agent-files-trigger]');
+    check('agent_files_trigger_is_directly_below_bound_documents', await page.$eval('[data-agent-profile-panel] [data-agent-files-section]', el => el.previousElementSibling?.textContent.includes('Học liệu được gắn')));
+    await page.locator('[data-agent-profile-panel] [data-agent-files-trigger]').click();
+    await page.waitForSelector('[data-agent-file-library] [data-managed-file]');
+    check('agent_files_popover_replaces_profile_files_tab', await page.$$eval('[data-agent-profile-tab]', tabs => tabs.map(tab => tab.dataset.agentProfileTab).join(',') === 'configure,memory,history') && !await page.$('[data-chat-files]') && Boolean(await page.$('[data-agent-files-popover]')));
+    check('agent_files_request_actual_agent_not_active_room', libraryReads.at(-1).agent_id === dispatchAgent.id && !libraryReads.at(-1).conversation_id);
+    await page.click('[data-agent-files-popover] [data-file-type]'); await page.waitForSelector('[data-file-type-option=md]'); await page.click('[data-file-type-option=md]');
+    await page.waitForSelector('[data-agent-files-popover] [data-managed-file=file-md]');
+    check('nested_file_filter_preserves_popover_and_agent_scope', Boolean(await page.$('[data-agent-files-popover]')) && libraryReads.at(-1).format === 'md' && libraryReads.at(-1).agent_id === dispatchAgent.id);
+    for (const width of [1440, 390, 320]) {
+      await page.setViewport({ width, height: 960 });
+      await new Promise(resolve => setTimeout(resolve, 300));
+      check(`agent_file_profile_fits_${width}`, await fits('[data-agent-profile-panel]') && await fits('[data-agent-profile-panel] .chat-panel-header') && await fits('[data-agent-files-popover]') && await fits('[data-agent-file-library] .generated-files-header'));
+      await shot(`agent-profile-files-${width}.png`);
+    }
+    await page.keyboard.press('Escape'); await page.waitForSelector('[data-agent-files-popover]', { hidden: true });
+    check('file_popover_escape_keeps_agent_profile', Boolean(await page.$('[data-agent-profile-panel]')));
+    await page.setViewport({ width: 1440, height: 960 });
+    await page.goto(origin + '/agents?new=1', { waitUntil: 'networkidle2' }); await page.waitForSelector('[data-agent-name]');
+    await type('[data-agent-name]', 'Compact assistant'); await type('[data-agent-instructions]', 'Keep sources and user scope.');
+    check('new_agent_has_one_compact_form_all_fields_visible', await page.$eval('[data-agent-form]', el => !el.querySelector('[data-agent-setup-step]') && [...el.querySelectorAll('.agent-setup-pane')].length === 4 && [...el.querySelectorAll('.agent-setup-pane')].every(pane => !pane.hidden)));
+    await shot('new-agent-desktop.png');
+    for (const width of [390, 320]) { await page.setViewport({ width, height: 960 }); check(`new_agent_form_fits_${width}`, await fits('[data-agent-form]')); await shot(`new-agent-${width}.png`); }
+    await page.click('[data-agent-save]'); await page.waitForSelector('[data-agent-detail-new]');
+    check('compact_agent_create_preserves_payload', directoryAgentWrites.at(-1)?.name === 'Compact assistant' && directoryAgentWrites.at(-1)?.config.instructions === 'Keep sources and user scope.');
+    check('created_agent_opens_its_page_without_editor_action_row', new URL(page.url()).pathname === `/agents/${directoryAgentWrites.at(-1).id}` && !await page.$('[data-agent-form]'));
+    await page.setViewport({ width: 1440, height: 960 });
+    await page.goto(origin + '/agents?view=groups&new=1', { waitUntil: 'networkidle2' }); await page.waitForSelector('[data-group-name]');
+    await type('[data-group-name]', 'Compact team');
+    await page.click('[data-group-create-form] [data-agent-multi-select] button');
+    for (const agent of [dispatchAgent, dispatchUnsupported]) {
+      await page.waitForSelector(`[data-agent-choice="${agent.id}"]`);
+      await page.click(`[data-agent-choice="${agent.id}"]`);
+      await page.waitForFunction(id => document.querySelector(`[data-agent-choice="${id}"]`)?.getAttribute('aria-checked') === 'true', {}, agent.id);
+      result.memberSelection = [...(result.memberSelection || []), await page.$$eval('[data-agent-choice]', options => options.map(el => ({ id: el.dataset.agentChoice, checked: el.getAttribute('aria-checked') })))];
+      await new Promise(resolve => setTimeout(resolve, 200));
+    }
+    await page.keyboard.press('Escape'); await page.waitForSelector('[role=menu]', { hidden: true });
+    await page.waitForFunction(() => document.querySelector('[data-group-preview]')?.children.length === 2);
+    await page.click('[data-new-group-coordinator]'); await page.waitForSelector('[role=option]', { visible: true }); await page.click('[role=option]');
+    check('new_group_compact_member_menu_and_lead', await page.$eval('[data-group-preview]', el => el.children.length === 2) && !await page.$('[data-group-member]'));
+    await shot('new-group-desktop.png');
+    for (const width of [390, 320]) { await page.setViewport({ width, height: 960 }); check(`new_group_form_fits_${width}`, await fits('[data-group-create-form]')); await shot(`new-group-${width}.png`); }
+    if (groupTasksOnly) {
+      const request = { id: 'task-public-1', kind: 'request', author: dispatchAgent, recipient_id: dispatchUnsupported.id, reply_to: null, sequence: 1, actor_run_id: 'lead-run', content: 'Read the assigned document and return only the verified count.', task: { id: 'task-public-1', key: 'read', title: 'Read the assigned source', expected_output: 'Verified count with a source citation', depends_on: [], state: 'completed', assignee: dispatchUnsupported } };
+      const reply = { id: 'task-result-1', kind: 'response', author: dispatchUnsupported, recipient_id: dispatchAgent.id, reply_to: request.id, sequence: 2, actor_run_id: 'member-run-1', content: 'Verified count from the assigned source.', cited_content: 'Verified count from the assigned source [1].', citations: [citation] };
+      const request2 = { ...request, id: 'task-public-2', sequence: 3, content: 'Check an independent detail without repeating the first answer.', task: { ...request.task, id: 'task-public-2', key: 'check', title: 'Check the contribution', expected_output: 'One supported correction or explicit remaining gap', depends_on: ['task-public-1'], state: 'failed' } };
+      const event = (sequence, state, taskId = request.id, actorRunId = 'member-run-1') => ({ event_id: `task-event-${sequence}`, sequence, event_type: 'agent_activity', payload: { group: true, author: dispatchUnsupported, task_id: taskId, actor_run_id: actorRunId, state, ...(state === 'tool' ? { tool: 'read_source_chunks:v1' } : {}) } });
+      request.recipient = dispatchUnsupported;
+      const note = { ...reply, id: 'task-note-1', kind: 'message', content: 'Please review this contribution, @Trợ lý học tập.', cited_content: undefined, citations: [], sequence: 4 };
+      messages.push({ ...messages[0], id: 'team-user', content: 'Compare the two assigned findings without guessing.' }, { ...messages[1], id: 'team-assistant', content: 'Consolidated public result.', message_metadata: { agent_run_id: 'team-root', group_revision: 1, group_coordinator: dispatchAgent, responding_agent: dispatchAgent, agent_status: 'completed', collaboration: [request, reply, request2, note], agent_trace: [event(1, 'claimed'), event(2, 'thinking'), event(3, 'tool'), event(4, 'completed'), event(5, 'thinking', request2.id, 'member-run-2'), event(6, 'failed', request2.id, 'member-run-2')] } });
+    }
+    await page.click('[data-group-create-submit]'); await page.waitForSelector('[data-chat-context=group]');
+    await page.waitForSelector('[data-chat-context=group] [data-chat-group]'); await page.click('[data-chat-group]'); await page.waitForSelector('[data-group-view=profile]:not(:disabled)');
+    check('group_files_have_no_duplicate_chat_header_button', !await page.$('[data-chat-files]'));
+    check('group_configuration_has_no_permanent_reload', !await page.$('[data-chat-panel=group] .chat-panel-header .lucide-refresh-cw'));
+    check('group_profile_has_three_compact_views_and_13px_title', await page.$eval('[data-chat-panel=group] .chat-panel-header', el => [...el.querySelectorAll('[data-group-view]')].map(item => item.dataset.groupView).join(',') === 'profile,memory,tasks' && getComputedStyle(el.querySelector('h3')).fontSize === '13px'));
+    check('group_profile_combines_identity_members_configuration_overview', await page.$eval('[data-group-profile-form]', el => !!el.querySelector('[data-group-edit-name]') && !!el.querySelector('[data-group-members]') && !!el.querySelector('[data-group-coordinator]') && !!el.querySelector('[data-group-resources]') && !!el.querySelector('[data-group-whiteboard]') && el.querySelectorAll('[data-group-profile-member]').length === el.querySelectorAll('[data-group-assignment]').length));
+    await page.focus('[data-group-view=profile]'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('End'); await page.keyboard.press('Home');
+    check('group_profile_keyboard_tabs_return_to_combined_profile', await page.$eval('[data-group-view=profile]', el => el === document.activeElement && el.getAttribute('aria-selected') === 'true'));
+    check('group_profile_no_duplicate_agent_files_section', !await page.$('[data-agent-files]'));
+    for (const view of ['profile', 'memory', 'tasks']) {
+      await selectGroupView(page, view);
+      await page.waitForFunction(() => document.querySelector('[data-chat-panel=group]')?.getBoundingClientRect().right <= innerWidth + 1);
+      check(`group_profile_${view}_fits_mobile`, await fits('[data-chat-panel=group]'));
+    }
+    await selectGroupView(page, 'profile');
+    check('group_files_trigger_is_below_bound_documents', await page.$eval('[data-group-resources] [data-agent-files-section]', el => el.previousElementSibling?.textContent.includes('Học liệu được gắn')));
+    await page.locator('[data-group-resources] [data-agent-files-trigger]').click();
+    await page.waitForSelector('[data-group-file-library] [data-managed-file]');
+    await shot('group-files-320.png');
+    check('group_files_are_server_filtered_to_current_room', libraryReads.at(-1).conversation_id === new URL(page.url()).searchParams.get('conversation_id') && await page.$$eval('[data-group-file-library] [data-managed-file]', rows => rows.every(row => row.dataset.managedFile.startsWith('group-'))));
+    await page.click('[data-group-file-library] [data-file-open=group-file-docx]'); await page.waitForSelector('[data-file-preview-content]');
+    check('group_file_preview_has_group_origin', await page.$eval('[data-file-origin]', el => el.textContent.includes('Compact team')));
+    await shot('group-file-preview-320.png');
+    await page.keyboard.press('Escape'); await page.waitForSelector('[data-agent-files-popover]', { hidden: true });
+    await type('[data-group-edit-name]', 'Team draft survives tabs');
+    if (groupTasksOnly) {
+      await selectGroupView(page, 'tasks'); await page.waitForSelector('[data-team-task="task-public-1"]');
+      check('tasks_do_not_show_configuration_save_footer', !await page.$('[data-group-config-footer]'));
+      check('tasks_show_actual_goal_and_two_distinct_assignments', await page.$eval('[data-team-goal]', el => el.textContent.includes('Compare the two assigned findings')) && (await page.$$('[data-team-task]')).length === 2);
+      check('tasks_have_typed_assigner_and_assignee_mentions', await page.$eval('[data-team-task=task-public-1]', el => el.querySelectorAll('[data-agent-mention]').length === 4));
+      check('tasks_display_reviewed_result_and_peer_failure_separately', !!await page.$('[data-team-task=task-public-1] [data-task-state=completed]') && !!await page.$('[data-team-task=task-public-2] [data-task-state=failed]') && !await page.$('[data-team-task=task-public-2] [data-task-result]'));
+      await page.click('[data-team-task=task-public-1] [data-task-progress] summary');
+      check('tasks_show_safe_tool_progress_without_private_arguments', await page.$eval('[data-task-progress]', el => el.querySelector('[title="read_source_chunks:v1"]') && !el.textContent.includes('PRIVATE FIXTURE')));
+      check('completed_task_history_has_no_spinners_or_live_steps', !await page.$('[data-team-task=task-public-1] .animate-spin, [data-team-task=task-public-1] [data-task-step-live]'));
+      check('tasks_show_title_expected_output_and_dependency', await page.$eval('[data-team-task=task-public-1]', el => el.querySelector('[data-task-title]').textContent === 'Read the assigned source' && el.querySelector('[data-task-expected]').textContent.includes('source citation')) && await page.$eval('[data-team-task=task-public-2] [data-task-dependencies]', el => el.textContent.includes('Read the assigned source')));
+      check('chat_response_addresses_the_actual_request_author', await page.$eval('#agent-answer-task-result-1', el => !!el.querySelector('[data-agent-mention]')));
+      check('task_result_uses_distinct_dom_anchor', !!await page.$('#task-answer-task-result-1') && (await page.$$('[id=agent-answer-task-result-1]')).length === 1);
+      check('task_peer_messages_are_visible_as_discussion_not_an_extra_result', !!await page.$('[data-task-discussion]') && (await page.$$('[data-team-task=task-public-1] [data-task-result]')).length === 1);
+      check('chat_assignment_is_natural_inline_address_without_protocol_label', await page.$eval('#agent-answer-task-public-1 [data-agent-addressed-content]', el => {
+        const mention = el.querySelector('[data-agent-mention]'), markdown = el.querySelector('.chat-markdown'), paragraph = markdown?.querySelector('p');
+        return mention && paragraph && mention.parentElement === el && getComputedStyle(markdown).display === 'inline' && getComputedStyle(paragraph).display === 'inline' && !/Giao việc|Assignment|Trao đổi|Discussion/.test(el.textContent);
+      }));
+      check('chat_peer_discussion_has_no_protocol_label', await page.$eval('#agent-answer-task-note-1', el => el.textContent.startsWith('@Trợ lý học tập Please review') && !el.textContent.includes('Trao đổi')));
+      for (const width of [1440, 390, 320]) {
+        await page.setViewport({ width, height: 960 }); await new Promise(resolve => setTimeout(resolve, 200));
+        check(`tasks_fit_${width}`, await fits('[data-group-tasks]') && await fits('[data-chat-panel=group] .chat-panel-header'));
+        await shot(`group-tasks-${width}.png`);
+      }
+    }
+    await selectGroupView(page, 'memory');
+    check('group_configuration_save_is_not_in_memory_tab', !await page.$('[data-group-config-footer], [data-group-save]'));
+    await selectGroupView(page, 'profile');
+    await page.locator('[data-group-resources] [data-agent-files-trigger]').click();
+    check('group_files_popover_has_no_configuration_footer', !await page.$('[data-agent-files-popover] [data-group-save]') && Boolean(await page.$('[data-group-config-footer]')));
+    await page.keyboard.press('Escape'); await page.waitForSelector('[data-agent-files-popover]', { hidden: true });
+    check('group_draft_survives_tab_changes', await page.$eval('[data-group-edit-name]', el => el.value === 'Team draft survives tabs'));
+    await page.click('[data-group-save]'); await page.waitForFunction(() => !document.querySelector('[data-group-save]'));
+    if (groupTasksOnly) {
+      await page.reload({ waitUntil: 'networkidle2' }); await page.waitForSelector('[data-chat-group]');
+      if (!await page.$('[data-group-view=tasks]')) await page.click('[data-chat-group]');
+      await selectGroupView(page, 'tasks'); await page.waitForSelector('[data-team-task=task-public-1]');
+      check('tasks_survive_history_reload_without_private_run_endpoint', (await page.$$('[data-team-task]')).length === 2 && !!await page.$('[data-task-result]'));
+      check('tasks_keep_configuration_draft_after_tab_changes', await page.$eval('[data-chat-panel=group] h3', el => el.textContent === 'Team draft survives tabs'));
+    }
+    check('group_save_preserves_budget_resources_contract', groupWrites.at(-1)?.name === 'Team draft survives tabs' && groupWrites.at(-1)?.max_rounds === 7 && !('max_input_tokens' in groupWrites.at(-1)));
+    for (const width of [1440, 390, 320]) {
+      await page.setViewport({ width, height: 960 }); await selectGroupView(page, 'overview');
+      check(`group_profile_header_fits_${width}`, await fits('[data-chat-panel=group] .chat-panel-header'));
+      await shot(`group-profile-${width}.png`);
+    }
+    if (groupTasksOnly) {
+      await page.click('[data-chat-panel=group] .chat-panel-header > button:last-child');
+      await page.waitForSelector('[data-chat-panel=group]', { hidden: true });
+      for (const width of [1440, 390, 320]) {
+        await page.setViewport({ width, height: 960 });
+        await page.$eval('#agent-answer-task-public-1', el => el.scrollIntoView({ block: 'center' }));
+        check(`natural_team_chat_fits_${width}`, await fits('#agent-answer-task-public-1') && await fits('#agent-answer-task-result-1'));
+        await shot(`natural-team-chat-${width}.png`);
+      }
+    }
+    await page.goto(`${origin}/agents?view=groups`, { waitUntil: 'networkidle2' }); await page.waitForSelector('[data-group-directory] [data-group-card]');
+    for (const width of [1440, 390, 320]) {
+      await page.setViewport({ width, height: 960 });
+      check(`group_directory_rows_are_compact_${width}`, await page.$eval('[data-group-directory]', el => !el.querySelector('.agent-directory-card') && el.scrollWidth <= el.clientWidth + 1 && [...el.querySelectorAll('[data-group-card]')].every(row => row.getBoundingClientRect().height <= 90 && getComputedStyle(row.querySelector('h3')).fontSize === '13px' && [...row.querySelectorAll('.workspace-icon-button')].every(button => button.getBoundingClientRect().width === 28 && button.getBoundingClientRect().height === 28 && !!button.title))));
+      await shot(`group-directory-${width}.png`);
+      check(`group_directory_has_balanced_gutters_${width}`, await page.$eval('.agents-page-content > [data-group-directory]', el => { const r = el.getBoundingClientRect(), p = el.parentElement.getBoundingClientRect(); return r.width <= 1040 && r.left - p.left >= 11 && p.right - r.right >= 11 && Math.abs((r.left - p.left) - (p.right - r.right)) <= 18; }));
+    }
+    await page.click('[data-group-configure]'); await page.waitForSelector('[data-group-profile-form]');
+    check('compact_group_configuration_opens_chat_with_combined_profile', new URL(page.url()).pathname === '/chat' && new URL(page.url()).searchParams.get('conversation_id') === directoryGroups[0].conversation_id && !!await page.$('[data-chat-panel=group] [data-group-members]') && !!await page.$('[data-group-edit-name]') && !await page.$('.agent-group-detail'));
+    await page.goto(`${origin}/agents?view=groups`, { waitUntil: 'networkidle2' }); await page.waitForSelector('[data-group-chat]'); await page.click('[data-group-chat]'); await page.waitForSelector('[data-chat-context=group]');
+    check('compact_group_chat_action_does_not_open_configuration', new URL(page.url()).pathname === '/chat' && !await page.$('[data-chat-panel=group]') && !new URL(page.url()).searchParams.has('agent_group'));
+    check('no_chat_model_was_submitted', streamRequests.length === 0);
+    return;
+  }
+  if (documentFilesOnly) {
+    result.scope += ' Export controls in actual Chat with API doubles and renderer-produced native bytes; not live model acceptance.';
+    await page.waitForSelector('[data-document-export]');
+    for (const extension of documentFileFormats) {
+      await page.click('[data-document-export]'); await page.waitForSelector(`[data-document-format="${extension}"]`);
+      check(`export_menu_fits_${extension}`, await page.$eval('[role=menu]', el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }));
+      await page.click(`[data-document-format="${extension}"]`);
+      for (let i = 0; i < 100 && !(await readdir(downloadFolder)).includes(`bao-cao.${extension}`); i++) await new Promise(resolve => setTimeout(resolve, 100));
+      await page.waitForFunction(() => !document.querySelector('[data-document-export]').disabled);
+      await new Promise(resolve => setTimeout(resolve, 250));
+      const body = documentFileRequests.at(-1);
+      check(`export_${extension}_uses_saved_server_scope_without_content`, body.format === extension && body.workspace_id === ws && body.conversation_id === convId && body.source_id === messages[1].id && body.source_kind === 'chat' && !('content' in body));
+    }
+    for (let i = 0; i < 100 && (await readdir(downloadFolder)).some(name => name.endsWith('.crdownload')); i++) await new Promise(resolve => setTimeout(resolve, 100));
+    for (const extension of Object.keys(documentFileBytes)) check(`download_${extension}_matches_real_renderer_bytes`, Buffer.compare(await readFile(path.join(downloadFolder, `bao-cao.${extension}`)), documentFileBytes[extension]) === 0);
+    await page.setViewport({ width: 320, height: 844 });
+    await page.click('[data-document-export]'); await page.waitForSelector('[role=menu]');
+    check('export_menu_fits_mobile_320', await page.$eval('[role=menu]', el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1; }));
+    await page.screenshot({ path: path.join(output, 'document-export-mobile.png') }); result.screenshots.push('document-export-mobile.png');
+    await page.keyboard.press('Escape'); documentFileError = true;
+    await new Promise(resolve => setTimeout(resolve, 250));
+    await page.click('[data-document-export]'); await page.waitForSelector('[data-document-format="docx"]'); await page.click('[data-document-format="docx"]');
+    await page.waitForFunction(() => [...document.querySelectorAll('[role=alert]')].some(el => el.textContent.includes('Không thể xuất')));
+    check('revoked_source_shows_error_without_new_download', (await readdir(downloadFolder)).length === documentFileFormats.length);
+    documentFileError = false; documentFileDelay = 800;
+    for (const action of ['saved-link', 'export-menu']) {
+      await page.reload({ waitUntil: 'networkidle2' }); await page.waitForSelector('[data-document-export]');
+      const response = page.waitForResponse(reply => reply.url().endsWith('/study/artifacts/file-docx/download'));
+      const request = page.waitForRequest(request => request.url().endsWith('/study/artifacts/file-docx/download'));
+      if (action === 'saved-link') await page.click('[data-agent-file="file-docx"]');
+      else { await page.click('[data-document-export]'); await page.waitForSelector('[data-document-format="docx"]'); await page.click('[data-document-format="docx"]'); }
+      await request;
+      await page.evaluate(async () => {
+        const url = performance.getEntriesByType('resource').map(entry => entry.name).find(name => new URL(name).pathname === '/src/lib/sessionScope.ts');
+        const { advanceSession } = await import(url || '/src/lib/sessionScope.ts'); advanceSession();
+      });
+      await response; await new Promise(resolve => setTimeout(resolve, 300));
+      check(`${action}_late_download_fenced_after_principal_generation_change`, (await readdir(downloadFolder)).length === documentFileFormats.length);
+    }
+    check('no_browser_errors_or_unhandled_requests', result.errors.length === 0 && result.unhandled.length === 0);
+    return;
+  }
   const sidebarRoute = async route => {
     await page.waitForFunction(current => document.querySelector('#workspace-main')?.dataset.route === current, {}, new URL(page.url()).pathname);
     if (['/settings', '/ai-config', '/users'].includes(route)) {
@@ -805,6 +1320,143 @@ try {
     useAuthStore.setState({ user });
   }, user);
   const originalProfile = await page.evaluate(() => JSON.parse(localStorage.getItem('ocr-ink-auth')).user);
+  if (agentProfileOnly) {
+    result.scope += ' Focused private Agent launcher/profile/compact grants/Stop with explicit API and native stream doubles; no live provider or real workspace mutation.';
+    messages[0].content = 'Cho tôi ví dụ Python.';
+    messages[1].message_metadata = { responding_agent: { id: dispatchAgent.id, name: dispatchAgent.name, revision: 3 }, context_usage: { version: 'scoped-context:v1', surface: 'agent', memory_scope: 'agent', memory_items: [{ id: agentMemoryRows[0].id, revision: 1 }], items: [] } };
+    await page.goto(`${origin}/agents/${dispatchAgent.id}?workspace_id=${ws}`, { waitUntil: 'networkidle2' });
+    await page.waitForSelector('[data-agent-detail-new]', { visible: true });
+    check('new_agent_has_central_start_without_chat_header_button', await page.$eval('[data-agent-detail]', el => !el.querySelector('header [data-agent-detail-new], [data-agent-detail-tab]') && el.querySelector('[data-agent-detail-new]').textContent.includes('Bắt đầu')));
+    const launcherWidth = await page.$eval('[data-agent-detail-main]', el => el.getBoundingClientRect().width);
+    agentDefinitionDelayMs = 500; agentCatalogDelayMs = 1500;
+    await page.click('[data-agent-profile-open]'); await page.waitForSelector('[data-agent-config-loading]', { visible: true });
+    check('focused_configuration_loading_has_no_choose_agent_flash', await page.$eval('[data-agent-profile-panel]', el => !el.textContent.includes('Chọn một Agent') && !el.querySelector('[data-agent-template]')));
+    await new Promise(resolve => setTimeout(resolve, 650));
+    check('configuration_waits_for_catalog_instead_of_blank_selects', Boolean(await page.$('[data-agent-config-loading]')) && !await page.$('[data-agent-form]'));
+    await page.waitForSelector('[data-agent-name]', { visible: true }); agentDefinitionDelayMs = 0; agentCatalogDelayMs = 0;
+    await new Promise(resolve => setTimeout(resolve, 250));
+    check('launcher_dock_pushes_entire_header_and_body', await page.$eval('[data-agent-detail]', (el, before) => { const main = el.querySelector('[data-agent-detail-main]').getBoundingClientRect(), header = el.querySelector('.agent-detail-header').getBoundingClientRect(), panel = el.querySelector('[data-chat-details]').getBoundingClientRect(); return main.width < before - 300 && Math.abs(header.right - panel.left) < 2 && Math.abs(header.top - panel.top) < 2; }, launcherWidth));
+    check('existing_configuration_is_one_continuous_form_without_subtitle_or_inner_tabs', await page.$eval('[data-agent-profile-panel]', el => !el.querySelector('.agent-profile-heading p, [data-agent-setup-step]') && [...el.querySelectorAll('.agent-setup-pane')].length === 4 && [...el.querySelectorAll('.agent-setup-pane')].every(pane => !pane.hidden)));
+    await page.screenshot({ path: path.join(output, 'agent-launcher-config-1440.png') }); result.screenshots.push('agent-launcher-config-1440.png');
+    await page.click('[data-agent-profile-panel] button[aria-label="Đóng"]'); await page.waitForSelector('[data-agent-profile-panel]', { hidden: true });
+    await page.click('[data-agent-detail-new]');
+    await page.waitForSelector('[data-selected-agent]');
+    await page.waitForSelector('[data-chat-header-right] [data-agent-profile-open]');
+    check('central_start_opens_agent_conversation_once', extraConversations.length === 1 && !new URL(page.url()).searchParams.has('agent_id'));
+    const roomId = extraConversations[0].id;
+    check('agent_header_has_one_profile_and_shared_workspace_tools', await page.$eval('[data-chat-header-right]', el => el.querySelectorAll('[data-agent-profile-open]').length === 1 && !el.querySelector('[data-agent-configure], [data-agent-history-open], [data-chat-memory]') && el.querySelectorAll('button').length === 4));
+    await page.click('[data-agent-profile-open]'); await page.waitForSelector('[data-agent-profile-panel]');
+    await page.click('[data-agent-profile-tab=configure]'); await page.waitForSelector('[data-agent-name]', { visible: true });
+    await page.locator('[data-agent-description]').fill('DRAFT SURVIVES PROFILE TABS');
+    await page.click('[data-agent-profile-tab=memory]'); await page.waitForSelector('[data-memory-entry]');
+    check('profile_memory_recalls_only_this_agent_scope', await page.$eval('[data-agent-memory=agent]', el => el.textContent.includes('PRIVATE ALPHA') && !el.textContent.includes('PRIVATE BETA') && !el.textContent.includes('GROUP:')));
+    await page.waitForSelector('[data-agent-recalled-memory]');
+    check('conversation_recall_uses_current_question_and_scoped_private_preview', agentRecallRequests.at(-1)?.query === messages[0].content && agentRecallRequests.at(-1)?.target === dispatchAgent.id && await page.$eval('[data-agent-memory-recall]', el => el.textContent.includes('PRIVATE ALPHA') && !el.textContent.includes('PRIVATE BETA') && Boolean(el.querySelector('[data-context-usage]'))));
+    await page.click('[data-agent-memory-auto]'); const recallReads = agentRecallRequests.length;
+    await new Promise(resolve => setTimeout(resolve, 250));
+    check('recall_toggle_hides_preview_without_changing_grants_or_making_calls', !await page.$('[data-agent-recalled-memory]') && agentRecallRequests.length === recallReads && dispatchAgent.config.tool_ids.length === 0);
+    await page.click('[data-agent-memory-auto]'); await page.waitForSelector('[data-agent-recalled-memory]');
+    check('memory_has_one_reload_for_list_and_recall', (await page.$$('[data-agent-memory] [data-memory-reload]')).length === 1 && !await page.$('[data-agent-memory-recall] .lucide-refresh-cw'));
+    agentRecallStatus = 403;
+    await page.click('[data-memory-reload]');
+    await page.waitForSelector('[data-agent-memory-recall] [role=alert]');
+    check('recall_error_does_not_leave_private_preview_visible', !await page.$('[data-agent-recalled-memory]'));
+    agentRecallStatus = 200; agentRecallEmpty = true;
+    await page.click('[aria-label="Thử lại gợi nhớ"]');
+    await page.waitForFunction(() => document.querySelector('[data-agent-memory-recall]')?.textContent.includes('Chưa có ghi nhớ liên quan.'));
+    check('empty_recall_has_no_fabricated_memory_or_score', !await page.$('[data-agent-recalled-memory]') && !await page.$('[data-agent-memory-recall] [role=alert]'));
+    agentRecallEmpty = false; await page.click('[data-memory-reload]'); await page.waitForSelector('[data-agent-recalled-memory]');
+    await page.click('[data-memory-add]'); await page.locator('[data-memory-content]').fill('UNSAVED MEMORY DRAFT');
+    await page.click('[data-agent-profile-tab=history]'); await page.waitForSelector('[data-agent-history]');
+    await page.waitForSelector('[data-agent-history-room]');
+    check('agent_history_is_in_the_same_right_panel', await page.$eval('.agent-profile-content > [data-agent-history]', el => Boolean(el.closest('[data-agent-profile-panel]')) && el.querySelectorAll('[data-agent-history-room]').length === 1));
+    await page.click('[data-agent-profile-tab=memory]');
+    check('memory_form_survives_profile_tab_switch', await page.$eval('[data-memory-content]', el => el.value === 'UNSAVED MEMORY DRAFT'));
+    await page.click('[data-agent-profile-tab=configure]');
+    check('configuration_draft_survives_profile_tab_switch', await page.$eval('[data-agent-description]', el => el.value === 'DRAFT SURVIVES PROFILE TABS'));
+    await page.click('[data-agent-profile-panel] button[aria-label="Đóng"]'); await page.waitForSelector('[role=alertdialog]', { visible: true });
+    await page.locator('[role=alertdialog] button').filter(button => button.textContent === 'Ở lại').click(); await page.waitForSelector('[role=alertdialog]', { hidden: true });
+    check('cancel_closing_keeps_unsaved_configuration', await page.$eval('[data-agent-description]', el => el.value === 'DRAFT SURVIVES PROFILE TABS'));
+    check('tools_not_rendered_as_a_long_checkbox_list', await page.$eval('[data-agent-form]', el => el.querySelectorAll('input[type=checkbox]').length === 1));
+    await page.locator('[aria-label="Công cụ được cấp"]').click(); await page.waitForSelector('[data-agent-choice="memory_read:v1"]');
+    await page.locator('[data-agent-choice="memory_read:v1"]').click(); await page.locator('[data-agent-choice="memory_search:v1"]').click(); await page.keyboard.press('Escape'); await page.waitForSelector('[role=menu]', { hidden: true });
+    check('tool_multi_select_retains_two_choices', await page.$eval('[aria-label="Công cụ được cấp"]', el => el.textContent.includes('+1')));
+    await page.locator('[aria-label="Kỹ năng"]').click(); await page.waitForSelector('[data-agent-choice=review]', { visible: true }); await page.locator('[data-agent-choice=review]').click(); await page.keyboard.press('Escape'); await page.waitForSelector('[role=menu]', { hidden: true });
+    await page.locator('[aria-label="Học liệu được gắn"]').click(); await page.waitForSelector(`[data-agent-choice="${docId}"]`, { visible: true }); await page.locator(`[data-agent-choice="${docId}"]`).click(); await page.keyboard.press('Escape'); await page.waitForSelector('[role=menu]', { hidden: true });
+    await page.locator('[data-agent-save]').click(); await page.waitForFunction(() => document.querySelector('[data-agent-save]')?.disabled);
+    check('compact_controls_save_existing_grant_skill_and_source_contract', dispatchAgent.current_revision === 4 && dispatchAgent.config.tool_ids.length === 2 && dispatchAgent.config.skill_ids.includes('review') && dispatchAgent.config.document_ids.includes(docId));
+    await page.click('[data-agent-profile-tab=memory]');
+    for (const width of [1440, 390, 320]) {
+      await page.setViewport({ width, height: width === 1440 ? 960 : 844 });
+      await new Promise(resolve => setTimeout(resolve, 350));
+      check(`one_right_profile_fits_${width}`, await page.$eval('[data-agent-profile-panel]', el => { const r = el.getBoundingClientRect(); return r.width > 250 && r.left >= 0 && r.right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1 && document.querySelectorAll('[data-chat-details]').length === 1; }));
+      const file = `agent-profile-memory-${width}.png`; await page.screenshot({ path: path.join(output, file) }); result.screenshots.push(file);
+      await page.click('[data-agent-profile-tab=configure]');
+      await page.$eval('.agent-profile-content', el => { el.scrollTop = 0; });
+      check(`continuous_config_fits_${width}`, await page.$eval('[data-agent-form]', el => el.scrollWidth <= el.clientWidth + 1 && !el.querySelector('[data-agent-setup-step]') && [...el.querySelectorAll('.agent-setup-pane')].every(pane => !pane.hidden)));
+      const configFile = `agent-profile-config-${width}.png`; await page.screenshot({ path: path.join(output, configFile) }); result.screenshots.push(configFile);
+      await page.click('[data-agent-profile-tab=memory]');
+    }
+    await page.setViewport({ width: 1440, height: 960 });
+    await page.click('[data-chat-search]'); await page.waitForSelector('[data-chat-panel=search]');
+    check('workspace_tool_replaces_agent_profile_instead_of_stacking', !await page.$('[data-agent-profile-panel]') && (await page.$$('[data-chat-details]')).length === 1);
+    await page.goto(`${origin}/agents/${dispatchAgent.id}?workspace_id=${ws}`, { waitUntil: 'networkidle2' }); await page.waitForSelector('[data-selected-agent]');
+    check('existing_agent_opens_latest_chat_without_creating_another_room', new URL(page.url()).pathname === '/chat' && new URL(page.url()).searchParams.get('conversation_id') === roomId && extraConversations.length === 1);
+    await page.goto(`${origin}/agents/${dispatchAgent.id}?workspace_id=${ws}&tab=memory`, { waitUntil: 'networkidle2' }); await page.waitForSelector('[data-agent-memory=agent] [data-memory-entry]');
+    check('legacy_agent_memory_link_opens_right_panel_on_existing_chat', new URL(page.url()).pathname === '/chat' && Boolean(await page.$('[data-agent-profile-panel]')));
+    await page.click('[data-agent-profile-panel] button[aria-label="Đóng"]'); await page.waitForSelector('[data-agent-profile-panel]', { hidden: true });
+    await page.evaluate(({ roomId, stamp }) => {
+      const nativeFetch = window.fetch;
+      const runId = 'a9500000-0000-4000-8000-000000000001';
+      const base = { schema_version: 'agent-event:v1', run_id: runId, occurred_at: stamp };
+      const probe = window.__profileStopProbe = { calls: 0, aborted: false, root: false, terminal: false, status: 200, stops: 0, order: [], restore: () => { window.fetch = nativeFetch; } };
+      window.fetch = async (input, options = {}) => {
+        const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+        if (url.pathname === '/api/v1/agent-runs') return new Response(JSON.stringify(probe.root ? [{ id: runId, conversation_id: roomId, request_message_id: null, response_message_id: probe.terminal ? 'saved-answer' : null, status: probe.terminal ? 'completed' : 'running', created_at: stamp, updated_at: stamp }] : []), { headers: { 'Content-Type': 'application/json' } });
+        if (url.pathname === `/api/v1/agent-runs/${runId}/stop`) {
+          probe.stops++; probe.order.push('stop-request');
+          if (probe.status !== 200) return new Response(JSON.stringify({ detail: 'Explicit Stop failure fixture' }), { status: probe.status, headers: { 'Content-Type': 'application/json' } });
+          return new Promise(resolve => { probe.ack = () => { probe.order.push('stop-ack'); resolve(new Response(JSON.stringify({ ...base, event_id: 'stop-ack', sequence: 2, event_type: 'failed', payload: { status: 'cancelled' } }), { headers: { 'Content-Type': 'application/json' } })); }; });
+        }
+        if (url.pathname === '/api/v1/chat/stream' && options.method === 'POST') {
+          probe.calls++; probe.aborted = false; probe.order = []; probe.root = false; probe.terminal = false;
+          return new Response(new ReadableStream({ start(controller) {
+            probe.emitRoot = () => { probe.root = true; controller.enqueue(new TextEncoder().encode(`event: run_started\ndata: ${JSON.stringify({ ...base, event_id: `root-${probe.calls}`, sequence: 1, event_type: 'run_started', payload: { workflow_version: 'independent-agents:v3' } })}\n\n`)); };
+            options.signal.addEventListener('abort', () => { probe.order.push('abort'); probe.aborted = true; controller.error(new DOMException('Explicit Stop fixture', 'AbortError')); }, { once: true });
+          } }), { headers: { 'Content-Type': 'text/event-stream' } });
+        }
+        return nativeFetch(input, options);
+      };
+    }, { roomId, stamp });
+    const send = async text => { await page.locator('[data-chat-input]').fill(text); await page.click('[data-chat-send]'); await page.waitForFunction(() => document.querySelector('[data-chat-send]')?.getAttribute('aria-label') === 'Dừng tạo'); };
+    await send('Stop before the independent root exists');
+    await page.click('[data-chat-send]'); await page.waitForFunction(() => window.__profileStopProbe.aborted && document.querySelector('[data-chat-send]')?.getAttribute('aria-label') === 'Gửi tin nhắn');
+    check('pre_admission_stop_aborts_local_request_without_false_error_or_server_stop', await page.evaluate(() => window.__profileStopProbe.stops === 0 && ![...document.querySelectorAll('[role=alert]')].some(el => el.textContent.includes('Chưa xác nhận'))));
+    await send('Stop after confirmed independent root'); await page.evaluate(() => window.__profileStopProbe.emitRoot());
+    await page.waitForFunction(() => document.querySelector('[data-chat-send]')?.getAttribute('aria-label') === 'Dừng tạo');
+    await page.click('[data-chat-send]'); await page.waitForFunction(() => window.__profileStopProbe.stops === 1 && window.__profileStopProbe.ack);
+    check('confirmed_stop_waits_for_server_ack', await page.evaluate(() => !window.__profileStopProbe.aborted));
+    await page.evaluate(() => window.__profileStopProbe.ack()); await page.waitForFunction(() => window.__profileStopProbe.aborted);
+    check('confirmed_stop_ack_precedes_transport_abort', await page.evaluate(() => window.__profileStopProbe.order.join(',') === 'stop-request,stop-ack,abort'));
+    await page.evaluate(() => { window.__profileStopProbe.root = false; });
+    await send('Stop server failure preserves retry'); await page.evaluate(() => { window.__profileStopProbe.status = 503; window.__profileStopProbe.emitRoot(); });
+    await page.click('[data-chat-send]'); await page.waitForFunction(() => [...document.querySelectorAll('[role=alert]')].some(el => el.textContent.includes('Chưa xác nhận được lệnh dừng')));
+    check('server_stop_outage_retains_stream_and_retry', await page.evaluate(() => !window.__profileStopProbe.aborted && document.querySelector('[data-chat-send]')?.getAttribute('aria-label') === 'Dừng tạo'));
+    await page.evaluate(() => { window.__profileStopProbe.status = 409; window.__profileStopProbe.terminal = true; });
+    await page.click('[data-chat-send]'); await page.waitForFunction(() => window.__profileStopProbe.aborted);
+    check('completion_racing_stop_is_reconciled_without_false_error', await page.evaluate(() => ![...document.querySelectorAll('[role=alert]')].some(el => el.textContent.includes('Chưa xác nhận'))));
+    await page.evaluate(() => window.__profileStopProbe.restore());
+    await page.click('[data-agent-profile-open]'); await page.waitForSelector('[data-agent-profile-panel]');
+    await page.click('[data-agent-profile-tab=configure]'); await page.waitForSelector('[data-agent-name]', { visible: true });
+    await page.locator('[data-agent-enabled]').click(); await page.locator('[data-agent-save]').click();
+    await page.waitForSelector('[data-agent-detail-new]', { visible: true });
+    check('disabled_agent_returns_to_its_profile_instead_of_ordinary_chat', new URL(page.url()).pathname.includes(dispatchAgent.id) && dispatchAgent.status === 'disabled' && await page.$eval('[data-agent-detail-new]', el => el.disabled));
+    await page.locator('[data-agent-enabled]').click(); await page.locator('[data-agent-save]').click();
+    await page.waitForSelector('[data-selected-agent]');
+    check('reenabling_agent_returns_to_existing_conversation', dispatchAgent.status === 'enabled' && extraConversations.length === 1 && new URL(page.url()).searchParams.get('conversation_id') === roomId);
+    check('profile_and_stop_have_no_unhandled_browser_errors', result.errors.length === 0 && result.unhandled.length === 0, { errors: result.errors, unhandled: result.unhandled });
+    return;
+  }
   if (agentLifecycleOnly) {
     await page.waitForSelector('[data-agent-run-control]');
     check('f5_discovers_running_agent_without_new_model_call', streamRequests.length === 0);
@@ -1016,6 +1668,50 @@ try {
     check('auth_reload_no_browser_exceptions', result.errors.length === 0, result.errors);
     return;
   }
+  if (readerCitationOnly) {
+    result.scope += ' Source toolbar and inline citation relevance; API doubles, no live model.';
+    await page.waitForSelector('[data-chat-main] button[aria-label="Nguồn 1"]');
+    await page.click('[data-chat-main] button[aria-label="Nguồn 1"]');
+    await page.waitForSelector('[data-reader-pane] [data-viewer-mode]');
+    const panel = '[data-reader-pane] [role=tabpanel]:not([hidden])';
+    check('source_actions_are_in_upper_row_without_duplicate_header', await page.$eval(panel, el => Boolean(el.querySelector('.reader-source-toolbar [data-viewer-download]')) && !el.querySelector('.document-viewer-toolbar')));
+    await page.click(`${panel} [data-viewer-mode=ocr]`);
+    await page.waitForFunction(() => document.querySelector('.reader-body')?.textContent.includes('Bằng chứng'));
+    check('text_mode_keeps_authenticated_source_content', await page.$eval(`${panel} .reader-body`, el => el.textContent.includes('Bằng chứng')));
+    await page.click(`${panel} [data-viewer-mode=original]`);
+    for (const width of [1440, 1920, 390, 320]) {
+      await page.setViewport({ width, height: 960 });
+      await page.waitForNetworkIdle({ idleTime: 150 });
+      const mobileReader = await page.$('.workspace-mobile-reader');
+      if (mobileReader) await mobileReader.evaluate(async el => { await Promise.all(el.getAnimations({ subtree: true }).filter(animation => animation.effect?.getTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => {}))); });
+      const fits = await page.$eval(`${panel} .reader-source-toolbar`, el => {
+        const r = el.getBoundingClientRect();
+        return { height: r.height, left: r.left, right: r.right, width: innerWidth, fits: [...el.querySelectorAll('button')].every(button => { const b = button.getBoundingClientRect(); return b.left >= r.left && b.right <= r.right && b.top >= r.top && b.bottom <= r.bottom; }) };
+      });
+      check(`source_controls_fit_${width}`, fits.height === 52 && fits.left >= 0 && fits.right <= width && fits.fits, fits);
+      await page.click(`${panel} [data-reader-view=excerpt]`);
+      check(`excerpt_has_inline_relevance_not_info_modal_${width}`, await page.$eval(panel, el => Boolean(el.querySelector('.reader-relevance')?.textContent.includes('80%')) && el.querySelector('.reader-excerpt')?.textContent.includes('Bằng chứng') && !el.querySelector('[data-viewer-download]')) && !await page.$('[role=dialog][aria-modal=true]:not(.workspace-mobile-reader)'));
+      await page.click(`${panel} .reader-relevance`); await page.waitForSelector('[data-reader-relevance-details]');
+      check(`relevance_details_are_nonmodal_and_distinguish_accuracy_${width}`, await page.$eval('[data-reader-relevance-details]', el => el.textContent.includes('không phải độ chính xác') && el.getAttribute('aria-modal') !== 'true'));
+      await page.screenshot({ path: path.join(output, `citation-reader-${width}.png`) }); result.screenshots.push(`citation-reader-${width}.png`);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('[data-reader-relevance-details]', { hidden: true });
+      check(`relevance_escape_closes_details_${width}`, !await page.$(`${panel} .reader-relevance[data-state=open]`) && Boolean(await page.$(panel)));
+      await page.click(`${panel} [data-reader-view=source]`);
+      await page.waitForSelector(`${panel} [data-viewer-download]`);
+    }
+    for (const score of [0, undefined]) {
+      if (score === undefined) delete citation.relevance_score; else citation.relevance_score = score;
+      await page.reload({ waitUntil: 'networkidle2' });
+      await page.waitForSelector('[data-chat-main] button[aria-label="Nguồn 1"]');
+      await page.click('[data-chat-main] button[aria-label="Nguồn 1"]');
+      await page.waitForSelector(`${panel} [data-reader-view=excerpt]`);
+      await page.click(`${panel} [data-reader-view=excerpt]`);
+      check(`relevance_${score === undefined ? 'missing' : 'zero'}_is_not_fabricated`, await page.$eval(`${panel} .reader-relevance`, (el, expected) => el.textContent.endsWith(expected), score === undefined ? '-' : '0%'));
+    }
+    check('reader_no_browser_or_fixture_errors', result.errors.length === 0 && result.unhandled.length === 0, { errors: result.errors, unhandled: result.unhandled });
+    return;
+  }
   if (resourceAccessOnly) {
     result.scope += ' Cached Chat and Reader denial/deletion/recovery, explicit API doubles on the development module runtime; not a live ACL audit.';
     const invalidate = async key => page.evaluate(async key => {
@@ -1051,6 +1747,10 @@ try {
     result.scope += ' Reviewed private Agent/shared group memory UI, API doubles; not live provider or retention acceptance.';
     await page.goto(`${origin}/agents/${dispatchAgent.id}?workspace_id=${ws}&tab=memory`, { waitUntil: 'networkidle2' });
     await page.waitForSelector('[data-agent-memory=agent] [data-memory-entry]');
+    check('memory_merge_shares_reload_toolbar', await page.$eval('[data-memory-toolbar]', el => {
+      const merge = el.querySelector('[data-memory-merge]'), reload = el.querySelector('[data-memory-reload]');
+      return merge && reload && Math.abs(merge.getBoundingClientRect().top - reload.getBoundingClientRect().top) < 1;
+    }));
     check('agent_memory_hides_other_recipient_content', await page.$eval('[data-agent-memory=agent]', el => el.textContent.includes('PRIVATE ALPHA') && !el.textContent.includes('PRIVATE BETA') && !el.textContent.includes('GROUP:')));
     await page.click('[data-memory-add]');
     agentMemoryDelayMs = 700;
@@ -1058,7 +1758,7 @@ try {
     await page.locator('[data-memory-content]').click(); await page.keyboard.type('New manual preference');
     check('agent_memory_background_load_does_not_disable_or_drop_typed_draft', await page.$eval('[data-memory-content]', el => !el.disabled && el.value === 'New manual preference'));
     agentMemoryDelayMs = 0; await page.waitForSelector('[data-agent-memory] [role=status]', { hidden: true });
-    await page.click('[data-agent-detail-tab=history]'); await page.click('[data-agent-detail-tab=memory]');
+    await page.click('[data-agent-profile-tab=history]'); await page.click('[data-agent-profile-tab=memory]');
     check('agent_memory_draft_survives_own_tab_navigation', await page.$eval('[data-memory-content]', el => el.value === 'New manual preference'));
     agentMemoryConflict = true; await page.click('[data-memory-save]'); await page.waitForSelector('[data-agent-memory] [role=alert]');
     check('agent_memory_conflict_retains_unsaved_content', await page.$eval('[data-memory-content]', el => el.value === 'New manual preference'));
@@ -1066,9 +1766,27 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('[data-memory-entry]').length === 2);
     const created = agentMemoryRows.find(row => row.content === 'New manual preference');
     check('agent_memory_create_sends_scoped_request_no_provenance_authority', agentMemoryWrites.some(row => row.target === dispatchAgent.id && row.content === 'New manual preference' && row.expiry_days === 90 && !row.provenance));
+    await page.click(`[data-memory-entry="${created.id}"] [data-memory-edit]`);
+    await page.locator('[data-memory-content]').fill('Corrected manual preference');
+    agentMemoryConflict = true; await page.click('[data-memory-save]'); await page.waitForSelector('[data-agent-memory] [role=alert]');
+    check('memory_edit_conflict_preserves_correction', await page.$eval('[data-memory-content]', el => el.value === 'Corrected manual preference'));
+    agentMemoryConflict = false; await page.click('[data-memory-save]'); await page.waitForSelector('[data-memory-form]', { hidden: true });
+    check('memory_edit_uses_revision_without_resetting_expiry', created.revision === 2 && created.content === 'Corrected manual preference' && agentMemoryWrites.some(row => row.entryId === created.id && row.expected_revision === 1 && row.content === 'Corrected manual preference' && !('expiry_days' in row)));
     await page.locator(`[data-memory-entry="${created.id}"] [data-memory-history]`).click(); await page.waitForSelector('[data-memory-audit]');
     check('agent_memory_audit_has_actions_not_private_snapshots', await page.$eval('[data-memory-audit]', el => el.textContent.includes('v1') && !el.textContent.includes('New manual preference')));
-    async function memoryFilter(text) { await page.click('[data-memory-status]'); await page.click(`[data-memory-filter="${{ 'Cần duyệt': 'pending', 'Đã duyệt': 'approved', 'Đã bỏ qua': 'rejected' }[text]}"]`); }
+    await page.click(`[data-memory-entry="${created.id}"] [data-memory-restore]`);
+    await page.waitForSelector('[data-memory-confirm-restore]');
+    check('memory_restore_previews_original_before_confirmation', await page.$eval('[role=alertdialog]', el => el.textContent.includes('New manual preference')));
+    await page.click('[data-memory-confirm-restore]');
+    await page.waitForFunction(id => document.querySelector(`[data-memory-entry="${id}"]`)?.textContent.includes('New manual preference'), {}, created.id);
+    check('memory_restore_sends_current_CAS_and_target_revision', created.revision === 3 && agentMemoryWrites.some(row => row.operation === 'restore' && row.expected_revision === 2 && row.target_revision === 1));
+    async function memoryFilter(text) {
+      await page.waitForSelector('[role=alertdialog]', { hidden: true });
+      await page.waitForFunction(() => document.body.style.pointerEvents !== 'none' && !document.querySelector('[data-memory-status]')?.disabled);
+      await page.locator('[data-memory-status]').click();
+      const option = `[data-memory-filter="${{ 'Cần duyệt': 'pending', 'Đã duyệt': 'approved', 'Đã bỏ qua': 'rejected' }[text]}"]`;
+      await page.waitForSelector(option); await page.locator(option).click();
+    }
     await memoryFilter('Cần duyệt'); await page.waitForSelector('[data-memory-approve]');
     check('agent_memory_pending_proposals_show_explicit_source', await page.$eval('[data-agent-memory]', el => el.textContent.includes('Nguồn đề xuất') && el.textContent.includes('Agent đề xuất')));
     await page.click('[data-memory-approve]'); await page.waitForFunction(() => document.querySelectorAll('[data-memory-entry]').length === 1);
@@ -1078,7 +1796,25 @@ try {
     await page.click(`[data-memory-entry="${created.id}"] [data-memory-delete]`); await page.waitForSelector('[data-memory-confirm-delete]'); await page.keyboard.press('Escape'); await page.waitForSelector('[data-memory-confirm-delete]', { hidden: true });
     check('agent_memory_delete_cancel_preserves_record', Boolean(await page.$(`[data-memory-entry="${created.id}"]`)));
     await page.click(`[data-memory-entry="${created.id}"] [data-memory-delete]`); await page.waitForSelector('[data-memory-confirm-delete]'); await page.click('[data-memory-confirm-delete]'); await page.waitForSelector(`[data-memory-entry="${created.id}"]`, { hidden: true });
-    check('agent_memory_delete_uses_current_revision_and_erases_content', created.status === 'deleted' && created.content === '' && agentMemoryWrites.at(-1).expected_revision === 1);
+    check('agent_memory_delete_uses_current_revision_and_erases_content', created.status === 'deleted' && created.content === '' && agentMemoryWrites.at(-1).expected_revision === 3);
+    const beforeMerge = agentMemoryRows.filter(row => row.kind === 'agent' && row.target === dispatchAgent.id && row.status === 'approved');
+    await page.waitForFunction(() => document.body.style.pointerEvents !== 'none' && !document.querySelector('[data-memory-select]')?.disabled);
+    for (const row of beforeMerge) {
+      const selector = `[data-memory-entry="${row.id}"] [data-memory-select]`;
+      await page.locator(selector).click();
+      await page.waitForFunction(selector => document.querySelector(selector)?.checked, {}, selector);
+    }
+    await page.locator('[data-memory-merge]').click();
+    await page.locator('[data-memory-content]').fill('Merged reviewed preferences');
+    await page.click('[data-memory-save]'); await page.waitForSelector('[data-memory-form]', { hidden: true });
+    const merged = agentMemoryRows.find(row => row.content === 'Merged reviewed preferences');
+    await page.waitForSelector(`[data-memory-entry="${merged.id}"]`);
+    check('memory_merge_uses_explicit_content_and_source_revisions', agentMemoryWrites.some(row => row.entryId === 'merge' && row.sources.length === 2 && row.content === 'Merged reviewed preferences'));
+    await page.click(`[data-memory-entry="${merged.id}"] [data-memory-history]`);
+    await page.waitForSelector('[data-memory-restore]'); await page.click('[data-memory-restore]');
+    await page.waitForSelector('[data-memory-confirm-restore]'); await page.click('[data-memory-confirm-restore]');
+    await page.waitForSelector(`[data-memory-entry="${merged.id}"]`, { hidden: true });
+    check('memory_merge_undo_restores_original_entries', beforeMerge.every(row => !row.provenance.superseded_by) && merged.status === 'deleted');
     for (const width of [1440, 390, 320]) {
       await page.setViewport({ width, height: 900 });
       const box = await page.$eval('[data-agent-detail]', el => { const r = el.getBoundingClientRect(); const header = el.querySelector('header'); return { left: r.left, right: r.right, scroll: el.scrollWidth, width: el.clientWidth, header: header.getBoundingClientRect().height, headerScroll: header.scrollWidth, headerWidth: header.clientWidth }; });
@@ -1105,7 +1841,7 @@ try {
     await page.waitForSelector('.chat-details-sheet', { hidden: true });
     await page.locator('[data-chat-group]').click(); await page.waitForSelector('[data-group-overview]');
     check('group_memory_close_does_not_replay_notification_intent', !await page.$('[data-agent-memory=group]'));
-    await page.locator('[data-group-reviewed-memory]').click(); await page.waitForSelector('[data-agent-memory=group] [data-memory-entry]');
+    await selectGroupView(page, 'memory'); await page.waitForSelector('[data-agent-memory=group] [data-memory-entry]');
     check('group_memory_manual_open_defaults_to_approved', await page.$eval('[data-memory-status]', el => el.textContent.includes('Đã duyệt')));
     await page.click('[data-memory-add]'); await page.locator('[data-memory-content]').fill('RESPONSIVE UNSAVED DRAFT');
     await page.setViewport({ width: 1440, height: 900 }); await page.waitForSelector('.chat-details-dock');
@@ -1172,21 +1908,19 @@ try {
     await page.waitForFunction(() => document.querySelector('.notification-count')?.textContent === '2');
     await page.keyboard.press('Escape'); await page.waitForSelector('[data-notification-inbox]', { hidden: true });
     await page.screenshot({ path: path.join(output, 'agents-personal-desktop.png') }); result.screenshots.push('agents-personal-desktop.png');
-    await page.click('[data-agent-new]'); await page.waitForSelector('[data-agent-setup-next]');
+    await page.click('[data-agent-new]'); await page.waitForSelector('[data-agent-name]');
     await typeValue('[data-agent-name]', 'Wizard assistant');
-    await page.click('[data-agent-setup-next]'); await page.waitForSelector('[data-agent-instructions]', { visible: true });
+    await page.waitForSelector('[data-agent-instructions]', { visible: true });
     await typeValue('[data-agent-instructions]', 'Explain with evidence and do not invent tool grants.');
-    await page.click('[data-agent-setup-next]'); await page.waitForSelector('[data-agent-reply-language]', { visible: true });
+    await page.waitForSelector('[data-agent-reply-language]', { visible: true });
     await page.click('[data-agent-reply-language]'); await page.waitForSelector('[data-agent-language-option="en"]', { visible: true }); await page.click('[data-agent-language-option="en"]');
     await page.click('[data-agent-response-style]'); await page.waitForSelector('[data-agent-style-option="step_by_step"]', { visible: true }); await page.click('[data-agent-style-option="step_by_step"]');
     check('wizard_preferences_visible_and_selected', await page.$eval('[data-agent-reply-language]', el => el.textContent.includes('English')) && await page.$eval('[data-agent-response-style]', el => el.textContent.includes('Từng bước')));
-    await page.click('[data-agent-setup-next]'); await page.waitForSelector('[data-agent-resources]', { visible: true });
-    await page.locator('[data-agent-resources] label').filter(label => label.textContent.includes('Kiểm tra và phản biện')).click();
-    await page.click('[data-agent-setup-next]'); await page.waitForSelector('[data-agent-setup-review]');
-    check('wizard_review_preserves_identity_preferences_and_resources', await page.$eval('[data-agent-setup-review]', el => el.textContent.includes('Wizard assistant') && el.textContent.includes('English') && el.textContent.includes('Từng bước') && el.textContent.includes('1 skills')) && directoryAgentWrites.length === 0);
-    await page.click('[data-agent-setup-back]'); await page.click('[data-agent-setup-step="0"]');
+    await page.waitForSelector('[data-agent-resources]', { visible: true });
+    await page.locator('[data-agent-resources] [aria-label="Kỹ năng"]').click();
+    await page.locator('[data-agent-choice=review]').click(); await page.keyboard.press('Escape'); await page.waitForSelector('[role=menu]', { hidden: true });
+    check('continuous_form_preserves_identity_preferences_and_resources', await page.$eval('[data-agent-form]', el => !el.querySelector('[data-agent-setup-step]') && el.textContent.includes('English') && el.textContent.includes('Từng bước') && el.querySelector('[data-agent-choice]') === null) && directoryAgentWrites.length === 0);
     check('wizard_back_preserves_name', await page.$eval('[data-agent-name]', el => el.value === 'Wizard assistant'));
-    await page.click('[data-agent-setup-step="4"]');
     for (const width of [1440, 390, 320]) {
       await page.setViewport({ width, height: width === 1440 ? 960 : 844 });
       await new Promise(resolve => setTimeout(resolve, 350));
@@ -1194,7 +1928,7 @@ try {
       const file = `agent-wizard-review-${width}.png`; await page.screenshot({ path: path.join(output, file) }); result.screenshots.push(file);
     }
     await page.setViewport({ width: 1440, height: 960 });
-    await page.click('[data-agent-save]'); await page.waitForFunction(() => document.querySelector('[data-agent-form] h3')?.textContent.includes('v1'));
+    await page.click('[data-agent-save]'); await page.waitForSelector('[data-agent-detail-new]');
     check('wizard_save_uses_real_agent_payload', directoryAgentWrites.length === 1 && directoryAgentWrites[0].config.reply_language === 'en' && directoryAgentWrites[0].config.response_style === 'step_by_step' && directoryAgentWrites[0].config.skill_ids.includes('review'));
     await page.click('[aria-label="Đóng cấu hình"]'); await page.waitForSelector('[data-agent-form]', { hidden: true });
     await page.click('[data-agent-new]'); await page.waitForSelector('[data-agent-name]', { visible: true }); await typeValue('[data-agent-name]', 'KEEP DRAFT');
@@ -1223,10 +1957,12 @@ try {
     await openDirectoryView('groups');
     await checkDirectoryHeader('groups', 1440);
     await page.click('[data-create-group]'); await page.waitForSelector('[data-group-name]'); await page.locator('[data-group-name]').fill('Nhóm học tập kiểm thử');
-    for (const agent of [dispatchAgent, dispatchUnsupported]) await page.click(`[data-group-member="${agent.id}"]`);
+    await page.click('[data-group-create-form] [data-agent-multi-select] button');
+    for (const agent of [dispatchAgent, dispatchUnsupported]) { await page.click(`[data-agent-choice="${agent.id}"]`); await page.waitForFunction(id => document.querySelector(`[data-agent-choice="${id}"]`)?.getAttribute('aria-checked') === 'true', {}, agent.id); }
+    await page.keyboard.press('Escape'); await page.waitForSelector('[role=menu]', { hidden: true });
     await page.click('[data-new-group-coordinator]'); await page.waitForSelector('[role=option]'); await page.locator('[role=option]').filter(option => option.textContent.includes('Trợ lý học tập')).click();
     await page.$eval('[data-group-create-form] input[type=color]', el => { const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; setter.call(el, '#0369a1'); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
-    check('group_preview_shows_actual_selected_members', await page.$$eval('[data-group-preview] [data-agent-avatar]', els => els.length === 3));
+    check('group_preview_shows_actual_selected_members', await page.$$eval('[data-group-preview] [data-agent-avatar]', els => els.length === 2));
     await page.click('[data-create-group]'); await page.waitForSelector('[role=alertdialog]'); await page.locator('[role=alertdialog] button').filter(button => button.textContent === 'Hủy').click(); await page.waitForSelector('[role=alertdialog]', { hidden: true });
     check('group_new_does_not_silently_destroy_draft', await page.$eval('[data-group-name]', el => el.value === 'Nhóm học tập kiểm thử'));
     await page.click('[data-group-create-submit]'); await page.waitForFunction(() => location.pathname === '/chat');
@@ -1248,11 +1984,12 @@ try {
     check('agent_pause_updates_persisted_revision', dispatchAgent.status === 'disabled' && dispatchAgent.current_revision === 4);
     await page.click('[data-agent-detail-actions]'); await page.waitForSelector('[data-agent-status-toggle]', { visible: true }); await page.click('[data-agent-status-toggle]'); await page.waitForSelector('[data-agent-detail-confirm]', { visible: true }); await page.click('[data-agent-detail-confirm]'); await page.waitForSelector('[role=alertdialog]', { hidden: true }); await page.waitForFunction(() => !document.querySelector('[data-agent-detail-new]')?.disabled);
     check('agent_enable_preserves_identity', dispatchAgent.status === 'enabled' && dispatchAgent.current_revision === 5 && dispatchAgent.name === 'Trợ lý học tập');
-    await page.click('.agent-detail-header [aria-label="Cấu hình"]'); await page.waitForSelector('[data-agent-name]', { visible: true });
-    check('agent_configuration_rebases_after_lifecycle_revision', await page.$eval('[data-agent-form] h3', el => el.textContent.includes('v5')));
-    await typeValue('[data-agent-description]', 'KEEP CONFIG DRAFT'); await page.click('.agent-detail-header [aria-label="Lịch sử"]'); await page.waitForSelector('[data-agent-history]');
+    await page.click('[data-agent-profile-open]'); await page.waitForSelector('[data-agent-profile-panel]');
+    await page.click('[data-agent-profile-tab=configure]'); await page.waitForSelector('[data-agent-name]', { visible: true });
+    check('agent_configuration_rebases_after_lifecycle_revision', await page.$eval('[data-agent-form]', el => el.dataset.agentConfigRevision === '5'));
+    await typeValue('[data-agent-description]', 'KEEP CONFIG DRAFT'); await page.click('[data-agent-profile-tab=history]'); await page.waitForSelector('.agent-profile-content > [data-agent-history]');
     check('agent_dirty_configuration_blocks_destructive_menu', await page.$eval('[data-agent-detail-actions]', el => el.disabled));
-    await page.click('.agent-detail-header [aria-label="Cấu hình"]'); await page.waitForSelector('[data-agent-description]', { visible: true });
+    await page.click('[data-agent-profile-tab=configure]'); await page.waitForSelector('[data-agent-description]', { visible: true });
     check('agent_config_draft_survives_own_tab_switch', await page.$eval('[data-agent-description]', el => el.value === 'KEEP CONFIG DRAFT'));
     await page.click('[data-agent-save]'); await page.waitForFunction(() => document.querySelector('[data-agent-save]')?.disabled && !document.querySelector('[data-agent-detail-actions]')?.disabled);
     check('agent_header_uses_revision_after_configuration_save', dispatchAgent.current_revision === 6);
@@ -1289,7 +2026,7 @@ try {
   if (chatGroupsOnly) {
     result.scope += ' Group membership, shared resources, CAS save, transcript reload and mobile layout; explicit API/SSE doubles, not actual AI generation.';
     await page.locator('[data-chat-group]').click(); await page.waitForSelector('[data-group-overview]');
-    await page.click('[data-group-settings]'); await page.waitForSelector('[data-group-enabled]');
+    await selectGroupView(page, 'settings'); await page.waitForSelector('[data-group-enabled]');
     check('group_is_nonmodal_right_dock', await page.$eval('[data-chat-panel=group]', el => !!el.closest('[data-chat-details]')) && !await page.$('[data-radix-dialog-overlay]'));
     for (const agent of [dispatchAgent, dispatchUnsupported]) { await page.click(`[aria-label="Mời ${agent.name}"]`); await page.waitForSelector(`[aria-label="Gỡ ${agent.name}"]`); }
     await page.click('[data-group-coordinator]'); await page.waitForSelector('[role=option]');
@@ -1303,11 +2040,12 @@ try {
     check('group_shared_memory_persisted_in_explicit_scope', groupFixture.config.memory[0] === 'Shared goal for a group' && groupFixture.config.enabled);
     check('group_assignment_saved_by_recipient_id_not_private_agent_config', groupFixture.config.member_instructions[dispatchUnsupported.id] === 'Review the evidence for this group only.' && !dispatchUnsupported.config.instructions.includes('Review the evidence'));
     check('group_does_not_restore_three_mode_control', !await page.$('[data-chat-source-only]') && !await page.evaluate(() => document.body.innerText.includes('Chỉ học liệu')));
-    await page.click('[data-chat-memory]'); await page.waitForSelector('[data-chat-panel=group]', { hidden: true });
-    check('group_dock_closes_when_memory_opens', !await page.$('[data-chat-panel=group]'));
+    check('group_header_does_not_offer_personal_memory', !await page.$('[data-chat-memory]'));
+    await page.click('[data-chat-notebook]'); await page.waitForSelector('[data-chat-panel=group]', { hidden: true });
+    check('group_dock_closes_when_notebook_opens', !await page.$('[data-chat-panel=group]'));
     await page.click('[data-chat-group]'); await page.waitForSelector('[data-group-overview]');
-    check('group_profile_opens_overview_not_configuration', await page.$$eval('[data-group-profile-member]', items => items.length > 0) && !await page.$('[data-group-enabled]'));
-    await page.click('[data-group-settings]'); await page.waitForSelector('[aria-label="Bộ nhớ 1"]');
+    check('group_profile_opens_combined_profile', await page.$$eval('[data-group-profile-member]', items => items.length > 0) && !!await page.$('[data-group-enabled]') && !!await page.$('[data-group-whiteboard]'));
+    await selectGroupView(page, 'settings'); await page.waitForSelector('[aria-label="Bộ nhớ 1"]');
     check('group_reopens_saved_memory', await page.$eval('[aria-label="Bộ nhớ 1"]', el => el.value === 'Shared goal for a group'));
     for (const width of [1440, 390, 320]) {
       await page.setViewport({ width, height: width === 1440 ? 960 : 844 });
@@ -1326,11 +2064,11 @@ try {
     check('group_pin_submits_source_id_revision_and_quote_only', groupPinWrites[1]?.source_message_id === messages[1].id && groupPinWrites[1]?.expected_revision === 2 && !('author_name' in groupPinWrites[1]) && !('source_hash' in groupPinWrites[1]));
     await page.click('[data-chat-group]'); await page.waitForSelector('[data-group-pin]');
     check('group_pin_displays_server_author_and_unverified_context', await page.$eval('[data-group-pin]', el => el.textContent.includes('Assistant') && el.textContent.includes('Chưa kiểm chứng') && el.textContent.includes('Nội dung kiểm thử')));
-    await page.click('[data-group-settings]'); await page.waitForSelector('[data-group-edit-name]');
+    await selectGroupView(page, 'settings'); await page.waitForSelector('[data-group-edit-name]');
     await page.locator('[data-group-edit-name]').fill('Group context fixture');
     await page.click('[aria-label="Lưu cấu hình nhóm"]'); await page.waitForFunction(() => document.querySelector('[aria-label="Lưu cấu hình nhóm"]')?.disabled);
     check('group_config_save_preserves_server_pins', groupFixture.config.whiteboard.length === 1);
-    await page.click('[data-group-settings]'); await page.waitForSelector('[data-group-pin]');
+    await selectGroupView(page, 'overview'); await page.waitForSelector('[data-group-pin]');
     await page.screenshot({ path: path.join(output, 'chat-group-whiteboard.png') }); result.screenshots.push('chat-group-whiteboard.png');
     await page.reload({ waitUntil: 'networkidle2' }); await page.waitForSelector('[data-chat-group]');
     await page.click('[data-chat-group]'); await page.waitForSelector('[data-group-pin]');
@@ -1386,6 +2124,7 @@ try {
     await page.click('[data-chat-agents]');
     await page.waitForSelector(`[data-agent-option="${dispatchAgent.id}"]`);
     check('agent_supported_capability_is_selectable', !await page.$eval(`[data-agent-option="${dispatchAgent.id}"]`, el => el.disabled));
+    check('agent_picker_auto_loads_without_permanent_reload', !await page.$('[aria-label="Tải lại tác tử"], [aria-label="Thử tải lại tác tử"]'));
     check('agent_unsupported_capability_is_disabled', await page.$eval(`[data-agent-option="${dispatchUnsupported.id}"]`, el => el.disabled));
     check('agent_picker_does_not_expose_private_instructions', !await page.evaluate(() => document.body.innerText.includes('PRIVATE FIXTURE')));
     await page.click(`[data-agent-option="${dispatchAgent.id}"]`);
@@ -1413,6 +2152,7 @@ try {
     dispatchInviteError = false; await page.click('[data-chat-agents]'); await page.waitForSelector(`[data-agent-option="${dispatchAgent.id}"]`);
     for (const width of [1440, 390, 320]) {
       await page.setViewport({ width, height: width === 1440 ? 960 : 844 });
+      await page.waitForFunction(() => { const option = document.querySelector('[data-agent-option]'); if (!option) return false; const r = option.closest('[data-radix-popper-content-wrapper]').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; });
       const geometry = await page.$eval('[data-agent-option]', el => { const box = el.closest('[data-radix-popper-content-wrapper]').getBoundingClientRect(); return { left: box.left, right: box.right, width: innerWidth }; });
       check(`agent_picker_fits_${width}`, geometry.left >= -.5 && geometry.right <= width + .5, geometry);
       await page.screenshot({ path: path.join(output, `chat-agents-${width}.png`) }); result.screenshots.push(`chat-agents-${width}.png`);
@@ -1734,7 +2474,9 @@ try {
       check('inbox_is_bounded_and_paginated', await page.$$eval('[data-notification-inbox] .notification-item', els => els.length === 20) && await page.$eval('.notification-footer', el => el.textContent.includes('20/31')));
       await page.locator('.notification-footer button').click(); await page.waitForFunction(() => document.querySelectorAll('.notification-item').length === 31);
       check('inbox_load_more_appends_without_duplicates', await page.$$eval('.notification-item', els => els.length === 31));
-      settingsScenario = 'inbox-offline'; await page.locator('.notification-header button[aria-label="Thử lại"]').click(); await page.waitForSelector('[data-notification-inbox] [role=alert]');
+      check('healthy_inbox_has_no_permanent_reload', !await page.$('.notification-header button[aria-label="Thử lại"]'));
+      await page.keyboard.press('Escape'); await page.waitForSelector('[data-notification-inbox]', { hidden: true });
+      settingsScenario = 'inbox-offline'; await page.locator('.workspace-desktop-navigation [aria-label="Thông báo"]').click(); await page.waitForSelector('[data-notification-inbox] [role=alert]');
       check('inbox_failure_preserves_loaded_rows_and_exposes_retry', await page.$$eval('.notification-item', els => els.length === 31));
       settingsScenario = 'normal'; await page.locator('.notification-header button[aria-label="Thử lại"]').click(); await page.waitForSelector('[data-notification-inbox] [role=alert]', { hidden: true });
       await select('.notification-filters [role=combobox]', 'Học tập'); await page.waitForFunction(() => document.querySelectorAll('.notification-item').length === 16);
@@ -2370,7 +3112,7 @@ try {
     check('notebook_navigation_and_open_do_not_write_content', !notebookPanelRequests.some(r => r.endpoint.endsWith('/content')));
     await page.goto(origin + '/chat', { waitUntil: 'networkidle2' }); await page.locator('[data-chat-notebook]').click(); await page.waitForSelector('[data-notebook-side-note="652"]');
     await page.locator('[data-chat-images]').click(); await page.waitForFunction(() => !document.querySelector('[data-chat-panel=notebook]'));
-    check('notebook_images_panels_are_exclusive', Boolean(await page.$('[data-chat-panel=images]')));
+    check('notebook_files_panels_are_exclusive', Boolean(await page.$('[data-chat-panel=files]')));
     await page.locator('[data-chat-notebook]').click(); await page.waitForSelector('[data-chat-panel=notebook]');
     await page.locator('[data-chat-search]').click(); await page.waitForFunction(() => !document.querySelector('[data-chat-panel=notebook]'));
     check('notebook_search_panels_are_exclusive', Boolean(await page.$('[data-chat-panel=search]')));
@@ -2626,9 +3368,16 @@ try {
     await page.locator('[data-note-editor] [contenteditable=true]').click();
     await page.keyboard.press('Home'); await page.keyboard.down('Shift'); await page.keyboard.press('End'); await page.keyboard.up('Shift');
     await page.waitForSelector('[data-note-selection]');
-    const assistantButton = async text => { const els = await page.$$('.note-companion-actions > button'); for (const el of els) if ((await el.evaluate(el => el.textContent)).includes(text)) { await el.click(); return; } throw new Error(`Missing ${text}`); };
+    const assistantButton = async text => {
+      await page.waitForSelector('.note-companion-composer textarea:not(:disabled)');
+      await page.waitForFunction(() => document.querySelector('.note-companion-scroll')?.getAttribute('aria-busy') === 'false');
+      const els = await page.$$('.note-companion-actions > button:not(:disabled)');
+      for (const el of els) if ((await el.evaluate(el => el.textContent)).includes(text)) { await el.click(); return; }
+      await page.$eval('.note-companion-composer textarea', (el, value) => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, value); el.dispatchEvent(new Event('input', { bubbles: true })); }, text);
+      await page.locator('.note-companion-composer button[type=submit]:not(:disabled)').click();
+    };
     await assistantButton('Giải thích'); await page.waitForSelector('.note-companion-reply-actions');
-    check('assistant_uses_text_only_study_edit_with_workspace_and_selection', noteAiRequests.length === 1 && noteAiRequests[0].workspace_id === ws && noteAiRequests[0].selected_text.includes('Đọc bài giảng') && noteAiRequests[0].mode === 'insert_after');
+    check('assistant_uses_scoped_notebook_stream_with_workspace_and_selection', noteAiRequests.length === 1 && noteAiRequests[0].workspace_id === ws && noteAiRequests[0].selection.includes('Đọc bài giảng') && noteAiRequests[0].expected_revision === 0 && !('messages' in noteAiRequests[0]));
     check('assistant_does_not_save_note_or_create_chat_study_job', facts.find(f => f.id === 11).content === original && notePatches.length === 0 && streamRequests.length === 0 && studyRequests.length === 0);
     check('assistant_does_not_modify_editor_until_acceptance', !await page.$eval('[data-note-editor]', el => el.textContent.includes('Đối chiếu kết quả')));
     await page.locator('.note-companion-reply-actions button:first-child').click();
@@ -2642,15 +3391,40 @@ try {
     check('accepted_proposal_requires_explicit_save', notePatches.length === 1 && facts.find(f => f.id === 11).content.includes('Đối chiếu kết quả'));
     await page.locator('[data-open-note="11"]').click(); await page.waitForSelector('[data-note-title]');
     await page.locator('[data-note-assistant-toggle]').click(); await page.waitForSelector('[data-note-companion]');
+    await page.waitForSelector('.note-companion-reply-actions');
+    const previousReplies = await page.$$eval('.note-companion-reply-actions', nodes => nodes.length);
     noteAiScenario = 'error'; await assistantButton('Tóm tắt'); await page.waitForSelector('.note-companion [role=alert]');
-    check('assistant_provider_error_never_becomes_insertable', !await page.$('.note-companion-reply-actions'));
-    await page.locator('[aria-label="Cuộc trao đổi mới"]').click();
+    check('assistant_provider_error_never_becomes_insertable', !await page.$('[data-note-pending]') && await page.$$eval('.note-companion-reply-actions', nodes => nodes.length) === previousReplies);
+    await page.locator('[aria-label="Xóa lịch sử luồng này"]').click();
+    await page.locator('.note-assistant-confirm-actions button:last-child').click();
+    await page.waitForFunction(() => document.querySelectorAll('[data-note-message]').length === 0 && document.querySelector('.note-companion-scroll')?.getAttribute('aria-busy') === 'false');
+    await page.waitForSelector('.note-assistant-popover', { hidden: true });
     noteAiScenario = 'delay'; await assistantButton('Viết tiếp');
     await page.waitForSelector('.note-companion [role=status]');
     await page.locator('[aria-label="Đóng trợ lý"]').click();
+    releaseNotebookDelay?.();
     await new Promise(resolve => setTimeout(resolve, 2100));
     check('closing_companion_discards_late_results', !await page.$('[data-note-companion]') && !await page.$eval('[data-note-editor]', el => el.textContent.includes('Kết quả muộn')));
     noteAiScenario = 'success';
+    const beforeReviewedPage = facts.find(item => item.id === 11).content;
+    const beforeReviewedPatches = notePatches.length;
+    await page.locator('[data-note-assistant-toggle]').click(); await page.waitForSelector('[data-note-companion]');
+    await assistantButton('Viết tiếp');
+    await page.waitForFunction(() => document.querySelector('.note-companion-scroll')?.getAttribute('aria-busy') === 'false');
+    await (await page.$$('[data-note-suggest]')).at(-1).click();
+    await page.locator('[data-note-proposal-compose] [role=combobox]').click();
+    await page.waitForSelector('[role=option]'); await (await page.$$('[role=option]'))[0].click();
+    await page.waitForSelector('[role=option]', { hidden: true });
+    await page.locator('[data-note-proposal-create]').click();
+    await page.waitForSelector('[data-note-proposal-accept]:not(:disabled)');
+    check('reviewed_proposal_preview_preserves_page_and_pending_draft', facts.find(item => item.id === 11).content === beforeReviewedPage && notebookAppliedEdits.length === 0);
+    await page.locator('[data-note-proposal-accept]').click();
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-note-proposal] summary')].some(el => el.textContent.includes('Đã duyệt')));
+    await page.waitForFunction(() => document.querySelector('[data-save-note]')?.disabled === true);
+    check('reviewed_accept_updates_actual_notebooknotes_and_blocknote_without_second_save', notebookAppliedEdits.length === 1 && notePatches.length === beforeReviewedPatches
+      && facts.find(item => item.id === 11).content === notebookAppliedEdits[0].content
+      && await page.$eval('[data-note-editor]', el => el.textContent.split('Đối chiếu kết quả').length === 3));
+    await page.locator('[data-note-assistant-toggle]').click(); await page.waitForSelector('[data-note-companion]', { hidden: true });
     await page.locator('[data-note-back]').click(); await page.waitForSelector('[data-new-note]');
     await page.setViewport({ width: 390, height: 844 });
     check('mobile_shelf_fits_without_horizontal_scroll', (await fits()).fits); await shot('notebook-shelf-mobile.png');
@@ -4148,7 +4922,7 @@ try {
 } catch (error) {
   if (agentDirectoryOnly && page) result.directoryDebug = await page.evaluate(() => ({ text: document.querySelector('[data-agent-form]')?.innerText, options: [...document.querySelectorAll('[role=option]')].map(el => { const box = el.getBoundingClientRect(); return { text: el.textContent, rect: box.toJSON(), pointer: getComputedStyle(el).pointerEvents, hit: document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.outerHTML }; }) })).catch(() => null);
   if (memoryOnly && page) result.memoryDebug = await page.evaluate(() => ({ active: document.activeElement?.outerHTML, bodyPointerEvents: getComputedStyle(document.body).pointerEvents, panel: document.querySelector('[data-chat-panel="memory"]')?.outerHTML, popovers: [...document.querySelectorAll('.memory-popover')].map(el => el.outerHTML), tabs: [...document.querySelectorAll('[data-memory-tab]')].map(el => { const r = el.getBoundingClientRect(); return { rect: { x:r.x,y:r.y,width:r.width,height:r.height }, hit: document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML, pointer: getComputedStyle(el).pointerEvents }; }) })).catch(() => null);
-  if (notebookOnly) result.fixtureNotebookDebug = { writes: noteRequests, patches: notePatches };
+  if (notebookOnly) result.fixtureNotebookDebug = { writes: noteRequests, patches: notePatches, assistant: noteAiRequests, scenario: noteAiScenario, histories: [...notebookHistories.values()] };
   if (notebookOnly && page) result.fixtureSaveProbe = await page.evaluate(() => window.__noteSaveProbe).catch(() => null);
   result.errors.push(error.stack);
   check('harness_completed', false, error.message);

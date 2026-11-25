@@ -1,0 +1,36 @@
+event: progress
+data: {"step": "starting", "progress": 5, "message": "Đang khởi tạo...", "trace_id": "34161a5f-e09"}
+
+event: progress
+data: {"step": "retrieving", "progress": 10, "message": "🧠 Đang phân tích ngữ cảnh..."}
+
+event: progress
+data: {"step": "orchestrating", "progress": 16, "message": "Đang chọn chiến lược truy xuất..."}
+
+event: progress
+data: {"step": "retrieving", "progress": 20, "message": "🔍 Đang tìm kiếm tài liệu..."}
+
+event: progress
+data: {"step": "processing_evidence", "progress": 27, "message": "Đang tối ưu bằng chứng truy xuất..."}
+
+event: progress
+data: {"step": "reranking", "progress": 30, "message": "🔀 Đang chọn tài liệu tốt nhất..."}
+
+event: progress
+data: {"step": "generating", "progress": 40, "message": "📝 Đang viết câu trả lời..."}
+
+event: token
+data: {"content": "Xin lỗi, dịch vụ AI hiện chưa thể hoàn tất câu trả lời. Vui lòng thử lại sau hoặc chọn một mô hình khác.", "index": 104}
+
+event: metadata
+data: {"model": "generation-failed", "provider": "unavailable", "citations": [], "latency_ms": 6951, "quality": {"generation": {"failed": true, "reason": "ProviderException"}, "confidence": 0.0, "confidence_label": "failed"}, "status": "error", "context_usage": {"version": "scoped-context:v1", "surface": "chat", "recall_method": "not_needed", "items": [{"kind": "recent", "id": "message:f20ce987-dddb-4eb1-a93f-2658630d3f95", "source_id": "f20ce987-dddb-4eb1-a93f-2658630d3f95", "source_hash": "6c84a701498d70d3477f1c3e02d2d36cd16f6a63bba6454f131b18b34f0a33aa", "revision": 1}, {"kind": "recent", "id": "message:b7bfa1ad-a0d3-4322-a417-f70711abd3c2", "source_id": "b7bfa1ad-a0d3-4322-a417-f70711abd3c2", "source_hash": "b1ac2b310955c484b641797971df0301eec9344404d79f21011e83beeb36f22d", "revision": 1}, {"kind": "recent", "id": "message:c19691af-10c3-4e24-a3c7-e63655ee60a9", "source_id": "c19691af-10c3-4e24-a3c7-e63655ee60a9", "source_hash": "20e397ceaba152f06038a220b05305e9d22b772735fc696780caf4a3431ee575", "revision": 1}, {"kind": "recent", "id": "message:5d37e764-3a7a-4228-a3be-2d105f849547", "source_id": "5d37e764-3a7a-4228-a3be-2d105f849547", "source_hash": "6b7110be8fe2888f4a908368906300553e40feca6459ad66de7dd828f11f8557", "revision": 1}, {"kind": "summary", "id": "summary:dde1e863-fefd-44d8-856a-4c9bccea778c", "source_id": "dde1e863-fefd-44d8-856a-4c9bccea778c", "source_hash": "afd8f3c75f3e5a76dff560bb35ae112fc5399127a23532ec5efd4d4e3f158e91", "revision": 1}], "bytes": 1452}, "mode": "hybrid", "image_generation_mode": false, "model_requested": "gemini-3.1-flash-lite", "execution_mode": "rag", "agent_variant": "p3", "source_constraint": null, "pii_redacted": false, "pii_types": [], "trace_id": "34161a5f-e09", "turn_runtime": {"version": "shared-turn:v1", "surface": "chat", "capability": "standard"}, "cache": {"hit": false, "key_parts": {"conversation_id": "bf0cb57a-fead-43d9-98c6-c294fb29742f", "mode": "hybrid", "execution_mode": "auto", "source_constraint": null, "image_generation_mode": false, "query_hash": "2136dd0a79efa18cc630a5c9", "image_hash": null, "document_ids_hash": "e0fa6c7ed7a53996"}}}
+
+event: saved
+data: {"message_id": "bbe494e9-4249-4a49-9ef1-4bc5efb5cf0c", "user_message_id": "3ec25ecd-8102-4865-8c1d-1e427ef93dc9", "conversation_id": "bf0cb57a-fead-43d9-98c6-c294fb29742f", "conversation_title": null, "citations_count": 0, "trace_id": "34161a5f-e09"}
+
+event: error
+data: {"message": "Không thể hoàn tất câu trả lời vào lúc này.", "code": "RAG_GENERATION_FAILED"}
+
+event: done
+data: {"total_time_ms": 7031, "trace_id": "34161a5f-e09"}
+

@@ -42,8 +42,8 @@ BASE_PROMPT = (
     "Never substitute background knowledge for a missing fact about the user's documents, "
     "private data, results or a requested source. Answer supported parts, identify exactly what "
     "the retrieved excerpts cannot establish, and ask for the missing source when necessary. "
-    "Do not claim a whole document omits something just because retrieval missed it. Label "
-    "additional general explanations/proposals as background, not source findings. No web "
+    "Do not claim a whole document omits something just because retrieval missed it. Clarify "
+    "source boundaries naturally when relevant, without mandatory labels or stock lead-ins. No web "
     "research tool is authorized in this runtime: never claim to have searched the Internet "
     "or invent current external results, URLs or citations. "
     "Do not ask for approval for ordinary explanation, planning or read-only collaboration."
@@ -395,7 +395,7 @@ class GroupExecution:
                     'the specific evidence gap; do not replace them with plausible background facts. '
                     'Use available evidence to answer supported parts with inline [n] citations. If none '
                     'supports the requested fact, ask for the missing source and provide only clearly '
-                    'labelled background/proposals where useful. Never claim exhaustive absence or web search. '
+                    'general explanations/proposals where useful, without mandatory labels. Never claim exhaustive absence or web search. '
                     'Remove unsolicited source inventories, course metadata or other tangents added only '
                     'to attach a citation. A background explanation does not need a source-content preamble. '
                     'Preserve citations for source facts that actually answer the current user question, '

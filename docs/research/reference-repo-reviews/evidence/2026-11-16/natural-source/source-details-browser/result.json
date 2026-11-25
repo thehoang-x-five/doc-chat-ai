@@ -1,0 +1,62 @@
+{
+  "scope": "Real SourcePolicyNotice, synthetic source decisions. Not live dialogue/model quality acceptance.",
+  "checks": [
+    {
+      "name": "background_has_no_stock_label_or_footer",
+      "passed": true
+    },
+    {
+      "name": "legacy_offer_web_does_not_restore_search_button",
+      "passed": true
+    },
+    {
+      "name": "source_details_start_collapsed",
+      "passed": true
+    },
+    {
+      "name": "source_details_are_available_on_request",
+      "passed": true
+    },
+    {
+      "name": "layout_light_1440",
+      "passed": true
+    },
+    {
+      "name": "layout_light_390",
+      "passed": true
+    },
+    {
+      "name": "layout_light_320",
+      "passed": true
+    },
+    {
+      "name": "layout_dark_1440",
+      "passed": true
+    },
+    {
+      "name": "layout_dark_390",
+      "passed": true
+    },
+    {
+      "name": "layout_dark_320",
+      "passed": true
+    },
+    {
+      "name": "no_web_or_capability_requests",
+      "passed": true
+    },
+    {
+      "name": "no_browser_errors",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "light-1440.png",
+    "light-390.png",
+    "light-320.png",
+    "dark-1440.png",
+    "dark-390.png",
+    "dark-320.png"
+  ]
+}

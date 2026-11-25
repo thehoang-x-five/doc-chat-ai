@@ -1,5 +1,69 @@
 # Checklist test Chat thủ công
 
+## Duyệt Study Và Stop Chung3.40
+
+- Agent có grant Study, user yêu cầu tạo Quiz nhưng duyệt trước: phải thấy
+  title/arguments/model/sources và Duyệt/Từ chối; chưa có Job trước quyết định.
+- Duyệt có nonce/hash/revision: tiếp tục đúng actor với usage còn lại; một Job
+  chỉ được stage khi câu trả lời commit. Double click/retry không chạy lại worker.
+- Từ chối: không tạo Job. Model thử đổi tham số hoặc nhờ peer cùng root vẫn
+  bị chặn. Reply văn bản không được coi là quyết định duyệt; không đổi grants.
+- Nguồn/version/quyền/nhánh thay đổi trước quyết định hoặc trước worker: chặn
+  trước tool/model/publication. Hết TTL không duyệt lại bằng nonce mới.
+- Chat chính/chat nổi Stop chờ ACK; server lỗi giữ transport và nút retry,
+  không báo đã dừng. Completion409 chỉ chấp nhận nếu đúng root đã terminal.
+  Đổi room/session hoặc transport trong lúc chờ không hủy/xóa lượt mới.
+- Desktop1440/mobile390/320: review không tràn; VN/EN, nguồn dài và bàn phím.
+  Test doubles không thay live-provider acceptance; các action khác và task
+  đang dở không được nhận là đã hỗ trợ approval/recovery từ gói này.
+
+## Vòng Đời Lượt Chờ3.39
+
+- Agent riêng/nhóm hỏi làm rõ: gửi yêu cầu khác bằng composer, không dùng ô
+  trả lời câu hỏi cũ. Qua chu kỳ reconciliation, chỉ wait cũ thành superseded,
+  child đóng; tải lại metadata/history xác nhận không mời resume, tin nhắn mới
+  giữ nguyên. Không yêu cầu UI nhận push ngay cho một câu hỏi lịch sử.
+- Reply đúng ô làm rõ vẫn tiếp tục cùng actor, không tự coi chính reply đó
+  là nhánh mới. Không thử replay model/tool hoặc nới32k để ca đạt.
+- Stop/expiry/failure phải đồng bộ root, metadata câu hỏi và public contract;
+  closed wait không còn checkpoint riêng, không lộ raw lỗi. Lặp reconciler
+  không thêm event terminal. Kiểm rollback trong DB riêng.
+
+## UI Và Hội Thoại Sổ Tay24/11
+
+- Mỗi câu trả lời Sổ tay có4 nút icon28px: chèn, sao chép, đề xuất sửa,
+  xuất tệp. Có tooltip/aria-label; chèn xong đổi icon trạng thái và không
+  cho chèn lặp. Kiểm desktop1440/mobile390/320 không tràn.
+- Header chỉ một tạo hội thoại, menu ba chấm và đóng; menu chứa Tệp của trang
+  cùng xóa lịch sử có xác nhận. Tệp là output theo trang, không nhầm học liệu
+  hoặc khẳng định chỉ thuộc luồng hiện tại.
+- Tạo hội thoại rồi tải đồng thời danh sách/history/proposals: không409
+  THREAD_BUSY do các request đọc. Đọc dùng chung khóa, ghi vẫn độc quyền;
+  giữ CAS/owner/session/source và không tự gửi lại POST/model.
+- Khi đang thực thi thật, tác vụ ghi khác vẫn bị chặn; hủy/rollback giải phóng
+  khóa. Không biến khắc phục tranh chấp đọc thành cho phép hai ghi cùng lúc.
+- Chat bị dừng/lỗi chỉ một thông báo với Gửi lại; queued/waiting không gửi lại,
+  active có Stop; lỗi không xác nhận được Stop vẫn riêng, không nói đã dừng.
+- Actor clarification đủ điều kiện: trả lời ngay dưới câu hỏi, tiếp tục đúng
+  root/actor trong32k còn lại; ca Stop/expiry/duplicate/revoke/branch và restart
+  xem AWAIT26 trong file nghiệm thu. Không thử replay side effects trên dữ liệu thật.
+
+## Task Store24/11
+
+- Dùng nhóm có các task độc lập rồi một task phụ thuộc; tab Nhiệm vụ vẫn có
+  người giao/nhận, mục tiêu và kết quả. API tasks chỉ trả metadata owner/no-store,
+  không lộ private task/history/tool input/lease token cho người khác.
+- Trong DB kiểm thử, hai session claim cùng task: chỉ một active attempt.
+  Heartbeat không gia hạn deadline hoặc32k; completed activity chưa mở dependency.
+  Chỉ response outbox và task result cùng commit mới tính task hoàn tất.
+- Stop khi worker đang làm và khi chuẩn bị publish: không có late result/file.
+  Task/attempt đang mở đóng cùng root; kết quả đã commit không bị đổi thành lỗi.
+- Trong môi trường riêng, kill tiến trình hoặc làm lease hết hạn rồi reconcile:
+  task bị interrupted, child không treo running, không tự gọi lại AI/tool/Study.
+  Đừng diễn giải kiểm trạng thái này thành đã có durable actor resume.
+- Reload nhóm cũ không backfill hoặc đổi messages; API legacy_json rõ ràng.
+  Live group2–3 lượt vẫn là gate chất lượng riêng, không suy từ provider doubles.
+
 ## Lõi Chung Và Sổ Tay (14/11)
 
 - Chat thường vẫn greeting/RAG/image/Study; không bắt chạy research/nhóm cho mọi câu.

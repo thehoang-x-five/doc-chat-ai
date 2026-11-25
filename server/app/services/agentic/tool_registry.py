@@ -14,6 +14,7 @@ from typing import Any, Literal
 from jsonschema.validators import validator_for
 
 from app.services.agentic.contracts import ExecutionContext, ToolResult
+from app.services.agentic.budget import BudgetExceeded
 
 
 ToolHandler = Callable[[ExecutionContext, dict[str, Any]], Awaitable[ToolResult]]
@@ -75,12 +76,32 @@ class ToolRegistry:
         scope = json.dumps({"run": str(context.run_id), "user": str(context.user_id),
                             "workspace": str(context.workspace_id), "mode": context.chat_mode,
                             "source_constraint": context.source_constraint,
+                            "image_generation_mode": context.image_generation_mode,
+                            "attachment_hash": context.attachment_hash,
                             "documents": sorted(str(doc) for doc in context.document_ids) if context.document_ids is not None else None},
                            sort_keys=True, separators=(",", ":"))
         raw = f"{scope}:{step_key}:{definition.versioned_name}:{digest}"
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     async def execute(
+        self,
+        versioned_name: str,
+        *,
+        context: ExecutionContext,
+        step_key: str,
+        tool_input: dict[str, Any],
+        timeout_seconds: float | None = None,
+    ) -> tuple[ToolResult, str]:
+        from app.services.conversation.turn_observability import execution_span, classify_tool_error
+        surface = "group" if context.group_snapshot else "agent" if context.agent_snapshot else context.surface
+        with execution_span(surface, "tool", trace_id=str(context.parent_run_id or context.run_id)) as span:
+            result, key = await self._execute(versioned_name, context=context, step_key=step_key,
+                tool_input=tool_input, timeout_seconds=timeout_seconds)
+            if not result.success:
+                span.reject(classify_tool_error(result.error_code))
+            return result, key
+
+    async def _execute(
         self,
         versioned_name: str,
         *,
@@ -103,6 +124,11 @@ class ToolRegistry:
         if not valid_input:
             return ToolResult(success=False, error_code="TOOL_INPUT_INVALID",
                               error_message="Tool input does not match its registered schema", retryable=False), key
+        from app.services.conversation.action_policy import tool_policy_error
+        policy_error = tool_policy_error(context, definition)
+        if policy_error:
+            return ToolResult(success=False, error_code=policy_error,
+                error_message="This action is not permitted for the current delivery", retryable=False), key
 
         async def execute_once():
             # This is in-process duplicate protection. Durable step leases and
@@ -142,6 +168,8 @@ class ToolRegistry:
                 retryable=True,
                 latency_ms=round((time.perf_counter() - started) * 1000),
             ), key
+        except BudgetExceeded:
+            raise
         except Exception as exc:
             return ToolResult(
                 success=False,

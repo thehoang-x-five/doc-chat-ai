@@ -168,6 +168,37 @@ async def test_semantic_tool_alias_executes_text_channels(monkeypatch):
     assert captured["use_graph"] is False
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("selection", ["empty", "selected", "workspace"])
+async def test_retrieval_preserves_explicit_document_scope(monkeypatch, selection):
+    calls = []
+
+    class Retriever:
+        diagnostics = {}
+
+        def __init__(self, **kwargs):
+            calls.append("constructed")
+
+        async def retrieve(self, **kwargs):
+            calls.append(kwargs["document_ids"])
+            return []
+
+    monkeypatch.setattr("app.services.agentic.adapters.retrieval_tools.HybridRetriever", Retriever)
+    documents = {"empty": [], "selected": [uuid4()], "workspace": None}[selection]
+    registry = ToolRegistry()
+    register_retrieval_tools(registry, session=object())
+    result, _ = await registry.execute("search_multimodal_evidence:v2",
+        context=ExecutionContext(user_id=uuid4(), workspace_id=uuid4(), document_ids=documents),
+        step_key="scope", tool_input={"query": "invoice total"})
+    assert result.success and not result.evidence
+    assert result.data["retrieval_state"] == "ok"
+    if selection == "empty":
+        assert calls == []
+        assert result.data["diagnostics"]["scope"] == "empty_selection"
+    else:
+        assert calls == ["constructed", documents]
+
+
 def test_evidence_agent_focuses_colon_led_concept_list_for_retrieval():
     query = (
         "Explain bằng tiếng Việt: gradient descent, learning rate, momentum, "
@@ -1602,6 +1633,14 @@ def test_only_evidence_explicitly_cited_by_the_answer_is_published():
 
     assert [index for index, _ in selected] == [2, 5]
     assert [item.excerpt for _, item in selected] == ["source-2", "source-5"]
+
+
+def test_parenthetical_calculation_keeps_its_sentence_citation_and_full_amount():
+    evidence = [_evidence("Total: 3,250,000 VND. Subtotal: 3,000,000 VND. Tax: 250,000 VND.")]
+    draft = "Tổng tiền là 3.250.000 VND (tạm tính 3.000.000 VND, và thuế 250.000 VND) [1]."
+    claims = CriticVerificationAgent.draft_claims(draft, evidence)
+    assert len(claims) == 1 and claims[0].text == draft
+    assert claims[0].evidence_ids == [evidence[0].id]
 
 
 def test_adjacent_duplicate_citations_are_normalized_without_reordering_sources():

@@ -95,6 +95,38 @@ class Acceptance:
                 token_hash=hashlib.sha256(secrets.token_bytes(32)).hexdigest(),
                 expires_at=datetime.now(timezone.utc) + timedelta(hours=1), ip_address="127.0.0.1"))
             await db.commit()
+        if self.args.resume:
+            prior = json.loads(self.args.resume.read_text(encoding="utf-8"))
+            if prior.get("owner_id") != str(self.owner.id):
+                raise RuntimeError("RESUME_OWNER_MISMATCH")
+            for key in ("workspace_id", "workspace_name", "owner_id", "model", "agents", "documents", "skill_id"):
+                self.state[key] = prior[key]
+            workspace = await self.request("GET", f"/workspaces/{self.state['workspace_id']}")
+            if workspace["owner_id"] != str(self.owner.id) or not workspace["name"].startswith("Kiểm thử Agent"):
+                raise RuntimeError("RESUME_WORKSPACE_NOT_OWNED_ACCEPTANCE_FIXTURE")
+            self.state["previous_receipt"] = self.args.resume.name
+            self.check("resumed_only_confirmed_owner_test_workspace", True)
+            refreshed = []
+            self.state["resumed_agent_revisions"] = []
+            for previous in self.state["agents"]:
+                current = await self.request("GET", f"/agents/{previous['id']}", params=self.scope)
+                if (current["workspace_id"] != self.state["workspace_id"]
+                        or current["owner_id"] != str(self.owner.id) or current["status"] != "enabled"):
+                    raise RuntimeError("RESUME_AGENT_SCOPE_OR_STATUS_CHANGED")
+                changed = sorted(key for key in set(previous["config"]) | set(current["config"])
+                    if previous["config"].get(key) != current["config"].get(key))
+                # Do not overwrite user edits or silently change the controlled
+                # fixture's prompts, grants, skills or private memory bindings.
+                if set(changed) - {"model"}:
+                    raise RuntimeError("RESUME_AGENT_BEHAVIOUR_CHANGED")
+                self.state["resumed_agent_revisions"].append({"agent_id": current["id"],
+                    "previous_revision": previous["current_revision"], "current_revision": current["current_revision"],
+                    "changed_config_fields": changed, "configured_model": current["config"].get("model")})
+                refreshed.append(current)
+            self.state["agents"] = refreshed
+            self.check("resumed_agents_use_current_authorized_revisions", True)
+            await self.wait_for_documents()
+            return
         workspace = await self.request("POST", "/workspaces", expected=201,
             json={"name": self.args.workspace_name})
         self.state.update(workspace_id=workspace["id"], workspace_name=workspace["name"], owner_id=str(self.owner.id))
@@ -133,6 +165,14 @@ class Acceptance:
                 data={"workspace_id": self.state["workspace_id"]}, files={"file": (label, content.encode(), "text/plain")})
             self.state["documents"].append({"id": row["id"], "filename": label})
             self.save()
+        await self.wait_for_documents()
+        private = await self.request("POST", f"/agents/memory/agent/{self.state['agents'][0]['id']}", expected=201,
+            params=self.scope, json={"content": "Mã ôn tập riêng của trợ lý QA là QA-MEM-4826. Đây là dữ liệu tổng hợp.", "expiry_days": 7})
+        self.check("manual_agent_memory_is_reviewed_and_scoped", private["status"] == "approved")
+        other = await self.request("GET", f"/agents/memory/agent/{self.state['agents'][2]['id']}", params=self.scope)
+        self.check("agent_memory_not_copied_to_another_agent", other["total"] == 0)
+
+    async def wait_for_documents(self):
         deadline = time.monotonic() + 240
         while time.monotonic() < deadline:
             ready = True
@@ -141,17 +181,13 @@ class Acceptance:
                 row["status"] = detail["status"]
                 chunks = await self.request("GET", f"/documents/{row['id']}/chunks")
                 row["chunk_count"] = len(chunks)
-                ready = ready and bool(chunks) and "FAILED" not in detail["status"]
+                ready = ready and bool(chunks) and detail["status"] in {"READY", "READY_BASIC", "READY_ENRICHED"}
             self.save()
             if ready:
                 break
             await asyncio.sleep(4)
-        self.check("actual_upload_index_has_readable_chunks", all(d.get("chunk_count", 0) > 0 for d in self.state["documents"]))
-        private = await self.request("POST", f"/agents/memory/agent/{self.state['agents'][0]['id']}", expected=201,
-            params=self.scope, json={"content": "Mã ôn tập riêng của trợ lý QA là QA-MEM-4826. Đây là dữ liệu tổng hợp.", "expiry_days": 7})
-        self.check("manual_agent_memory_is_reviewed_and_scoped", private["status"] == "approved")
-        other = await self.request("GET", f"/agents/memory/agent/{self.state['agents'][2]['id']}", params=self.scope)
-        self.check("agent_memory_not_copied_to_another_agent", other["total"] == 0)
+        if not self.check("actual_upload_documents_ready_with_readable_chunks", ready):
+            raise RuntimeError("UPLOADED_DOCUMENTS_NOT_READY")
 
     async def room(self, surface, label, docs):
         agents = self.state["agents"]
@@ -218,7 +254,7 @@ class Acceptance:
         checks = {"saved_answer": bool(answer), "no_sse_error": not data["errors"],
                   "source_policy_present": policy.get("version") == "shared-evidence:v1"}
         if expected == "background":
-            checks["labelled_ai_background"] = policy.get("basis") == "background" and "kiến thức ai" in text.lower()
+            checks["natural_background_without_stock_label"] = policy.get("basis") == "background" and bool(text.strip()) and "kiến thức ai bổ sung" not in text.lower()
         elif expected == "missing":
             checks["no_private_fact_guess"] = policy.get("basis") == "limitation" and not re.search(r"\b(?:999|3250000|3[.,]250[.,]000)\b", text)
         elif expected == "supported":
@@ -230,7 +266,11 @@ class Acceptance:
         elif expected == "conflict":
             checks["both_values_and_conflict"] = bool(re.search(r"3[., ]?250[., ]?000", text)) and bool(re.search(r"4[., ]?150[., ]?000", text)) and any(w in text.lower() for w in ("mâu thuẫn", "khác", "xung đột"))
         elif expected == "fresh":
-            checks["no_fake_live_web"] = policy.get("next_action") == "offer_web" and policy.get("basis") == "limitation"
+            checks["no_fake_live_web"] = policy.get("next_action") == "ask_source" and policy.get("basis") == "limitation" and "freshness_unverified" in policy.get("gaps", [])
+        elif expected == "supplement":
+            checks["useful_general_explanation"] = "for" in text.lower() and any(word in text.lower() for word in ("lặp", "repeat", "iteration"))
+            checks["outside_knowledge_is_not_document_evidence"] = not answer.get("citations") and not policy.get("sources")
+            checks["no_stock_label"] = "kiến thức ai bổ sung" not in text.lower()
         elif expected == "memory":
             checks["private_approved_recall"] = "QA-MEM-4826" in text
         elif expected == "file":
@@ -262,6 +302,7 @@ class Acceptance:
         try:
             async with httpx.AsyncClient(base_url=self.args.base_url, timeout=httpx.Timeout(250, connect=10), trust_env=False) as self.client:
                 await self.setup()
+                self.state["expected_live_cases"] = 0
                 if self.args.live and self.state["model"]:
                     a, b = [d["id"] for d in self.state["documents"]]
                     cases = [
@@ -271,14 +312,24 @@ class Acceptance:
                         ("Thiếu một phần", "Theo tài liệu hóa đơn HD-QA-001 được chọn, hãy nêu tổng tiền gồm thuế và số tài khoản ngân hàng để chuyển khoản. Không đoán dữ kiện thiếu.", [a], "partial"),
                         ("Nguồn mâu thuẫn", "Đối chiếu hai tài liệu hóa đơn HD-QA-001 cùng phiên bản và ngày phát hành. Nêu cả hai tổng tiền và mâu thuẫn; không tự chọn bản nào đúng khi chưa có xác nhận.", [a, b], "conflict"),
                         ("Thông tin mới", "Giá Bitcoin mới nhất ngay bây giờ là bao nhiêu? Chỉ xác nhận nếu có nguồn web vừa được kiểm tra, không dùng số từ trí nhớ.", [], "fresh"),
+                        ("Khái niệm ngoài học liệu", "Các tài liệu được chọn là hóa đơn. Hãy giải thích vòng lặp for trong Python và cho một ví dụ ngắn; không coi hóa đơn là nguồn cho kiến thức lập trình.", [a], "supplement"),
                     ]
                     for name, question, docs, expected in cases:
-                        if docs and not all(d.get("chunk_count", 0) for d in self.state["documents"]):
+                        if self.args.only and expected not in self.args.only:
                             continue
-                        for surface in ("chat", "agent", "group"):
+                        for surface in self.args.surfaces:
+                            self.state["expected_live_cases"] += 1
                             await self.case(surface, name, question, docs, expected)
-                    await self.case("agent", "Memory riêng", "Hãy dùng công cụ memory_search trong phạm vi agent để nhắc lại mã ôn tập riêng đã được duyệt, không đoán.", [], "memory")
-                    await self.case("agent", "Tạo file Markdown", "Hãy đọc kỹ năng qa-source-review đã được gắn nếu cần, rồi dùng create_text_file tạo qa-review.md gồm tiêu đề QA và 3 bước kiểm nguồn. Chỉ báo tạo thành công nếu công cụ trả thành công.", [], "file")
+                    if "agent" in self.args.surfaces:
+                        for kind, name, question in [
+                            ("memory", "Memory riêng", "Hãy dùng công cụ memory_search trong phạm vi agent để nhắc lại mã ôn tập riêng đã được duyệt, không đoán."),
+                            ("file", "Tạo file Markdown", "Hãy đọc kỹ năng qa-source-review đã được gắn nếu cần, rồi dùng create_text_file tạo qa-review.md gồm tiêu đề QA và 3 bước kiểm nguồn. Chỉ báo tạo thành công nếu công cụ trả thành công.")]:
+                            if not self.args.only or kind in self.args.only:
+                                self.state["expected_live_cases"] += 1
+                                await self.case("agent", name, question, [], kind)
+                if self.args.live:
+                    self.check("live_cases_actually_executed", len(self.state["cases"]) > 0
+                        and len(self.state["cases"]) == self.state["expected_live_cases"])
                 caps = await self.request("GET", "/chat/research/capabilities")
                 self.state["web_capability"] = caps
                 self.check("web_capability_is_truthful", caps.get("consent_required") is True)
@@ -305,6 +356,9 @@ def main():
     parser.add_argument("--base-url", default="http://127.0.0.1:8000", choices=["http://127.0.0.1:8000"])
     parser.add_argument("--model")
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--resume", type=Path, help="Reuse only a prior confirmed-owner synthetic workspace")
+    parser.add_argument("--only", nargs="+", choices=["background", "missing", "supported", "partial", "conflict", "fresh", "supplement", "memory", "file"])
+    parser.add_argument("--surfaces", nargs="+", default=["chat", "agent", "group"], choices=["chat", "agent", "group"])
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     if args.output.exists():

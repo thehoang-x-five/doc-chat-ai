@@ -1,5 +1,26 @@
 # PlantUML Runtime Flows
 
+## Kiến Trúc Riêng
+
+24/11 plan3.37: Flow06 và hình nhóm có thêm task/attempt SQL, lease fencing,
+public outbox/result nguyên tử và xử lý gián đoạn. Không biến Flow07 thành
+nhóm hoặc nhận đã có durable actor wait/resume. JSON Tasks UI cũ vẫn tương thích.
+
+Bổ sung 23/11: [bốn sơ đồ kiến trúc component](surfaces/README.md) độc lập cho
+[Chat mặc định](surfaces/01_default_chat_architecture.puml),
+[Agent riêng](surfaces/02_personal_agent_architecture.puml),
+[nhóm Agent](surfaces/03_agent_team_architecture.puml) và
+[Trợ lý Sổ tay](surfaces/04_notebook_assistant_architecture.puml), kèm SVG/PNG.
+Mỗi hình gồm UI/API, orchestration, context/quyền, capabilities, publication,
+lifecycle và storage. Đây là phép tách từ mã nguồn hiện hành, không thay
+Flow06/07 hoặc biến Research DAG thành Agent Team. Xem source map và giới hạn
+nghiệm thu trong README của bộ mới; không ngầm cập nhật các hình báo cáo cũ.
+
+23/11 Flow06 ghi shared-task-team:v2: queue/DAG/claim, kết quả từng việc,
+follow-up có giới hạn và pause/Stop chung trong32k. Flow07 vẫn là research DAG,
+không đổi thành nhóm Agent. Cả hai PUML đã kiểm cú pháp và render lại SVG/PNG
+cục bộ; nghiệm thu kỹ thuật/model được tách tại plan3.31.
+
 ## Một Flow Chat Chung
 
 15/11 Flow06 bổ sung shared EvidencePolicy ở Chat RAG text và từng independent

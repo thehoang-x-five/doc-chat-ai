@@ -1,0 +1,176 @@
+﻿{
+    "captured_at_utc":  "2026-11-21T11:57:25.8598827Z",
+    "scope":  "Completed receipts, failure history and source hashes; not scientific/full product acceptance",
+    "artifacts":  [
+                      {
+                          "path":  "actor-study-20261121-v1.xml",
+                          "bytes":  3246,
+                          "sha256":  "074f1d8429807470f6cb1419db3c6678305b76823f2157aaf793320202cd3713"
+                      },
+                      {
+                          "path":  "actor-study-20261121-v2.xml",
+                          "bytes":  12240,
+                          "sha256":  "dbc1587806b86951036179f74ea8038481573e28db608a8fbaef759fb0fdb513"
+                      },
+                      {
+                          "path":  "actor-study-20261121-v3.xml",
+                          "bytes":  7770,
+                          "sha256":  "d8218169da98e22bec853a058e8eea6df9d39e5e48895d4c0c40018081817213"
+                      },
+                      {
+                          "path":  "actor-vision-broad-20261121-v2.xml",
+                          "bytes":  793434,
+                          "sha256":  "25140a7d1be8a8a729f84e1a9402e224459322ba933854fefab17a426a497718"
+                      },
+                      {
+                          "path":  "actor-vision-final-20261121-v2.xml",
+                          "bytes":  11772,
+                          "sha256":  "b05ee08158db1e57d0eef2b781b4469e8ecd6494ab486230e168c06a1e937f64"
+                      },
+                      {
+                          "path":  "actor-vision-live-20261121-v1.json",
+                          "bytes":  8182,
+                          "sha256":  "24d02106c20d78c9a80320abf472e4147eee9d81d2d211c01832d7ba3f396cfd"
+                      },
+                      {
+                          "path":  "actor-vision-live-20261121-v2.json",
+                          "bytes":  39240,
+                          "sha256":  "4f204c5006db57caf82eba5aaaf2964d4a8ff8b119fae171e1e7eda727b54d82"
+                      },
+                      {
+                          "path":  "actor-vision-notebook-20261121-v1.xml",
+                          "bytes":  11654,
+                          "sha256":  "5424694b476efaf7d027f7d2c30dcd7551d62ac3ae4d1e6a2f6b7cfad0fb4afc"
+                      },
+                      {
+                          "path":  "agent-actions-20261121-v1.tap",
+                          "bytes":  74132,
+                          "sha256":  "9efa2a7d4995f8b4d55194aab4260e52bdc517352b919b0ff8e69ac306f899f8"
+                      },
+                      {
+                          "path":  "agent-actions-20261121-v1.xml",
+                          "bytes":  5195,
+                          "sha256":  "7dd307a7e5e6db10be54dd84294d31fdbea53363a098d055acd68d105109fe2b"
+                      },
+                      {
+                          "path":  "agent-actions-20261121-v2.xml",
+                          "bytes":  6288,
+                          "sha256":  "4d10020e6b91b412f4040c1499d059d03e2ade32fe45cfc1de88acc7ace3c78d"
+                      },
+                      {
+                          "path":  "agent-actions-broad-20261121-v1.xml",
+                          "bytes":  799430,
+                          "sha256":  "06b93338c23a3989808232bf733d9f10ab1b56754cd323a9c78166121b8183e9"
+                      },
+                      {
+                          "path":  "agent-actions-final-20261121-v1.xml",
+                          "bytes":  7079,
+                          "sha256":  "8d48a65662c73a13402ffb5b1bda7e1e1f0b2dbf9712de5dc832a743dc1c75bc"
+                      },
+                      {
+                          "path":  "agent-actions-notebook-20261121-v1.xml",
+                          "bytes":  11656,
+                          "sha256":  "cf062e60364dc3d9b69278f0d67cf667913aff4c81605570792751f4a0ba698c"
+                      },
+                      {
+                          "path":  "agent-memory-proposals-20261121-v1.xml",
+                          "bytes":  3209,
+                          "sha256":  "b01ca7bc4ea5497e93bb649af72aca0b6097e89d3461740cf180e9bfb94e3d71"
+                      },
+                      {
+                          "path":  "browser-1795260465058/result.json",
+                          "bytes":  1371,
+                          "sha256":  "9fa01a8819a27829d37bcb12d7435804bdc9d58ca1b454ee21a1646c0209992b"
+                      },
+                      {
+                          "path":  "browser-1795261550852/failure.png",
+                          "bytes":  128425,
+                          "sha256":  "40d268e79db9027f370c042d27359a9e4e7fa63d106896db759198eb357a65c4"
+                      },
+                      {
+                          "path":  "browser-1795261550852/result.json",
+                          "bytes":  1820,
+                          "sha256":  "be624c6aa59ceed1e2a9921bd86b3929263e59f9002c9382ace5a512efca15d9"
+                      },
+                      {
+                          "path":  "browser-1795261674793/agent-1440.png",
+                          "bytes":  128633,
+                          "sha256":  "21492285236ba0413ff72940e5d691f77d7c90eb7427aa8ea607ed1a2a491637"
+                      },
+                      {
+                          "path":  "browser-1795261674793/agent-320.png",
+                          "bytes":  52216,
+                          "sha256":  "8a15485a9cb6a4f65e6bed553e86c9e485b013080a61fda1e64c720e212887a8"
+                      },
+                      {
+                          "path":  "browser-1795261674793/agent-390.png",
+                          "bytes":  52977,
+                          "sha256":  "f4af92107bf99e450bcdf4eb5fddaa8c989a175f78d84fffe40baa39d88ca82a"
+                      },
+                      {
+                          "path":  "browser-1795261674793/agent-vision-menu.png",
+                          "bytes":  135906,
+                          "sha256":  "79ff5aa63b9f6ac91f2af0832539ae3b39d401760eedb82f74c356eda9155954"
+                      },
+                      {
+                          "path":  "browser-1795261674793/group-1440.png",
+                          "bytes":  122845,
+                          "sha256":  "309c9280ad63bce2343fc9f54e9dbe4dabfed02df91ae1227236edd1d7a6b6f2"
+                      },
+                      {
+                          "path":  "browser-1795261674793/group-320.png",
+                          "bytes":  51382,
+                          "sha256":  "a4aa8c7ebe4423f21413031e8e4503ca59b9aca017f6f00d4ae83a3521f82017"
+                      },
+                      {
+                          "path":  "browser-1795261674793/group-390.png",
+                          "bytes":  49778,
+                          "sha256":  "02147435bfa14e5eaff51f09611ff99427453450c654a0d290a24c039f20416f"
+                      },
+                      {
+                          "path":  "browser-1795261674793/group-vision-menu.png",
+                          "bytes":  137784,
+                          "sha256":  "74a1ccf5f9d630bd92747de956b11e07ba283c34c5922a8b8ec8dc73e6bfe704"
+                      },
+                      {
+                          "path":  "browser-1795261674793/result.json",
+                          "bytes":  2458,
+                          "sha256":  "fee2ebdffdcc9c7a4ec545043d5d1f8c30ad7897448f33bae806962bc92b41fd"
+                      },
+                      {
+                          "path":  "context-idle-20261121-agent-actions-after-browser-v1.json",
+                          "bytes":  219,
+                          "sha256":  "b3cca7c08555370fdf2268bcfc7ef4119184a8b0c2e4c2632a8370ffaf3fff9c"
+                      },
+                      {
+                          "path":  "context-idle-20261121-agent-actions-before-deploy-v1.json",
+                          "bytes":  219,
+                          "sha256":  "b3cca7c08555370fdf2268bcfc7ef4119184a8b0c2e4c2632a8370ffaf3fff9c"
+                      },
+                      {
+                          "path":  "context-idle-20261121-agent-actions-before-deploy-v2.json",
+                          "bytes":  219,
+                          "sha256":  "b3cca7c08555370fdf2268bcfc7ef4119184a8b0c2e4c2632a8370ffaf3fff9c"
+                      },
+                      {
+                          "path":  "deployment-smoke.json",
+                          "bytes":  1697,
+                          "sha256":  "2975bf20d1804df623c8b34e17940429a55eb426267d9f6e09c9e0529baa57ec"
+                      },
+                      {
+                          "path":  "local-fe-package-20261121-agent-actions-v1.json",
+                          "bytes":  643,
+                          "sha256":  "c5ca0f3201acb3df3d5830dfa60d03c365914f273c5cbacfc76f0876712bdf60"
+                      },
+                      {
+                          "path":  "local-fe-package-20261121-agent-actions-v2.json",
+                          "bytes":  643,
+                          "sha256":  "caa07938f5f3f6a3f2c65a8fca34f6fee2b98dd8a5515ac344106e72c2a39919"
+                      },
+                      {
+                          "path":  "source-fingerprint.json",
+                          "bytes":  165711,
+                          "sha256":  "7a0f7a20368a01830d781d49488841c58cec2d6194173449aefbc2a507434753"
+                      }
+                  ]
+}

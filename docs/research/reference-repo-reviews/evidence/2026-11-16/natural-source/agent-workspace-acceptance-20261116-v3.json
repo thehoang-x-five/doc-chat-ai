@@ -1,0 +1,2412 @@
+{
+  "started_at": "2026-11-15T19:22:49.435888+00:00",
+  "scope": "Actual loopback HTTP and configured owner-scoped model; synthetic retained data. Not a held-out intelligence benchmark.",
+  "checks": [
+    {
+      "name": "resumed_only_confirmed_owner_test_workspace",
+      "passed": true,
+      "observed": {}
+    },
+    {
+      "name": "actual_upload_documents_ready_with_readable_chunks",
+      "passed": true,
+      "observed": {}
+    },
+    {
+      "name": "live_cases_actually_executed",
+      "passed": true,
+      "observed": {}
+    },
+    {
+      "name": "web_capability_is_truthful",
+      "passed": true,
+      "observed": {}
+    }
+  ],
+  "cases": [
+    {
+      "name": "Khái niệm ngoài học liệu",
+      "surface": "chat",
+      "conversation_id": "4472d735-8ab1-482b-bfcb-fd104f8982a4",
+      "question": "Các tài liệu được chọn là hóa đơn. Hãy giải thích vòng lặp for trong Python và cho một ví dụ ngắn; không coi hóa đơn là nguồn cho kiến thức lập trình.",
+      "expected": "supplement",
+      "seconds": 6.15,
+      "checks": {
+        "saved_answer": true,
+        "no_sse_error": true,
+        "source_policy_present": true,
+        "useful_general_explanation": true,
+        "outside_knowledge_is_not_document_evidence": true,
+        "no_stock_label": true
+      },
+      "passed": true,
+      "message_id": "625074f1-cc04-456e-b8e8-e8ab47b87399",
+      "answer": "Vòng lặp for trong Python dùng để lặp qua một tập hợp các phần tử (như danh sách, chuỗi, hoặc phạm vi số) và thực hiện một khối lệnh cho mỗi phần tử đó.\n\nVí dụ ngắn:\n```python\nfor i in range(3):\n    print(i)\n```\nKết quả sẽ in ra các số từ 0 đến 2.",
+      "source_policy": {
+        "gaps": [
+          "unsupported_claims"
+        ],
+        "basis": "limitation",
+        "state": "partial",
+        "intent": {
+          "method": "bounded_vi_en_rules",
+          "web_requested": false,
+          "source_specific": true,
+          "freshness_required": false
+        },
+        "sources": [],
+        "version": "shared-evidence:v1",
+        "assistance": "general",
+        "next_action": "ask_source",
+        "source_only": false,
+        "support_scope": "catalogued_claims_only",
+        "assessed_claims": 4,
+        "score_semantics": "not_accuracy_probability",
+        "supported_claims": 0
+      },
+      "metadata": {
+        "mode": "hybrid",
+        "cache": {
+          "hit": false,
+          "key_parts": {
+            "mode": "hybrid",
+            "image_hash": null,
+            "query_hash": "154d2b853f292dc0a6377a1e",
+            "execution_mode": "rag",
+            "conversation_id": "4472d735-8ab1-482b-bfcb-fd104f8982a4",
+            "document_ids_hash": "30dfed754a9678e7",
+            "source_constraint": null,
+            "image_generation_mode": false
+          }
+        },
+        "model": "gemini-3.1-flash-lite",
+        "images": [],
+        "quality": {
+          "policy": {
+            "approved": true,
+            "reasoning": "BALANCED mode: Combined score 0.60 dưới threshold 0.70, trả lời với disclaimer",
+            "policy_mode": "balanced"
+          },
+          "retrieval": {
+            "attempts": [
+              {
+                "bm25": {
+                  "count": 0,
+                  "status": "ok",
+                  "latency_ms": 3
+                },
+                "graph": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "table": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "vector": {
+                  "count": 2,
+                  "status": "ok",
+                  "latency_ms": 176
+                },
+                "visual": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "routing": {
+                  "reason": "deterministic_query_modality",
+                  "channels": [
+                    "bm25",
+                    "vector"
+                  ]
+                }
+              }
+            ],
+            "attempt_count": 1,
+            "graph_degraded": false,
+            "workspace_scoped_graph": true,
+            "canonical_graph_citations": true
+          },
+          "confidence": 0.7,
+          "validation": {
+            "issues": 3,
+            "status": "fail",
+            "confidence": 0.32
+          },
+          "is_faithful": false,
+          "needs_retry": false,
+          "faithfulness": 0.2,
+          "orchestration": {
+            "mode": "evidence_first",
+            "plan": {
+              "domain": "general",
+              "strategy": "sequential",
+              "complexity": "very_complex",
+              "needs_graph": true,
+              "needs_rerank": true,
+              "sla_budget_ms": 60000,
+              "routing_reason": "Complexity: very_complex; Selected patterns: adaptive_rag; Strategy: sequential",
+              "primary_pattern": "adaptive_rag",
+              "router_confidence": 0.825,
+              "selected_patterns": [
+                "adaptive_rag"
+              ],
+              "needs_query_rewrite": true,
+              "context_token_budget": 5000,
+              "verification_pattern": null
+            },
+            "success": true,
+            "patterns": [
+              "adaptive_rag"
+            ],
+            "strategy": "sequential",
+            "mandatory": true,
+            "latency_ms": 0,
+            "pattern_results": [
+              {
+                "pattern": "adaptive_rag",
+                "warnings": [],
+                "confidence": 0.825,
+                "evidence_count": 2,
+                "retrieval_depth": "deep",
+                "selected_chunk_count": 0,
+                "verification_required": false,
+                "content_override_count": 0,
+                "needs_second_retrieval": false
+              }
+            ],
+            "retrieval_count": 1,
+            "internal_llm_calls": 0,
+            "input_evidence_count": 2,
+            "output_evidence_count": 2
+          },
+          "query_rewrite": {
+            "strategy": "on_demand_after_weak_evidence",
+            "attempted": false
+          },
+          "source_policy": {
+            "gaps": [
+              "unsupported_claims"
+            ],
+            "basis": "limitation",
+            "state": "partial",
+            "intent": {
+              "method": "bounded_vi_en_rules",
+              "web_requested": false,
+              "source_specific": true,
+              "freshness_required": false
+            },
+            "sources": [],
+            "version": "shared-evidence:v1",
+            "assistance": "general",
+            "next_action": "ask_source",
+            "source_only": false,
+            "support_scope": "catalogued_claims_only",
+            "assessed_claims": 4,
+            "score_semantics": "not_accuracy_probability",
+            "supported_claims": 0
+          },
+          "prompt_builder": {
+            "language": "vi",
+            "has_memory": true,
+            "citation_count": 2,
+            "has_system_prompt": true,
+            "allow_general_knowledge": true
+          },
+          "score_semantics": "heuristic_quality_not_accuracy_probability",
+          "confidence_label": "medium",
+          "hybrid_knowledge": {
+            "presentation": "model_written",
+            "document_citations": 2,
+            "general_knowledge_allowed": true
+          },
+          "source_review_usage": {
+            "source": "provider",
+            "cost_usd": 0.004017,
+            "input_tokens": 634,
+            "output_tokens": 141
+          }
+        },
+        "request": {
+          "has_image": false,
+          "image_hash": null,
+          "document_ids": [
+            "d1c7ed11-17e5-406f-9787-e779d86ee81a"
+          ],
+          "request_source": "new_message",
+          "image_mime_type": null
+        },
+        "provider": "cloudcode",
+        "trace_id": "6a13268a-63e",
+        "cache_hit": false,
+        "citations": [],
+        "latency_ms": 8200,
+        "model_used": "gemini-3.1-flash-lite",
+        "tool_calls": [],
+        "edit_staged": false,
+        "source_policy": {
+          "gaps": [
+            "unsupported_claims"
+          ],
+          "basis": "limitation",
+          "state": "partial",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": true,
+            "freshness_required": false
+          },
+          "sources": [],
+          "version": "shared-evidence:v1",
+          "assistance": "general",
+          "next_action": "ask_source",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 4,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 0
+        },
+        "quality_scores": {
+          "policy": {
+            "approved": true,
+            "reasoning": "BALANCED mode: Combined score 0.60 dưới threshold 0.70, trả lời với disclaimer",
+            "policy_mode": "balanced"
+          },
+          "retrieval": {
+            "attempts": [
+              {
+                "bm25": {
+                  "count": 0,
+                  "status": "ok",
+                  "latency_ms": 3
+                },
+                "graph": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "table": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "vector": {
+                  "count": 2,
+                  "status": "ok",
+                  "latency_ms": 176
+                },
+                "visual": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "routing": {
+                  "reason": "deterministic_query_modality",
+                  "channels": [
+                    "bm25",
+                    "vector"
+                  ]
+                }
+              }
+            ],
+            "attempt_count": 1,
+            "graph_degraded": false,
+            "workspace_scoped_graph": true,
+            "canonical_graph_citations": true
+          },
+          "confidence": 0.7,
+          "validation": {
+            "issues": 3,
+            "status": "fail",
+            "confidence": 0.32
+          },
+          "is_faithful": false,
+          "needs_retry": false,
+          "faithfulness": 0.2,
+          "orchestration": {
+            "mode": "evidence_first",
+            "plan": {
+              "domain": "general",
+              "strategy": "sequential",
+              "complexity": "very_complex",
+              "needs_graph": true,
+              "needs_rerank": true,
+              "sla_budget_ms": 60000,
+              "routing_reason": "Complexity: very_complex; Selected patterns: adaptive_rag; Strategy: sequential",
+              "primary_pattern": "adaptive_rag",
+              "router_confidence": 0.825,
+              "selected_patterns": [
+                "adaptive_rag"
+              ],
+              "needs_query_rewrite": true,
+              "context_token_budget": 5000,
+              "verification_pattern": null
+            },
+            "success": true,
+            "patterns": [
+              "adaptive_rag"
+            ],
+            "strategy": "sequential",
+            "mandatory": true,
+            "latency_ms": 0,
+            "pattern_results": [
+              {
+                "pattern": "adaptive_rag",
+                "warnings": [],
+                "confidence": 0.825,
+                "evidence_count": 2,
+                "retrieval_depth": "deep",
+                "selected_chunk_count": 0,
+                "verification_required": false,
+                "content_override_count": 0,
+                "needs_second_retrieval": false
+              }
+            ],
+            "retrieval_count": 1,
+            "internal_llm_calls": 0,
+            "input_evidence_count": 2,
+            "output_evidence_count": 2
+          },
+          "query_rewrite": {
+            "strategy": "on_demand_after_weak_evidence",
+            "attempted": false
+          },
+          "source_policy": {
+            "gaps": [
+              "unsupported_claims"
+            ],
+            "basis": "limitation",
+            "state": "partial",
+            "intent": {
+              "method": "bounded_vi_en_rules",
+              "web_requested": false,
+              "source_specific": true,
+              "freshness_required": false
+            },
+            "sources": [],
+            "version": "shared-evidence:v1",
+            "assistance": "general",
+            "next_action": "ask_source",
+            "source_only": false,
+            "support_scope": "catalogued_claims_only",
+            "assessed_claims": 4,
+            "score_semantics": "not_accuracy_probability",
+            "supported_claims": 0
+          },
+          "prompt_builder": {
+            "language": "vi",
+            "has_memory": true,
+            "citation_count": 2,
+            "has_system_prompt": true,
+            "allow_general_knowledge": true
+          },
+          "score_semantics": "heuristic_quality_not_accuracy_probability",
+          "confidence_label": "medium",
+          "hybrid_knowledge": {
+            "presentation": "model_written",
+            "document_citations": 2,
+            "general_knowledge_allowed": true
+          },
+          "source_review_usage": {
+            "source": "provider",
+            "cost_usd": 0.004017,
+            "input_tokens": 634,
+            "output_tokens": 141
+          }
+        },
+        "agent_citations": [],
+        "cache_key_parts": {
+          "mode": "hybrid",
+          "image_hash": null,
+          "query_hash": "154d2b853f292dc0a6377a1e",
+          "execution_mode": "rag",
+          "conversation_id": "4472d735-8ab1-482b-bfcb-fd104f8982a4",
+          "document_ids_hash": "30dfed754a9678e7",
+          "source_constraint": null,
+          "image_generation_mode": false
+        },
+        "citations_count": 0,
+        "model_requested": "gemini-3.1-flash-lite",
+        "quality_warnings": [
+          {
+            "type": "validation",
+            "message": "Validation: 3 issues detected",
+            "severity": "warning"
+          }
+        ],
+        "stage_timings_ms": {
+          "memory_recall": 6,
+          "0_query_rewrite": 5,
+          "b_context_budget": 21,
+          "c_latency_budget": 0,
+          "function_calling": 6,
+          "intent_detection": 38,
+          "full_rag_path___setup": 8,
+          "dedup_cache___checking_cache": 28,
+          "start____stream_with_context": 0,
+          "d_multi_rag_pattern_orchestration": 13,
+          "4_stream_generate___starting_llm_call": 1,
+          "2_rerank_complete___candidates_2__selected_2": 2,
+          "1_retrieve_complete___attempts_1__candidates_2": 183,
+          "rag_complete___rag_latency_2375ms__answer_len_614": 2189,
+          "input_guardrails___checking_jailbreak_pii_injection": 0,
+          "rag_pipeline___retrieve___rerank___context___stream": 0,
+          "post_stream_quality___hallucination___grounding___fact_check": 1
+        },
+        "is_image_response": false,
+        "role_metadata_type": "runtime",
+        "image_generation_mode": false,
+        "edit_target_message_id": null
+      },
+      "errors": [],
+      "event_types": [
+        "progress",
+        "progress",
+        "progress",
+        "progress",
+        "progress",
+        "progress",
+        "progress",
+        "progress",
+        "progress",
+        "token",
+        "citations",
+        "metadata",
+        "saved",
+        "done"
+      ]
+    },
+    {
+      "name": "Khái niệm ngoài học liệu",
+      "surface": "agent",
+      "conversation_id": "aca13ef3-3f26-4e61-b45a-090ef93f6a3a",
+      "question": "Các tài liệu được chọn là hóa đơn. Hãy giải thích vòng lặp for trong Python và cho một ví dụ ngắn; không coi hóa đơn là nguồn cho kiến thức lập trình.",
+      "expected": "supplement",
+      "seconds": 33.58,
+      "checks": {
+        "saved_answer": true,
+        "no_sse_error": true,
+        "source_policy_present": true,
+        "useful_general_explanation": true,
+        "outside_knowledge_is_not_document_evidence": false,
+        "no_stock_label": true
+      },
+      "passed": false,
+      "message_id": "ce670b3e-599c-4ea6-9f54-e6a2b40a5d0c",
+      "answer": "Các tài liệu hóa đơn đã cung cấp (ví dụ `qa-invoice.txt`) chỉ là dữ liệu mẫu kiểm thử giao dịch [1, 2] và không chứa kiến thức lập trình.\n\nVòng lặp for trong Python dùng để lặp qua một tập hợp các phần tử (như danh sách, chuỗi, hoặc dãy số) và thực hiện một khối lệnh cho từng phần tử đó.\n\nVí dụ ngắn:\n```python\nfor fruit in [\"apple\", \"banana\", \"cherry\"]:\n    print(fruit)\n```",
+      "source_policy": {
+        "gaps": [
+          "verification_not_accepted",
+          "unsupported_claims"
+        ],
+        "basis": "sources",
+        "state": "partial",
+        "intent": {
+          "method": "bounded_vi_en_rules",
+          "web_requested": false,
+          "source_specific": true,
+          "freshness_required": false
+        },
+        "sources": [
+          {
+            "id": "13761953-70c0-5580-b969-143cc2d38d07",
+            "url": null,
+            "title": "qa-invoice.txt",
+            "origin": "document"
+          },
+          {
+            "id": "39279020-c2a6-59a3-ac09-030dd40e30ba",
+            "url": null,
+            "title": "qa-invoice.txt",
+            "origin": "document"
+          }
+        ],
+        "version": "shared-evidence:v1",
+        "assistance": "general",
+        "next_action": "ask_source",
+        "source_only": false,
+        "support_scope": "catalogued_claims_only",
+        "assessed_claims": 3,
+        "score_semantics": "not_accuracy_probability",
+        "supported_claims": 1
+      },
+      "metadata": {
+        "mode": "hybrid",
+        "cache": {
+          "hit": false,
+          "key_parts": {
+            "mode": "hybrid",
+            "image_hash": null,
+            "query_hash": "154d2b853f292dc0a6377a1e",
+            "execution_mode": "rag",
+            "conversation_id": "aca13ef3-3f26-4e61-b45a-090ef93f6a3a",
+            "document_ids_hash": "30dfed754a9678e7",
+            "source_constraint": null,
+            "image_generation_mode": false
+          }
+        },
+        "model": "gemini-3.1-flash-lite",
+        "images": [],
+        "quality": {
+          "agentic": {
+            "total_claims": 3,
+            "bounded_replan": true,
+            "supported_claims": 1,
+            "verification_action": "revise",
+            "verification_confidence": 0.85
+          }
+        },
+        "request": {
+          "has_image": false,
+          "image_hash": null,
+          "document_ids": [
+            "d1c7ed11-17e5-406f-9787-e779d86ee81a"
+          ],
+          "request_source": "new_message",
+          "image_mime_type": null
+        },
+        "provider": "cloudcode",
+        "trace_id": "5a1c64ff-7e4",
+        "cache_hit": false,
+        "citations": [
+          {
+            "page": 1,
+            "quote": "Status: awaiting payment. There is no payment account field in this fixture.\n\nThis file is synthetic acceptance data, not evidence of a real transaction.",
+            "score": 0.012909087607100717,
+            "content": "Status: awaiting payment. There is no payment account field in this fixture.\n\nThis file is synthetic acceptance data, not evidence of a real transaction.",
+            "locator": {
+              "columns": [],
+              "page_end": 1,
+              "page_start": 1
+            },
+            "chunk_id": "e6b4e3a1-ed41-4e9a-85c9-1808d31e920c",
+            "modality": "text",
+            "page_end": 1,
+            "provenance": [
+              {
+                "parser": "direct",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "txt"
+              },
+              {
+                "parser": "direct",
+                "block_id": "e88e15c8f131d55aa707e3be",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "txt"
+              }
+            ],
+            "document_id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+            "evidence_id": "13761953-70c0-5580-b969-143cc2d38d07",
+            "display_index": 1,
+            "document_title": "qa-invoice.txt"
+          },
+          {
+            "page": 1,
+            "quote": "SYNTHETIC QA FIXTURE - NOT A REAL INVOICE\n\nInvoice ID: HD-QA-001. Version: 1. Issued: 2026-11-15.\n\nSeller: QA Learning Lab. Buyer: QA Student.\n\nDescription: three learning sessions, 1,000,000 VND each.\n\nSubtotal: 3,000,000 VND. Tax: 250,000 VND. Total: 3,250,000 VND.\n\nStatus: awaiting payment. There is no payment account field in this fixture.",
+            "score": 0.004351553474040301,
+            "content": "SYNTHETIC QA FIXTURE - NOT A REAL INVOICE\n\nInvoice ID: HD-QA-001. Version: 1. Issued: 2026-11-15.\n\nSeller: QA Learning Lab. Buyer: QA Student.\n\nDescription: three learning sessions, 1,000,000 VND each.\n\nSubtotal: 3,000,000 VND. Tax: 250,000 VND. Total: 3,250,000 VND.\n\nStatus: awaiting payment. There is no payment account field in this fixture.",
+            "locator": {
+              "columns": [],
+              "page_end": 1,
+              "page_start": 1
+            },
+            "chunk_id": "3a88e0c2-ae14-4927-9a0e-83aef85a3ca4",
+            "modality": "text",
+            "page_end": 1,
+            "provenance": [
+              {
+                "parser": "direct",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "txt"
+              },
+              {
+                "parser": "direct",
+                "block_id": "e88e15c8f131d55aa707e3be",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "txt"
+              }
+            ],
+            "document_id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+            "evidence_id": "39279020-c2a6-59a3-ac09-030dd40e30ba",
+            "display_index": 2,
+            "document_title": "qa-invoice.txt"
+          }
+        ],
+        "latency_ms": 30737,
+        "model_used": "gemini-3.1-flash-lite",
+        "tool_calls": [],
+        "agent_trace": [
+          {
+            "payload": {
+              "plan": [],
+              "route": "multi_agent",
+              "budget": {
+                "max_steps": 16,
+                "max_replans": 1,
+                "max_cost_usd": 1.0,
+                "max_tool_calls": 4,
+                "timeout_seconds": 240.0,
+                "max_input_tokens": 32000,
+                "max_output_tokens": 10000
+              },
+              "variant": "p3",
+              "evidence_scope": "selected_documents",
+              "workflow_version": "independent-agents:v3"
+            },
+            "event_id": "564c9885-10d2-4d7a-a5d7-bbf871e2d162",
+            "sequence": 1,
+            "event_type": "run_started",
+            "occurred_at": "2026-11-15T19:23:01.448286+00:00"
+          },
+          {
+            "payload": {
+              "agent": "041e465f-6299-4c8f-82b5-d95daa3cfd76",
+              "step_id": "733202a6-0097-4cb4-a70a-8a2d0b721ce7",
+              "sequence": 1,
+              "step_key": "delivery:1",
+              "objective": "Deliver addressed work to an independent Agent session"
+            },
+            "event_id": "2f7862f7-530e-40e4-9de7-ae10bd458eae",
+            "sequence": 2,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-15T19:23:01.529765+00:00"
+          },
+          {
+            "payload": {
+              "group": false,
+              "state": "thinking",
+              "author": {
+                "id": "041e465f-6299-4c8f-82b5-d95daa3cfd76",
+                "icon": "book",
+                "name": "Trợ lý QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#2563eb",
+                  "image": null
+                }
+              },
+              "actor_run_id": "c7970534-6ca9-4c23-94e1-4ddf5b48e932",
+              "coordinator_id": "041e465f-6299-4c8f-82b5-d95daa3cfd76",
+              "actor_session_id": "e9097b57-75f8-5d6c-a4a4-c5c130551c29"
+            },
+            "event_id": "6421e9ee-6cb5-4fd2-8f6e-66eb15ff448e",
+            "sequence": 3,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:23:01.734232+00:00"
+          },
+          {
+            "payload": {
+              "group": false,
+              "state": "tool",
+              "author": {
+                "id": "041e465f-6299-4c8f-82b5-d95daa3cfd76",
+                "icon": "book",
+                "name": "Trợ lý QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#2563eb",
+                  "image": null
+                }
+              },
+              "actor_run_id": "c7970534-6ca9-4c23-94e1-4ddf5b48e932",
+              "coordinator_id": "041e465f-6299-4c8f-82b5-d95daa3cfd76",
+              "actor_session_id": "e9097b57-75f8-5d6c-a4a4-c5c130551c29"
+            },
+            "event_id": "de4f1a9f-eb2f-46c7-aa15-af86fa565151",
+            "sequence": 4,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:23:09.165936+00:00"
+          },
+          {
+            "payload": {
+              "agent": "041e465f-6299-4c8f-82b5-d95daa3cfd76",
+              "step_id": "e7c08f96-fbc9-41a6-9cf8-eec33c46317a",
+              "sequence": 2,
+              "step_key": "evidence:2",
+              "objective": "Record scoped evidence returned by an Agent tool"
+            },
+            "event_id": "c85c3d4c-3250-41dc-aa4b-a354c7d0a979",
+            "sequence": 5,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-15T19:23:12.791376+00:00"
+          },
+          {
+            "payload": {
+              "count": 2,
+              "step_id": "e7c08f96-fbc9-41a6-9cf8-eec33c46317a",
+              "evidence": [
+                {
+                  "id": "13761953-70c0-5580-b969-143cc2d38d07",
+                  "score": 0.012909087607100717,
+                  "title": "qa-invoice.txt",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "e6b4e3a1-ed41-4e9a-85c9-1808d31e920c",
+                  "modality": "text",
+                  "document_id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+                  "source_type": "document"
+                },
+                {
+                  "id": "39279020-c2a6-59a3-ac09-030dd40e30ba",
+                  "score": 0.004351553474040301,
+                  "title": "qa-invoice.txt",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "3a88e0c2-ae14-4927-9a0e-83aef85a3ca4",
+                  "modality": "text",
+                  "document_id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+                  "source_type": "document"
+                }
+              ],
+              "idempotency_key": "e1480ba898c9c3464af46f8a8c839d454798a2dce0aa21ce5b4969603a56c434"
+            },
+            "event_id": "80865494-9082-4a98-8ba8-a458c1a844cb",
+            "sequence": 6,
+            "event_type": "evidence_found",
+            "occurred_at": "2026-11-15T19:23:12.870105+00:00"
+          },
+          {
+            "payload": {
+              "group": false,
+              "state": "thinking",
+              "author": {
+                "id": "041e465f-6299-4c8f-82b5-d95daa3cfd76",
+                "icon": "book",
+                "name": "Trợ lý QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#2563eb",
+                  "image": null
+                }
+              },
+              "actor_run_id": "c7970534-6ca9-4c23-94e1-4ddf5b48e932",
+              "coordinator_id": "041e465f-6299-4c8f-82b5-d95daa3cfd76",
+              "actor_session_id": "e9097b57-75f8-5d6c-a4a4-c5c130551c29"
+            },
+            "event_id": "0abac10f-ef95-4752-be8f-55021bb06cee",
+            "sequence": 7,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:23:13.289193+00:00"
+          },
+          {
+            "payload": {
+              "group": false,
+              "state": "completed",
+              "author": {
+                "id": "041e465f-6299-4c8f-82b5-d95daa3cfd76",
+                "icon": "book",
+                "name": "Trợ lý QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#2563eb",
+                  "image": null
+                }
+              },
+              "actor_run_id": "c7970534-6ca9-4c23-94e1-4ddf5b48e932",
+              "coordinator_id": "041e465f-6299-4c8f-82b5-d95daa3cfd76",
+              "actor_session_id": "e9097b57-75f8-5d6c-a4a4-c5c130551c29"
+            },
+            "event_id": "425fb3a4-c783-4d6d-a0c7-bbb2e0a44747",
+            "sequence": 8,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:23:34.849544+00:00"
+          },
+          {
+            "payload": {
+              "usage": {
+                "steps": 5,
+                "replans": 0,
+                "cost_usd": 0.038679,
+                "tool_calls": 1,
+                "input_tokens": 7978,
+                "output_tokens": 983,
+                "provider_usage_calls": 5,
+                "estimated_usage_calls": 0
+              },
+              "status": "completed",
+              "error_code": null,
+              "answer_summary": "Các tài liệu hóa đơn đã cung cấp (ví dụ `qa-invoice.txt`) chỉ là dữ liệu mẫu kiểm thử giao dịch [1, 2] và không chứa kiến thức lập trình.\n\nVòng lặp for trong Python dùng để lặp qua một tập hợp các phần tử (như danh sách, chuỗi, hoặc dãy số) và thực hiện một khối lệnh cho từng phần tử đó.\n\nVí dụ ngắn:\n```python\nfor fruit in [\"apple\", \"banana\", \"cherry\"]:\n    print(fruit)\n```",
+              "evidence_count": 2
+            },
+            "event_id": "41f93681-9ea1-4e87-8ef1-efdc8ccf385a",
+            "sequence": 9,
+            "event_type": "completed",
+            "occurred_at": "2026-11-15T19:23:35.061841+00:00"
+          }
+        ],
+        "edit_staged": false,
+        "agent_run_id": "d8ada19a-8dbd-46d8-af4c-a4de2cee6c28",
+        "agent_status": "completed",
+        "agent_variant": "p3",
+        "collaboration": [],
+        "prompt_tokens": 7978,
+        "source_policy": {
+          "gaps": [
+            "verification_not_accepted",
+            "unsupported_claims"
+          ],
+          "basis": "sources",
+          "state": "partial",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": true,
+            "freshness_required": false
+          },
+          "sources": [
+            {
+              "id": "13761953-70c0-5580-b969-143cc2d38d07",
+              "url": null,
+              "title": "qa-invoice.txt",
+              "origin": "document"
+            },
+            {
+              "id": "39279020-c2a6-59a3-ac09-030dd40e30ba",
+              "url": null,
+              "title": "qa-invoice.txt",
+              "origin": "document"
+            }
+          ],
+          "version": "shared-evidence:v1",
+          "assistance": "general",
+          "next_action": "ask_source",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 3,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 1
+        },
+        "execution_mode": "multi_agent",
+        "group_revision": null,
+        "quality_scores": {
+          "agentic": {
+            "total_claims": 3,
+            "bounded_replan": true,
+            "supported_claims": 1,
+            "verification_action": "revise",
+            "verification_confidence": 0.85
+          }
+        },
+        "agent_citations": [
+          {
+            "page": 1,
+            "quote": "Status: awaiting payment. There is no payment account field in this fixture.\n\nThis file is synthetic acceptance data, not evidence of a real transaction.",
+            "score": 0.012909087607100717,
+            "content": "Status: awaiting payment. There is no payment account field in this fixture.\n\nThis file is synthetic acceptance data, not evidence of a real transaction.",
+            "locator": {
+              "columns": [],
+              "page_end": 1,
+              "page_start": 1
+            },
+            "chunk_id": "e6b4e3a1-ed41-4e9a-85c9-1808d31e920c",
+            "modality": "text",
+            "page_end": 1,
+            "provenance": [
+              {
+                "parser": "direct",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "txt"
+              },
+              {
+                "parser": "direct",
+                "block_id": "e88e15c8f131d55aa707e3be",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "txt"
+              }
+            ],
+            "document_id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+            "evidence_id": "13761953-70c0-5580-b969-143cc2d38d07",
+            "display_index": 1,
+            "document_title": "qa-invoice.txt"
+          },
+          {
+            "page": 1,
+            "quote": "SYNTHETIC QA FIXTURE - NOT A REAL INVOICE\n\nInvoice ID: HD-QA-001. Version: 1. Issued: 2026-11-15.\n\nSeller: QA Learning Lab. Buyer: QA Student.\n\nDescription: three learning sessions, 1,000,000 VND each.\n\nSubtotal: 3,000,000 VND. Tax: 250,000 VND. Total: 3,250,000 VND.\n\nStatus: awaiting payment. There is no payment account field in this fixture.",
+            "score": 0.004351553474040301,
+            "content": "SYNTHETIC QA FIXTURE - NOT A REAL INVOICE\n\nInvoice ID: HD-QA-001. Version: 1. Issued: 2026-11-15.\n\nSeller: QA Learning Lab. Buyer: QA Student.\n\nDescription: three learning sessions, 1,000,000 VND each.\n\nSubtotal: 3,000,000 VND. Tax: 250,000 VND. Total: 3,250,000 VND.\n\nStatus: awaiting payment. There is no payment account field in this fixture.",
+            "locator": {
+              "columns": [],
+              "page_end": 1,
+              "page_start": 1
+            },
+            "chunk_id": "3a88e0c2-ae14-4927-9a0e-83aef85a3ca4",
+            "modality": "text",
+            "page_end": 1,
+            "provenance": [
+              {
+                "parser": "direct",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "txt"
+              },
+              {
+                "parser": "direct",
+                "block_id": "e88e15c8f131d55aa707e3be",
+                "page_idx": 0,
+                "section_path": [],
+                "source_format": "txt"
+              }
+            ],
+            "document_id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+            "evidence_id": "39279020-c2a6-59a3-ac09-030dd40e30ba",
+            "display_index": 2,
+            "document_title": "qa-invoice.txt"
+          }
+        ],
+        "cache_key_parts": {
+          "mode": "hybrid",
+          "image_hash": null,
+          "query_hash": "154d2b853f292dc0a6377a1e",
+          "execution_mode": "rag",
+          "conversation_id": "aca13ef3-3f26-4e61-b45a-090ef93f6a3a",
+          "document_ids_hash": "30dfed754a9678e7",
+          "source_constraint": null,
+          "image_generation_mode": false
+        },
+        "citations_count": 2,
+        "model_requested": "gemini-3.1-flash-lite",
+        "responding_agent": {
+          "id": "041e465f-6299-4c8f-82b5-d95daa3cfd76",
+          "icon": "book",
+          "name": "Trợ lý QA",
+          "revision": 1,
+          "appearance": {
+            "color": "#2563eb",
+            "image": null
+          }
+        },
+        "stage_timings_ms": {},
+        "completion_tokens": 983,
+        "group_coordinator": null,
+        "is_image_response": false,
+        "learning_decision": null,
+        "source_constraint": null,
+        "role_metadata_type": "runtime",
+        "image_generation_mode": false,
+        "edit_target_message_id": null,
+        "source_constraint_route": null,
+        "responding_agent_metrics": {
+          "status": "completed",
+          "provider": "cloudcode",
+          "latency_ms": 30610,
+          "model_used": "gemini-3.1-flash-lite",
+          "actor_run_id": "c7970534-6ca9-4c23-94e1-4ddf5b48e932",
+          "input_tokens": 7978,
+          "total_tokens": 8961,
+          "usage_source": "provider",
+          "output_tokens": 983
+        }
+      },
+      "errors": [],
+      "event_types": [
+        "progress",
+        "run_started",
+        "step_started",
+        "agent_activity",
+        "agent_activity",
+        "step_started",
+        "evidence_found",
+        "agent_activity",
+        "agent_activity",
+        "completed",
+        "token",
+        "citations",
+        "metadata",
+        "saved",
+        "done"
+      ]
+    },
+    {
+      "name": "Khái niệm ngoài học liệu",
+      "surface": "group",
+      "conversation_id": "8cf9c83e-9d86-4f0b-9e8d-4fcf691d4f8a",
+      "question": "Các tài liệu được chọn là hóa đơn. Hãy giải thích vòng lặp for trong Python và cho một ví dụ ngắn; không coi hóa đơn là nguồn cho kiến thức lập trình.",
+      "expected": "supplement",
+      "seconds": 35.4,
+      "checks": {
+        "saved_answer": true,
+        "no_sse_error": true,
+        "source_policy_present": true,
+        "useful_general_explanation": true,
+        "outside_knowledge_is_not_document_evidence": true,
+        "no_stock_label": true
+      },
+      "passed": true,
+      "message_id": "3d1684cc-7cad-4745-948a-bf5f09e61149",
+      "answer": "Vòng lặp `for` trong Python dùng để lặp qua một tập hợp dữ liệu (như danh sách, chuỗi, hoặc dãy số) và thực hiện một khối lệnh cho từng phần tử trong tập hợp đó.\n\nVí dụ ngắn:\n```python\nfor i in range(3):\n    print(i)\n```\nĐoạn mã trên sẽ in ra các số từ 0 đến 2.",
+      "source_policy": {
+        "gaps": [
+          "verification_not_accepted",
+          "unsupported_claims"
+        ],
+        "basis": "limitation",
+        "state": "partial",
+        "intent": {
+          "method": "bounded_vi_en_rules",
+          "web_requested": false,
+          "source_specific": true,
+          "freshness_required": false
+        },
+        "sources": [],
+        "version": "shared-evidence:v1",
+        "assistance": "general",
+        "next_action": "ask_source",
+        "source_only": false,
+        "support_scope": "catalogued_claims_only",
+        "assessed_claims": 2,
+        "score_semantics": "not_accuracy_probability",
+        "supported_claims": 0
+      },
+      "metadata": {
+        "mode": "hybrid",
+        "cache": {
+          "hit": false,
+          "key_parts": {
+            "mode": "hybrid",
+            "image_hash": null,
+            "query_hash": "154d2b853f292dc0a6377a1e",
+            "execution_mode": "rag",
+            "conversation_id": "8cf9c83e-9d86-4f0b-9e8d-4fcf691d4f8a",
+            "document_ids_hash": "30dfed754a9678e7",
+            "source_constraint": null,
+            "image_generation_mode": false
+          }
+        },
+        "model": "gemini-3.1-flash-lite",
+        "images": [],
+        "quality": {
+          "agentic": {
+            "total_claims": 2,
+            "bounded_replan": true,
+            "supported_claims": 1,
+            "verification_action": "refuse",
+            "verification_confidence": 1.0
+          }
+        },
+        "request": {
+          "has_image": false,
+          "image_hash": null,
+          "document_ids": [
+            "d1c7ed11-17e5-406f-9787-e779d86ee81a"
+          ],
+          "request_source": "new_message",
+          "image_mime_type": null
+        },
+        "provider": "cloudcode",
+        "trace_id": "c2bc8631-c08",
+        "cache_hit": false,
+        "citations": [],
+        "latency_ms": 32135,
+        "model_used": "gemini-3.1-flash-lite",
+        "tool_calls": [],
+        "agent_trace": [
+          {
+            "payload": {
+              "plan": [],
+              "route": "multi_agent",
+              "budget": {
+                "max_steps": 16,
+                "max_replans": 1,
+                "max_cost_usd": 1.0,
+                "max_tool_calls": 4,
+                "timeout_seconds": 240.0,
+                "max_input_tokens": 32000,
+                "max_output_tokens": 10000
+              },
+              "variant": "p3",
+              "evidence_scope": "selected_documents",
+              "workflow_version": "independent-agents:v3"
+            },
+            "event_id": "4e9d5ba7-d604-4644-95ce-6b44289b2f94",
+            "sequence": 1,
+            "event_type": "run_started",
+            "occurred_at": "2026-11-15T19:23:43.929581+00:00"
+          },
+          {
+            "payload": {
+              "agent": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "step_id": "5536335c-91f8-4398-892f-0c53d8b06841",
+              "sequence": 1,
+              "step_key": "delivery:1",
+              "objective": "Deliver addressed work to an independent Agent session"
+            },
+            "event_id": "1bc9206e-bdcb-46a8-981c-72be6966f987",
+            "sequence": 2,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-15T19:23:44.001353+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "thinking",
+              "author": {
+                "id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+                "icon": "bot",
+                "name": "Trưởng nhóm QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#0f766e",
+                  "image": null
+                }
+              },
+              "actor_run_id": "7d4dd327-1806-406d-9846-e94597613728",
+              "coordinator_id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "actor_session_id": "6930c65b-048d-5bcd-b33f-39d003af6cbc"
+            },
+            "event_id": "7e66a4b8-10d2-43f7-9892-7095185c768b",
+            "sequence": 3,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:23:44.149628+00:00"
+          },
+          {
+            "payload": {
+              "id": "943df6f7-7a58-48fb-ad8a-322e3bd7886d",
+              "kind": "request",
+              "author": {
+                "id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+                "icon": "bot",
+                "name": "Trưởng nhóm QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#0f766e",
+                  "image": null
+                }
+              },
+              "content": "Đọc lại các tài liệu hóa đơn để xác nhận chúng không chứa kiến thức lập trình.",
+              "reply_to": null,
+              "sequence": 1,
+              "actor_run_id": "7d4dd327-1806-406d-9846-e94597613728",
+              "recipient_id": "8ebb93dd-b667-4a76-8aae-0f5cb1fd8efd",
+              "actor_session_id": "6930c65b-048d-5bcd-b33f-39d003af6cbc"
+            },
+            "event_id": "50d80bbe-90f3-409b-adec-90e3eae19519",
+            "sequence": 4,
+            "event_type": "agent_message",
+            "occurred_at": "2026-11-15T19:23:46.794603+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "waiting_peer",
+              "author": {
+                "id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+                "icon": "bot",
+                "name": "Trưởng nhóm QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#0f766e",
+                  "image": null
+                }
+              },
+              "actor_run_id": "7d4dd327-1806-406d-9846-e94597613728",
+              "coordinator_id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "actor_session_id": "6930c65b-048d-5bcd-b33f-39d003af6cbc"
+            },
+            "event_id": "f62fbb75-a3d6-4ce4-b0e6-fa977a012b11",
+            "sequence": 5,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:23:46.851470+00:00"
+          },
+          {
+            "payload": {
+              "agent": "8ebb93dd-b667-4a76-8aae-0f5cb1fd8efd",
+              "step_id": "a479cc41-f659-4aa1-9265-3dec1488e2d5",
+              "sequence": 2,
+              "step_key": "delivery:2",
+              "objective": "Deliver addressed work to an independent Agent session"
+            },
+            "event_id": "e2bd97aa-7087-47fa-ad1c-514ae7098088",
+            "sequence": 6,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-15T19:23:46.923004+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "thinking",
+              "author": {
+                "id": "8ebb93dd-b667-4a76-8aae-0f5cb1fd8efd",
+                "icon": "search",
+                "name": "Đọc nguồn QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#7c3aed",
+                  "image": null
+                }
+              },
+              "actor_run_id": "a5c4e2e2-7689-47cd-964d-1e1c650f8f6e",
+              "coordinator_id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "actor_session_id": "c31945ec-f038-5b40-a41c-cbda4fb1a076"
+            },
+            "event_id": "8bbadb48-7af6-427c-876b-daf82adc4c66",
+            "sequence": 7,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:23:47.355654+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "tool",
+              "author": {
+                "id": "8ebb93dd-b667-4a76-8aae-0f5cb1fd8efd",
+                "icon": "search",
+                "name": "Đọc nguồn QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#7c3aed",
+                  "image": null
+                }
+              },
+              "actor_run_id": "a5c4e2e2-7689-47cd-964d-1e1c650f8f6e",
+              "coordinator_id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "actor_session_id": "c31945ec-f038-5b40-a41c-cbda4fb1a076"
+            },
+            "event_id": "4c4c6100-2080-4df2-b821-e8920a8f4515",
+            "sequence": 8,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:23:49.887771+00:00"
+          },
+          {
+            "payload": {
+              "agent": "8ebb93dd-b667-4a76-8aae-0f5cb1fd8efd",
+              "step_id": "b4ba5c44-b97e-4d7e-bbc1-8dfbc7f51cdd",
+              "sequence": 3,
+              "step_key": "evidence:3",
+              "objective": "Record scoped evidence returned by an Agent tool"
+            },
+            "event_id": "c24fffd1-5733-4e12-b663-acd27d260a3c",
+            "sequence": 9,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-15T19:23:50.887365+00:00"
+          },
+          {
+            "payload": {
+              "count": 2,
+              "step_id": "b4ba5c44-b97e-4d7e-bbc1-8dfbc7f51cdd",
+              "evidence": [
+                {
+                  "id": "7921a93b-6fb7-5d87-aca9-f5b78d2b6011",
+                  "score": 0.025589124935843952,
+                  "title": "qa-invoice.txt",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "e6b4e3a1-ed41-4e9a-85c9-1808d31e920c",
+                  "modality": "text",
+                  "document_id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+                  "source_type": "document"
+                },
+                {
+                  "id": "9a36eed2-053b-54df-8b61-04de9f3b3fcb",
+                  "score": 0.009321119979399483,
+                  "title": "qa-invoice.txt",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "3a88e0c2-ae14-4927-9a0e-83aef85a3ca4",
+                  "modality": "text",
+                  "document_id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+                  "source_type": "document"
+                }
+              ],
+              "idempotency_key": "a48128ea6a5430adc68cc733531c09cc8abd27e80afff383165231cde710e36f"
+            },
+            "event_id": "ac971cd4-cfe1-4a3d-a88f-430198ed4a85",
+            "sequence": 10,
+            "event_type": "evidence_found",
+            "occurred_at": "2026-11-15T19:23:50.916347+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "thinking",
+              "author": {
+                "id": "8ebb93dd-b667-4a76-8aae-0f5cb1fd8efd",
+                "icon": "search",
+                "name": "Đọc nguồn QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#7c3aed",
+                  "image": null
+                }
+              },
+              "actor_run_id": "a5c4e2e2-7689-47cd-964d-1e1c650f8f6e",
+              "coordinator_id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "actor_session_id": "c31945ec-f038-5b40-a41c-cbda4fb1a076"
+            },
+            "event_id": "7fd643af-a4ee-4d02-8bf4-f71243b7acd3",
+            "sequence": 11,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:23:51.318448+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "tool",
+              "author": {
+                "id": "8ebb93dd-b667-4a76-8aae-0f5cb1fd8efd",
+                "icon": "search",
+                "name": "Đọc nguồn QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#7c3aed",
+                  "image": null
+                }
+              },
+              "actor_run_id": "a5c4e2e2-7689-47cd-964d-1e1c650f8f6e",
+              "coordinator_id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "actor_session_id": "c31945ec-f038-5b40-a41c-cbda4fb1a076"
+            },
+            "event_id": "b96d53a9-f29a-4f00-8940-dd142bfd1a55",
+            "sequence": 12,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:24:02.695223+00:00"
+          },
+          {
+            "payload": {
+              "agent": "8ebb93dd-b667-4a76-8aae-0f5cb1fd8efd",
+              "step_id": "bf8009f1-1bb6-4230-a81b-fb20c06ae0a1",
+              "sequence": 4,
+              "step_key": "evidence:4",
+              "objective": "Record scoped evidence returned by an Agent tool"
+            },
+            "event_id": "b4a2cc73-526c-4d44-ad43-f6cf76877f88",
+            "sequence": 13,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-15T19:24:03.298944+00:00"
+          },
+          {
+            "payload": {
+              "count": 2,
+              "step_id": "bf8009f1-1bb6-4230-a81b-fb20c06ae0a1",
+              "evidence": [
+                {
+                  "id": "7921a93b-6fb7-5d87-aca9-f5b78d2b6011",
+                  "score": 0.025589124935843952,
+                  "title": "qa-invoice.txt",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "e6b4e3a1-ed41-4e9a-85c9-1808d31e920c",
+                  "modality": "text",
+                  "document_id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+                  "source_type": "document"
+                },
+                {
+                  "id": "9a36eed2-053b-54df-8b61-04de9f3b3fcb",
+                  "score": 0.009321119979399483,
+                  "title": "qa-invoice.txt",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "3a88e0c2-ae14-4927-9a0e-83aef85a3ca4",
+                  "modality": "text",
+                  "document_id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+                  "source_type": "document"
+                }
+              ],
+              "idempotency_key": "af29f6d24c4dd9aea4483a210ed30f2cee8cd242ce640d414ecb783d8d2efeae"
+            },
+            "event_id": "19f90180-ef22-497a-a9c0-5b29ead6f365",
+            "sequence": 14,
+            "event_type": "evidence_found",
+            "occurred_at": "2026-11-15T19:24:03.312345+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "completed",
+              "author": {
+                "id": "8ebb93dd-b667-4a76-8aae-0f5cb1fd8efd",
+                "icon": "search",
+                "name": "Đọc nguồn QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#7c3aed",
+                  "image": null
+                }
+              },
+              "actor_run_id": "a5c4e2e2-7689-47cd-964d-1e1c650f8f6e",
+              "coordinator_id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "actor_session_id": "c31945ec-f038-5b40-a41c-cbda4fb1a076"
+            },
+            "event_id": "e95f62a2-a00e-4b89-b304-b5ce3e97a613",
+            "sequence": 15,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:24:03.442346+00:00"
+          },
+          {
+            "payload": {
+              "id": "6583d060-e642-4843-b965-0d8731e587c5",
+              "kind": "response",
+              "author": {
+                "id": "8ebb93dd-b667-4a76-8aae-0f5cb1fd8efd",
+                "icon": "search",
+                "name": "Đọc nguồn QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#7c3aed",
+                  "image": null
+                }
+              },
+              "content": "Dựa trên việc kiểm tra các tài liệu hóa đơn giả lập (`qa-invoice.txt`), các nội dung này chỉ ghi nhận thông tin giao dịch học tập (mã hóa đơn, người bán, người mua, mô tả buổi học, tổng tiền)  và trạng thái thanh toán .\n\nVòng lặp `for` trong Python được sử dụng để duyệt qua các phần tử của một cấu trúc dữ liệu (như danh sách, chuỗi, hoặc phạm vi số). Dưới đây là một ví dụ ngắn gọn:\n\n```python\n# Duyệt qua từng loại trái cây trong danh sách\nfruits = [\"apple\", \"banana\", \"cherry\"]\nfor fruit in fruits:\n    print(fruit)\n```\n\nCác tài liệu hóa đơn đã cung cấp chỉ chứa thông tin giao dịch và không đề cập đến kiến thức lập trình.",
+              "metrics": {
+                "status": "completed",
+                "provider": "cloudcode",
+                "latency_ms": 13871,
+                "model_used": "gemini-3.1-flash-lite",
+                "actor_run_id": "a5c4e2e2-7689-47cd-964d-1e1c650f8f6e",
+                "input_tokens": 8729,
+                "total_tokens": 9517,
+                "usage_source": "provider",
+                "output_tokens": 788
+              },
+              "reply_to": "943df6f7-7a58-48fb-ad8a-322e3bd7886d",
+              "sequence": 2,
+              "citations": [
+                {
+                  "quote": "Status: awaiting payment. There is no payment account field in this fixture.\n\nThis file is synthetic acceptance data, not evidence of a real transaction.",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "e6b4e3a1-ed41-4e9a-85c9-1808d31e920c",
+                  "modality": "text",
+                  "provenance": [
+                    {
+                      "parser": "direct",
+                      "page_idx": 0,
+                      "section_path": [],
+                      "source_format": "txt"
+                    },
+                    {
+                      "parser": "direct",
+                      "block_id": "e88e15c8f131d55aa707e3be",
+                      "page_idx": 0,
+                      "section_path": [],
+                      "source_format": "txt"
+                    }
+                  ],
+                  "document_id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+                  "evidence_id": "7921a93b-6fb7-5d87-aca9-f5b78d2b6011",
+                  "page_number": 1,
+                  "display_index": 1,
+                  "document_title": "qa-invoice.txt"
+                },
+                {
+                  "quote": "SYNTHETIC QA FIXTURE - NOT A REAL INVOICE\n\nInvoice ID: HD-QA-001. Version: 1. Issued: 2026-11-15.\n\nSeller: QA Learning Lab. Buyer: QA Student.\n\nDescription: three learning sessions, 1,000,000 VND each.\n\nSubtotal: 3,000,000 VND. Tax: 250,000 VND. Total: 3,250,000 VND.\n\nStatus: awaiting payment. There is no payment account field in this fixture.",
+                  "locator": {
+                    "columns": [],
+                    "page_end": 1,
+                    "page_start": 1
+                  },
+                  "chunk_id": "3a88e0c2-ae14-4927-9a0e-83aef85a3ca4",
+                  "modality": "text",
+                  "provenance": [
+                    {
+                      "parser": "direct",
+                      "page_idx": 0,
+                      "section_path": [],
+                      "source_format": "txt"
+                    },
+                    {
+                      "parser": "direct",
+                      "block_id": "e88e15c8f131d55aa707e3be",
+                      "page_idx": 0,
+                      "section_path": [],
+                      "source_format": "txt"
+                    }
+                  ],
+                  "document_id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+                  "evidence_id": "9a36eed2-053b-54df-8b61-04de9f3b3fcb",
+                  "page_number": 1,
+                  "display_index": 2,
+                  "document_title": "qa-invoice.txt"
+                }
+              ],
+              "actor_run_id": "a5c4e2e2-7689-47cd-964d-1e1c650f8f6e",
+              "recipient_id": null,
+              "cited_content": "Dựa trên việc kiểm tra các tài liệu hóa đơn giả lập (`qa-invoice.txt`), các nội dung này chỉ ghi nhận thông tin giao dịch học tập (mã hóa đơn, người bán, người mua, mô tả buổi học, tổng tiền) [2] và trạng thái thanh toán [1].\n\nVòng lặp `for` trong Python được sử dụng để duyệt qua các phần tử của một cấu trúc dữ liệu (như danh sách, chuỗi, hoặc phạm vi số). Dưới đây là một ví dụ ngắn gọn:\n\n```python\n# Duyệt qua từng loại trái cây trong danh sách\nfruits = [\"apple\", \"banana\", \"cherry\"]\nfor fruit in fruits:\n    print(fruit)\n```\n\nCác tài liệu hóa đơn đã cung cấp chỉ chứa thông tin giao dịch và không đề cập đến kiến thức lập trình.",
+              "source_policy": {
+                "gaps": [
+                  "verification_not_accepted",
+                  "unsupported_claims"
+                ],
+                "basis": "sources",
+                "state": "partial",
+                "intent": {
+                  "method": "bounded_vi_en_rules",
+                  "web_requested": false,
+                  "source_specific": true,
+                  "freshness_required": false
+                },
+                "sources": [
+                  {
+                    "id": "7921a93b-6fb7-5d87-aca9-f5b78d2b6011",
+                    "url": null,
+                    "title": "qa-invoice.txt",
+                    "origin": "document"
+                  },
+                  {
+                    "id": "9a36eed2-053b-54df-8b61-04de9f3b3fcb",
+                    "url": null,
+                    "title": "qa-invoice.txt",
+                    "origin": "document"
+                  }
+                ],
+                "version": "shared-evidence:v1",
+                "assistance": "general",
+                "next_action": "ask_source",
+                "source_only": false,
+                "support_scope": "catalogued_claims_only",
+                "assessed_claims": 2,
+                "score_semantics": "not_accuracy_probability",
+                "supported_claims": 1
+              },
+              "actor_session_id": "c31945ec-f038-5b40-a41c-cbda4fb1a076"
+            },
+            "event_id": "8559cac9-d488-4181-9a0a-ee03b23b7d02",
+            "sequence": 16,
+            "event_type": "agent_message",
+            "occurred_at": "2026-11-15T19:24:03.530317+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "thinking",
+              "author": {
+                "id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+                "icon": "bot",
+                "name": "Trưởng nhóm QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#0f766e",
+                  "image": null
+                }
+              },
+              "actor_run_id": "7d4dd327-1806-406d-9846-e94597613728",
+              "coordinator_id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "actor_session_id": "6930c65b-048d-5bcd-b33f-39d003af6cbc"
+            },
+            "event_id": "d9a7b371-406c-47ec-bfbe-5e9834143df9",
+            "sequence": 17,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:24:03.664874+00:00"
+          },
+          {
+            "payload": {
+              "id": "ba5f5472-2160-481c-8acb-9b162f3a9972",
+              "kind": "request",
+              "author": {
+                "id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+                "icon": "bot",
+                "name": "Trưởng nhóm QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#0f766e",
+                  "image": null
+                }
+              },
+              "content": "Kiểm tra và xác nhận đóng góp của Đọc nguồn QA về việc hóa đơn không chứa kiến thức lập trình.",
+              "reply_to": null,
+              "sequence": 3,
+              "actor_run_id": "7d4dd327-1806-406d-9846-e94597613728",
+              "recipient_id": "cb83d789-fdc5-47ca-a8de-ef36559be2b6",
+              "actor_session_id": "6930c65b-048d-5bcd-b33f-39d003af6cbc"
+            },
+            "event_id": "f9eedef7-9039-4cfa-a5e7-d548627fc372",
+            "sequence": 18,
+            "event_type": "agent_message",
+            "occurred_at": "2026-11-15T19:24:05.458288+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "waiting_peer",
+              "author": {
+                "id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+                "icon": "bot",
+                "name": "Trưởng nhóm QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#0f766e",
+                  "image": null
+                }
+              },
+              "actor_run_id": "7d4dd327-1806-406d-9846-e94597613728",
+              "coordinator_id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "actor_session_id": "6930c65b-048d-5bcd-b33f-39d003af6cbc"
+            },
+            "event_id": "a64c038d-4994-47ed-aa05-0ace0d115ae1",
+            "sequence": 19,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:24:05.549808+00:00"
+          },
+          {
+            "payload": {
+              "agent": "cb83d789-fdc5-47ca-a8de-ef36559be2b6",
+              "step_id": "0478fdbc-345f-4ea3-820d-f3053416069c",
+              "sequence": 5,
+              "step_key": "delivery:5",
+              "objective": "Deliver addressed work to an independent Agent session"
+            },
+            "event_id": "d8b47725-2245-40bf-b709-6138b470cb8d",
+            "sequence": 20,
+            "event_type": "step_started",
+            "occurred_at": "2026-11-15T19:24:05.635721+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "thinking",
+              "author": {
+                "id": "cb83d789-fdc5-47ca-a8de-ef36559be2b6",
+                "icon": "shield",
+                "name": "Phản biện QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#be123c",
+                  "image": null
+                }
+              },
+              "actor_run_id": "6f679462-3962-4a94-b3c8-60b250c33b5a",
+              "coordinator_id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "actor_session_id": "225ebd36-c31a-5f64-bd3b-7a4a4962d1e3"
+            },
+            "event_id": "e382cf5d-387f-4ae4-98af-a95118924470",
+            "sequence": 21,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:24:05.978328+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "completed",
+              "author": {
+                "id": "cb83d789-fdc5-47ca-a8de-ef36559be2b6",
+                "icon": "shield",
+                "name": "Phản biện QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#be123c",
+                  "image": null
+                }
+              },
+              "actor_run_id": "6f679462-3962-4a94-b3c8-60b250c33b5a",
+              "coordinator_id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "actor_session_id": "225ebd36-c31a-5f64-bd3b-7a4a4962d1e3"
+            },
+            "event_id": "6bc8efb1-4298-40b1-a750-c6ee26527a5e",
+            "sequence": 22,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:24:11.706928+00:00"
+          },
+          {
+            "payload": {
+              "id": "809c0106-99d9-443f-9e61-a2677e95ebd3",
+              "kind": "response",
+              "author": {
+                "id": "cb83d789-fdc5-47ca-a8de-ef36559be2b6",
+                "icon": "shield",
+                "name": "Phản biện QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#be123c",
+                  "image": null
+                }
+              },
+              "content": "Vòng lặp for trong Python dùng để lặp qua một tập hợp các phần tử (như danh sách, chuỗi, hoặc phạm vi số) và thực hiện một khối lệnh cho từng phần tử đó.\n\nVí dụ ngắn:\n```python\nfor i in range(3):\n    print(i)\n```\nKết quả sẽ in ra các số từ 0 đến 2.\n\nVề tài liệu hóa đơn đã cung cấp, đúng là các tài liệu đó không chứa bất kỳ kiến thức lập trình nào.",
+              "metrics": {
+                "status": "completed",
+                "provider": "cloudcode",
+                "latency_ms": 6116,
+                "model_used": "gemini-3.1-flash-lite",
+                "actor_run_id": "6f679462-3962-4a94-b3c8-60b250c33b5a",
+                "input_tokens": 3489,
+                "total_tokens": 3743,
+                "usage_source": "provider",
+                "output_tokens": 254
+              },
+              "reply_to": "ba5f5472-2160-481c-8acb-9b162f3a9972",
+              "sequence": 4,
+              "citations": [],
+              "actor_run_id": "6f679462-3962-4a94-b3c8-60b250c33b5a",
+              "recipient_id": null,
+              "cited_content": "Vòng lặp for trong Python dùng để lặp qua một tập hợp các phần tử (như danh sách, chuỗi, hoặc phạm vi số) và thực hiện một khối lệnh cho từng phần tử đó.\n\nVí dụ ngắn:\n```python\nfor i in range(3):\n    print(i)\n```\nKết quả sẽ in ra các số từ 0 đến 2.\n\nVề tài liệu hóa đơn đã cung cấp, đúng là các tài liệu đó không chứa bất kỳ kiến thức lập trình nào.",
+              "source_policy": {
+                "gaps": [
+                  "unsupported_claims"
+                ],
+                "basis": "limitation",
+                "state": "partial",
+                "intent": {
+                  "method": "bounded_vi_en_rules",
+                  "web_requested": false,
+                  "source_specific": true,
+                  "freshness_required": false
+                },
+                "sources": [],
+                "version": "shared-evidence:v1",
+                "assistance": "general",
+                "next_action": "ask_source",
+                "source_only": false,
+                "support_scope": "catalogued_claims_only",
+                "assessed_claims": 1,
+                "score_semantics": "not_accuracy_probability",
+                "supported_claims": 0
+              },
+              "actor_session_id": "225ebd36-c31a-5f64-bd3b-7a4a4962d1e3"
+            },
+            "event_id": "a6a7b852-2211-4317-b06d-1169bcfcefe6",
+            "sequence": 23,
+            "event_type": "agent_message",
+            "occurred_at": "2026-11-15T19:24:11.762192+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "thinking",
+              "author": {
+                "id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+                "icon": "bot",
+                "name": "Trưởng nhóm QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#0f766e",
+                  "image": null
+                }
+              },
+              "actor_run_id": "7d4dd327-1806-406d-9846-e94597613728",
+              "coordinator_id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "actor_session_id": "6930c65b-048d-5bcd-b33f-39d003af6cbc"
+            },
+            "event_id": "c60e2f57-dc26-4c4b-9c42-d0f9c796c0df",
+            "sequence": 24,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:24:11.838508+00:00"
+          },
+          {
+            "payload": {
+              "group": true,
+              "state": "completed",
+              "author": {
+                "id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+                "icon": "bot",
+                "name": "Trưởng nhóm QA",
+                "revision": 1,
+                "appearance": {
+                  "color": "#0f766e",
+                  "image": null
+                }
+              },
+              "actor_run_id": "7d4dd327-1806-406d-9846-e94597613728",
+              "coordinator_id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "actor_session_id": "6930c65b-048d-5bcd-b33f-39d003af6cbc"
+            },
+            "event_id": "a8560821-e917-4a62-8479-eed474dc1ddb",
+            "sequence": 25,
+            "event_type": "agent_activity",
+            "occurred_at": "2026-11-15T19:24:18.714236+00:00"
+          },
+          {
+            "payload": {
+              "usage": {
+                "steps": 14,
+                "replans": 0,
+                "cost_usd": 0.10254,
+                "tool_calls": 4,
+                "input_tokens": 25210,
+                "output_tokens": 1794,
+                "provider_usage_calls": 14,
+                "estimated_usage_calls": 0
+              },
+              "status": "completed",
+              "error_code": null,
+              "answer_summary": "Vòng lặp `for` trong Python dùng để lặp qua một tập hợp dữ liệu (như danh sách, chuỗi, hoặc dãy số) và thực hiện một khối lệnh cho từng phần tử trong tập hợp đó.\n\nVí dụ ngắn:\n```python\nfor i in range(3):\n    print(i)\n```\nĐoạn mã trên sẽ in ra các số từ 0 đến 2.",
+              "evidence_count": 2
+            },
+            "event_id": "c90f5f7e-d32c-4c73-86dd-268c118aa8f7",
+            "sequence": 26,
+            "event_type": "completed",
+            "occurred_at": "2026-11-15T19:24:18.842304+00:00"
+          }
+        ],
+        "edit_staged": false,
+        "agent_run_id": "2b1c5c16-2e31-4080-9bf9-4a9f53ff0cb9",
+        "agent_status": "completed",
+        "agent_variant": "p3",
+        "collaboration": [
+          {
+            "id": "943df6f7-7a58-48fb-ad8a-322e3bd7886d",
+            "kind": "request",
+            "author": {
+              "id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "icon": "bot",
+              "name": "Trưởng nhóm QA",
+              "revision": 1,
+              "appearance": {
+                "color": "#0f766e",
+                "image": null
+              }
+            },
+            "content": "Đọc lại các tài liệu hóa đơn để xác nhận chúng không chứa kiến thức lập trình.",
+            "reply_to": null,
+            "sequence": 1,
+            "actor_run_id": "7d4dd327-1806-406d-9846-e94597613728",
+            "recipient_id": "8ebb93dd-b667-4a76-8aae-0f5cb1fd8efd",
+            "actor_session_id": "6930c65b-048d-5bcd-b33f-39d003af6cbc"
+          },
+          {
+            "id": "6583d060-e642-4843-b965-0d8731e587c5",
+            "kind": "response",
+            "author": {
+              "id": "8ebb93dd-b667-4a76-8aae-0f5cb1fd8efd",
+              "icon": "search",
+              "name": "Đọc nguồn QA",
+              "revision": 1,
+              "appearance": {
+                "color": "#7c3aed",
+                "image": null
+              }
+            },
+            "content": "Dựa trên việc kiểm tra các tài liệu hóa đơn giả lập (`qa-invoice.txt`), các nội dung này chỉ ghi nhận thông tin giao dịch học tập (mã hóa đơn, người bán, người mua, mô tả buổi học, tổng tiền)  và trạng thái thanh toán .\n\nVòng lặp `for` trong Python được sử dụng để duyệt qua các phần tử của một cấu trúc dữ liệu (như danh sách, chuỗi, hoặc phạm vi số). Dưới đây là một ví dụ ngắn gọn:\n\n```python\n# Duyệt qua từng loại trái cây trong danh sách\nfruits = [\"apple\", \"banana\", \"cherry\"]\nfor fruit in fruits:\n    print(fruit)\n```\n\nCác tài liệu hóa đơn đã cung cấp chỉ chứa thông tin giao dịch và không đề cập đến kiến thức lập trình.",
+            "metrics": {
+              "status": "completed",
+              "provider": "cloudcode",
+              "latency_ms": 13871,
+              "model_used": "gemini-3.1-flash-lite",
+              "actor_run_id": "a5c4e2e2-7689-47cd-964d-1e1c650f8f6e",
+              "input_tokens": 8729,
+              "total_tokens": 9517,
+              "usage_source": "provider",
+              "output_tokens": 788
+            },
+            "reply_to": "943df6f7-7a58-48fb-ad8a-322e3bd7886d",
+            "sequence": 2,
+            "citations": [
+              {
+                "quote": "Status: awaiting payment. There is no payment account field in this fixture.\n\nThis file is synthetic acceptance data, not evidence of a real transaction.",
+                "locator": {
+                  "columns": [],
+                  "page_end": 1,
+                  "page_start": 1
+                },
+                "chunk_id": "e6b4e3a1-ed41-4e9a-85c9-1808d31e920c",
+                "modality": "text",
+                "provenance": [
+                  {
+                    "parser": "direct",
+                    "page_idx": 0,
+                    "section_path": [],
+                    "source_format": "txt"
+                  },
+                  {
+                    "parser": "direct",
+                    "block_id": "e88e15c8f131d55aa707e3be",
+                    "page_idx": 0,
+                    "section_path": [],
+                    "source_format": "txt"
+                  }
+                ],
+                "document_id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+                "evidence_id": "7921a93b-6fb7-5d87-aca9-f5b78d2b6011",
+                "page_number": 1,
+                "display_index": 1,
+                "document_title": "qa-invoice.txt"
+              },
+              {
+                "quote": "SYNTHETIC QA FIXTURE - NOT A REAL INVOICE\n\nInvoice ID: HD-QA-001. Version: 1. Issued: 2026-11-15.\n\nSeller: QA Learning Lab. Buyer: QA Student.\n\nDescription: three learning sessions, 1,000,000 VND each.\n\nSubtotal: 3,000,000 VND. Tax: 250,000 VND. Total: 3,250,000 VND.\n\nStatus: awaiting payment. There is no payment account field in this fixture.",
+                "locator": {
+                  "columns": [],
+                  "page_end": 1,
+                  "page_start": 1
+                },
+                "chunk_id": "3a88e0c2-ae14-4927-9a0e-83aef85a3ca4",
+                "modality": "text",
+                "provenance": [
+                  {
+                    "parser": "direct",
+                    "page_idx": 0,
+                    "section_path": [],
+                    "source_format": "txt"
+                  },
+                  {
+                    "parser": "direct",
+                    "block_id": "e88e15c8f131d55aa707e3be",
+                    "page_idx": 0,
+                    "section_path": [],
+                    "source_format": "txt"
+                  }
+                ],
+                "document_id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+                "evidence_id": "9a36eed2-053b-54df-8b61-04de9f3b3fcb",
+                "page_number": 1,
+                "display_index": 2,
+                "document_title": "qa-invoice.txt"
+              }
+            ],
+            "actor_run_id": "a5c4e2e2-7689-47cd-964d-1e1c650f8f6e",
+            "recipient_id": null,
+            "cited_content": "Dựa trên việc kiểm tra các tài liệu hóa đơn giả lập (`qa-invoice.txt`), các nội dung này chỉ ghi nhận thông tin giao dịch học tập (mã hóa đơn, người bán, người mua, mô tả buổi học, tổng tiền) [2] và trạng thái thanh toán [1].\n\nVòng lặp `for` trong Python được sử dụng để duyệt qua các phần tử của một cấu trúc dữ liệu (như danh sách, chuỗi, hoặc phạm vi số). Dưới đây là một ví dụ ngắn gọn:\n\n```python\n# Duyệt qua từng loại trái cây trong danh sách\nfruits = [\"apple\", \"banana\", \"cherry\"]\nfor fruit in fruits:\n    print(fruit)\n```\n\nCác tài liệu hóa đơn đã cung cấp chỉ chứa thông tin giao dịch và không đề cập đến kiến thức lập trình.",
+            "source_policy": {
+              "gaps": [
+                "verification_not_accepted",
+                "unsupported_claims"
+              ],
+              "basis": "sources",
+              "state": "partial",
+              "intent": {
+                "method": "bounded_vi_en_rules",
+                "web_requested": false,
+                "source_specific": true,
+                "freshness_required": false
+              },
+              "sources": [
+                {
+                  "id": "7921a93b-6fb7-5d87-aca9-f5b78d2b6011",
+                  "url": null,
+                  "title": "qa-invoice.txt",
+                  "origin": "document"
+                },
+                {
+                  "id": "9a36eed2-053b-54df-8b61-04de9f3b3fcb",
+                  "url": null,
+                  "title": "qa-invoice.txt",
+                  "origin": "document"
+                }
+              ],
+              "version": "shared-evidence:v1",
+              "assistance": "general",
+              "next_action": "ask_source",
+              "source_only": false,
+              "support_scope": "catalogued_claims_only",
+              "assessed_claims": 2,
+              "score_semantics": "not_accuracy_probability",
+              "supported_claims": 1
+            },
+            "actor_session_id": "c31945ec-f038-5b40-a41c-cbda4fb1a076"
+          },
+          {
+            "id": "ba5f5472-2160-481c-8acb-9b162f3a9972",
+            "kind": "request",
+            "author": {
+              "id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+              "icon": "bot",
+              "name": "Trưởng nhóm QA",
+              "revision": 1,
+              "appearance": {
+                "color": "#0f766e",
+                "image": null
+              }
+            },
+            "content": "Kiểm tra và xác nhận đóng góp của Đọc nguồn QA về việc hóa đơn không chứa kiến thức lập trình.",
+            "reply_to": null,
+            "sequence": 3,
+            "actor_run_id": "7d4dd327-1806-406d-9846-e94597613728",
+            "recipient_id": "cb83d789-fdc5-47ca-a8de-ef36559be2b6",
+            "actor_session_id": "6930c65b-048d-5bcd-b33f-39d003af6cbc"
+          },
+          {
+            "id": "809c0106-99d9-443f-9e61-a2677e95ebd3",
+            "kind": "response",
+            "author": {
+              "id": "cb83d789-fdc5-47ca-a8de-ef36559be2b6",
+              "icon": "shield",
+              "name": "Phản biện QA",
+              "revision": 1,
+              "appearance": {
+                "color": "#be123c",
+                "image": null
+              }
+            },
+            "content": "Vòng lặp for trong Python dùng để lặp qua một tập hợp các phần tử (như danh sách, chuỗi, hoặc phạm vi số) và thực hiện một khối lệnh cho từng phần tử đó.\n\nVí dụ ngắn:\n```python\nfor i in range(3):\n    print(i)\n```\nKết quả sẽ in ra các số từ 0 đến 2.\n\nVề tài liệu hóa đơn đã cung cấp, đúng là các tài liệu đó không chứa bất kỳ kiến thức lập trình nào.",
+            "metrics": {
+              "status": "completed",
+              "provider": "cloudcode",
+              "latency_ms": 6116,
+              "model_used": "gemini-3.1-flash-lite",
+              "actor_run_id": "6f679462-3962-4a94-b3c8-60b250c33b5a",
+              "input_tokens": 3489,
+              "total_tokens": 3743,
+              "usage_source": "provider",
+              "output_tokens": 254
+            },
+            "reply_to": "ba5f5472-2160-481c-8acb-9b162f3a9972",
+            "sequence": 4,
+            "citations": [],
+            "actor_run_id": "6f679462-3962-4a94-b3c8-60b250c33b5a",
+            "recipient_id": null,
+            "cited_content": "Vòng lặp for trong Python dùng để lặp qua một tập hợp các phần tử (như danh sách, chuỗi, hoặc phạm vi số) và thực hiện một khối lệnh cho từng phần tử đó.\n\nVí dụ ngắn:\n```python\nfor i in range(3):\n    print(i)\n```\nKết quả sẽ in ra các số từ 0 đến 2.\n\nVề tài liệu hóa đơn đã cung cấp, đúng là các tài liệu đó không chứa bất kỳ kiến thức lập trình nào.",
+            "source_policy": {
+              "gaps": [
+                "unsupported_claims"
+              ],
+              "basis": "limitation",
+              "state": "partial",
+              "intent": {
+                "method": "bounded_vi_en_rules",
+                "web_requested": false,
+                "source_specific": true,
+                "freshness_required": false
+              },
+              "sources": [],
+              "version": "shared-evidence:v1",
+              "assistance": "general",
+              "next_action": "ask_source",
+              "source_only": false,
+              "support_scope": "catalogued_claims_only",
+              "assessed_claims": 1,
+              "score_semantics": "not_accuracy_probability",
+              "supported_claims": 0
+            },
+            "actor_session_id": "225ebd36-c31a-5f64-bd3b-7a4a4962d1e3"
+          }
+        ],
+        "prompt_tokens": 25210,
+        "source_policy": {
+          "gaps": [
+            "verification_not_accepted",
+            "unsupported_claims"
+          ],
+          "basis": "limitation",
+          "state": "partial",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": true,
+            "freshness_required": false
+          },
+          "sources": [],
+          "version": "shared-evidence:v1",
+          "assistance": "general",
+          "next_action": "ask_source",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 2,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 0
+        },
+        "execution_mode": "multi_agent",
+        "group_revision": 1,
+        "quality_scores": {
+          "agentic": {
+            "total_claims": 2,
+            "bounded_replan": true,
+            "supported_claims": 1,
+            "verification_action": "refuse",
+            "verification_confidence": 1.0
+          }
+        },
+        "agent_citations": [],
+        "cache_key_parts": {
+          "mode": "hybrid",
+          "image_hash": null,
+          "query_hash": "154d2b853f292dc0a6377a1e",
+          "execution_mode": "rag",
+          "conversation_id": "8cf9c83e-9d86-4f0b-9e8d-4fcf691d4f8a",
+          "document_ids_hash": "30dfed754a9678e7",
+          "source_constraint": null,
+          "image_generation_mode": false
+        },
+        "citations_count": 0,
+        "model_requested": "gemini-3.1-flash-lite",
+        "responding_agent": {
+          "id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+          "icon": "bot",
+          "name": "Trưởng nhóm QA",
+          "revision": 1,
+          "appearance": {
+            "color": "#0f766e",
+            "image": null
+          }
+        },
+        "stage_timings_ms": {},
+        "completion_tokens": 1794,
+        "group_coordinator": {
+          "id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+          "icon": "bot",
+          "name": "Trưởng nhóm QA",
+          "revision": 1,
+          "appearance": {
+            "color": "#0f766e",
+            "image": null
+          }
+        },
+        "is_image_response": false,
+        "learning_decision": null,
+        "source_constraint": null,
+        "role_metadata_type": "runtime",
+        "image_generation_mode": false,
+        "edit_target_message_id": null,
+        "source_constraint_route": null,
+        "responding_agent_metrics": {
+          "status": "completed",
+          "provider": "cloudcode",
+          "latency_ms": 32014,
+          "model_used": "gemini-3.1-flash-lite",
+          "actor_run_id": "7d4dd327-1806-406d-9846-e94597613728",
+          "input_tokens": 12992,
+          "total_tokens": 13744,
+          "usage_source": "provider",
+          "output_tokens": 752
+        }
+      },
+      "errors": [],
+      "event_types": [
+        "progress",
+        "run_started",
+        "step_started",
+        "agent_activity",
+        "agent_message",
+        "agent_activity",
+        "step_started",
+        "agent_activity",
+        "agent_activity",
+        "step_started",
+        "evidence_found",
+        "agent_activity",
+        "agent_activity",
+        "step_started",
+        "evidence_found",
+        "agent_activity",
+        "agent_message",
+        "agent_activity",
+        "agent_message",
+        "agent_activity",
+        "step_started",
+        "agent_activity",
+        "agent_activity",
+        "agent_message",
+        "agent_activity",
+        "agent_activity",
+        "completed",
+        "token",
+        "metadata",
+        "saved",
+        "done"
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "Trợ lý QA",
+      "description": "Dữ liệu kiểm thử tổng hợp, không phải tài liệu thật.",
+      "icon": "book",
+      "appearance": {
+        "color": "#2563eb",
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Use Vietnamese. For source questions use a granted search tool before answering; cite current evidence indices. Keep each public contribution under 120 words. Do your own addressed work; do not delegate back or start unnecessary peer calls.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 900,
+        "tool_ids": [
+          "create_text_file:v1",
+          "memory_propose:v1",
+          "memory_read:v1",
+          "memory_search:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "9b8184d4-7963-44d0-816f-785b0f3de7c5"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "041e465f-6299-4c8f-82b5-d95daa3cfd76",
+      "workspace_id": "552f9b76-b120-47d1-8daf-ca8c87a7b0e3",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-15T13:40:21.903931Z",
+      "updated_at": "2026-11-15T13:40:21.903931Z"
+    },
+    {
+      "name": "Trưởng nhóm QA",
+      "description": "Dữ liệu kiểm thử tổng hợp, không phải tài liệu thật.",
+      "icon": "bot",
+      "appearance": {
+        "color": "#0f766e",
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Use Vietnamese. For source questions use a granted search tool before answering; cite current evidence indices. Keep each public contribution under 120 words. When a group source question requires collaboration, delegate a concrete source-reading task to the source reader and a check to the reviewer, then synthesize their public findings. Never invent their answers.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 900,
+        "tool_ids": [
+          "create_text_file:v1",
+          "memory_propose:v1",
+          "memory_read:v1",
+          "memory_search:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "9b8184d4-7963-44d0-816f-785b0f3de7c5"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+      "workspace_id": "552f9b76-b120-47d1-8daf-ca8c87a7b0e3",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-15T13:40:23.007370Z",
+      "updated_at": "2026-11-15T13:40:23.007370Z"
+    },
+    {
+      "name": "Đọc nguồn QA",
+      "description": "Dữ liệu kiểm thử tổng hợp, không phải tài liệu thật.",
+      "icon": "search",
+      "appearance": {
+        "color": "#7c3aed",
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Use Vietnamese. For source questions use a granted search tool before answering; cite current evidence indices. Keep each public contribution under 120 words. Do your own addressed work; do not delegate back or start unnecessary peer calls.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 900,
+        "tool_ids": [
+          "create_text_file:v1",
+          "memory_propose:v1",
+          "memory_read:v1",
+          "memory_search:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "9b8184d4-7963-44d0-816f-785b0f3de7c5"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "8ebb93dd-b667-4a76-8aae-0f5cb1fd8efd",
+      "workspace_id": "552f9b76-b120-47d1-8daf-ca8c87a7b0e3",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-15T13:40:24.068303Z",
+      "updated_at": "2026-11-15T13:40:24.068303Z"
+    },
+    {
+      "name": "Phản biện QA",
+      "description": "Dữ liệu kiểm thử tổng hợp, không phải tài liệu thật.",
+      "icon": "shield",
+      "appearance": {
+        "color": "#be123c",
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Use Vietnamese. For source questions use a granted search tool before answering; cite current evidence indices. Keep each public contribution under 120 words. Do your own addressed work; do not delegate back or start unnecessary peer calls.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 900,
+        "tool_ids": [
+          "create_text_file:v1",
+          "memory_propose:v1",
+          "memory_read:v1",
+          "memory_search:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "9b8184d4-7963-44d0-816f-785b0f3de7c5"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "cb83d789-fdc5-47ca-a8de-ef36559be2b6",
+      "workspace_id": "552f9b76-b120-47d1-8daf-ca8c87a7b0e3",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-15T13:40:25.284784Z",
+      "updated_at": "2026-11-15T13:40:25.284784Z"
+    }
+  ],
+  "documents": [
+    {
+      "id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+      "filename": "qa-invoice.txt",
+      "status": "READY_ENRICHED",
+      "chunk_count": 2
+    },
+    {
+      "id": "7e3de2ad-8787-43d9-9ead-bd73125dfa63",
+      "filename": "qa-conflict.txt",
+      "status": "READY_BASIC",
+      "chunk_count": 1
+    }
+  ],
+  "conversations": [
+    {
+      "id": "4472d735-8ab1-482b-bfcb-fd104f8982a4",
+      "surface": "chat",
+      "title": "CHAT · Khái niệm ngoài học liệu"
+    },
+    {
+      "id": "aca13ef3-3f26-4e61-b45a-090ef93f6a3a",
+      "surface": "agent",
+      "title": "AGENT · Khái niệm ngoài học liệu"
+    },
+    {
+      "id": "8cf9c83e-9d86-4f0b-9e8d-4fcf691d4f8a",
+      "surface": "group",
+      "title": "GROUP · Khái niệm ngoài học liệu"
+    }
+  ],
+  "live_requests": 3,
+  "workspace_id": "552f9b76-b120-47d1-8daf-ca8c87a7b0e3",
+  "workspace_name": "Kiểm thử Agent & nguồn yếu - 15/11/2026",
+  "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+  "model": "gemini-3.1-flash-lite",
+  "skill_id": "9b8184d4-7963-44d0-816f-785b0f3de7c5",
+  "previous_receipt": "agent-workspace-acceptance-20261116-v2.json",
+  "expected_live_cases": 3,
+  "web_capability": {
+    "available": false,
+    "provider": null,
+    "consent_required": true,
+    "max_queries": 2,
+    "max_pages": 4,
+    "expires_in": 600
+  },
+  "finished_at": "2026-11-15T19:24:19.015653+00:00",
+  "evaluation_session_revoked": true,
+  "active_agent_runs": 0,
+  "pass_checks": false
+}

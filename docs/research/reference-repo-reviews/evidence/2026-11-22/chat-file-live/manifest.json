@@ -1,0 +1,313 @@
+{
+  "version": "chat-file-live-evidence:v1",
+  "created_at": "2026-11-22T07:49:00.666Z",
+  "scope": "Technical repairs pass; full live-model Word acceptance remains unpassed due to quota. Raw failures retained.",
+  "group_input_cap": 32000,
+  "legacy": [
+    {
+      "name": "agent-panel-recall",
+      "files": 49,
+      "manifest_sha256": "1d018f171b332a9cbcb934fbc6bd266e7b52855f35fb3e52cd496eaaaa877c65",
+      "verified": true
+    },
+    {
+      "name": "document-files",
+      "files": 121,
+      "manifest_sha256": "7ed6b706a6686373959a6cf818a2f0a5c4ceef3cda6a7e77f9c0427da9ea0d97",
+      "verified": true
+    }
+  ],
+  "serving_source_verified": true,
+  "files": [
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795331139966/failure.png",
+      "bytes": 114164,
+      "sha256": "9c8a532d3b7c9e3f6eca3818d849e2c112030d16f1556db773d4011166cd4235"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795331139966/result.json",
+      "bytes": 8395,
+      "sha256": "cc149e72c5a6181afc3aee5683dca518f20ea3c2e304ab3beb769aef6dee9392"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795331245555/chat-1440.png",
+      "bytes": 178210,
+      "sha256": "2ef1a89b8829e5bf7e5d42bc4ef5a0c887e0636e8dca385742141def18fe6ba5"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795331245555/chat-320.png",
+      "bytes": 72955,
+      "sha256": "f38a77e40f4a3f14d4609b7ee0c328da6cdc4e6bf56edadb042288282728216d"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795331245555/chat-390.png",
+      "bytes": 78829,
+      "sha256": "9e18b751ecd20b6974d1736aea38603b1728c54d4f2026c3bf0ea430fed38f0e"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795331245555/create-word.sse.txt",
+      "bytes": 15512,
+      "sha256": "418dd30eaa7a776dcb46c5fd1b2bb7e100135b963dedbdd59d769abcb8cbed2b"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795331245555/downloads/study-artifact-972bb737-7dd0-53b8-b67a-2002390024b7.docx",
+      "bytes": 36922,
+      "sha256": "6bc849410f0e4aa3888996f6b521726d30168560124e4a67fe4ef387d2e6d7f3"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795331245555/followup-context.sse.txt",
+      "bytes": 13924,
+      "sha256": "8ef585b562c45f9c2c8752a6dc54487172f13074af4bb0fb9a349d05de8b7ff4"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795331245555/result.json",
+      "bytes": 158533,
+      "sha256": "1faa05526d1062893b07ecf877617e0718dfeeb44c12a566498b55225dcd711e"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795331245555/source-answer.sse.txt",
+      "bytes": 15783,
+      "sha256": "0770037dcc0b8971b06b4f6163be3f5dfd1eaec119c737f3cd5139fca180ece6"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795331768760/failure.png",
+      "bytes": 113528,
+      "sha256": "f59de91376685c2f9271205ecb891dac9a307f5effeb26febab5e2ca6a468058"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795331768760/result.json",
+      "bytes": 9656,
+      "sha256": "fd5a8a674e7527f0a16dbf496d5042b33ca9e257d4dd2da636cf87f02fb6eb6a"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795333041504/create-word.sse.txt",
+      "bytes": 11500,
+      "sha256": "fe43fbc4c5685075a14942f8bfdbdb6147b1258439a38454e8e683235acdbc56"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795333041504/downloads/study-artifact-22ebdcaa-8823-56ee-a07d-4bfa4602cca6.docx",
+      "bytes": 36758,
+      "sha256": "c9c92f3eb5655a54ecd1d206c0470db5daa44333a3dd09553e4badc3ab1efb14"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795333041504/failure.png",
+      "bytes": 171137,
+      "sha256": "0e6f670c4fada106ce0cabd307b0c4f74a22f67bcb960864b894f85cd1b1842d"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795333041504/followup-context.sse.txt",
+      "bytes": 3645,
+      "sha256": "264efec89641db862db4b889627a210c86547d7ebdab1a27d282838c91ed420d"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795333041504/result.json",
+      "bytes": 111397,
+      "sha256": "fbee7a20dbafa33008399813574fb4a2577264b4e923c39e20b15cbdcdacee3b"
+    },
+    {
+      "path": "receipts/fe/test-results/chat-file-live-1795333041504/source-answer.sse.txt",
+      "bytes": 15704,
+      "sha256": "77cf390c14291dcea7ee54cb8c65dbe5a78e2dbd8bba6ddde551770271789120"
+    },
+    {
+      "path": "receipts/fe/test-results/deployment-2026-11-22T07-45-44.534Z.json",
+      "bytes": 1697,
+      "sha256": "48399a4534408d0212e49f7155be59b586cc1ecc0a7360c7e3158b002343ab80"
+    },
+    {
+      "path": "receipts/server/evaluation/results/chat-file-live-notebook-20261122-v1.xml",
+      "bytes": 13918,
+      "sha256": "8bed1450f164c914864d411a2dd171d8483f4b7f6c8919fdddc3547c01ef09cc"
+    },
+    {
+      "path": "receipts/server/evaluation/results/chat-file-live-notebook-20261122-v2.xml",
+      "bytes": 7427,
+      "sha256": "1b210e59e2bd8c1661229b6d26d857090e27b36ca9c1e25150220618192884e0"
+    },
+    {
+      "path": "receipts/server/evaluation/results/chat-file-live-notebook-20261122-v3.xml",
+      "bytes": 14238,
+      "sha256": "7b2e30d8d397c71770d6c00f2c702694e5d8f7fadc3569506886d60815933adf"
+    },
+    {
+      "path": "receipts/server/evaluation/results/chat-file-live-regression-20261122-v1.xml",
+      "bytes": 44995,
+      "sha256": "52e6bf9653c4f8af14feaef3719f458a6a294edf37cbdffafb042d78ef490c98"
+    },
+    {
+      "path": "receipts/server/evaluation/results/chat-file-live-regression-20261122-v2.xml",
+      "bytes": 47993,
+      "sha256": "e3d6e0cf48708dd8c69d8ce8c88a2ebfac6ce69822f111db88a43c65b704dce9"
+    },
+    {
+      "path": "receipts/server/evaluation/results/chat-file-live-regression-20261122-v3.xml",
+      "bytes": 50971,
+      "sha256": "306c3411eb53d757bbcc6eb754c87f02de979aed55e6c776591f302aaf71272f"
+    },
+    {
+      "path": "receipts/server/evaluation/results/chat-file-live-regression-20261122-v4.xml",
+      "bytes": 51724,
+      "sha256": "864f91881c67d587ab5a013f5481f24732cc996a7177e201dd1d12667b00918e"
+    },
+    {
+      "path": "receipts/server/evaluation/results/chat-file-live-serving-20261122-v1.json",
+      "bytes": 3264,
+      "sha256": "69e680f1ca49b5cea1b6a50d5437cc59c7792c1c1d93c6ac4c0ea7da26db492f"
+    },
+    {
+      "path": "receipts/server/evaluation/results/context-idle-20261122-chat-file-final.json",
+      "bytes": 219,
+      "sha256": "b3cca7c08555370fdf2268bcfc7ef4119184a8b0c2e4c2632a8370ffaf3fff9c"
+    },
+    {
+      "path": "receipts/server/evaluation/results/local-fe-package-20261122-document-files-v2.json",
+      "bytes": 644,
+      "sha256": "9d103557369016e5fc40675f9454b42313eb410556c6435d700037ae9d840265"
+    },
+    {
+      "path": "source/AGENTS.md",
+      "bytes": 116912,
+      "sha256": "b9e6ce37c6a727a24ec418a2e2602d52f78854ec60f98c85adb7d5d04360cf77"
+    },
+    {
+      "path": "source/docs/agent-build-2026-11-13/CHAT_FILE_LIVE_2026_11_22.md",
+      "bytes": 5976,
+      "sha256": "bc82bba04866ad043191a25784b9bc6a91eb1ab09c6e3a167c895cb630e8425c"
+    },
+    {
+      "path": "source/docs/agent-build-2026-11-13/README.md",
+      "bytes": 10997,
+      "sha256": "e78c66dbe2addba44f3da495644114408c759a9f23b396f2d2341044d23213e7"
+    },
+    {
+      "path": "source/docs/API_REFERENCE.md",
+      "bytes": 140421,
+      "sha256": "fa97744ae2edc0476648732573d82a595bcbd8a91f43e1a288f5c2029e507a1e"
+    },
+    {
+      "path": "source/docs/chat_modes_matrix.md",
+      "bytes": 21498,
+      "sha256": "40b767bc4a3cf118ea7c6e17fafb84c01ce5d8fe87da54e07088a8956f6d562b"
+    },
+    {
+      "path": "source/docs/IMPLEMENTATION_PLAN.md",
+      "bytes": 127608,
+      "sha256": "05e4ae3cc804107c517638d8438aa7371be603d464803509fa16e6e964eb9d29"
+    },
+    {
+      "path": "source/docs/READ_FIRST_CURRENT_WORK.md",
+      "bytes": 57448,
+      "sha256": "adee3098285930ea9e5c4e5ed1f7c50e296e556e4a141f94ed95548ab2723fb9"
+    },
+    {
+      "path": "source/docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "bytes": 193252,
+      "sha256": "a6d9bc8e3784aa1736dc1187e9dc3f5dace9b9bcab927061777c2b42f8e26d0f"
+    },
+    {
+      "path": "source/docs/reports/weekly/WEEK_10_RESEARCH_PROGRESS_REPORT.md",
+      "bytes": 12598,
+      "sha256": "579c9ce8ab078fb77364885d8e1af6c5fdb8a273f3d8181dcec997b142a53996"
+    },
+    {
+      "path": "source/docs/uml/06_chat_full_flow.puml",
+      "bytes": 76020,
+      "sha256": "d278999268cf2b0d7f302866968a8df10d72f15918581bd8ef70b4764f6aaba8"
+    },
+    {
+      "path": "source/docs/uml/07_agent_full_flow.puml",
+      "bytes": 28337,
+      "sha256": "7e8cce7e77f0a49aace7a6d51aa1742b2be84e4a516e0676287239c92d9836fa"
+    },
+    {
+      "path": "source/fe/scripts/chat-file-live-browser.mjs",
+      "bytes": 19115,
+      "sha256": "d4ede16f0cf8a6e7180d6644b491242cc24c80a0b0591e95a812ba6feb4c9713"
+    },
+    {
+      "path": "source/scripts/freeze_chat_file_live_evidence.mjs",
+      "bytes": 5237,
+      "sha256": "4a872a0871855a50f580123f1a4b227bc23afd9e18f20b70e071cb67e3f14814"
+    },
+    {
+      "path": "source/scripts/generate_codebase_inventory.py",
+      "bytes": 32107,
+      "sha256": "66f8d91c37155664d728b60110d4187763d1dc4361d96594e0291c1d1b931d09"
+    },
+    {
+      "path": "source/server/app/schemas/agents.py",
+      "bytes": 10619,
+      "sha256": "474707d05aea08ef2b7fc95a7fffdfc7085b7a15d78dcdbdb07605cd221b2ddf"
+    },
+    {
+      "path": "source/server/app/services/agentic/definitions.py",
+      "bytes": 24850,
+      "sha256": "c1a294950296b1e9c188970a14db6e334bd11aba2bb6739aface8a900a67f54a"
+    },
+    {
+      "path": "source/server/app/services/conversation/chat_pipeline.py",
+      "bytes": 300784,
+      "sha256": "6343f9603a2aa7b33267c1513040f392b297f965588c5c9da4400658cc06edff"
+    },
+    {
+      "path": "source/server/app/services/conversation/document_answer_repair.py",
+      "bytes": 4545,
+      "sha256": "a6290e50992a49694bebcf7efa4a0863348da177fb699d4450894a857fe9de16"
+    },
+    {
+      "path": "source/server/app/services/conversation/evidence_policy.py",
+      "bytes": 18333,
+      "sha256": "969bdc83ea4402252d36fa0050c84da041aa829d93817dd087561626e23cddfa"
+    },
+    {
+      "path": "source/server/app/services/conversation/evidence_review.py",
+      "bytes": 5189,
+      "sha256": "edd7066d8d117cf9ee8ca2e96ec67e101dddbb872aef306d2fbe608777eefe87"
+    },
+    {
+      "path": "source/server/app/services/study/document_file_repository.py",
+      "bytes": 11365,
+      "sha256": "3dc1ec9c6d4dadb93e9e920b69b0b2ea1320633fd3cc201793558e35d7cee7ea"
+    },
+    {
+      "path": "source/server/app/services/study/document_files.py",
+      "bytes": 14337,
+      "sha256": "6179f00fcf6ef80aa099e1e304e1d8f51d9f716e72bafb6f84fe515d4c1dcea7"
+    },
+    {
+      "path": "source/server/app/services/study/notebook_assistant_service.py",
+      "bytes": 30959,
+      "sha256": "3e891655c96da58c7a131f905072709a57eead826f61fcb6e2201c3b6de0b051"
+    },
+    {
+      "path": "source/server/evaluation/chat_file_serving_acceptance.py",
+      "bytes": 5113,
+      "sha256": "6503fca49914cb98b9f9e10b1ccef1bf3907629fd53c15364ef4cb5a10223786"
+    },
+    {
+      "path": "source/server/tests/agentic/test_agent_definitions.py",
+      "bytes": 20029,
+      "sha256": "aa3909312edc8437a019bd4a14e2c9bce8c82b790db452324c0ba8f92bd02b21"
+    },
+    {
+      "path": "source/server/tests/agentic/test_document_answer_repair.py",
+      "bytes": 3067,
+      "sha256": "897db60f5b37d755063008de611ed14d4b1819c0c0944fd65913a7f8eda98ccb"
+    },
+    {
+      "path": "source/server/tests/agentic/test_document_files.py",
+      "bytes": 20924,
+      "sha256": "bf61c0a354189b87f00dc5f87cc52a85a4c623599603f82ef33f865b8bbdf17e"
+    },
+    {
+      "path": "source/server/tests/agentic/test_evidence_policy.py",
+      "bytes": 20356,
+      "sha256": "4fe10f257d1d9b4b90d4133521259360aabfa14c64a1059a667d628a19ea64f2"
+    },
+    {
+      "path": "source/server/tests/notebook_assistant/test_sources.py",
+      "bytes": 9819,
+      "sha256": "2a20c382257db931ed1510880d5126ee5add9eeac76ba08b258bbe0070bbbcc5"
+    }
+  ]
+}

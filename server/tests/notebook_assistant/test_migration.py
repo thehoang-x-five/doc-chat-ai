@@ -22,7 +22,12 @@ def test_single_additive_migration_head():
             parents = values.get("down_revision")
             revisions[values["revision"]] = parents
             referenced.update([parents] if isinstance(parents, str) else parents or [])
-    assert set(revisions) - referenced == {"notebook_assistant_v1"}
+    assert set(revisions) - referenced == {"team_task_store_v1"}
+    assert revisions["team_task_store_v1"] == "execution_store_v1"
+    assert revisions["execution_store_v1"] == "notebook_workspace_v1"
+    assert revisions["notebook_workspace_v1"] == "scoped_context_v2"
+    assert revisions["scoped_context_v2"] == "notebook_evidence_v1"
+    assert revisions["notebook_evidence_v1"] == "notebook_assistant_v1"
     assert revisions["notebook_assistant_v1"] == "reviewed_agent_memory_v1"
 
 
@@ -62,6 +67,17 @@ async def test_additive_upgrade_downgrade_in_separate_migration_database(monkeyp
         module.upgrade()
         assert set(sa.inspect(connection).get_table_names(schema=schema)) == before | {"notebook_assistant_threads", "notebook_assistant_turns"}
         assert connection.scalar(sa.select(marker.c.id)) == 7
+        evidence_path = Path(__file__).resolve().parents[2] / "alembic/versions/add_notebook_evidence.py"
+        evidence_spec = importlib.util.spec_from_file_location("notebook_evidence_migration_under_test", evidence_path)
+        evidence_module = importlib.util.module_from_spec(evidence_spec)
+        evidence_spec.loader.exec_module(evidence_module)
+        monkeypatch.setattr(evidence_module, "op", Operations(MigrationContext.configure(connection)))
+        evidence_module.upgrade()
+        columns = {column["name"]: column for column in sa.inspect(connection).get_columns("notebook_assistant_turns", schema=schema)}
+        assert columns["evidence_json"]["nullable"] is False
+        assert connection.scalar(sa.select(marker.c.id)) == 7
+        evidence_module.downgrade()
+        assert "evidence_json" not in {column["name"] for column in sa.inspect(connection).get_columns("notebook_assistant_turns", schema=schema)}
         module.downgrade()
         assert set(sa.inspect(connection).get_table_names(schema=schema)) == before
         assert connection.scalar(sa.select(marker.c.id)) == 7

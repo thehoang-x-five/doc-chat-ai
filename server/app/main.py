@@ -43,6 +43,8 @@ async def lifespan(app: FastAPI):
 
         await asyncio.to_thread(ensure_scanner_available)
     logger.info("Starting OCR Service...")
+    from app.services.conversation.execution_exporter import get_exporter
+    get_exporter()
     logger.info(f"Storage directory: {settings.STORAGE_DIR}")
     logger.info(f"Default parser: {settings.DEFAULT_PARSER}")
     
@@ -176,6 +178,8 @@ async def lifespan(app: FastAPI):
                     seconds=settings.AGENTIC_STALE_RUN_SECONDS
                 )
                 async with AsyncSessionLocal() as session:
+                    from app.services.agentic.actor_wait import reconcile_waits
+                    await reconcile_waits(session)
                     count = await AgentRunRepository(session).reconcile_stale_runs(
                         cutoff=cutoff
                     )
@@ -312,6 +316,8 @@ async def lifespan(app: FastAPI):
         logger.warning("Database engine shutdown failed: %s", exc)
     
     logger.info("Shutting down OCR Service...")
+    from app.services.conversation.execution_exporter import close_exporter
+    await asyncio.to_thread(close_exporter)
     # Cleanup jobs
     job_store.cleanup_all()
 

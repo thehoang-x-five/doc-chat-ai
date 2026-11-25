@@ -34,7 +34,7 @@ async def test_chat_has_one_execution_policy():
 
 
 @pytest.mark.asyncio
-async def test_cache_key_does_not_contain_raw_query(db_session):
+async def test_cache_key_does_not_contain_raw_query(db_session, monkeypatch):
     """Verify that the dedup cache key is privacy-safe and does not store the raw query text."""
     pipeline = ChatPipeline(db_session)
     conv_id = uuid4()
@@ -53,7 +53,13 @@ async def test_cache_key_does_not_contain_raw_query(db_session):
     assert "secret" not in cache_query, "Cache key must not contain raw query text"
     assert "query_hash" in cache_query or "[query_hash=" in cache_query, "Cache key must contain query hash"
     assert f"[conversation_id={conv_id}]" in cache_query, "Cache key must include conversation_id"
-    assert "[policy=policy:v12-unified-chat]" in cache_query
+    assert f"[policy={ChatPipeline._CACHE_POLICY_VERSION}]" in cache_query
+    monkeypatch.setattr(pipeline, "_CACHE_POLICY_VERSION", "policy:test-new-revision")
+    revised = pipeline._build_dedup_cache_query(
+        query="This is a secret query containing PII", conversation_id=conv_id,
+        has_image=False, image_generation_mode=False, image_hash="",
+        model="gemini-2.5-flash", document_ids=[])
+    assert revised != cache_query and "[policy=policy:test-new-revision]" in revised
 
 
 @pytest.mark.asyncio
@@ -511,7 +517,18 @@ def test_stream_citation_payload_keeps_numbering_and_provenance():
         "page_end": 3,
         "provenance": [{"page": 2}],
         "score": 0.91,
+        "locator": {},
+        "evidence_id": None,
     }]
+
+
+def test_stream_citation_preserves_nonempty_evidence_identity_and_locator():
+    identity = str(uuid4())
+    locator = {"sheet_name": "Scores", "row_start": 3, "row_end": 5, "cell_range": "A3:B5"}
+    citation, = ChatPipeline._format_stream_citations([
+        {"evidence_id": identity, "locator": locator, "display_index": 4}])
+    assert citation["evidence_id"] == identity and citation["locator"] == locator
+    assert citation["display_index"] == 4
 
 
 def test_public_citations_are_explicit_and_keep_sparse_identity():

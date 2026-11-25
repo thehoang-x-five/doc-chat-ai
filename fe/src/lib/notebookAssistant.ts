@@ -1,3 +1,6 @@
+import type { Citation } from '@/utils/citationParser';
+import { editableImageAttachment } from './surfaceCapabilities.ts';
+
 export interface NotebookAssistantMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -6,10 +9,16 @@ export interface NotebookAssistantMessage {
   provider?: string | null;
   page_hash?: string;
   created_at?: string;
+  citations?: Citation[];
+  quality?: Record<string, unknown>;
+  attached_image?: string | null;
+  document_files?: Array<{ artifact_id: string; filename: string; format?: string }>;
+  document_file_error?: string | null;
 }
 
 export interface NotebookAssistantHistory {
   page_key: string;
+  thread_id?: string | null;
   revision: number;
   messages: NotebookAssistantMessage[];
 }
@@ -23,6 +32,7 @@ export interface NotebookAssistantSaved {
 
 export interface NotebookAssistantRequest {
   workspaceId: string;
+  threadId?: string;
   question: string;
   pageContent: string;
   selection: string;
@@ -30,6 +40,8 @@ export interface NotebookAssistantRequest {
   outputLanguage: 'vi' | 'en';
   expectedRevision: number;
   idempotencyKey: string;
+  documentIds?: string[];
+  image?: { data: string; mimeType: string };
 }
 
 export function notebookAssistantScope(principal: string, generation: number, workspace: string, page: string) {
@@ -47,10 +59,16 @@ export function notebookAssistantRequest(payload: NotebookAssistantRequest) {
   if (payload.pageContent.length > 60000) throw new Error('Page exceeds 60,000 characters. Split the page before sending.');
   if (payload.selection.length > 20000) throw new Error('Selection exceeds 20,000 characters. Select a shorter passage.');
   if (!['vi', 'en'].includes(payload.outputLanguage)) throw new Error('Invalid output language.');
+  if (payload.image && !editableImageAttachment(`data:${payload.image.mimeType};base64,${payload.image.data}`)) throw new Error('Invalid notebook image.');
+  if (payload.documentIds && (payload.documentIds.length > 20 || new Set(payload.documentIds).size !== payload.documentIds.length
+    || payload.documentIds.some(id => !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id)))) throw new Error('Invalid notebook source selection.');
   return {
     workspace_id: payload.workspaceId, question: payload.question, page_content: payload.pageContent,
+    ...(payload.threadId ? { thread_id: payload.threadId } : {}),
     selection: payload.selection, model: payload.model, output_language: payload.outputLanguage,
     expected_revision: payload.expectedRevision, idempotency_key: payload.idempotencyKey,
+    ...(payload.documentIds?.length ? { document_ids: payload.documentIds } : {}),
+    ...(payload.image ? { has_image: true, image_data: payload.image.data, image_mime_type: payload.image.mimeType } : {}),
   };
 }
 
@@ -61,10 +79,15 @@ export function parseNotebookAssistantHistory(value: unknown, pageKey: string): 
   for (const message of data.messages) {
     if (!message || typeof message.id !== 'string' || !message.id || ids.has(message.id)
       || !['user', 'assistant'].includes(message.role) || typeof message.content !== 'string'
+      || (message.attached_image != null && !editableImageAttachment(message.attached_image))
       || ['model', 'provider', 'page_hash', 'created_at'].some(key => {
         const field = message[key as keyof NotebookAssistantMessage];
         return field !== undefined && field !== null && typeof field !== 'string';
-      })) throw new Error('Invalid notebook assistant message.');
+      }) || (message.citations !== undefined && (!Array.isArray(message.citations)
+        || message.citations.some(citation => !citation || typeof citation.document_title !== 'string'
+          || !(typeof citation.chunk_id === 'string' && typeof citation.document_id === 'string'
+            || citation.modality === 'image' && typeof citation.evidence_id === 'string' && !citation.chunk_id && !citation.document_id)
+          || !Number.isInteger(citation.display_index) || citation.display_index! < 1)))) throw new Error('Invalid notebook assistant message.');
     ids.add(message.id);
   }
   return data;

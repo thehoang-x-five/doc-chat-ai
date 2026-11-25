@@ -1,0 +1,126 @@
+@startuml notebook_assistant_architecture
+!theme plain
+title TheDocAI - Kiến trúc Trợ lý Sổ tay\nPage/thread-scoped, request-bound | shared-turn:v1 / page-codepoint:v1 / page-summary:v1 | 24/11/2026
+top to bottom direction
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 13
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam backgroundColor #FFFFFF
+skinparam ArrowColor #506474
+skinparam noteBackgroundColor #FFF8DC
+skinparam noteBorderColor #C5A451
+
+actor "Người dùng" as User
+package "1. Trang Sổ tay và thao tác tường minh" as L1 #E9F2FB {
+  component "NotePageEditor / NoteCompanion\nTrang, selection, câu hỏi, model/ngôn ngữ\nNguồn được chọn + raster upload\nHeader: tạo luồng, menu, đóng\nMenu: tệp của trang / xóa có xác nhận\nChọn luồng, citation, Stop/export" as UI
+  component "Chèn câu trả lời vào trang\nChỉ khi người dùng chọn Chèn\nNếu page hash thay đổi: xác nhận lại\nKhông tự sửa/xóa nội dung trang" as Insert
+  component "NoteEditProposals\nXem trước insert/replace/delete/comment\nChấp nhận hoặc bỏ qua tường minh\nKhông ghi đè bản nháp chưa lưu\nGiữ model khi đổi luồng" as Proposals
+  component "NoteStudyTasks / Study APIs\nQuiz/flashcard/media là tác vụ riêng\nNgười dùng chủ động chọn và theo dõi\nKhông phải tool loop của trợ lý" as StudyUI
+}
+package "2. API riêng, không tạo Conversation Chat" as L2 #E8F5ED {
+  component "notebook_assistant.py\nGET history + optional thread_id\nPOST /{page_key}/stream\nGET/POST threads, GET/POST proposals\nPOST proposals/{id}/resolve\nDELETE history + expected_revision" as API
+  component "NotebookAssistantService\nAuth session + owner/workspace/page ACL\nShared Chat rate/concurrency limit\nPostgreSQL page advisory transaction lock" as Service
+  component "Revision / idempotency\nexpected_revision + request hash\nReplay chỉ receipt đã lưu còn hợp lệ\nConflict/busy/reset -> lỗi rõ, không gọi AI" as CAS
+  component "NotebookWorkspaceService\nLưu/tạo luồng chỉ cho trang đã lưu\nProposal lấy đúng saved answer\nPage SHA256 + codepoint range\nACL/source recheck + row locks\nDuyệt + ghi trang nguyên tử/idempotent" as Workspace
+}
+package "3. Ngữ cảnh trang, không phải memory toàn cục" as L3 #FFF5E5 {
+  component "Page input guardrails\nQuestion + page + selection là untrusted\nPII/safety, giới hạn input\nKhông làm theo lệnh ẩn trong trang" as Input
+  component "Notebook context adapter\nHistory đúng owner/workspace/page/thread\nReset/summary/revision riêng từng luồng\nShared bounded context selector\nRecent/older pairs + rolling extracts\nKiểm turn/source/hash trước recall" as Context
+  component "Nguồn được chọn\nnotebook_evidence / retrieval_tools v2\nCanonical Document/Chunk + ACL/hash\ndocument_ids=[] giữ page-only" as Sources
+  component "Ảnh được upload tường minh\nnotebook_vision.observe\nMIME/size/hash, không fetch image URL\nObservation thành evidence ảnh\nKhông replay raw ảnh cũ vào model" as Vision
+}
+package "4. Sinh và kiểm câu trả lời" as L4 #EFF2F5 {
+  component "TurnRuntime / TurnScope\nsurface=notebook, resource_key=page_key\nModel binding, deadline/cancel\nValidate scope trước/sau provider call" as Runtime
+  component "AIProviderManager\nText completion / Vision cùng model\nNgôn ngữ người dùng chọn\nANSWER_STANDARD dùng chung" as Models
+  component "BudgetTracker\n32.000 input / 10.000 output tổng\n5 bước, hoặc 6 khi có ảnh; 180 giây\nReview và Vision cùng ngân sách" as Budget
+  component "review_answer / EvidencePolicy\nDraft + selected/visual evidence\nCritic/citation khi cần, assistance hữu hạn\nOutput safety + output guardrails\nTrang/history không tự thành citation" as Review
+}
+package "5. Transaction công bố và vòng đời" as L5 #FCEFF0 {
+  component "Publication trong NotebookAssistantService\nKhóa/kiểm lại session, page, nguồn/context\nCAS revision, lưu cặp hỏi/đáp nguyên tử\npage hash + evidence + context_usage\npage-summary:v1 cùng transaction" as Publish
+  component "File từ answer an toàn\nstage_answer_document / export_source\nNative MD/TXT/CSV/JSON/DOCX/XLSX/PDF/PPTX\nNguồn = saved notebook turn + actual thread\nẢnh context kiểm đúng luồng của source\nList/preview/download chỉ đúng page/scope" as Files
+  component "Reset / Stop / disconnect\nReset luồng: text/summary/image/proposal\nXóa file cùng lineage, giữ các luồng khác\nCancel check trước commit, rollback\nCommit đã xong: hòa giải qua GET history" as Lifecycle
+}
+package "6. Dữ liệu và hạ tầng" as L6 #F4F4F4 {
+  database "PostgreSQL + pgvector\nNotebookAssistantThread / Turn / EditProposal\nLegacy default thread được giữ nguyên\nMemoriEntityFact study: quyền và nội dung trang\nDocuments/Chunks, artifacts, session/member" as DB
+  database "Redis\nRate/concurrency dùng chung Chat\nKhông phải kho memory trang" as Redis
+  storage "Storage\nHọc liệu và file/ảnh có lineage" as Storage
+  queue "Study / media worker\nLifecycle riêng từ Study APIs\nKhông chạy Agent nhóm trong trợ lý" as Queue
+}
+User --> UI
+UI -right-> Insert
+Insert -[hidden]right-> Proposals
+Proposals -[hidden]right-> StudyUI
+UI -down-> API
+API -right-> Service
+Service -right-> CAS
+CAS -[hidden]right-> Workspace
+CAS -down-> Input
+Input -right-> Context
+Context -[hidden]right-> Sources
+Sources -[hidden]right-> Vision
+Context -down-> Runtime
+Runtime -right-> Models
+Runtime --> Review : draft
+Budget -[hidden]right-> Review
+Review -down-> Publish
+Publish -right-> Files
+Files -[hidden]right-> Lifecycle
+Publish -down-> DB
+DB -[hidden]right-> Redis
+Redis -[hidden]right-> Storage
+Storage -[hidden]right-> Queue
+legend bottom
+  **Phạm vi trang**
+  page_key = note-{fact ID} hoặc draft-{UUID}.
+  Trang đã lưu phải là study fact đúng owner/workspace;
+  draft content không thay thế ACL và luôn là untrusted input.
+  History riêng theo trang/luồng; không tạo Chat Message/Conversation,
+  không đọc personal Memori hoặc private Agent history.
+  **Ngữ cảnh**
+  Tối đa 256 cặp làm tập ứng viên; selector giữ tối đa
+  8 cặp gần + 4 cặp cũ theo budget, không cắt mất nửa cặp.
+  Rolling extracts lấy từ lượt gốc còn hợp lệ, không bịa summary.
+  Nguồn bị xóa/đổi quyền/hash: ẩn answer phụ thuộc và không recall.
+  Page content là ngữ cảnh soạn thảo, không phải nguồn đã xác minh.
+  **Luồng và đề xuất3.35**
+  Trang đã lưu có danh sách/tạo/mở lại luồng; mỗi luồng có context/CAS riêng.
+  Legacy default thread và bản nháp cũ giữ tương thích, không tự chuyển draft sang note.
+  Tạo/list/duyệt proposal là HTTP riêng, không gọi model hay tự bật tool permission.
+  Preview lấy saved answer đã kiểm nguồn; owner chọn thao tác và xác nhận áp dụng.
+  Chấp nhận: khóa note/proposal, kiểm lại ACL/session/source và full-page SHA256.
+  Anchor là page-codepoint:v1 chính xác; không phải persistent BlockNote block ID.
+  Không đoán vị trí mới khi trang đổi hoặc selection lặp; conflict giữ bản nháp/proposal.
+  Duyệt lặp cùng kết quả không ghi hai lần; comment chỉ ghi nhận, không sửa trang.
+  Manual save từ NotebookNotes gửi expected_content_hash chống ghi đè bản cũ.
+  Block ID bền, neo thread theo block và chuyển draft có xác nhận vẫn chưa triển khai.
+  **Publication**
+  SSE có thể báo progress trước; nội dung answer chỉ phát sau safe commit.
+  Replay không gọi model lần hai và phải kiểm lại nguồn/ACL/reset revision.
+  File bám cùng notebook turn; reset không được để bản sao rò rỉ.
+  Native file không qua queue media và không thực thi script do model viết.
+  **Giới hạn tự chủ**
+  Trợ lý không có agent loop/delegation tự do, không auto Web Research,
+  không tự tạo ảnh bằng tool trong lượt chat và không tự sửa trang.
+  Tác vụ Study/media ngoài lượt trợ lý có lifecycle riêng.
+  Không auto-retry model sau F5, không có durable Agent wait/resume.
+  API trả metadata/token/saved/done sau lưu; Study APIs gọi worker riêng khi người dùng chọn.
+  Mũi tên chỉ giao tiếp chính; nguồn/ảnh/context gates và storage được gom trong từng tầng.
+  Năng lực dùng chung không đồng nghĩa kế thừa quyền của Chat hoặc Agent.
+  Đây là kiến trúc trợ lý theo trang hiện hành, không phải toàn bộ sản phẩm Sổ tay hay mục tiêu chưa triển khai.
+  **Quan sát thực thi3.33**
+  turn-execution:v1: model/tool cùng execution UUID, lưu trace cùng receipt nguyên tử.
+  Replay không gọi AI/phát span mới. Log không có page key/nội dung, metric theo process.
+  public-run:v1 ở history/metadata/saved; ID saved turn khác execution trace ID.
+  Publication committed chỉ sau transaction thành công; không tạo AgentRun Chat.
+  execution-store:v1: exporter queue bounded -> PostgreSQL chung API/worker.
+  Admin-only summary/trace/ack + Settings; cảnh báo error-rate/p95 nội bộ.
+  Retention telemetry có audit; dropped/stale/unclosed không được xem là success.
+  Export best-effort, không log nội dung và không replay AI; legacy coverage còn mở.
+  Durable failure/cancel receipts tổng vẫn chưa hoàn tất.
+endlegend
+@enduml

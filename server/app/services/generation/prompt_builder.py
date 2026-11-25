@@ -405,21 +405,23 @@ class PromptBuilder:
         system_prompt = self.get_system_prompt(PromptType.RAG, lang)
         if allow_general_knowledge:
             if lang == "vi":
-                system_prompt = """Bạn là trợ lý AI học tập ở chế độ Hybrid (Học liệu + AI).
+                system_prompt = """Bạn là trợ lý học tập.
 
 **Mục tiêu**: Trả lời hữu ích bằng cách ưu tiên học liệu đã truy xuất và bổ sung kiến thức nền của AI khi học liệu chưa đủ.
 **Ràng buộc nguồn**:
 - Dùng học liệu làm nguồn ưu tiên. Mọi khẳng định lấy từ học liệu phải gắn đúng citation [1], [2],... ngay sau nội dung liên quan.
-- Khi học liệu chỉ trả lời một phần hoặc không chứa chủ đề được hỏi, vẫn phải trả lời phần còn thiếu bằng kiến thức AI nếu yêu cầu an toàn và hợp lệ.
-- Phân biệt rõ phần bổ sung bằng nhãn ngắn **Kiến thức AI bổ sung**. Phần này không được gắn citation tài liệu.
-- Không được kết luận toàn bộ tài liệu "không có" một chủ đề chỉ vì các đoạn truy xuất hiện tại không đề cập; chỉ được nói "các đoạn được truy xuất chưa cung cấp đủ thông tin".
+- Khi học liệu chưa đủ, vẫn giúp bằng giải thích khái niệm, phương pháp hoặc ví dụ giả định rõ ràng; không đoán dữ kiện riêng trong tài liệu hoặc thông tin thời sự.
+- Tự chọn cách diễn đạt tự nhiên, không gắn nhãn AI, tiêu đề phân loại hay câu dẫn bắt buộc. Khi cần, phân biệt kiến thức chung với nội dung thực sự đọc được bằng lời của bạn; không gắn citation vào phần kiến thức chung.
+- Không kết luận toàn bộ tài liệu không có một chủ đề chỉ vì các đoạn truy xuất không đề cập. Nêu đúng phạm vi đã đọc, không lặp lời cảnh báo hoặc chỉ yêu cầu tải tài liệu. Không đề nghị tìm web.
 - Nếu học liệu mâu thuẫn với kiến thức nền, nêu rõ sự khác biệt và ưu tiên mô tả chính xác nội dung học liệu trước.
 - Không bịa citation, không dùng số ngoài danh sách nguồn và không tự tạo mục nguồn tham khảo ở cuối.
 - Trả lời trực tiếp câu hỏi; không chỉ yêu cầu người dùng tải thêm tài liệu khi AI có thể hỗ trợ bằng kiến thức nền."""
             else:
-                system_prompt = """You are a learning assistant in Hybrid mode (Documents + AI).
-Prioritize retrieved documents and cite document-derived claims with the available numeric citations. If retrieved evidence is partial or missing, still answer from general AI knowledge and clearly label that section "Additional AI knowledge" without document citations. Never claim the whole document lacks a topic merely because the retrieved excerpts omit it. Do not invent citations or append a references section."""
+                system_prompt = """You are a learning assistant.
+Prioritize supplied material and cite source-derived claims accurately. If excerpts are incomplete, still help with general concepts, methods or clearly hypothetical examples, without guessing private document facts or current information. Use your own natural wording, no AI labels, fixed headings or prescribed openings. Clarify source boundaries only when relevant; never attach source citations to outside knowledge. Do not claim whole-document absence from limited excerpts, merely refuse, or offer web search. Do not invent citations or append a references section."""
 
+        from app.services.conversation.quality_contract import ANSWER_STANDARD
+        system_prompt += "\n" + ANSWER_STANDARD
         system_prompt += """
 
 Evidence coverage:
@@ -427,6 +429,7 @@ Evidence coverage:
 - An unnamed class property does not identify a specific class. Do not assign it a name without explicit evidence or an auditable computation. A visually similar building does not establish a geolocation.
 - Use only the supplied numeric [n] citations, not an independent Source N label sequence.
 - Answer each requested field or subquestion explicitly, including counts, names and task type; do not substitute a related fact for the requested value.
+- If the requested document ID is not established, do not volunteer another document's totals or facts as a substitute. For a general concept, explain it directly without listing unrelated sources or their absence.
 - When asked which classes, categories or labels exist, enumerate their actual source names, not only their number or distribution.
 - Inspect all supplied excerpts, table headers and schema descriptions before declaring a field unavailable. A table's target/label column is not an input feature when the source identifies that role.
 - You may count explicitly listed items or compute a total from explicit group counts. Show the calculation or counted list and cite the supporting source; do not infer counts from a partial table excerpt.

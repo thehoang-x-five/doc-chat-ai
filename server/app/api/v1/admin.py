@@ -9,6 +9,7 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db, require_admin
+from app.api.v1.execution_diagnostics import router as execution_diagnostics_router
 from app.core.security import hash_password
 from app.db.models import Conversation, RefreshToken, User, WorkspaceUser
 from app.schemas.admin import (
@@ -36,6 +37,17 @@ from app.storage.object_store import ObjectStoreError
 
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
+router.include_router(execution_diagnostics_router)
+
+
+@router.get("/ai-execution/metrics", response_class=Response)
+async def get_ai_execution_metrics(_admin: User = Depends(require_admin)):
+    """Scrape this process; no tenant content, per-run data or billing estimates."""
+    from app.services.conversation.turn_observability import execution_metrics
+    return Response(execution_metrics.prometheus(),
+        media_type="text/plain; version=0.0.4; charset=utf-8",
+        headers={"Cache-Control": "no-store", "X-AI-Metrics-Scope": "process",
+                 "X-AI-Metrics-Instance": execution_metrics.instance_id})
 
 
 async def _count_admins(db: AsyncSession) -> int:

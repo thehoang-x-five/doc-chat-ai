@@ -1,0 +1,80 @@
+﻿{
+    "scope":  "Portable verification artifacts, not a full product acceptance certificate",
+    "files":  [
+                  {
+                      "file":  "backend-final-83.xml",
+                      "bytes":  11978,
+                      "sha256":  "c0d5fecb4388d640ada8401f52ab9877fd9b57a347bea83a438686dc282c993d"
+                  },
+                  {
+                      "file":  "backend-memory-rag-37.xml",
+                      "bytes":  5401,
+                      "sha256":  "89ed459fabef8516b2302f7c69ad35127522aa3494666559b8cc99a59c26836a"
+                  },
+                  {
+                      "file":  "backend-regression-741.xml",
+                      "bytes":  773621,
+                      "sha256":  "1557427374198102b2f55103a63706dc6c66c9933a13a6f7c7670284fb0a0699"
+                  },
+                  {
+                      "file":  "browser-context-v1-43.json",
+                      "bytes":  4602,
+                      "sha256":  "2a3203cdbdf5ab0d7a89405067e65f4f60d6ae426674a5c1b39e4faba81de892"
+                  },
+                  {
+                      "file":  "browser-loading-failure.json",
+                      "bytes":  973,
+                      "sha256":  "3580fe832015a30289ebc5f74681b34022b3f206e4327c2e7529908d5f823ba9"
+                  },
+                  {
+                      "file":  "composer-chat-1440.png",
+                      "bytes":  129550,
+                      "sha256":  "3a4dcecbbb162aa253cbc55c1d43ed1085ddf5fc564f7f441fed64be49779d79"
+                  },
+                  {
+                      "file":  "composer-group-320.png",
+                      "bytes":  62555,
+                      "sha256":  "d52fb31d8d0f1a7564b792f2978bff2ff692d1fc8778fcf8c238dec4e5be1ded"
+                  },
+                  {
+                      "file":  "deployment-smoke-14.json",
+                      "bytes":  1602,
+                      "sha256":  "c04ed9badcf177b40c24061230eee4e22a30eba1c8dd7cb2f4af396b39b09211"
+                  },
+                  {
+                      "file":  "idle-after-restart.json",
+                      "bytes":  219,
+                      "sha256":  "b3cca7c08555370fdf2268bcfc7ef4119184a8b0c2e4c2632a8370ffaf3fff9c"
+                  },
+                  {
+                      "file":  "idle-before-restart.json",
+                      "bytes":  219,
+                      "sha256":  "b3cca7c08555370fdf2268bcfc7ef4119184a8b0c2e4c2632a8370ffaf3fff9c"
+                  },
+                  {
+                      "file":  "memory-component-30.json",
+                      "bytes":  56374,
+                      "sha256":  "b80a09f07ef61c7d63336f35e58974b5c04a8aac535c70af32e9de3269f4711a"
+                  },
+                  {
+                      "file":  "package-v2.json",
+                      "bytes":  653,
+                      "sha256":  "de131a104b4f1eca52822ecbe7f1325722c8c6199dcb91c0771d13c87b60af31"
+                  },
+                  {
+                      "file":  "README.md",
+                      "bytes":  2158,
+                      "sha256":  "c78f1d8d821e3420257f2b798111462622eadd04a2bde2aae94b8106a177cf96"
+                  },
+                  {
+                      "file":  "serving-browser-61.json",
+                      "bytes":  6384,
+                      "sha256":  "fd73dcadab72d3c38c98cf9f498935718e619438a2663f5225e59dfe86def6ed"
+                  },
+                  {
+                      "file":  "team-component-37.json",
+                      "bytes":  5286,
+                      "sha256":  "186c65961b5993884126fcea9313772275302963dfad3ac455204a3cb5fda22e"
+                  }
+              ]
+}

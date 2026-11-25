@@ -48,6 +48,14 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _terminal_team_tasks(state, status):
+    if not state.get("team_tasks"):
+        return state
+    return {**state, "team_tasks": {key: {**task, "state": status}
+        if task.get("state") not in {"result_published", "needs_input", "failed", "cancelled", "deferred", "blocked", "waiting_human", "interrupted"} else task
+        for key, task in state["team_tasks"].items()}}
+
+
 class AgentRunRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
@@ -153,6 +161,9 @@ class AgentRunRepository:
                 "checkpoint_phase": "planned",
                 "resume_attempts": 0,
                 "execution_context": context.model_dump(mode="json"),
+                **({"team_task_store": "team-task-store:v1"} if context.group_snapshot
+                   and not context.parent_run_id and provenance.workflow_version in {
+                       "independent-agents:v2", "independent-agents:v3"} else {}),
                 **({"parent_run_id": str(context.parent_run_id)} if context.parent_run_id else {}),
             },
             plan_json=[item.model_dump(mode="json") for item in plan],
@@ -280,6 +291,8 @@ class AgentRunRepository:
                 AgentRun.id == run_id,
                 AgentRun.variant == "p3",
                 AgentRun.status == "resume_queued",
+                AgentRun.workflow_version.not_like("independent-agents:%"),
+                AgentRun.workflow_version.not_like("agent-actor:%"),
                 AgentRun.response_message_id.is_(None),
                 or_(
                     AgentRun.recovery_lease_expires_at.is_(None),
@@ -422,7 +435,10 @@ class AgentRunRepository:
         run.error_code = error_code
         run.completed_at = _now()
         run.state_version += 1
-        run.state_json = {**(run.state_json or {}), "status": "failed"}
+        run.state_json = {**_terminal_team_tasks(run.state_json or {}, "failed"), "status": "failed"}
+        await self._close_team_execution(run,
+            status="interrupted" if error_code in {"AGENT_PROCESS_INTERRUPTED", "AGENT_TEAM_LEASE_EXPIRED"} else "failed",
+            reason="lease_expired" if error_code == "AGENT_TEAM_LEASE_EXPIRED" else "AGENT_PROCESS_INTERRUPTED" if error_code == "AGENT_PROCESS_INTERRUPTED" else "execution_failed")
         envelope, outbox = self._new_event(
             run,
             "failed",
@@ -744,6 +760,9 @@ class AgentRunRepository:
                 "approval_required": decision.approval_required,
             },
         }
+        if approval is not None:
+            from app.services.agentic.approval_policy import bind_study_approval
+            await bind_study_approval(self.session, run, approval, recommendation)
         event, outbox = self._new_event(
             run,
             "learning_decision",
@@ -895,6 +914,9 @@ class AgentRunRepository:
                 **(run.provenance_json or {}),
                 "model_used": dict(models_used),
             }
+        await self._close_team_execution(run,
+            status="cancelled" if status == "cancelled" else "failed" if status == "failed" else "deferred",
+            reason="CLIENT_CANCELLED" if status == "cancelled" else "execution_failed" if status == "failed" else "turn_ended")
         if terminal_event_type == "failed":
             await self._close_running_steps(
                 run_id,
@@ -918,6 +940,33 @@ class AgentRunRepository:
         else:
             await self.session.flush()
         return envelope
+
+    async def _close_team_execution(self, run, *, status, reason):
+        from app.services.agentic.team_task_store import TeamTaskRepository, enabled
+        if not enabled(run) and not (run.state_json or {}).get("actor_wait"):
+            return
+        children = list(await self.session.scalars(select(AgentRun).where(
+            AgentRun.user_id == run.user_id, AgentRun.workspace_id == run.workspace_id,
+            AgentRun.conversation_id == run.conversation_id,
+            AgentRun.workflow_version == "agent-actor:v1",
+            AgentRun.state_json["parent_run_id"].astext == str(run.id),
+            AgentRun.status.in_(["running", "resume_queued", "waiting_human"])).order_by(AgentRun.id)
+            .with_for_update().execution_options(populate_existing=True)))
+        for child in children:
+            await self._close_running_steps(child.id,
+                status="cancelled" if status == "cancelled" else "failed",
+                error_code="CLIENT_CANCELLED" if status == "cancelled" else "AGENT_PROCESS_INTERRUPTED")
+            child.status = "cancelled" if status == "cancelled" else "failed"
+            child.error_code = "CLIENT_CANCELLED" if status == "cancelled" else "AGENT_PROCESS_INTERRUPTED"
+            child.completed_at = _now()
+            child.recovery_lease_owner = child.recovery_lease_token = None
+            child.recovery_lease_expires_at = child.recovery_heartbeat_at = None
+            child.state_version += 1
+            child.state_json = {**(child.state_json or {}), "status": child.status}
+            _, outbox = self._new_event(child, "failed",
+                {"status": child.status, "error_code": child.error_code, "retryable": False})
+            self.session.add(outbox)
+        await TeamTaskRepository(self.session).close_root(run, status, reason)
 
     async def _close_running_steps(self, run_id: UUID, *, status: str, error_code: str) -> None:
         await self.session.execute(
@@ -946,7 +995,13 @@ class AgentRunRepository:
         run.recovery_lease_expires_at = None
         run.recovery_heartbeat_at = None
         run.state_version += 1
-        run.state_json = {**(run.state_json or {}), "status": "failed"}
+        run.state_json = {**_terminal_team_tasks(run.state_json or {}, "failed"), "status": "failed"}
+        await self._close_team_execution(run,
+            status="interrupted" if error_code in {"AGENT_PROCESS_INTERRUPTED", "AGENT_TEAM_LEASE_EXPIRED"} else "failed",
+            reason="lease_expired" if error_code == "AGENT_TEAM_LEASE_EXPIRED" else "AGENT_PROCESS_INTERRUPTED" if error_code == "AGENT_PROCESS_INTERRUPTED" else "execution_failed")
+        if (run.state_json or {}).get("actor_wait"):
+            from app.services.agentic.actor_wait import close_wait
+            await close_wait(self.session, run)
         envelope, outbox = self._new_event(
             run,
             "failed",
@@ -963,11 +1018,29 @@ class AgentRunRepository:
         limit: int = 100,
     ) -> int:
         """Terminalize process-interrupted runs without racing active replicas."""
+        from sqlalchemy import String, and_, exists
+        from sqlalchemy.orm import aliased
+        from app.db.models import AgentTeamTask, AgentTeamTaskAttempt
+        managed_parent = aliased(AgentRun)
+        managed_child = and_(AgentRun.workflow_version == "agent-actor:v1", exists(
+            select(managed_parent.id).where(
+                managed_parent.id.cast(String) == AgentRun.state_json["parent_run_id"].astext,
+                or_(managed_parent.state_json["team_task_store"].astext == "team-task-store:v1",
+                    managed_parent.state_json["actor_wait"]["version"].astext == "actor-wait:v1"))))
+        expired = exists(select(AgentTeamTaskAttempt.id).join(AgentTeamTask,
+            AgentTeamTask.id == AgentTeamTaskAttempt.task_id).where(
+            AgentTeamTask.root_run_id == AgentRun.id, AgentTeamTaskAttempt.status == "active",
+            AgentTeamTaskAttempt.lease_expires_at <= _now()))
         result = await self.session.execute(
             select(AgentRun)
             .where(
                 AgentRun.status.in_(["running", "resume_queued"]),
-                AgentRun.updated_at < cutoff,
+                ~managed_child,
+                ~and_(AgentRun.status == "resume_queued",
+                    (AgentRun.state_json["actor_wait"]["status"].astext == "queued").is_(True)),
+                or_(AgentRun.updated_at < cutoff, expired,
+                    and_(AgentRun.state_json["actor_wait"]["status"].astext == "running",
+                        AgentRun.recovery_lease_expires_at <= _now())),
                 or_(
                     AgentRun.recovery_lease_expires_at.is_(None),
                     AgentRun.recovery_lease_expires_at < _now(),
@@ -1036,7 +1109,8 @@ class AgentRunRepository:
             run.recovery_lease_expires_at = None
             run.recovery_heartbeat_at = None
             run.state_version += 1
-            run.state_json = {**(run.state_json or {}), "status": "failed"}
+            run.state_json = {**_terminal_team_tasks(run.state_json or {}, "failed"), "status": "failed"}
+            await self._close_team_execution(run, status="interrupted", reason="AGENT_PROCESS_INTERRUPTED")
             _envelope, outbox = self._new_event(
                 run,
                 "failed",
@@ -1077,11 +1151,15 @@ class AgentRunRepository:
         run.recovery_lease_expires_at = None
         run.recovery_heartbeat_at = None
         run.state_version += 1
-        run.state_json = {**(run.state_json or {}), "status": "cancelled"}
+        run.state_json = {**_terminal_team_tasks(run.state_json or {}, "cancelled"), "status": "cancelled"}
+        await self._close_team_execution(run, status="cancelled", reason="CLIENT_CANCELLED")
+        if (run.state_json or {}).get("actor_wait"):
+            from app.services.agentic.actor_wait import close_wait
+            await close_wait(self.session, run)
         envelope, outbox = self._new_event(
             run,
             "failed",
-            {"status": "cancelled", "error_code": error_code, "retryable": True},
+            {"status": "cancelled", "error_code": error_code, "retryable": error_code != "AGENT_ACTOR_WAIT_SUPERSEDED"},
         )
         self.session.add(outbox)
         if commit:

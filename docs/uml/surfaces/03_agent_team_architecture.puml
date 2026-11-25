@@ -1,0 +1,145 @@
+@startuml agent_team_architecture
+!theme plain
+title TheDocAI - Kiến trúc nhóm Agent\nshared-task-team:v2 + team-task-store:v1 + actor-wait:v1 | 24/11/2026
+top to bottom direction
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 13
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam backgroundColor #FFFFFF
+skinparam ArrowColor #506474
+skinparam noteBackgroundColor #FFF8DC
+skinparam noteBorderColor #C5A451
+
+actor "Người dùng" as User
+package "1. Phòng nhóm và quan sát" as L1 #E9F2FB {
+  component "Chat.tsx / AgentReplies\nHội thoại tự nhiên, @recipient theo ID thực\nYêu cầu/trao đổi/kết quả đúng loại message" as UI
+  component "Hồ sơ nhóm\nCấu hình + thành viên + học liệu/skills\nMemory nhóm / Tệp của room\nGroupTasksPanel: nhiệm vụ và tiến trình" as Panel
+  component "Chat API / ChatPipeline\nRoom có snapshot nhóm từ DB\nAuth/session, ACL, input guardrails\nCapability = independent" as API
+}
+package "2. Điều phối và chia việc" as L2 #E8F5ED {
+  component "IndependentAgentExecution\nRoot run + immutable group snapshot\nCoordinator, members, group context\nShared evidence/journal/budget ownership" as Root
+  component "Trưởng nhóm: AgentActor\nModel + loop + grants riêng\ncreate_tasks: mục tiêu, expected_output\ndepends_on, assignee hoặc để claim tự động" as Lead
+  component "TeamScheduler\nValidate keys/DAG/quota, server task UUID\nQueue, dependency-ready dispatch\nClaim độc quyền mỗi thành viên rảnh\nFIRST_COMPLETED, không chờ hết một đợt" as Scheduler
+  component "Task board / next_results\nqueued -> running -> completed\nfailed / blocked / deferred / waiting_human\nwait_for_tasks trả kết quả mới đến\nMở task phụ thuộc sau kết quả hợp lệ" as Board
+  component "Team budget leases\nTổng 32.000 input token / root\nChung output/steps/tools/time/cost\nLease không chồng lấn, giữ phần lead chốt\nTop-up chỉ từ phần chưa reserve" as Budget
+  component "ActorWait / Celery continuation\nChỉ lead quiescent, mọi task đã completed\nReply có quyền/revision/nonce/TTL/hash\nRestore lead + completed board/context\nKhông replay worker, giữ usage/budget" as Wait
+}
+package "3. Thành viên làm việc độc lập, có thể đồng thời" as L3 #FFF5E5 {
+  component "Member AgentActor [1..N]\nMột actor/claim, context/model/grants riêng\nAsyncSession + repository riêng\nLoop: chọn tool -> đọc kết quả -> làm tiếp\nChỉ trả kết quả task được nhận" as Worker
+  component "TurnRuntime / AIProviderManager\nScope user/workspace/room/actor\nSnapshot model, deadline/cancel\nMỗi actor tự chọn hành động hợp lệ" as Models
+  component "ToolRegistry / action_policy\nGrant của chính thành viên, không hợp quyền\nRetrieval/learner/workspace/Vision\nFile gồm JSON document/ảnh/Study/memory theo grant\nWeb chỉ qua consented pack" as Tools
+  component "Public mailbox / send_message\n@thành viên hoặc @trưởng nhóm\nĐọc giữa các action, không phải evidence\nThành viên rảnh: tối đa một wakeup/root\nFollow-up vẫn tiêu quota và budget chung" as Mailbox
+  component "Kết quả task được kiểm chứng\nreview_answer / EvidencePolicy\nCanonical evidence + citation + safety\nĐúng reply_to task UUID và actor identity" as Result
+}
+package "4. Ngữ cảnh chung có ranh giới" as L4 #EFF2F5 {
+  component "ContextService + group_context\nHistory public đúng room/owner/branch\nGroup config, assignment và whiteboard\nKết quả công khai đã duyệt của thành viên" as Context
+  component "Memory nhóm\nApproved, scope owner/workspace/room\nRecall theo memory-read grant từng actor\nKhông trộn memory riêng/Chat cá nhân" as Memory
+  component "Học liệu / skills nhóm\nNguồn nhóm + lựa chọn lượt hiện tại\nKiểm ACL và snapshot; skills không cấp tool\nKhông tự đọc kho tài liệu riêng của peer" as Resources
+  component "Dispatch / lifecycle fences\nGroup revision/membership, actor revision\nMemory/context/source/pin hashes\nStop/revoke/disconnect đóng toàn queue" as Fence
+}
+package "5. Journal và công bố" as L5 #FCEFF0 {
+  component "AgentRunRepository + root lock\nSerialize public journal/evidence indices\nJSON task projection remains compatible\nagent_message / agent_activity + outbox" as Journal
+  component "TeamTaskRepository / team-task-store:v1\nAgentTeamTask + AgentTeamTaskAttempt\nExclusive SQL claim + immutable lease token\nRoot deadline, no budget renewal\nPublic outbox + result commit atomically\nStop/reconcile close active attempts" as TaskStore
+  component "Lead tổng hợp + AgenticResultFinalizer\nĐọc kết quả đã duyệt, không làm lại từng task\nChưa được finish khi task còn queued/running\nRecheck scope/source dưới lock, publish root\nStudy/file staging theo kết quả đã commit" as Finalizer
+  component "Task projection / groupTasks.ts\nPublic messages/events cùng branch\nNgười giao/nhận, việc, output mong đợi\nDependencies, tool labels, kết quả/citations\nLịch sử terminal không spinner giả" as Projection
+}
+package "6. Hạ tầng dùng chung" as L6 #F4F4F4 {
+  database "PostgreSQL + pgvector\nConversation + group config/memberships\nAgentRun/Step/Event/Outbox/Message\nGroup memory, Chunks, artifacts" as DB
+  database "Redis\nRate / scoped cache / web pack" as Redis
+  storage "Storage\nTài liệu, file/ảnh có creator/source lineage" as Storage
+  queue "Study / media worker\nChỉ công việc riêng đã commit\nKhông phải worker Agent Team chạy nền" as Queue
+}
+User --> UI
+UI -right-> API
+API -[hidden]right-> Panel
+API -down-> Root
+Root -right-> Lead
+Lead -right-> Scheduler : create_tasks
+Lead --> Wait : clarification / Study approval checkpoint
+UI --> Wait : reply đã commit
+Wait --> Lead : same actor / generation fence
+Scheduler --> Board : trạng thái / next_results
+Scheduler --> Budget : reserve / settle
+Scheduler -down-> Worker : task sẵn sàng
+Board -[hidden]down-> Worker
+Worker --> Models
+Worker --> Tools
+Worker --> Mailbox
+Worker --> Result
+Result -[hidden]down-> Context
+Worker -down-> Context
+Context -[hidden]right-> Memory
+Memory -[hidden]right-> Resources
+Resources -[hidden]right-> Fence
+Context -[hidden]down-> Journal
+Result -down-> Journal
+Journal -right-> Finalizer
+Journal --> TaskStore
+TaskStore --> DB
+Finalizer -right-> Projection
+Finalizer -down-> DB
+DB -[hidden]right-> Redis
+Redis -[hidden]right-> Storage
+Storage -[hidden]right-> Queue
+legend bottom
+  **Điều phối**
+  Số worker theo task độc lập, thành viên rảnh, quota và budget;
+  không cố định hai, cũng không bật tất cả mỗi lượt.
+  Nhóm tối đa 8 thành viên: 1 lead + tối đa 7 worker.
+  max_rounds là tổng giao việc 1..12; nhóm mới mặc định 7,
+  nhóm cũ giữ giá trị đã lưu/mặc định tương thích.
+  Một task có tối đa một owner đang làm.
+  Kết quả task trả về scheduler; FIRST_COMPLETED mở dependency ngay.
+  Lead nhận next_results qua wait_for_tasks, dùng loop/model/tools của mình khi cần.
+  **Team khác cây subagent**
+  Team khác cây subagent chỉ trả về caller:
+  có shared task board, dependency và trao đổi peer-to-peer.
+  Thành viên tự thực hiện loop/tool, lead theo dõi kết quả,
+  không phải quyết định từng tool của thành viên.
+  Worker không spawn subagent hoặc tạo team lồng nhau.
+  Đây là một mẫu actor lặp N lần, không phải chỉ một worker.
+  **Ngữ cảnh**
+  Shared context chỉ gồm nội dung công khai đúng scope;
+  private histories/tool arguments không tự chia sẻ.
+  Mỗi actor giữ context riêng qua các task trong cùng root.
+  Peer message/memory/pin không thay nguồn bằng chứng.
+  **Vòng đời**
+  Request-scoped, không có teammate chạy nền xuyên lượt hay auto process recovery.
+  Lead chờ khi mọi task đã xong: actor-wait:v1 lưu checkpoint và đóng request;
+  reply -> worker tiếp tục cùng lead, giữ task/result/context và budget còn lại.
+  Lead có grant Study có thể request_approval trước tool; decision khóa payload/model/sources.
+  Duyệt tiếp tục đúng lead; từ chối chặn tool cả root, không né qua teammate.
+  TTL approval theo config, không đổi quyền/32k; task/peer đang dở vẫn không resume.
+  Nhánh mới đóng wait chưa claim, không tác động lượt mới hoặc replay worker.
+  Stop/fail/expiry/supersede bỏ checkpoint riêng, projection nguyên tử với root/outbox.
+  Human wait còn peer/task dở hoặc budget pause: task deferred, fallback lượt mới.
+  Stop/revoke/disconnect: cancel + await, không công bố kết quả muộn.
+  Task lỗi chỉ block nhánh phụ thuộc; không ghi completed nếu chưa có kết quả.
+  Task/attempt lưu PostgreSQL riêng cho root mới; JSON/public journal vẫn tương thích.
+  Một task chỉ có một active attempt. Dependency cần public result outbox đã lưu,
+  không chỉ activity completed. Lease hết hạn chặn model/tool/publication.
+  Root stale/expired được ghi interrupted, đóng child/attempt; không tự replay.
+  GET /agent-runs/{run_id}/tasks: owner-only metadata, no-store, không private prose/token.
+  Không backfill lịch sử; không có recovery tự động cho task/actor đang dở.
+  Public messages/events về Chat và tab Nhiệm vụ; root answer chỉ publish qua finalizer.
+  Mũi tên chỉ giao tiếp chính; trả kết quả về scheduler/mailbox và public SSE được mô tả ở trên.
+  shared-task-team:v2 là đường quảng bá hiện hành. assign_tasks/call_agent cũ chỉ giữ tương thích parser.
+  Team architecture và test kỹ thuật không phải bằng chứng nhiều Agent luôn tốt hơn Chat ở cùng ngân sách.
+  **Quan sát thực thi3.33**
+  turn-execution:v1: model/tool cùng root UUID; span/task song song không dùng mutable current-trace.
+  JSON logs an toàn, admin metrics theo process; execution success không thay task completion.
+  execution-store:v1: exporter queue bounded -> PostgreSQL chung API/worker.
+  Admin-only summary/trace/ack + Settings; cảnh báo error-rate/p95 nội bộ.
+  Retention telemetry có audit; dropped/stale/unclosed không được xem là success.
+  Export best-effort, không log nội dung và không replay AI; legacy coverage còn mở.
+  Task/attempt SQL và quiescent clarification resume đã có; full recovery còn mở.
+  public-run:v1 tách request terminal khỏi answer/input-needed/budget handoff.
+  Question của peer không tự là root wait; chỉ checkpoint đủ điều kiện cho actor_reply.
+  Fail-closed risky tools giữ quyền riêng; offline quality gate không thay benchmark nhóm thật.
+endlegend
+@enduml

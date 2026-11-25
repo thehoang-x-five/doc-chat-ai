@@ -1,8 +1,8 @@
 // Adapted from DeepTutor RecordList/OrganizedSessionList (Apache-2.0).
 // All records and mutations use TheDocAI's scoped APIs, not an upstream store.
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Archive, ArrowDownUp, Check, ListChecks, Loader2, MessageSquare, MoreHorizontal, NotebookPen, Pin, Search, Trash2, X } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Archive, ArchiveRestore, ArrowDownUp, Check, ListChecks, Loader2, MessageSquare, MoreHorizontal, NotebookPen, Pin, Search, Trash2, X } from 'lucide-react';
 import { useConversations } from '@/lib/hooks/useConversations';
 import { useConversationActions } from '@/lib/hooks/useConversationActions';
 import type { Conversation } from '@/lib/api';
@@ -14,10 +14,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import styles from './workspace.module.css';
 
-export function ConversationTimeline({ onSelect, focusSearch = 0, archived = false }: { onSelect?: () => void; focusSearch?: number; archived?: boolean }) {
+export function ConversationTimeline({ onSelect, focusSearch = 0 }: { onSelect?: () => void; focusSearch?: number }) {
   const { t, language } = useI18n();
   const vi = language === 'vi';
   const { workspaceId, activeConversationId } = useWorkspace();
+  const [params, setParams] = useSearchParams();
+  const archived = params.get('archive') === '1';
   const { conversations, isLoading, error, refetch, hasMore, loadMore, isLoadingMore } = useConversations(workspaceId, archived);
   const actions = useConversationActions(workspaceId);
   const sending = useChatStore(state => state.sendingMap);
@@ -67,6 +69,7 @@ export function ConversationTimeline({ onSelect, focusSearch = 0, archived = fal
         <button type="button" className="workspace-icon-button" title={t.common.cancelSelection} aria-label={t.common.cancelSelection} onClick={() => { setSelected([]); setSelecting(false); }}><X size={14} /></button>
       </> : <>
         <button type="button" className="workspace-icon-button" data-conversation-select title={t.common.selectItems} aria-label={t.common.selectItems} onClick={() => setSelecting(true)}><ListChecks size={14} /></button>
+        <button type="button" className="workspace-icon-button" data-conversation-archive-toggle aria-pressed={archived} title={archived ? (vi ? 'Hội thoại đang dùng' : 'Active conversations') : t.chat.viewArchive} aria-label={archived ? (vi ? 'Hội thoại đang dùng' : 'Active conversations') : t.chat.viewArchive} onClick={() => { const next = new URLSearchParams(params); if (archived) next.delete('archive'); else next.set('archive', '1'); setParams(next, { replace: true }); }}>{archived ? <ArchiveRestore size={14} /> : <Archive size={14} />}</button>
         <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="workspace-icon-button" data-conversation-sort aria-label={vi ? 'Sắp xếp hội thoại' : 'Sort conversations'} title={sort === 'updatedAt' ? (vi ? 'Hoạt động gần nhất' : 'Last active') : (vi ? 'Thời gian tạo' : 'Created time')}><ArrowDownUp size={14} /></button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48" data-conversation-sort-menu><DropdownMenuRadioGroup value={sort} onValueChange={value => { if (value === 'updatedAt' || value === 'createdAt') setSort(value); }}>
             <DropdownMenuRadioItem value="updatedAt" data-sort-by="updatedAt">{vi ? 'Hoạt động gần nhất' : 'Last active'}</DropdownMenuRadioItem>
@@ -83,9 +86,9 @@ export function ConversationTimeline({ onSelect, focusSearch = 0, archived = fal
     {!isLoading && !error && rows.length === 0 && <p className={styles.timelineState}>{vi ? 'Chưa có hội thoại' : 'No conversations'}</p>}
     {groups.filter(group => group.rows.length).map(group => <div key={group.label} className={styles.dayGroup}>
       <h3>{group.label}</h3>
-      {group.rows.map(row => <div key={row.id} className={styles.conversationRow} data-conversation-row={row.id}>
+      {group.rows.map(row => <div key={row.id} className={styles.conversationRow} data-conversation-row={row.id} data-active={activeConversationId === row.id}>
         {selecting && <input type="checkbox" className="ml-2 h-3.5 w-3.5 shrink-0" aria-label={`${t.common.selectItems}: ${row.title}`} disabled={Boolean(sending[row.id]) || actions.busy} checked={selected.includes(row.id)} onChange={() => toggle(row.id)} />}
-        <Link to={`/chat?workspace_id=${encodeURIComponent(workspaceId || '')}&conversation_id=${encodeURIComponent(row.id)}`} onClick={event => { if (selecting) { event.preventDefault(); if (!sending[row.id] && !actions.busy) toggle(row.id); } else onSelect?.(); }} data-conversation-id={row.id} aria-current={activeConversationId === row.id ? 'page' : undefined} className={styles.conversation} title={`${row.title}\n${row.messageCount} ${t.analytics.messages}${row.note ? `\n${row.note}` : ''}`}>
+        <Link to={`/chat?workspace_id=${encodeURIComponent(workspaceId || '')}&conversation_id=${encodeURIComponent(row.id)}${archived ? '&archive=1' : ''}`} onClick={event => { if (selecting) { event.preventDefault(); if (!sending[row.id] && !actions.busy) toggle(row.id); } else onSelect?.(); }} data-conversation-id={row.id} aria-current={activeConversationId === row.id ? 'page' : undefined} className={styles.conversation} title={`${row.title}\n${row.messageCount} ${t.analytics.messages}${row.note ? `\n${row.note}` : ''}`}>
           {row.isPinned ? <Pin size={12} className="shrink-0 text-muted-foreground" /> : <i data-running={Boolean(sending[row.id])} />}
           <span>{row.title || (vi ? 'Hội thoại mới' : 'New chat')}{row.note && <small className={styles.conversationNote}>{row.note}</small>}</span><time dateTime={row[sort]} title={row[sort]}>{relative(row[sort])}</time>
         </Link>

@@ -10,6 +10,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, model_validator
 
 from app.core.config import settings
+from app.schemas.run_contract import PublicRunContract, message_run_contract
 
 
 _CHAT_IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
@@ -21,8 +22,8 @@ def _validate_agent_dispatch(request) -> None:
     if (request.agent_id is None) != (request.agent_revision is None):
         raise ValueError("agent_id and agent_revision must be supplied together")
     if request.agent_id is not None:
-        if request.has_image or request.image_data or request.image_generation_mode:
-            raise ValueError("Agent image attachments/generation are not connected yet; use document sources or normal Chat")
+        if bool(request.has_image) != bool(request.image_data):
+            raise ValueError("Agent image input requires both has_image and image_data")
         if request.max_agent_steps is not None and request.max_agent_steps < 4:
             raise ValueError("Agent dispatch requires a budget of at least 4 workflow steps")
 
@@ -204,11 +205,19 @@ class MessageResponse(BaseModel):
     citations: List[CitationResponse] = []
     context_stats: Optional[Dict[str, int]] = None
     message_metadata: Optional[Dict[str, Any]] = None
+    run_contract: PublicRunContract | None = None
     created_by: Optional[UUID] = None
     created_at: datetime
     
     model_config = {"from_attributes": True}
 
+    @model_validator(mode="after")
+    def project_public_run(self):
+        self.run_contract = message_run_contract(self.id, self.message_metadata) if self.role == "assistant" else None
+        if self.run_contract is not None:
+            self.message_metadata = {**(self.message_metadata or {}),
+                "run_contract": self.run_contract.model_dump(mode="json")}
+        return self
 
 class MessageListResponse(BaseModel):
     """List of messages."""

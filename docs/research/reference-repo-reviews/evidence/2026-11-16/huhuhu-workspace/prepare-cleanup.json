@@ -1,0 +1,366 @@
+{
+  "started_at": "2026-11-16T14:28:42.465987+00:00",
+  "scope": "Actual huhuhu learning documents, owner-authorized old-room soft cleanup; bounded HTTP/model acceptance, not scientific parity.",
+  "checks": [
+    {
+      "name": "soft_cleanup_only_old_rooms_preserves_documents_agents_skills_memory",
+      "passed": true,
+      "observed": {}
+    },
+    {
+      "name": "test_agents_added_without_modifying_existing_agent_or_source_files",
+      "passed": true,
+      "observed": {}
+    }
+  ],
+  "cases": [],
+  "agents": [
+    {
+      "name": "QA huhuhu - Trợ lý",
+      "description": "Kiểm thử trên học liệu hiện có, 16/11/2026.",
+      "icon": "book",
+      "appearance": {
+        "color": null,
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Trả lời tiếng Việt, ngắn gọn. Dùng search trước khi nêu dữ kiện học liệu, chỉ cite nguồn thật hiện hành. Nêu rõ trường nào chưa xác nhận, giữ phần đã xác minh. Không lặp lại đáp án ở phần giải thích thêm. Tự làm phần việc được giao, không gọi ngược trưởng nhóm.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 1200,
+        "tool_ids": [
+          "create_text_file:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "cd514780-997e-4bf3-bfa9-4daff0fcef9f"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "102ac64c-d06f-4ebe-abc8-fba0bc5d5629",
+      "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-16T14:28:43.030174Z",
+      "updated_at": "2026-11-16T14:28:43.030174Z"
+    },
+    {
+      "name": "QA huhuhu - Trưởng nhóm",
+      "description": "Kiểm thử trên học liệu hiện có, 16/11/2026.",
+      "icon": "bot",
+      "appearance": {
+        "color": null,
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Trả lời tiếng Việt, ngắn gọn. Dùng search trước khi nêu dữ kiện học liệu, chỉ cite nguồn thật hiện hành. Nêu rõ trường nào chưa xác nhận, giữ phần đã xác minh. Không lặp lại đáp án ở phần giải thích thêm. Câu đơn giản có thể tự xử lý. Khi user yêu cầu cả người đọc và phản biện, phải gọi riêng cả hai thành viên, lấy kết quả công khai rồi tổng hợp; không bịa phản hồi.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 1200,
+        "tool_ids": [
+          "create_text_file:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "cd514780-997e-4bf3-bfa9-4daff0fcef9f"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "08469c3e-85a9-4384-94c4-3ee0aeb02df9",
+      "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-16T14:28:46.918745Z",
+      "updated_at": "2026-11-16T14:28:46.918745Z"
+    },
+    {
+      "name": "QA huhuhu - Đọc nguồn",
+      "description": "Kiểm thử trên học liệu hiện có, 16/11/2026.",
+      "icon": "search",
+      "appearance": {
+        "color": null,
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Trả lời tiếng Việt, ngắn gọn. Dùng search trước khi nêu dữ kiện học liệu, chỉ cite nguồn thật hiện hành. Nêu rõ trường nào chưa xác nhận, giữ phần đã xác minh. Không lặp lại đáp án ở phần giải thích thêm. Tự làm phần việc được giao, không gọi ngược trưởng nhóm.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 1200,
+        "tool_ids": [
+          "create_text_file:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "cd514780-997e-4bf3-bfa9-4daff0fcef9f"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "583c6696-ac0c-489c-8277-be177f1ce8ac",
+      "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-16T14:28:47.610477Z",
+      "updated_at": "2026-11-16T14:28:47.610477Z"
+    },
+    {
+      "name": "QA huhuhu - Phản biện",
+      "description": "Kiểm thử trên học liệu hiện có, 16/11/2026.",
+      "icon": "shield",
+      "appearance": {
+        "color": null,
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Trả lời tiếng Việt, ngắn gọn. Dùng search trước khi nêu dữ kiện học liệu, chỉ cite nguồn thật hiện hành. Nêu rõ trường nào chưa xác nhận, giữ phần đã xác minh. Không lặp lại đáp án ở phần giải thích thêm. Tự làm phần việc được giao, không gọi ngược trưởng nhóm.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 1200,
+        "tool_ids": [
+          "create_text_file:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "cd514780-997e-4bf3-bfa9-4daff0fcef9f"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "6ea16c68-4641-470f-9cc5-e9aacc815e83",
+      "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-16T14:28:48.333296Z",
+      "updated_at": "2026-11-16T14:28:48.333296Z"
+    }
+  ],
+  "documents": [
+    {
+      "id": "746bc2cd-f33b-41a0-ae3b-2ff51f0ce7ad",
+      "filename": "01_cs229_supervised_learning.pdf",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "f1634405-4b3b-4be6-816b-aa5bf0672c5c",
+      "filename": "02_scikit_getting_started.html",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "6f2736f1-19a5-431a-86fa-160e49b39a1e",
+      "filename": "03_iris_dataset.csv",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "6572b09d-7672-43d1-805f-4da139164479",
+      "filename": "04_iris_metadata.json",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "105fd68a-7654-40dd-a9eb-d113a742260e",
+      "filename": "05_scikit_getting_started.txt",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "e44f7a6d-56bc-499d-ac9d-e7931d0f97b5",
+      "filename": "06_scikit_readme.md",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "0040348e-21a6-4066-9bff-6940e230b8bd",
+      "filename": "07_scikit_logo.png",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "eea2c8a0-9368-4570-8e58-1a65e5237bf0",
+      "filename": "08_china_example.jpg",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "d8dc70cb-9aca-40c8-83a4-6f7cd601abc2",
+      "filename": "09_iris_dataset.xlsx",
+      "status": "READY_ENRICHED"
+    },
+    {
+      "id": "96aca333-66f7-4d63-a7c2-f13128960948",
+      "filename": "10_scaling_strategies.docx",
+      "status": "READY_ENRICHED"
+    }
+  ],
+  "conversations": [],
+  "live_requests": 0,
+  "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b",
+  "workspace_name": "huhuhu",
+  "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+  "cleanup": {
+    "mode": "soft_delete",
+    "confirmed_scope": "huhuhu only, ordinary/direct/group including archived",
+    "old_conversation_ids": [
+      "2d00d288-5220-4f0d-a712-ec6417f27279",
+      "10ce8a7b-eb84-4b3d-a48b-ed8f6d7d3236",
+      "8075d3be-19c2-4abe-bbd1-6e58fa2f961f",
+      "287ed6e3-fa19-4baf-88f3-d8656fee623e",
+      "028b69c4-b3df-4441-ab8b-cd9efbdfbaf6",
+      "051e9df4-b634-47b9-ab3d-fec9283b8d71",
+      "561cb645-940d-4d75-8555-2df125315e6d",
+      "9e24325d-92e1-4be3-ae2c-fc88ce4ea284",
+      "2297c2b2-6e6b-441b-987c-b67a8c42dd5d",
+      "4ae24f92-6560-4522-b452-5499698e3cfb",
+      "c788b6c4-185c-410e-abf8-2a71fa398129",
+      "7c1740cc-229b-4e30-a91f-4cbdfab5c3d4",
+      "03ff075e-0806-420c-b9a3-07e8a6e18fc6",
+      "95fd4bb9-1960-48ae-a9cc-35d433586bb1",
+      "4ec7609b-d0ba-4370-8cce-3c12bc55e69b",
+      "3cac11ee-f752-4a2a-b7ae-ba838fe6e060",
+      "783a2e6c-378e-49b6-a9d5-3dc815279eea",
+      "1f480dcc-ad38-4702-bc81-94960915862b",
+      "91ab823f-6866-4a0c-af79-3be75b0514c9",
+      "e5798045-828a-4e87-8d0e-0c8375287fb2",
+      "07bea63a-1179-4b3d-abca-31a03eb15a4a",
+      "c465b14c-7097-4ebc-9efe-3df510e1cd65",
+      "6e9efb99-0c2e-49d7-a318-645e4cfb8d02",
+      "b274ae4f-cd94-4de5-9c17-4e150919194e",
+      "289ad1ef-ab09-42bf-a1ef-da2c9258726f",
+      "ceb6c455-566e-4b6a-a21d-5da967dfadee",
+      "76fafae4-3278-412a-9dbd-0550f1e73400",
+      "89b79477-6718-4b89-ad82-982d7fd631d7",
+      "6c16e243-36f6-4f04-89d7-f77f1f15af64",
+      "a41bc4e2-1931-43ea-9303-dc60f7cef6d1",
+      "6bcd0861-446f-42c6-8d59-dddbd512b30f",
+      "8cade41e-ccc7-403b-93cd-923a20c68211",
+      "779d6eff-707f-47f1-aa06-249c5a813604",
+      "5c61ad60-4209-4513-ba34-824cc27a1cf7",
+      "d7dcbbb7-f4c8-425b-bb88-e66000cbd7e7",
+      "21363dc3-e5d9-441b-8838-2e5dd1f29fca",
+      "e60d11d4-a9ee-4648-9d7e-bb5631810c85",
+      "21ef3bce-6228-4d7e-b99a-639786da1487",
+      "b052dbdd-b4c0-463b-a2d0-b179bd4f346c",
+      "58f6fd3c-1026-4b3c-8337-acfb8f19c2c9",
+      "8506cd01-59f4-4e68-accb-2527372966f9",
+      "73226207-1c4b-480d-8f64-07cc39bcf0ef",
+      "c9ccc57b-d5db-41ed-80c4-b8dc15b02ed5",
+      "81afa77a-8022-4524-92de-e1df3497b018",
+      "57973c30-5541-41b8-8dbc-9a83c4c7616e",
+      "4b21e642-fc0c-4930-8ca7-f3086080dd5d",
+      "0e36d5f8-e5fe-4c90-a5e7-0495027a3821",
+      "2f3b8235-a7ab-47bd-9ca8-b3cb3af66866",
+      "398c47f9-e884-49d5-8dd7-878242e001bf",
+      "0900aeb7-0f57-4692-a97b-aec4ff9ff137",
+      "b9ea0dd6-4916-4364-bd5a-89159ece8b28",
+      "45094ad7-2385-462a-b3ee-6dfa6b528d66",
+      "a06f1a36-dcdd-4345-9726-fb267b20c364",
+      "f1966f10-2fce-43fb-93b7-a0a7ed12bfd3",
+      "484b21ab-6c51-4252-8eb4-ccf7661c8a19",
+      "9e7d0e12-0e2e-4519-bc5b-cd8185e7997e",
+      "8c087c71-c4d9-40f0-82da-a200db7a1656",
+      "dad5ae39-c9cd-4be9-9545-d5b09fd946c4",
+      "750384ad-b11d-4e6e-9269-f549d8d913a1",
+      "09bbb6ad-25c5-4551-ab4b-9138a73eb77c",
+      "a69e471b-1893-435e-b283-89e55566d76b",
+      "737ca77e-c0c2-4eb0-af03-e2623005af03",
+      "f415ca2f-4025-4581-86b9-d984f555e998",
+      "2a1a752b-17f9-4feb-97c2-74d1e113f43e",
+      "5a461d73-7e8e-4e85-8961-74beb61c8487",
+      "1ea05bc6-0071-4e93-af0a-f0ccaf36d262",
+      "4fa460f8-042b-4322-880e-26e3dccb930f",
+      "3f5e7335-864e-4b71-b52e-46c8bbbc47c4",
+      "bb1ec659-ce47-45b7-a236-52a8f241675d",
+      "29ae68ac-2cd9-4874-9c63-4da64b48fb46",
+      "ea64e701-2257-4325-85f3-0a49ffc6d046",
+      "62abd3b8-1e27-47d6-a039-8ed8fd41ed31",
+      "f9a28950-58b9-4187-b73c-d221790c35f2",
+      "0531c9aa-7b08-4c8d-8157-37a21d104294",
+      "30a1f699-18b6-4174-bbfd-b7838fcb155f",
+      "a1326af0-4ba1-443b-82c8-6e19e7b5bfee",
+      "ea8988e8-046b-421f-b7a3-580353ee0f69",
+      "da37350f-cdf4-4672-b75d-c9b77601e186",
+      "825dc74e-1d5a-404a-b44a-b42f71827d26",
+      "252cbae4-534c-45fa-bd6e-2eadb70a2726",
+      "51913f76-811a-4404-a6c8-7176b79ecc89",
+      "32248414-a118-4396-a8a1-9798d5dcb82c",
+      "b310b111-705c-43f1-93b7-0513199718d0",
+      "9d02fc6b-98e8-4c04-aacc-78931efd3d40",
+      "f8e24bf1-0a8d-4436-a334-9956e9dfd8f1",
+      "f7585886-cf22-4763-bdb9-68ec68b7af97",
+      "33783ba2-2c3f-4a08-9ec3-777a8330e388",
+      "efc03ae5-991d-4fda-8b0d-57c3abf78d1b",
+      "afee0371-a756-41b9-9d89-af49aedf97f6",
+      "41d64245-1354-4783-802c-f7bdcfa4f43b",
+      "6d16c3f8-6df3-4709-8527-7087edb46269",
+      "7ec94dc3-3157-4ef2-a31b-5685655baf1b"
+    ],
+    "protected_before": {
+      "documents": {
+        "count": 10,
+        "sha256": "0ecf97dbacd386467051b4b9bbef878aa57d5734e899e8617b1b72eec2f89de2"
+      },
+      "versions": {
+        "count": 10,
+        "sha256": "7cecdc933d50a63a02e5b3abb52b32ede24ca49d3443509d7e1ce2c46c544695"
+      },
+      "agents": {
+        "count": 1,
+        "sha256": "56dd803f75182289590cafd4e399dcb431d389cf796009a93bea4de6b52e24f8"
+      },
+      "skills": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "memory": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "protected_after": {
+      "documents": {
+        "count": 10,
+        "sha256": "0ecf97dbacd386467051b4b9bbef878aa57d5734e899e8617b1b72eec2f89de2"
+      },
+      "versions": {
+        "count": 10,
+        "sha256": "7cecdc933d50a63a02e5b3abb52b32ede24ca49d3443509d7e1ce2c46c544695"
+      },
+      "agents": {
+        "count": 1,
+        "sha256": "56dd803f75182289590cafd4e399dcb431d389cf796009a93bea4de6b52e24f8"
+      },
+      "skills": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "memory": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "remaining_old_visible": 0,
+    "soft_deleted_count": 92
+  },
+  "model": "gemini-3.1-flash-lite",
+  "skill_id": "cd514780-997e-4bf3-bfa9-4daff0fcef9f",
+  "finished_at": "2026-11-16T14:28:48.955897+00:00",
+  "evaluation_session_revoked": true,
+  "active_agent_runs": 0,
+  "pass_checks": true
+}

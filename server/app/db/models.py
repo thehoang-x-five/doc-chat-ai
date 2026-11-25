@@ -964,15 +964,27 @@ class AgentMemoryEntry(Base):
 
 
 class AgentMemoryAudit(Base):
-    """Metadata-only history; deleting memory must not retain its text here."""
+    """Owner revision snapshots; deletion purges text from every revision."""
     __tablename__ = "agent_memory_audit"
     id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4)
     entry_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("agent_memory_entries.id", ondelete="CASCADE"), nullable=False)
     revision: Mapped[int] = mapped_column(Integer, nullable=False)
     action: Mapped[str] = mapped_column(String(20), nullable=False)
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    snapshot_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     __table_args__ = (UniqueConstraint("entry_id", "revision", name="uq_agent_memory_audit_revision"),)
+
+
+class AgentMemoryEmbedding(Base):
+    __tablename__ = "agent_memory_embeddings"
+    entry_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("agent_memory_entries.id", ondelete="CASCADE"), primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    model_key: Mapped[str] = mapped_column(String(250), nullable=False)
+    embedding: Mapped[list] = mapped_column(Vector(768) if PGVECTOR_AVAILABLE else JSONB, nullable=False)
+    entities_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
+    __table_args__ = (Index("idx_agent_memory_embedding_model", "model_key"),)
 
 
 class AgentRun(Base):
@@ -2510,5 +2522,7 @@ class MetaPatternUsage(Base):
 
 
 # Register additive notebook tables with the canonical Alembic metadata.
-from app.db.notebook_assistant_models import NotebookAssistantThread, NotebookAssistantTurn  # noqa: E402, F401
+from app.db.notebook_assistant_models import NotebookAssistantThread, NotebookAssistantTurn, NotebookEditProposal  # noqa: E402, F401
+from app.db.execution_models import AIExecutionSpan, AIExecutionInstance, AIExecutionAlert, AIExecutionMaintenance  # noqa: E402, F401
+from app.db.team_task_models import AgentTeamTask, AgentTeamTaskAttempt  # noqa: E402, F401
 

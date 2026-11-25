@@ -4,6 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import get_current_user, get_db
 from app.db.models import User
@@ -11,12 +12,28 @@ from app.schemas.agents import (
     AgentClone, AgentCreate, AgentListResponse, AgentMemberCreate, AgentMemberListResponse,
     AgentMemberResponse, AgentMemberUpdate, AgentResponse, AgentRevisionListResponse, AgentUpdate,
     AgentGroupUpdate, AgentGroupCreate, GroupWhiteboardPin, SkillCreate, SkillUpdate, AgentChatStart,
-    AgentMemoryCreate, AgentMemoryResolve,
+    AgentMemoryCreate, AgentMemoryResolve, AgentMemoryUpdate, AgentMemoryMerge, AgentMemoryRestore, AgentMemoryUndoMerge,
 )
 from app.services.agentic.definitions import AgentDefinitionRepository, agent_payload, catalog
 
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
+
+
+class MemoryRecallPreview(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=1, max_length=1000)
+
+
+@router.post("/memory/{scope_kind}/{scope_id}/recall")
+async def recall_memory(scope_kind: str, scope_id: UUID, workspace_id: UUID, body: MemoryRecallPreview,
+                        response: Response, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.agentic.memory_context import preview_memory_context
+    value = await preview_memory_context(memory_repository(db, user.id, workspace_id, scope_kind, scope_id), body.query)
+    # Preview may warm a transaction-local vector index; it never persists a memory or configuration.
+    await db.rollback()
+    response.headers["Cache-Control"] = "no-store"
+    return value
 
 
 @router.get("/memory/{scope_kind}/{scope_id}")
@@ -40,10 +57,34 @@ async def review_memory(scope_kind: str, scope_id: UUID, entry_id: UUID, workspa
     return await memory_repository(db, user.id, workspace_id, scope_kind, scope_id).resolve(entry_id, body)
 
 
+@router.post("/memory/{scope_kind}/{scope_id}/merge", status_code=201)
+async def merge_memories(scope_kind: str, scope_id: UUID, workspace_id: UUID, body: AgentMemoryMerge,
+                         db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    return await memory_repository(db, user.id, workspace_id, scope_kind, scope_id).merge(body)
+
+
+@router.post("/memory/{scope_kind}/{scope_id}/{entry_id}/restore")
+async def restore_memory(scope_kind: str, scope_id: UUID, entry_id: UUID, workspace_id: UUID, body: AgentMemoryRestore,
+                         db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    return await memory_repository(db, user.id, workspace_id, scope_kind, scope_id).restore(entry_id, body)
+
+
+@router.post("/memory/{scope_kind}/{scope_id}/{entry_id}/undo-merge")
+async def undo_memory_merge(scope_kind: str, scope_id: UUID, entry_id: UUID, workspace_id: UUID, body: AgentMemoryUndoMerge,
+                            db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    return await memory_repository(db, user.id, workspace_id, scope_kind, scope_id).undo_merge(entry_id, body.expected_revision)
+
+
 @router.get("/memory/{scope_kind}/{scope_id}/{entry_id}/history")
 async def memory_history(scope_kind: str, scope_id: UUID, entry_id: UUID, workspace_id: UUID,
                          db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
     return await memory_repository(db, user.id, workspace_id, scope_kind, scope_id).history(entry_id)
+
+
+@router.put("/memory/{scope_kind}/{scope_id}/{entry_id}")
+async def update_memory(scope_kind: str, scope_id: UUID, entry_id: UUID, workspace_id: UUID, body: AgentMemoryUpdate,
+                        db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    return await memory_repository(db, user.id, workspace_id, scope_kind, scope_id).update(entry_id, body)
 
 
 def memory_repository(db, user_id, workspace_id, scope_kind, scope_id):

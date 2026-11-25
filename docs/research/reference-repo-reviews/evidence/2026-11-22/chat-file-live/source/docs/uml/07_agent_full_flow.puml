@@ -1,0 +1,696 @@
+@startuml agent_full_flow
+!theme plain
+title TheDocAI - Ordinary Chat Research DAG (P0/P1/P2/P3, updated 2026-11-12)
+scale max 3800*3800
+
+skinparam backgroundColor #FFFFFF
+skinparam activityBackgroundColor #E8F3FC
+skinparam activityBorderColor #356A96
+skinparam partitionBorderColor #536579
+skinparam noteBackgroundColor #FFF8D8
+skinparam noteBorderColor #C69A31
+
+|#E8F3FC|Chat.tsx / API|
+start
+note left
+  22/11 document-file:v1: native7-format shared renderer.
+  Explicit command may package the final reviewed Chat answer.
+  Addressed actors use separately granted create_document_file:v1;
+  this DAG never inherits their tools. Export is not new evidence.
+  Source/branch-bound receipts commit with publication or Edit CAS.
+  Shared partial table presentation preserves only complete verified rows.
+  Standard Chat file repair is bounded and independently reviewed, not
+  an extra DAG retry or permission. Review outages do not create a file.
+end note
+note right
+  This is the fixed capability research workflow, not personal/group
+  Agent execution. Addressed actors use IndependentAgentExecution v3,
+  each with its own model/session/tools; see 06_chat_full_flow.puml.
+  17/11: addressed group actors use team-continuation:v1 for latest
+  public work and actor-specific assistance v3; this does not change
+  this fixed research DAG into a conversation between personal Agents.
+  Ordinary Chat is unified: no legacy three-source-mode selector.
+  This map is not acceptance of all UAG-00..08 plan packages.
+end note
+:User sends a prompt with workspace, conversation,
+model, document IDs and execution_mode;
+:POST /api/v1/chat/stream with agent_variant
+(default p3), max_agent_steps, max_replans,
+approval_mode and top_k;
+:chat.py authenticates user, checks workspace ACL
+and rate limits the request;
+:ChatPipeline acquires processing lock before
+saving a new USER message;
+note right
+  23/10 decision follow-up: P0/P1 v6, P2 v6, P3 v14; Critic v9.
+  Factual citations must all match verified evidence
+  for that claim. Remove unverified extra markers.
+  Redact insufficient/unverifiable factual table rows;
+  omit contradicted rows. Evidence labels are shared
+  by retrieved images and text, not separate Source IDs.
+  Reject unfinished Markdown rows and do not flatten
+  a truncated draft into a publishable partial answer.
+end note
+:Run existing empty-document, dedup, guardrail,
+PII and intent/mode checks;
+note right
+  The shared Chat path owns these checks.
+  Edit/regenerate has its own staged branch.
+  See 06_chat_full_flow.puml.
+end note
+
+|#DDEBFF|ComplexityRouter|
+:route(question, requested_mode,
+document_count, has_image, image_generation_mode);
+if (image generation?) then (yes)
+  :FAST or existing image path;
+  stop
+endif
+if (explicit execution mode?) then (yes)
+  :Use requested mode;
+else (auto)
+  :Social greeting -> FAST;
+  :Score personalized intent (+4), multi-step (+3),
+multi-source (+2), verification (+2),
+complex output (+2), selected docs/image/length (+1);
+  :score >= 4 -> MULTI_AGENT; otherwise RAG;
+endif
+if (MULTI_AGENT and no study/image-generation request?) then (no)
+  :Continue established Fast Chat, Standard RAG,
+study-artifact or image path;
+  stop
+endif
+note right
+  Study commands and image generation stay on their
+  established specialized paths. A complex Hybrid
+  request with an attached input image may enter this
+  branch. Evidence remains source-scoped and verified.
+  There is no separate source-mode selector.
+end note
+
+|#E5F6F0|ChatPipeline._stream_agentic_response|
+:Construct ExecutionContext(run_id, user_id,
+workspace_id, conversation_id, request_message_id,
+chat_mode, document_ids, model, variant, approval_mode);
+:Construct RunBudget from request overrides and
+AGENTIC_* settings; top_k clamped to 1..20;
+:Load up to six public prior messages scoped to the
+authenticated user, strictly before the current/edit target;
+:Exclude blocked/staged messages and obsolete citation numbers;
+:Instantiate AgenticWorkflowExecution(session,
+context, question, budget, top_k, trace_id,
+conversation_context, attached image data/MIME);
+
+|#EDE8FC|P3 Supervisor bootstrap|
+:Register seven retrieval tools at v2 and three learner tools
+(profile, rank actions, diagnose gaps) at v1;
+:Create BudgetTracker, ToolRegistry and four Agent objects;
+:P2/P3 needs_learning_decision only when
+LearningDecisionPolicy matches the question;
+:CoordinatorAgent.create_plan();
+:For P3, AgentCapabilityRegistry resolves versions
+and PlanValidator validates typed dependency DAG;
+:DagScheduler executes only dependency-ready
+tasks from the validated levels;
+note right
+  Plan order:
+  collect_evidence -> [decide_learning_action]
+  -> draft_answer -> [verify_claims].
+  Brackets mean conditional step.
+  P0 omits Critic; P1 includes Critic;
+  P2/P3 include Critic and conditionally Learning Decision.
+  P3 may run Evidence and Learner in parallel;
+  Draft, Critic and Gate remain dependency ordered.
+  When document Evidence is valid, learner-profile timeout
+  degrades personalization only and releases the Draft barrier.
+  The Coordinator rejects a plan that cannot fit the
+  configured step budget; it never silently truncates it.
+  P2/P3 personalized requests require at least four steps.
+  This is a bounded code-defined topology, not an open-ended
+  planner that can invent arbitrary agents or executable tools.
+end note
+:Build RunProvenance with workflow version,
+agent/prompt/tool versions, prompt hashes,
+retrieval config hash, requested model and commit SHA;
+note right
+  P0/P1: evidence-critic-p1:v6.
+  P2: autonomous-learning-p2:v6.
+  P3: supervisor-dag-p3:v14.
+  No chain-of-thought is stored.
+  approval_mode=manual forces every verified learning
+  action through HumanApproval. approval_mode=auto
+  retains risk-based action policy.
+  max_cost_usd is enforced before and after provider
+  calls with configurable estimated input/output rates.
+  This is a guardrail estimate, not provider billing.
+end note
+
+|#EDF2F7|AgentRunRepository|
+:INSERT AgentRun(status=running, state_version=1,
+plan_json, budget_json, provenance_json);
+:INSERT WorkflowOutbox(run_started, sequence=1);
+:Commit and emit versioned run_started SSE;
+:BudgetTracker.consume_step();
+:INSERT AgentStep(collect_evidence, running);
+:Increment state_version and event_sequence;
+:Commit and emit step_started SSE;
+
+|#D6EEFF|MultimodalEvidenceAgent|
+if (explicit multimodal/all-modalities intent?) then (yes)
+  :Select search_multimodal_evidence:v2
+  (vector + PostgreSQL FTS + visual + table);
+elseif (stored image/chart/diagram intent?) then (yes)
+  :Select search_visual_evidence:v2
+  (native CLIP visual channel);
+elseif (table/sheet/cell intent?) then (yes)
+  :Select search_table_evidence:v2
+  (native table channel);
+elseif (timestamp/media transcript intent?) then (yes)
+  :Select search_temporal_evidence:v2
+  (timestamped text channel);
+elseif (comparison, contradiction or cross-source goal?) then (yes)
+  :Select search_relational_evidence:v2
+  (vector + PostgreSQL FTS + graph);
+elseif (exact quote, value, date or formula?) then (yes)
+  :Select search_lexical_evidence:v2
+  (PostgreSQL FTS + vector);
+else (semantic explanation)
+  :Select search_semantic_evidence:v2
+  (vector + PostgreSQL FTS);
+  note right
+    Native visual/table channels run only when the goal
+    explicitly requires those modalities. A duration such
+    as "60 phút" is a study constraint, not audio intent.
+    This prevents text-only prompts from loading CLIP and
+    invoking visual analysis for unrelated document assets.
+  end note
+endif
+:BudgetTracker.consume_tool_call();
+:ToolRegistry.execute(selected versioned tool);
+note right
+  Validate registered input schema before the handler;
+  validate successful result.data against output schema.
+  Idempotency key includes run, user, workspace,
+  Chat mode, selected docs, step and versioned input hash.
+  Same-key calls are serialized in process, and only
+  successful results enter the deep-copied local cache.
+  Failures remain retryable according to their error code.
+  The local lock does not replace durable worker leases.
+  AgentToolCall has a unique persisted key.
+  Timeout = min(tool timeout, remaining run time).
+  Exception messages contain no raw handler payload.
+end note
+if (tool timeout or handler error?) then (yes)
+  :Return ToolResult(success=false, error_code);
+else (no)
+  :HybridRetriever.retrieve(workspace_id,
+selected document_ids, top_k, enabled channels);
+  :Map results to typed Evidence;
+  note right
+    Evidence: source_type, modality, document/chunk ID,
+    title, excerpt, scores, access_scope, content_hash,
+    tool version and provenance.
+    Locator: page/paragraph/bbox, slide, sheet/cell,
+    URL/span or audio/video timestamps when supplied
+    by indexed source metadata.
+    OCR/ASR happens in the document pipeline;
+    this Agent does not invoke OCR/ASR on demand.
+  end note
+endif
+:For retrieved visual Evidence, download only selected
+object keys within byte/image-count budgets;
+:Attach pixels to the vision-capable draft in memory;
+note right
+  Raw image bytes/base64 are never persisted in
+  AgentRun, AgentEvidence, ToolCall or checkpoint.
+  Public citations still require the parent Chunk ID.
+end note
+:If Hybrid has an attached image, consume a bounded
+tool/provider budget and analyze only visible content;
+:Create user/workspace-scoped image Evidence with
+hash + MIME provenance; never persist raw base64;
+:Merge native evidence by artifact_id,
+then fall back to chunk_id or content_hash;
+:Union provenance, keep higher scoring duplicate;
+:Sort and keep top_k; compute coverage_score;
+
+|#EDF2F7|AgentRunRepository|
+:Insert or reuse AgentToolCall by
+idempotency_key, recording outcome and latency;
+:Persist AgentEvidence rows by Evidence.id;
+:Increment run state/event sequence;
+:Commit and emit evidence_found SSE;
+:Complete collect_evidence step with count/coverage;
+
+if (P2/P3 personalized learning decision?) then (yes)
+  |#EDF2F7|AgentRunRepository|
+  :Consume step budget, start decide_learning_action;
+  :Commit and emit step_started SSE;
+
+  |#E8F2DC|LearningDecisionAgent|
+  :Consume tool call and execute
+get_learner_profile:v1;
+  :LearnerProfileService.load(user_id, workspace_id);
+  :Read LearnerMastery + LearningConcept,
+LearningObservation (latest 200), active LearningGoal,
+and legacy StudyQuizSet.meta_json.attempts;
+  :Aggregate concept scores with Beta(1,1)
+smoothing for canonical and legacy observations;
+  if (profile tool fails?) then (yes)
+    if (P3 has valid document Evidence?) then (yes)
+      :Complete learner step as degraded with error code;
+      :Continue without LearningDecision;
+    else (no)
+      :Raise LEARNER_PROFILE_FAILED;
+    endif
+  else (no)
+    if (overall profile confidence >= 0.40 AND
+    a goal-relevant concept has >= 2 observations,
+    confidence >= 0.40 and source provenance,
+    or request asks generally about learner progress?) then (yes)
+      :Consume tool call and execute
+      rank_learning_actions:v1;
+    else (no)
+      :Consume tool call and execute
+      diagnose_learning_gaps:v1;
+    endif
+    :LearningDecisionEngine ranks gap,
+uncertainty and due-review priority;
+    :Enforce the tightest goal/request minute limit,
+including sessions shorter than ten minutes;
+    :Keep an explicit topic from expanding
+to unrelated weak concepts;
+      if (overall confidence < 0.40 OR no reliable assessed concept?) then (yes)
+      :Choose a localized diagnostic quiz;
+        :Ranker v11 uses the same confidence gate as Critic;
+        :Never raise confidence or waive verification to publish;
+      :Do not infer a personalized study plan from
+      one low-confidence observation;
+      :Do not attach an unrelated profile concept merely
+      because it has the lowest score;
+    else (no)
+      :Choose review, practice or flashcards;
+      if (accent-normalized study-plan wording?) then (yes)
+        :Choose create_study_plan;
+        :Set approval_required=true;
+      endif
+    endif
+    if (approval_mode == manual?) then (yes)
+      :Force primary action and decision approval_required=true;
+    endif
+    :Return primary action, alternatives, confidence,
+rationale, estimated minutes and difficulty;
+    :Build assessment Evidence for selected concepts;
+    :Keep quiz/observation source IDs in provenance;
+    :Replace candidate source IDs with this run's
+Evidence.id for citation/verification;
+  endif
+
+  |#D6EEFF|MultimodalEvidenceAgent|
+  :Merge document + assessment evidence;
+  :Keep primary action evidence and reserve document
+  evidence slots within top_k for mixed-source requests;
+  :For mixed requests, order document Evidence before
+  learner Evidence so Draft answers source analysis first;
+
+  |#EDF2F7|AgentRunRepository|
+  :Record both read-only tool calls;
+  :Persist assessment Evidence and emit evidence_found;
+  :Complete decision step with confidence;
+  note right
+    No StudyRecommendation or HumanApproval yet.
+    These are issued only after final verification
+    and the citation gate both succeed.
+  end note
+endif
+
+|#EDE8FC|CoordinatorAgent / Draft|
+if (evidence list empty?) then (yes)
+  :Controlled refusal;
+  :Set run status=refused;
+else (no)
+  |#EDF2F7|AgentRunRepository|
+  :Consume step budget; start draft_answer;
+  :Commit and emit step_started SSE;
+  |#EDE8FC|CoordinatorAgent / Draft|
+  :Number evidence as [Source 1..N] with Evidence.id,
+locator, title, modality and excerpt;
+  :Include structured learning decision when present;
+  :Reserve estimated input token budget before provider call;
+  :AIProviderManager.generate_completion(user_id,
+requested model, temperature=0.1,
+remaining output tokens, remaining deadline);
+  :Use request-local provider token counters when supplied;
+  :Otherwise use labeled tokenizer estimates;
+  :Consume usage; persist provider/model/tokens;
+  :Complete draft step;
+
+  if (P0?) then (yes)
+    :Require at least one valid [n] citation
+and no out-of-range citation number;
+    if (citation contract passes?) then (yes)
+      :Set final answer and status=completed;
+    else (no)
+      :Controlled refusal, status=refused;
+    endif
+  else (P1/P2/P3)
+    |#EDF2F7|AgentRunRepository|
+    :Consume step budget; start verify_claims;
+    :Commit and emit step_started SSE;
+    |#FFE8E5|CriticVerificationAgent|
+    :Send question, draft, numbered Evidence
+and optional learning decision to provider;
+    :Request JSON atomic items with claim_type
+(factual/recommendation/limitation/procedural),
+status, evidence_indices, confidence and action;
+    note right
+Critic v9 retains v6 nonempty cited answers
+below three words: column names, labels and numbers.
+Each requires individual supported verification;
+summary-only confirmation cannot pass the gate.
+Document-wide absence is factual, not an exempt
+limitation. Scope evidence gaps to retrieved excerpts.
+Refusing to assert global absence is a limitation,
+not a positive assertion that the document lacks it.
+    end note
+    :Put action and bounded revised_answer before claims;
+    :Parse strict JSON, scan provider wrappers,
+then repair syntax and validate typed fields;
+    :Map evidence_indices to Evidence.id;
+    :Factual SUPPORTED without evidence -> INSUFFICIENT;
+    :Recommendations and explicit limitations
+do not become factual claims;
+    :Check learning rationale, evidence membership,
+confidence and study-plan approval policy;
+    if (provider or typed parser still fails?) then (yes)
+      :Fail closed with REFUSE verification;
+    endif
+    |#EDF2F7|AgentRunRepository|
+    :Persist AgentDecision(claim_verification);
+    :Commit and emit verification SSE;
+    :Complete verify_claims step;
+
+    while (action is retrieve_more or revise?) is (yes)
+      |#EDE8FC|CoordinatorAgent / Budget|
+      if (replan budget exhausted?) then (yes)
+        :Convert action to REFUSE and keep only the
+latest evidence-verified safe state;
+        break
+      endif
+      if (remaining step/tool/token budget cannot fit
+      the complete next revision cycle?) then (yes)
+        :Do not start a partial replan;
+        :Release a verified factual partial or
+        controlled refusal; suppress learning decision;
+        break
+      endif
+      :Consume replan budget;
+      if (revise?) then (yes)
+        :Coordinator creates apply_critic_revision
+and verify_revision steps;
+        |#EDF2F7|AgentRunRepository|
+        :Persist plan extension; emit replanned SSE;
+        :Use Critic revised_answer only when it preserves
+the original answer/table structure; otherwise redraft
+from the same verified Evidence and constraints;
+      else (retrieve_more)
+        |#EDE8FC|CoordinatorAgent / Budget|
+        :Coordinator creates retrieve_more,
+revise_answer and verify_claims steps;
+        |#EDF2F7|AgentRunRepository|
+        :Persist plan extension; emit replanned SSE;
+        |#D6EEFF|MultimodalEvidenceAgent|
+        :Search up to two follow-up queries
+under remaining tool/time budget;
+        :Merge with existing evidence and preserve
+primary learner Evidence within top_k;
+        |#EDF2F7|AgentRunRepository|
+        :Record tool call; persist new Evidence;
+        :Emit evidence_found; complete retrieval step;
+        |#EDE8FC|CoordinatorAgent / Draft|
+        :Draft again with expanded evidence and
+Critic revision note; complete revision step;
+      endif
+      |#FFE8E5|CriticVerificationAgent|
+      :Re-verify every final claim and decision;
+      |#EDF2F7|AgentRunRepository|
+      :Persist verification decision/event and
+complete verification step;
+      if (Critic unavailable after an earlier safe verification?) then (yes)
+        :Restore last verified draft, Evidence order and
+VerificationResult from the P3 checkpoint;
+        :Record fallback reason and continue to final gate;
+        break
+      else (no)
+        :Refresh verification_ready checkpoint with
+the current draft and typed verification;
+      endif
+      note right
+        BudgetExceeded during re-draft or re-verification
+        closes the active step with a stable error code.
+        If an earlier verified state exists, the workflow
+        restores it and continues through the final gate.
+        It never publishes an unverified intermediate draft.
+        Release integrity also rejects unbalanced brackets,
+        unfinished Markdown fences/emphasis and dangling endings.
+      end note
+    endwhile (accept / refuse / budget exhausted)
+
+    |#FFE8E5|Final citation gate|
+    if (Every factual claim SUPPORTED and cited,
+non-factual items classified safely,
+    all [n] references valid and output structure complete?) then (yes)
+      :Keep supported findings and explicit limitations;
+      :Set full or partial answer status=completed;
+    else (no)
+      if (Critic accepted and every factual claim has
+      verified Evidence IDs?) then (yes)
+        :Patch missing inline [n] markers in the original prose/table;
+        :Insert markers before sentence/clause punctuation so
+        deterministic claim boundaries and IDs remain unchanged;
+        :Revalidate citation range and original claim contract;
+        :Set answer status=completed;
+      else (no)
+        :Build evidence-bound verified partial answer;
+        if (At least one supported factual claim remains?) then (yes)
+          :Set partial answer status=completed;
+        else (no)
+          :Controlled refusal, status=refused;
+        endif
+      endif
+    endif
+  endif
+endif
+
+|#EDF2F7|AgentRunRepository|
+if (final Critic action == refuse?) then (yes)
+  :A verified factual partial may still be returned;
+  :Drop LearningDecision and never create
+  StudyRecommendation or HumanApproval;
+endif
+if (status completed AND learning decision exists?) then (yes)
+  :Stage AgentDecision(learning_recommendation)
+and StudyRecommendation without committing;
+  if (approval_required?) then (yes)
+    :Stage HumanApproval(pending);
+  endif
+  :Create learning_decision and optional
+  approval_required outbox events;
+  :Carry rows and envelopes into deferred finalization;
+else (no)
+  :No recommendation or approval is issued;
+endif
+:Prepare terminal WorkflowResult without terminal run commit;
+note right
+  A controlled refusal also emits completed
+  with payload.status=refused.
+  Frontend status and terminal timeline label use payload.status,
+  so refused never appears temporarily as successful completion.
+  In the Chat path, BudgetExceeded/runtime errors before any
+  verified safe state terminalize the run through the independent
+  cleanup session and return a failed WorkflowResult. Replan
+  exhaustion after a verified state is fail-soft: only the verified
+  partial is eligible for publication. ChatPipeline emits ERROR and
+  creates no assistant response for a genuinely failed result.
+  Standalone workflow execution terminalizes directly.
+  Cancellation -> cancel_run(CLIENT_CANCELLED),
+  closes running steps and emits failed with
+  payload.status=cancelled; no assistant completion.
+  Terminal transitions use a fresh DB session after
+  best-effort rollback of the request session; expire
+  its identity map so status is not read from stale ORM.
+  P3 persists sanitized planned, acquisition_ready,
+  draft_ready, verification_ready and result_ready checkpoints.
+  The last contains the full typed WorkflowResult.
+  A periodic stale-run reconciler closes the old attempt,
+  clears its lease and queues resume_agent_run for non-edit P3.
+  Exactly one worker CAS-claims a tokenized AgentRun lease;
+  duplicate deliveries exit without touching active steps.
+  An exhausted delivery may fail only an unlocked
+  resume_queued run; a run claimed by another worker wins.
+  The owner restores result_ready or replays an earlier phase
+  with stable Evidence IDs and operation/tool idempotency.
+  P0-P2 and stale edit runs fail closed.
+  Recovery is bounded and cannot resume mid-token.
+end note
+
+|#E5F6F0|ChatPipeline._stream_agentic_response|
+:Forward each AgentEventEnvelope as versioned SSE;
+if (WorkflowResult is failed or cancelled?) then (yes)
+  :Emit stable ERROR after the terminal failed event;
+  :Do not call AgenticResultFinalizer;
+  :Do not emit TOKEN, SAVED or publish an Edit branch;
+  stop
+endif
+:AgenticResultFinalizer independently rejects
+failed/cancelled results as a defense-in-depth invariant;
+:Select only Evidence referenced by answer [n];
+:Remap used citation markers and display_index to consecutive 1..N;
+:Revalidate chunk-backed citations for Citation rows;
+:Build METADATA with run_id, variant, status,
+trace, learning_decision and quality summary;
+:Save ASSISTANT Message with agent_citations
+and agent_trace metadata;
+:Save relational Citation rows only for real chunks;
+:Set AgentRun.response_message_id, terminal state,
+complete usage and all provider/model audit fields;
+:Insert exactly one completed or failed WorkflowOutbox row;
+:For edit/reprocess, flush without commit so the API can
+atomically replace the old branch and publish terminal state;
+note right
+  One conversation-scoped PostgreSQL advisory lock serializes
+  every normal Send and Edit writer. Direct ChatPipeline persistence is flush-only
+  during Edit; FAILED/ERROR/disconnect restores the old branch
+  and deletes edit_staged assistants for the target.
+  Study Jobs requested by Edit are staged in that transaction
+  and dispatched only after branch commit; pending dispatch is
+  retried from the durable Job row.
+end note
+:Commit assistant Message, Citation rows,
+learning decision/recommendation/approval rows,
+terminal AgentRun and terminal event in one transaction;
+if (completed run has pending HumanApproval?) then (yes)
+  :Insert recipient-only approval notification in this transaction;
+  note right
+    The notification opens /chat with the run's workspace
+    and conversation IDs. Chat validates both against the
+    authorized conversation before selecting it.
+    Failed, cancelled or refused runs do not notify approval.
+  end note
+endif
+:Emit deferred learning/approval and terminal events
+only after the transaction commits;
+:Emit TOKEN (final answer), CITATIONS if nonempty,
+METADATA and SAVED;
+:Schedule existing rolling summary/auto-title path;
+:Outer stream_response emits DONE;
+note right
+  Public citations may contain URL, graph or
+  assessment Evidence with no Chunk row.
+  These survive in Message.agent_citations;
+  only valid chunk-backed sources become Citation rows.
+end note
+
+|#EDF2F7|WorkflowOutboxDispatcher|
+:Poll due pending rows with FOR UPDATE SKIP LOCKED;
+:For each run, select only its lowest unpublished sequence;
+:Publish versioned JSON to Redis stream
+agent-workflow-events:v1;
+if (publish fails?) then (yes)
+  :Increment attempt and delay with bounded backoff;
+  :Mark dead_letter at configured maximum;
+  :Cascade later pending events of the same run
+  to dead_letter so no successor remains stuck;
+else (success)
+  :Mark published and set published_at;
+endif
+
+note right
+  P3 recovery is consumed by a dedicated Celery worker
+  listening only to the agentic queue (concurrency=2,
+  prefetch=1). Long document-indexing jobs therefore
+  cannot occupy every process that may claim a recovery lease.
+end note
+
+|#E8F3FC|Chat.tsx / Trace / Approval|
+:Render final answer, cited source chips,
+LearningDecisionCard and AgentTracePanel;
+:Merge live events by event_id/sequence;
+:Map every step_started step_key to a localized action label
+and agent-specific icon; never expose raw step keys;
+if (Edit/regenerate receives ERROR, FAILED or cancellation?) then (yes)
+  :Restore the previous branch snapshot;
+  :Remove local assistant placeholder/trace;
+  :Show one concise toast, not a second response bubble;
+endif
+if (trace reopened or stream missed events?) then (yes)
+  :GET /api/v1/agent-runs/{run_id}/events
+with current UI defaults (after_sequence=0, limit=100);
+  :Deduplicate and sort persisted + live events;
+endif
+if (pending approval and owner acts?) then (yes)
+  :POST approval resolution endpoint
+with approve or reject;
+  |#EDF2F7|Agent Run API / PostgreSQL|
+  :Require AgentRun.user_id == current user AND
+  active WorkspaceUser membership for every run read;
+  :Lock membership row during approval resolution;
+  :Require run.status == completed before resolution;
+  :SELECT HumanApproval FOR UPDATE;
+  if (same resolution already stored?) then (yes)
+    :Return existing approval idempotently;
+  elseif (conflicting resolution?) then (yes)
+    :Return HTTP 409;
+  else (pending)
+    :Update approval, AgentDecision and
+StudyRecommendation status;
+    :Append approval_resolved outbox event atomically;
+    :Return resolved approval;
+  endif
+  |#E8F3FC|Chat.tsx / Trace / Approval|
+  :Reload persisted approvals on mount/reload and keep
+  approval ID/status even when the SSE event was missed;
+  :Update card status from API response;
+endif
+note right
+  Approve maps the verified action to one supported Study artifact,
+  stages one Job with idempotency key agent-approval:{approval_id},
+  and stores execution_job_id in the same transaction as resolution.
+  Durable Study dispatch happens only after commit. Reject creates
+  no Job; replaying the same approval cannot duplicate the action.
+  The event API supports after_sequence pagination,
+  but AgentTracePanel currently requests only page 1.
+end note
+stop
+
+legend right
+  Current runtime source map:
+  ChatPipeline: services/conversation/chat_pipeline.py
+  Router: services/agentic/request_router.py
+  Workflow: services/agentic/workflow_engine.py
+  Agents: services/agents/*.py
+  Tools: services/agentic/adapters/*.py
+  State: services/agentic/persistence.py
+  Approval API: api/v1/agent_runs.py
+  UI: routes/Chat.tsx + components/chat/*
+
+  Fast Chat and Standard RAG are unchanged branches.
+  Indexed OCR/ASR and artifact generation are services,
+  not additional Agents in this P3 runtime.
+  ----
+  1:1 runtime map:
+  Entry: ChatPipeline._stream_agentic_response()
+  Route: ComplexityRouter.route()
+  Plan: CoordinatorAgent.create_typed_plan()
+  Registry: build_product_agent_registry()
+  Validate/schedule: PlanValidator + DagScheduler
+  Execute: AgenticWorkflowExecution.stream()
+  Evidence: MultimodalEvidenceAgent.collect()
+  Learner: LearningDecisionAgent.decide()
+  Verify: CriticVerificationAgent.verify()
+  State/recovery lease: AgentRunRepository
+  Atomic publish: AgenticResultFinalizer.finalize()
+  Recovery worker: queue/tasks/agentic.py::_resume_agent_run()
+  UI: Chat.tsx + AgentTracePanel + LearningDecisionCard
+endlegend
+@enduml

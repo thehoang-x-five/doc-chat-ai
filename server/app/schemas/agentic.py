@@ -107,6 +107,9 @@ class AgentDecisionResponse(BaseModel):
 
 
 class HumanApprovalResponse(BaseModel):
+    contract_version: str | None = None
+    payload_hash: str | None = None
+    expires_at: datetime | None = None
     id: UUID
     run_id: UUID
     decision_id: UUID
@@ -122,6 +125,7 @@ class HumanApprovalResponse(BaseModel):
 
 
 class ResolveApprovalRequest(BaseModel):
+    model_config = {"extra": "forbid"}
     action: str = Field(pattern="^(approve|reject)$")
     comment: str | None = Field(default=None, max_length=1000)
 

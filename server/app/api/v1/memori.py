@@ -112,6 +112,7 @@ class FactCreate(BaseModel):
 class FactContentUpdate(BaseModel):
     """Schema for editing a study notebook entry."""
     content: str = Field(..., min_length=1, max_length=120_000)
+    expected_content_hash: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
 
 class FactBulkDeleteRequest(BaseModel):
@@ -975,6 +976,8 @@ async def update_fact_content(
                 MemoriEntityFact.id == fact_id,
                 MemoriEntity.workspace_id == workspace_id,
             )
+            .with_for_update(of=MemoriEntityFact)
+            .execution_options(populate_existing=True)
         )
         fact_row = result.one_or_none()
         if not fact_row:
@@ -987,6 +990,10 @@ async def update_fact_content(
             )
 
         content = payload.content.strip()
+        if payload.expected_content_hash is not None:
+            from app.services.study.notebook_assistant_service import digest
+            if digest(fact.content) != payload.expected_content_hash:
+                raise HTTPException(status_code=409, detail="Notebook page changed; keep your draft and reload before saving")
         if not content:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

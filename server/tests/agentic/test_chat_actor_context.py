@@ -119,7 +119,7 @@ async def test_chat_and_actor_outputs_share_redaction_before_events_and_draft_st
         {"action": "finish", "content": unsafe}, {"action": "finish", "content": unsafe}])
     execution, events = await run(db_session, context)
     assert execution.result.status == "completed", execution.result
-    assert execution.result.answer == "**Additional AI knowledge**\n\n" + safe and "1.000.000.000" in safe
+    assert execution.result.answer == safe and "1.000.000.000" in safe
     assert execution.result.source_policy["basis"] == "background"
     public = json.dumps([event.model_dump(mode="json") for event in events])
     assert all(value not in public for value in [secret, "example@example.test", "0901234567"])

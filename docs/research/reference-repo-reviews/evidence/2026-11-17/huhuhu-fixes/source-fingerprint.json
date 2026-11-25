@@ -1,0 +1,38 @@
+﻿[
+    {
+        "path":  "server/app/services/agentic/actor_execution.py",
+        "sha256":  "a14b6db60b91aa6209fee9d54a334820695b9bf52328bc67b7482274db28a31b"
+    },
+    {
+        "path":  "server/app/services/agentic/adapters/retrieval_tools.py",
+        "sha256":  "b3c10fb734ff2d016e88787ba38d429217133a9196e713200fc234840f0889cf"
+    },
+    {
+        "path":  "server/app/services/conversation/chat_pipeline.py",
+        "sha256":  "564830d6d0d89b65bbb7b22b7f0c2a0fa6ce1ac3fbc7162717a9719f7a74b47c"
+    },
+    {
+        "path":  "server/app/services/conversation/evidence_policy.py",
+        "sha256":  "83b14e2df3505ee8cb1ed81fc00e782ed2dccdda0b91b94bf51a23a5f82576a6"
+    },
+    {
+        "path":  "server/app/services/conversation/answer_assistance.py",
+        "sha256":  "380deae51ca15e37ea39ab74095ae33aa32d590a60c6f66215e8d6d82ffb7904"
+    },
+    {
+        "path":  "server/tests/agentic/test_structured_source_anchors.py",
+        "sha256":  "a675782f0f3bd87f8697c9b2704d5b19f17bf6855fcd95fb822040c84a4aefb3"
+    },
+    {
+        "path":  "server/tests/test_source_constraint.py",
+        "sha256":  "5f3a71f5293551dd26dae99579fabdf79cf840a34be1e220308ce67c44221b6f"
+    },
+    {
+        "path":  "server/evaluation/huhuhu_workspace_acceptance.py",
+        "sha256":  "5d7e5dc73579cd8aeb97677f87f15b3b9d23167ac7ff5c62182a96526b8586e0"
+    },
+    {
+        "path":  "fe/scripts/huhuhu-workspace-browser.mjs",
+        "sha256":  "31f8792523eb4049807176bff0844d6fe10d4499f703855155574b724084cbb9"
+    }
+]

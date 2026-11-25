@@ -1,0 +1,11 @@
+{
+  "scope": "Local Vite build plus existing serving Nginx image, no registry/dependency changes or service restart.",
+  "label": "20261120-notebook-quality-v1",
+  "passed": true,
+  "base_image_id": "sha256:bee1bc6e19006577f566d50de1e2273317ae6d7a74289e86226511e97114933e",
+  "source_sha256": "3071fbec6325ca873e08206c2cea108475731c2c47eb0cef535e2766f8eaf260",
+  "bundle_sha256": "c7526738013ee5e7c24c5422a462114d73b9e4cf1eaf67395a6aedbcf2e85003",
+  "bundle_files": 128,
+  "index_sha256": "093308ac678ed922f37c72867f92aae6079bb25fc54a6c28182862ddd34eee3a",
+  "image_id": "sha256:cd593447658c978e4f626fcb461f17215ade76504bf53507bd1e96ca5c47660e"
+}

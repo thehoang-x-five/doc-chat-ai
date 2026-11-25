@@ -1,0 +1,1695 @@
+@startuml chat_full_flow
+!theme plain
+scale max 3800*3800
+title TheDocAI — Chat thường + Agent riêng + nhóm Agent + Trợ lý Sổ tay — shared-turn:v1 / scoped-context:v2 (2026-11-21)
+skinparam linetype ortho
+skinparam backgroundColor #FFFFFF
+skinparam activityBackgroundColor #E3F2FD
+skinparam activityBorderColor #1565C0
+skinparam partitionBorderColor #37474F
+skinparam noteBackgroundColor #FFF9C4
+skinparam noteBorderColor #FBC02D
+
+' 20/11: cache policy v26-verification-limit-provenance, Critic v12, fixed P3 workflow v14.
+' Every factual marker must belong to that claim's verified evidence.
+' Partial tables redact unverifiable/insufficient rows; see 07_agent_full_flow.
+' 12/11: independent-agents:v3 is addressed execution, not the fixed research DAG.
+' Runtime evidence and remaining gates: integration review section 14.
+' 21/11: scoped_context_v2 migration, page-summary:v1, room-bound group-context:v2.
+
+|#D1F2EB|Bề mặt và lõi thực thi chung|
+start
+:Native document-file:v1: MD/TXT/CSV/DOCX/XLSX/PDF/PPTX;
+note right
+  Explicit format request packages the safe reply, not model code.
+  Agent tool requires create_document_file:v1; old grants unchanged.
+  All four surfaces export saved replies by server-owned source IDs.
+  Receipts stay with one spoken response; publication/Edit owns commit.
+  Download rechecks owner/workspace/branch/page/session/source hashes.
+  Notebook reset purges copies. No arbitrary paths/network/macros/exec.
+  Native files bypass durable media export queues. Group cap stays32k.
+end note
+:Chọn bề mặt: Chat thường / Agent riêng / nhóm Agent / Sổ tay;
+note right
+  Một lõi thực thi, không phải một singleton giữ mọi history.
+  TurnScope bất biến: authenticated user, workspace, surface,
+  conversation hoặc page key, actor ID nếu là delivery Agent.
+  Surface/skill không cấp quyền. API và domain adapter sở hữu ACL.
+  Chat mặc định không cần tạo AgentDefinition hoặc nhóm giả.
+  answer-quality:v1 dùng chung chuẩn trả lời, không cấp quyền hoặc nhận parity.
+  ToolRegistry giữ trần surface và grant đúng actor; không hợp quyền nhóm.
+  surface-capabilities:v1 là readiness catalog, không phải quyền thực thi.
+  GET /chat/capabilities yêu cầu đăng nhập, no-store, không gọi provider.
+  connected/bounded/separate_workflow/not_connected mô tả adapter hiện tại,
+  không chứng nhận chất lượng hoặc cấp tool. Các ACL/grant vẫn kiểm ở domain.
+  Ma trận mục tiêu4 surface ở plan3.13 chưa phải đầy đủ source hiện hành.
+  Chat text và Agent dùng ContextService: scope/ACL -> recent history,
+  verified summaries -> old public episodes -> rank -> bounded immutable bundle.
+  Không gọi lồng ChatPipeline, không dùng chung mutable history.
+  Nhóm hiện gắn một room/conversation, chưa có group_id xuyên nhiều phòng.
+end note
+if (Trợ lý Sổ tay?) then (có)
+  |#E8DAEF|Notebook adapter — NoteCompanion / notebook_assistant.py|
+  :GET /study/notebook-assistant/{page_key}?workspace_id;
+  :Kiểm phiên đăng nhập còn hiệu lực, user, membership,
+  saved note thuộc user/workspace và memory_type=study;
+  :GET history tối đa20 cặp hỏi/đáp đã lưu + thread revision;
+  :Nguồn của answer cũ mất quyền/đổi hash thì ẩn content/citation,
+  giữ revision để tiếp tục/reset và không recall answer đó vào prompt;
+  note right
+    page_key = note-{fact ID} hoặc draft-{UUID}.
+    Draft chưa lưu là dữ liệu không tin cậy, không phải page ACL.
+    History riêng theo owner/workspace/page, không tạo Conversation,
+    Message Chat, summary Chat hoặc fact Memori mới.
+    Không tải history/page của Agent hoặc trang khác vào prompt.
+  end note
+  :POST .../{page_key}/stream với question, page_content,
+  selection, model, output_language, expected_revision, idempotency_key,
+  document_ids tường minh tối đa20, rỗng giữ page-only,
+  optional has_image + image_data + image_mime_type;
+  :Rate limit chung Chat + PostgreSQL try-advisory transaction lock theo trang;
+  if (Sai quyền, thread bận hoặc CAS/idempotency xung đột?) then (có)
+    :Trả HTTP hoặc SSE error rõ ràng, không gọi model;
+    stop
+  endif
+  if (Cùng request đã lưu?) then (có)
+    :Kiểm lại ACL/Chunk/hash của citation đã lưu;
+    :Phát lại đúng kết quả đã lưu, không gọi model lần hai;
+  else (mới)
+    :Input guardrails fail-closed + lọc PII;
+    :Shared context selector trên tối đa256 cặp sau reset của đúng trang,
+    tối đa8 gần +4 cũ theo budget10000/6000 byte, giữ nguyên cặp;
+    :Page rolling extracts tối đa64 mục/24KB,
+    chọn tối đa3 summaries/4KB từ original turns còn hợp lệ;
+    :Bỏ summary giả/lỗi/stale, kiểm owner/page/reset/source/hash,
+    không gửi raw ảnh cũ vào model;
+    :Bỏ citation marker cũ, kiểm source dependency của context,
+    không đưa nguồn lịch sử thành evidence hoặc citation mới;
+    :Tạo prompt gồm history giới hạn và JSON page/selection không tin cậy;
+    if (Có nguồn chọn?) then (có)
+      :Kiểm membership/workspace/trạng thái toàn bộ ID;
+      :Gọi shared retrieval_tools v2, chỉ đọc nguồn được chọn;
+      :Giữ canonical Chunk, không biến trang thành evidence đã xác minh;
+    endif
+    if (Có ảnh raster upload tường minh?) then (có)
+      :Kiểm PNG/JPEG/WebP/GIF, MIME/hash/10MiB, không URL;
+      :Vision cùng model/TurnRuntime trong32k input,
+      observation thành Evidence ảnh để draft/Critic kiểm;
+    endif
+    |#D1F2EB|TurnRuntime — shared-turn:v1|
+    :completion() với TurnScope(surface=notebook);
+    :Kiểm scope trước/sau call, normalize Auto,
+    giữ model chọn thủ công, deadline và cancel;
+    |#E8DAEF|Notebook adapter — NoteCompanion / notebook_assistant.py|
+    :Shared EvidencePolicy cho mọi câu trả lời;
+    :Có citation thì bounded Critic, kiến thức chung giữ model prose;
+    :Không tự tìm web, không đoán phần thiếu hoặc dùng trang làm citation;
+    :Exact-text reviewed publication thay riêng word-overlap proxy,
+    không tắt toxicity/PII/output safety;
+    :Kiểm toàn câu trả lời bằng output safety + output guardrails;
+    :Khóa/kiểm lại session, membership và quyền trang tới commit;
+    :Recheck source dependency của context với shared read locks,
+    lưu page-context:v1 receipt và xóa cùng text khi reset;
+    :Kiểm lại nguồn chọn, cited Chunk/hash trước publication;
+    :Lưu nguyên tử cặp hỏi/đáp, page hash, model/provider,
+    revision và idempotency/evidence JSONB receipt,
+    không lưu raw page thành memory;
+    :Cập nhật page-summary:v1 cùng transaction,
+    giữ uploaded raster/hash cho history, reset xóa toàn bộ;
+  endif
+  :SSE metadata/token/saved/done chỉ sau kết quả an toàn đã lưu;
+  :UI tải lại history/citation đã lưu;
+  :Chèn vào trang rõ ràng; nếu trang đã đổi thì xác nhận trước;
+  note right
+    Không tự thay thế/xóa nội dung hoặc tự bật web/Agent.
+    Có nguồn chọn, Vision và extractive page summary theo scope riêng.
+    Không personal Memori, web/delegation tự động hoặc tự sửa trang.
+    Study cards vẫn dùng executor Study và 16 tác vụ hiện có.
+    Reset dùng DELETE + expected_revision, xóa text history và evidence receipt;
+    receipt cũ không phát lại sau reset. Không tự retry model sau F5.
+    Disconnect/Stop hủy tác vụ đang chờ, kiểm cancel trước commit;
+    nếu commit đã xong thì tải history để hòa giải, không nói đã xóa kết quả.
+    Đây không phải durable Agent wait/reply/resume.
+  end note
+  stop
+else (Chat thường / Agent riêng / nhóm)
+  :API Chat chung, nhận Agent ID + revision hoặc snapshot nhóm từ DB;
+  :ChatPipeline giữ admission, input safety và publication adapter;
+  :TurnRuntime.execute() chạy capability bằng scope riêng;
+  note right
+    select_turn_capability():
+    - Có Agent/nhóm -> independent (delivery thật).
+    - Cần research/internal source constraint -> research (fixed P3).
+    - Ordinary text có approved web pack -> standard RAG dùng pack đó.
+    - Còn lại -> standard, chỉ chạy năng lực cần thiết.
+    Ba mode nguồn cũ không được khôi phục.
+    Các nhánh chuyên biệt bên dưới không phải pipeline sản phẩm riêng.
+  end note
+endif
+
+|#E3F2FD|Frontend (Chat.tsx)|
+:Người dùng nhập yêu cầu, chọn model và nguồn học liệu;
+note right
+  AgentDetail mở lại phòng riêng gần nhất chưa lưu trữ;
+  bỏ qua phòng nhóm. Chưa có thì nút bắt đầu ở giữa.
+  Header Agent có một nút hồ sơ; cấu hình/bộ nhớ/lịch sử
+  là ba icon cùng hàng header panel phải, giữ draft khi đổi view.
+  Dùng chung ChatSidePanel, desktop đẩy cả header và nội dung.
+  Cấu hình liền trang, bỏ bốn tab phụ/subtitle, loading chỉ spinner.
+  Memory có preview theo câu hỏi gần nhất qua API owner-only;
+  cùng selector runtime, không tự cấp grant/gọi model/ghi memory.
+  Preview liên quan khác context_usage ID/revision đã nạp.
+  Tools/Skills/học liệu dùng menu chọn nhiều; không đổi grant.
+  Stop trước root hủy transport của request hiện hành.
+  Root đã biết đợi server ACK; outage giữ retry.
+  Terminal409 kiểm lại root/history, không báo lỗi dừng giả.
+end note
+note left
+  Menu + chỉ tải readiness khi mở, không tự gọi model/web.
+  Chưa rõ room hoặc catalog lỗi: không bật media.
+  Agent/nhóm đã nối Vision và tạo ảnh theo grant đúng người nhận;
+  vẫn cho gỡ attachment/tắt mode cũ. Không âm thầm đổi thành Chat.
+  Study UI là workflow riêng, không chứng nhận actor gọi đủ Study tools.
+end note
+if (API web tùy chọn từ tích hợp riêng, không có nút trong Chat?) then (có)
+  :GET authenticated /chat/research/capabilities;
+  if (Provider khả dụng và người dùng duyệt query công khai?) then (có)
+    :POST /chat/research với consent=true, query tự nhập,
+    workspace/room và Agent ID/revision nếu có;
+    :Kiểm owner/membership/room và mọi Agent có web_research:v1;
+    :Lease owner/workspace; tối đa2 search,4 fetched pages,25s;
+    :HTTPS443, DNS public/pinned, no redirects/proxy/cookies,
+    no decompression; text/HTML,512KiB,8s/page;
+    :Lưu Redis pack TTL600s: URL/title/text/hash/fetch time/scope stamp;
+    :Bắt đầu lượt text mới với web_research_id;
+    note right
+      Search snippets không phải evidence. Không tự gửi history,
+      memory hoặc tài liệu riêng ra Internet. Template không cấp web mặc định.
+      Query thay đổi thì phải xác nhận lại; provider mặc định tắt.
+      Pack bind lượt/question/model/document scope; không Edit/ảnh/source-only.
+      DELETE thu hồi dùng cùng advisory transaction lock với publication.
+      Đóng UI fence late reply, không hứa remote fetch cancellation.
+      Đây chưa phải durable web policy hay full deep-research report.
+    end note
+  else (không)
+    :Không search/fetch; không tự chuyển thiếu nguồn thành web;
+    stop
+  endif
+endif
+note left
+  Mobile assistant answers use the available width;
+  user bubbles and desktop keep their existing 85% limit.
+  Reloaded learner decisions preserve the stored confidence,
+  duration and evidence; read-only advice has no approval controls.
+end note
+note right
+  Một Chat mặc định; không hiện tên hoặc selector mode ở cả bong bóng nhỏ.
+  API từ chối field cũ; metadata lịch sử giữ nguyên.
+  Tạo ảnh vẫn cần image_generation_mode.
+end note
+
+note right
+  **Coverage matrix — không bỏ sót case**
+
+  Endpoint chính:
+  - POST /api/v1/chat/stream
+  - PUT /api/v1/chat/conversations/{id}/messages/{message_id}/edit
+  - /api/v1/chat/direct đã bị loại bỏ
+
+  Input cases:
+  1. Text thường
+  2. Text + ảnh upload
+  3. Prompt tạo ảnh
+  4. Prompt tạo ảnh + ảnh upload làm reference
+  5. Chỉ upload ảnh
+  6. document_ids=[] / chọn rỗng tài liệu
+  7. Edit/reprocess message cũ
+
+  Policy hiện hành:
+  - Giữ ACL, selected documents, safety và attribution.
+  - Chat có thể dùng approved memory theo scope cá nhân.
+  - Web Research/consent chưa triển khai trong bước này.
+end note
+
+  |#E3F2FD|Frontend (Chat.tsx)|
+
+  note right
+    Responsive Chat: below 768px viewport / 840px available width,
+    conversation and auxiliary
+    auxiliary Chat panels are nonmodal, without a dark overlay.
+    Desktop panels push the Chat area; mobile panels fill available width.
+    Only one auxiliary panel is open. Citation source popovers are
+    bounded by the viewport. No change to source policy/ACL.
+  end note
+
+  :FE xác định conversation;
+  if (currentConversationId?) then (no)
+    :Tạo conversation mới;
+    note right
+      POST /api/v1/chat/workspaces/{ws}/conversations
+      { title: "Cuộc hội thoại mới" }
+    end note
+  endif
+
+  if (Đang edit message?) then (yes — regenerate)
+    :FE gọi **apiClient.editMessageStream()**;
+    note right
+      PUT /api/v1/chat/conversations/{id}
+          /messages/{msg_id}/edit
+      { content, model?, document_ids?,
+        agent_id? + agent_revision? (inseparable typed pair),
+        image_generation_mode,
+        **hasImage**, **imageData**, **imageMimeType** }
+      SSE streaming
+    end note
+    |#FFCDD2|BE — Edit/Rollback Path|
+    #EF9A9A:→ Đi đến "✚ Edit/Rollback";
+    detach
+  else (no — new message)
+    :FE gọi **apiClient.sendMessageStream()**;
+    note right
+      POST /api/v1/chat/stream
+      { question, workspace_id,
+        conversation_id, model?,
+        document_ids?, agent_id? + agent_revision?,
+        image_generation_mode,
+        **hasImage**, **imageData**, **imageMimeType** }
+      SSE streaming
+    end note
+  endif
+
+' Edit/Rollback Path (PUT .../edit)
+
+|#FFCDD2|BE — Edit/Rollback Path|
+
+:Verify workspace access;
+:Verify target role == USER;
+:Distributed rate limit check;
+if (Rate limited?) then (yes)
+  :Return HTTP 429;
+  stop
+endif
+:Acquire shared conversation-write PostgreSQL session advisory lock;
+if (Another Send or Edit owns the lock?) then (yes)
+  :Return HTTP 409 without starting the pipeline;
+  stop
+endif
+:Resolve user-scoped API key and CloudCode accounts;
+:Snapshot IDs of the existing branch after target;
+note right
+  The database branch remains unchanged while
+  the replacement response is being generated.
+end note
+:ChatPipeline(db).stream_response(
+  query=new_content,
+  workspace_id=conversation.workspace_id,
+  conversation_id,
+  document_ids, model,
+  image_generation_mode,
+  has_image, image_data, image_mime_type,
+  user_message_id=target_message.id
+);
+note right
+  Pipeline history is cut off strictly before the target.
+  Rolling summary and memory derived from the stale future
+  branch are skipped. The existing USER row is reused, so
+  no second USER bubble is created. Every ChatPipeline
+  persistence branch uses flush-only for edit/reprocess;
+  no early cache, guardrail or sanitizer path may commit.
+end note
+:Hold the SAVED event until terminal status;
+if (ERROR, FAILED, cancelled or disconnect
+before successful DONE?) then (yes)
+  :Rollback pending transaction;
+  :Restore original target metadata/content;
+  :Delete every assistant row tagged edit_staged
+  for this target;
+  :Keep target content and old branch unchanged;
+  :Release provider scope, conversation-write lock and stream slot;
+  stop
+else (SAVED + DONE)
+  :CAS-check current branch IDs still match snapshot;
+  :Update target USER content;
+  :Delete snapshotted old branch IDs;
+  :Prune stale ConversationSummary versions;
+  :Mark latest surviving summary;
+  :Commit replacement and staged Study Jobs atomically;
+  :Dispatch committed Study Jobs; reconciler retries pending rows;
+  :Queue rolling summary, auto-title and memory extraction;
+  :Emit held SAVED then DONE;
+  :Release provider scope, conversation-write lock and stream slot;
+  stop
+endif
+
+' Main SSE streaming path (ChatPipeline)
+
+|#C8E6C9|API Layer (chat.py — stream_query)|
+
+partition "Rate Limit + Auth" #E8F5E9 {
+  :check_workspace_access(user, workspace);
+  :_check_rate_limit(user_id, workspace_id, IP)
+  using shared Redis counters;
+  note right
+    3 layers:
+    • 3 concurrent streams / user
+    • 20 req/min / workspace
+    • 30 req/min / IP
+  end note
+  if (EXCEEDED?) then (yes)
+    :HTTP 429 Too Many Requests;
+    stop
+  endif
+}
+
+:Acquire the same conversation-write advisory lock used by Edit;
+if (Another Send or Edit owns the lock?) then (yes)
+  :HTTP 409 Conversation busy;
+  :Release stream slot;
+  stop
+endif
+
+:ChatPipeline(db).stream_response(
+  query, workspace_id, conversation_id,
+  document_ids, model,
+  image_generation_mode,
+  has_image, image_data, image_mime_type,
+  execution_mode, agent_variant,
+  max_agent_steps, max_replans, approval_mode,
+  agent_id, agent_revision
+);
+
+|#FFF9C4|ChatPipeline.stream_response|
+
+:Generate trace_id = uuid4()[:12];
+:Emit PROGRESS "Đang khởi tạo..." (5%);
+
+if (conversation_id?) then (yes)
+  :TurnRuntime.execute(_stream_with_context());
+else (no)
+  :Emit ERROR "CONVERSATION_REQUIRED";
+  stop
+endif
+
+|#FFE0B2|_stream_with_context — Full Pipeline|
+
+:ConversationService.get_conversation();
+if (Not found?) then (yes)
+  :Emit ERROR "NOT_FOUND";
+  stop
+endif
+if (workspace_id mismatch?) then (yes)
+  :Emit ERROR "WORKSPACE_MISMATCH";
+  stop
+endif
+:user_id = authenticated request user;
+note right
+  Never use conversation.created_by for personal memory.
+  Shared-workspace members keep isolated Memory/Memori.
+end note
+:Resolve owner/workspace-scoped Agent/group snapshots,
+current membership, config revision and model;
+note right
+  Group profile belongs only to a configured group room.
+  Agent selection never forces source_only or restores old modes.
+  Actor/group input images require the recipient's analyze_attached_image grant.
+  Image generation requires explicit mode and recipient generate_image grant.
+  Image model is separate from actor text model. Never fall back to Chat.
+  Private instructions/memory are never public event payloads.
+end note
+:Build processing key from conversation, mode,
+model, document IDs, image and query hashes;
+:Atomic Redis SET NX EX (TTL 900s);
+if (Request already in-flight?) then (yes)
+  :Emit ERROR DUPLICATE_IN_FLIGHT;
+  stop
+endif
+:Persist new USER message
+or reuse user_message_id for edit;
+note right
+  stream_response.finally always releases the lock.
+  Duplicate requests never create another USER bubble.
+end note
+
+partition "⓪ Chuẩn hóa lựa chọn nguồn" #FFF3E0 {
+  :UI chặn danh mục chọn rỗng trước Send;
+  :API giữ normalization Hybrid: document_ids=[] thành None;
+  :Nguồn có ID vẫn qua ACL và whitelist;
+}
+
+partition "? Dedup Cache (Redis)" #FFF3E0 {
+  :Build privacy-safe cache_query with
+  [guardrails_version, policy_version, conversation_id,
+   image_generation_mode, has_image, image_hash,
+   model, documents, query_hash];
+  :Detect deterministic study artifact command
+  (including common typing variants);
+  if (Study artifact command?) then (yes)
+    :Bypass response cache because the request
+    creates a durable side effect;
+  else (normal answer request)
+    :DedupCache.get(user_id, workspace_id, cache_query);
+
+    if (Cache HIT?) then (yes)
+      :Save user msg only if not already saved;
+      :Save assistant messages to DB;
+      :Restore cached citations to DB;
+      :Emit TOKEN (cached answer);
+      :Emit CITATIONS (if any);
+      :Run lightweight output safety check;
+      :Emit QUALITY_WARNING if needed;
+      :Emit METADATA (cached);
+      :Emit SAVED;
+      stop
+    endif
+  endif
+}
+
+partition "? Input Guardrails" #FFEBEE {
+  :GuardrailsService.check_input(
+    query, user_id, workspace_id
+  );
+  note right
+    **5 Rails:**
+    Jailbreak, Topic restriction,
+    Prompt injection, SQL injection,
+    Content policy
+  end note
+
+  if (BLOCKED?) then (yes)
+    :Save user message → DB
+    only if not already saved;
+    :Emit TOKEN: safe rejection;
+    :Save assistant (model: "guardrails");
+    :Run lightweight output safety check;
+    :Emit METADATA (input_blocked: true);
+    :Emit SAVED;
+    stop
+  endif
+  if (Checker throws and fail_open=false?) then (yes)
+    :Save internal safety response;
+    :Emit METADATA (input_blocked: true);
+    :Do not call downstream provider;
+    stop
+  endif
+}
+
+partition "?b PII Redaction" #FCE4EC {
+  :SafetyChecker.check_pii(query, redact=True);
+  if (Has PII?) then (yes)
+    :query = redacted_text;
+  endif
+  if (PII checker throws and fail_open=false?) then (yes)
+    :Fail closed with internal safety response;
+    stop
+  endif
+}
+
+if (Addressed Agent or enabled group?) then (yes)
+  partition "Independent Agents — independent-agents:v3" #E0F2F1 {
+    :Bypass answer cache; keep common auth, locks,
+    input guardrails and PII checks;
+    :Create root AgentRun with shared step/tool/token/time/cost budget;
+    :Load bounded public Chat context and source-verified rolling summary;
+    :ContextService lấy tối đa2000 message cùng owner/workspace/room;
+    :Chọn recent + summary có lineage + episode liên quan theo budget riêng;
+    :Local semantic chỉ dùng model đã nạp; lexical fallback khi chưa có,
+    không tải model hoặc gửi ký ức ra embedding API từ bước này;
+    :Cut history strictly before current USER / edit target;
+    :Load only this actor's private session history whose parent
+    has a surviving, published response in the current branch;
+    note right
+      Unpublished/failed parents, staged edit responses and
+      deleted/superseded future branches cannot enter history.
+      Blocked messages and obsolete citation markers are excluded.
+      Group peers receive public branch context and attributed completed
+      team contributions, never the leader's private model/tool history.
+      Legacy/stale/future summaries and Edit summaries are not replayed.
+      Saved group coordinator remains the team lead when another member is addressed.
+    end note
+    :Start actual recipient's child AgentRun, inbox,
+    model, grants, skill manifest and private history;
+    if (Cờ tạo ảnh tường minh và actual recipient có grant?) then (có)
+      :Durable operation receipt theo owner/workspace/room/nonce,
+      bind USER prompt/model/actor/reference hash;
+      :Chỉ gửi USER hiện tại và reference nếu có tới ImageGenerationService,
+      không history/memory/học liệu riêng, một raster;
+      :Completed nonce replay không generate lại,
+      started hoặc uncertain không tự retry;
+      :Kiểm Stop/scope/receipt/pixels tới publication,
+      billing chưa báo không được nhận là miễn phí hoặc full cost cap;
+    elseif (Ảnh request và actor có grant phân tích ảnh?) then (có)
+      :TurnRuntime phân tích pixels bằng đúng model actor,
+      dùng tool/step/token/time/cost budget chung;
+      :Evidence ảnh giữ hash và observation có giới hạn,
+      không raw pixels trong checkpoint/tool input/outbox;
+      :Critic kiểm claim nhìn thấy, không giả citation Document/Chunk;
+    endif
+    :Text-only không có nguồn có thể dự phòng một call đầu,
+    mỗi call tiếp vẫn giữ caller reserve và tổng budget;
+    :Echo field/value chỉ gợi ý tối đa một draft mới khi còn budget,
+    giữ dữ kiện/citation/code rồi chạy source gate như bình thường;
+    :Auto-recall approved/unexpired memory nếu Agent đã có memory_read/search grant;
+    :Persistent pgvector bind scope/revision/hash/model,
+    local encoder đã warm hoặc lexical fallback, không download/egress;
+    :Bounded entity graph chỉ nối context liên quan, không factual evidence;
+    :Direct dùng bộ nhớ Agent; nhóm chỉ dùng bộ nhớ room, không private config.memory;
+    :GroupContextAssembler dựng goal/assignment riêng/publication status từ ledger;
+    :group-context:v2 liên kết public request/result theo reply_to,
+    không coi published response là user đã duyệt hoàn thành;
+    :Trước mỗi actor call: team-continuation:v1 đặt public response mới nhất
+    sau history, kèm tác giả/task/role và exchange IDs, không lặp trong action result;
+    :Agent làm phần việc mới; phản biện kiểm tra/chỉnh/bổ sung,
+    trưởng nhóm chốt quyết định/bước tiếp theo thay vì chép lại đáp án;
+    :Nếu gần nguyên văn public work cũ, tối đa1 delta rewrite trong32k/caller reserve,
+    vẫn chạy EvidencePolicy/Critic, không cắt câu mù hoặc bịa novelty;
+    note right
+      Chỉ công bố response/file không có nghĩa user đã xác nhận task hoàn tất.
+      Operational state được dựng lại từ dữ liệu đã commit, không đòi duyệt.
+      Không cộng ký ức riêng các Agent thành ký ức nhóm.
+      Owner sửa/restore bằng CAS, preview private revision snapshot.
+      Explicit merge2..10 mục và undo phải kiểm nguồn/expiry/revision.
+      Xóa merge erases cả originals ẩn/snapshot/vector, deleted không restore.
+      Audit metadata bất biến, snapshot chỉ owner và được purge khi xóa.
+      Không tự hợp nhất ký ức mâu thuẫn; không suy authority từ similarity.
+      Proposal mới gắn source USER ID/hash; Edit/delete nguồn làm recall vô hiệu.
+      Legacy proposal thiếu lineage không được tự động nạp vào context.
+    end note
+    :Mỗi AgentActor gọi TurnRuntime.completion()
+    với model/actor ID/context riêng, không chia sẻ mutable history;
+    while (Recipient chooses next typed action?) is (tool / skill / peer)
+      :Recheck current owner/workspace/member/config,
+      documents, skills, whiteboard and memory reads;
+      if (read_skill?) then (yes)
+        :Load only bound SKILL.md body; never grant tools from Markdown;
+      elseif (call_agent?) then (yes)
+        :Validate recipient, cycles/depth and shared peer budget;
+        :Strip prose citations from delegated task, preserve code literals;
+        :Task context never grants caller evidence to recipient;
+        :Persist root agent_activity(waiting_peer);
+        :Run that peer's own model/tool loop;
+        :Peer dùng shared EvidencePolicy + bounded Critic trên nguồn được phép;
+        :Giữ intent nguồn từ original goal, không chỉ task được giao;
+        :Kiểm cited documents/chunks và web consent trước public commit;
+        :Emit attributed public work product with correlation IDs;
+        :Repeated invalid citation fails peer locally, never publishes its draft;
+        :Caller may continue from valid work, not from the failed response;
+        :Root citation, model/scope/Stop/budget errors still fail closed;
+      else (tool)
+        :Validate explicit grant + JSON schema + scope + deadline;
+        :Execute scoped retrieval / learner / Markdown file / memory / Study / approved web pack tool;
+        note left
+          Study chỉ nhận lệnh USER hiện tại tường minh và grant actor.
+          Chuẩn bị tối đa4 loại trong16 tác vụ với nguồn READY/model snapshot.
+          Chưa tạo Job hoặc dispatch. Failed peer bỏ preparation của mình.
+          Root finalizer stage Job cùng Message, dispatch sau commit/Edit CAS.
+          Nonce không tạo Job trùng. QUEUED không đồng nghĩa artifact đã sẵn.
+        end note
+        :Assistant workspace tools theo grant riêng: source list/exact chunks,
+        public room draft list/read/search, không filesystem hoặc exec;
+        :Source metadata chỉ điều hướng, exact chunks vẫn qua Critic/citation,
+        draft files không là Evidence hoặc nguồn xác minh;
+        :workspace_reads hash theo root, kể cả peer/uncited read,
+        recheck source/file/branch trước call và publication;
+        :Không replay raw workspace result vào private history lượt sau,
+        không đọc file failed/staged/future Edit hoặc thêm grant cho Agent cũ;
+        note right
+          memory_read/search: approved, unexpired Agent or group scope.
+          memory_propose: exact original USER quote, pending owner review.
+          personal_memori_search: separately granted existing personal
+          Memori semantic recall; direct Chat only, skipped for edits.
+          Never copy personal facts into group memory implicitly.
+          Private Agent memory tools are denied in group runs, even for that actor.
+          Recheck memory revision/content/delete before calls/publication.
+          Raw recall is not replayed into next-turn private history.
+          Context/memory/whiteboard are not factual citations or mastery.
+        end note
+      endif
+      :Persist sequenced activity thinking/tool/completed/failed;
+      note right
+        FE counts distinct active Agents, not waiting peers.
+          Each completed peer response immediately shows its own
+          model/token/time metrics and shared action toolbar, even
+          while the coordinator continues. Public outbox run+exchange
+          IDs authorize feedback/pins before the final Message exists.
+          Append-only pins apply next turn; consumed pin removal or
+          source/config changes retain execution fencing. Edit waits
+          for atomic branch publication. No visible assignment block.
+        Stop/terminal clears activity; replay does not resubmit work.
+      end note
+    endwhile (finish / ask human)
+    :Shared EvidencePolicy: supported / partial / missing / conflict / error;
+    :Draft và Critic dùng cùng bounded visible excerpts,
+    giữ global indices và nguyên bản Evidence đã lưu;
+    :Kiểm mã nguồn tường minh VI/EN trong cited title/excerpt;
+    :Mã từ original goal ưu tiên task, không thay bằng dữ kiện mã khác;
+    :Không suy toàn tài liệu không có từ đoạn trích im lặng,
+    kể cả Critic đã accept; giữ claim đúng còn lại;
+    :Guard hữu hạn chỉ nhận literal negative assertion trong evidence đã cite;
+    :source_quote hiện diện không chứng minh một chủ đề khác cũng vắng mặt;
+    :Mixed-draft refusal giữ claim đã verified, trừ contract/conflict/outage veto;
+    :Citation ngoài visible set: tối đa1 rewrite trong budget, không mở quyền;
+    :Nếu Critic hỗ trợ ý nhưng không mọi marker của draft,
+    feedback bằng evidence visible, dùng chung quota sửa citation tối đa1 lần;
+    :Model sinh draft mới rồi Critic kiểm lại, giữ source identity/caller reserve,
+    không phát hành Critic rewrite hoặc sửa marker mù;
+    :Tối đa1 internal repair/actor,2/root qua search:v2 đã grant;
+    :Root ledger dedup query/tool/selected documents, không cache lỗi;
+    :Giữ đúng original supported claims, không chèn nhãn/câu dẫn mẫu;
+    :Assistance đã duyệt không buộc truy xuất lại,
+    peer hỗ trợ task riêng nhưng vẫn giữ source identity từ USER goal;
+    :Model bổ trợ khái niệm/phương pháp/ví dụ khi thiếu nguồn;
+    :Assistance v3 nhận task và public work theo scope,
+    gọi tên trường chưa xác nhận, không kể nội dung corpus;
+    :Reviewer kiểm riêng repeats_verified_content và repeats_team_content,
+    không nhận JSON thiếu cờ, không sửa hoặc xóa mù câu đã verified;
+    :Bỏ marker khỏi context sao chép, giữ nguyên citation của published blocks;
+    :Review độc lập phần bổ trợ, không citation/private facts/live facts;
+    :Assistance v4 tối đa3 call khi cần một lần sửa boundary,
+    vẫn trong budget và giữ dự phòng caller tổng hợp;
+    note right
+      Catalog claim support không phải xác suất đúng hoặc bằng chứng đầy đủ.
+      Peer/memory/pin/skill không trở thành citation. Không nhận Critic rewrite
+      như bằng chứng mới. Mỗi peer qua gate trước outbox, không đợi lead.
+      Source-only không được lách bằng AI background hoặc web.
+      Tất cả members đọc cùng approved pack, không tự nhân search.
+    end note
+    :Finalizer rechecks scope and memory under transaction locks;
+    :Revalidate consumed message/summary hashes and memory revisions;
+    :USER yêu cầu nhớ hoặc durable preference/goal/team agreement có grant thì stage pending proposal,
+    direct theo Agent, nhóm theo room, exact quote không PII và owner duyệt;
+    :Memory capacity đầy bỏ qua proposal, ACL/revoke vẫn chặn,
+    không tự vào personal Memori/graph hoặc coi pending là đã nhớ;
+    :Atomically publish one ASSISTANT Message + citations + Study Jobs + memory proposals,
+    terminal root run and outbox; edits stay staged until API branch CAS;
+    :Emit attributed agent_message events and final SAVED/DONE;
+    note right
+      User chọn giữ32.000 input, chia qua tin nhắn user mới, không tăng64.000.
+      Preflight MAX_INPUT_TOKENS với peer đã publish: chỉ notice vận hành
+      user-turn-continuation:v1 + public work, qua finalizer/source/Stop gate.
+      Không đưa draft ngắt vào public/private recall, không gọi model thêm.
+      continuation yêu cầu user gửi tiếp, không có nghĩa task đã hoàn thành.
+      Lượt mới nhận public carry một lần trong team_reply, hash-fenced,
+      không dùng private draft hoặc citation cũ làm evidence mới.
+      goal_message_id khôi phục đúng USER goal gốc qua kind=goal receipt,
+      không chỉ gửi từ "tiếp tục" hoặc lấy goal từ nhánh đã xóa.
+      Critic refusal không có provider/model identity là review outage,
+      không báo nhầm model mismatch. Identity thật khác vẫn fail closed.
+      Observed overspend, web/source-only, timeout/lỗi quyền vẫn không fallback.
+      wait asks a question and ends this turn; durable waiting/resume
+      is NOT implemented. Interrupted dynamic runs fail visibly;
+      Server Stop atomically cancels root/open children/outbox.
+      After refreshed root lock, recheck authenticated owner, membership
+      and non-deleted owned room; retain authorization locks through ACK.
+      Revocation before locks returns404 without state/outbox mutation.
+      Root cancellation fence guards admission, model/tool, file and
+      public publication; remote provider compute may still finish.
+      F5 discovers the latest root and drains event cursor pages,
+      without resubmitting the prompt. Stop outage keeps explicit retry.
+      never replay them as a fixed P3 DAG. Full live Image generation/Study acceptance,
+      general exports, paired model quality and full web research remain open.
+      See the current implementation plan and integration review.
+    end note
+  }
+  stop
+endif
+
+partition "Complexity Router + P0/P1/P2/P3 (ordinary Chat research runtime)" #DDEBFF {
+  :ComplexityRouter.route(question, requested mode,
+  selected documents, image flags);
+  note right
+    Deterministic policy; no intermediate LLM call.
+    Image generation and Study keep specialized paths.
+    Source selection, safety and budgets remain mandatory.
+  end note
+  if (route == multi_agent AND not Study/image-generation request
+  ?) then (yes)
+    :Create persistent AgentRun + versioned provenance;
+    :Resolve evidence_scope without collapsing None:
+    selected IDs -> selected_documents,
+    explicit corpus request -> all_documents,
+    learner-only intent -> learner_only;
+    :CoordinatorAgent classifies semantic, lexical or relational goal
+    and creates a bounded typed dependency DAG;
+    if (variant == P3?) then (yes)
+      :AgentCapabilityRegistry resolves agent/tool versions;
+      :PlanValidator rejects cycles, missing dependencies
+      and unregistered capabilities;
+      :DagScheduler claims only dependency-ready tasks
+      from validated levels;
+      :Acquire per-attempt step lease;
+    endif
+    :MultimodalEvidenceAgent selects semantic vector,
+    lexical PostgreSQL FTS, relational vector+FTS+graph,
+    native visual, table or temporal-text tool;
+    :Weighted RRF preserves artifact identity and
+    canonical parent Chunk citation anchors;
+    if (Stored visual Evidence selected?) then (yes)
+      :Hydrate bounded original image pixels from storage
+      for vision-capable drafting only;
+    endif
+    if (Hybrid request has attached image?) then (yes)
+      :Analyze visible image content under tool/token/time/cost budgets;
+      :Create user/workspace-scoped image Evidence;
+      :Persist hash + MIME only, never raw base64;
+    endif
+    :Merge + deduplicate + rerank typed Evidence
+    while preserving page/bbox/sheet/cell/timestamp provenance;
+    if ([variant == P2 OR P3] AND personalized decision?) then (yes)
+      :LearningDecisionAgent loads scoped learner profile;
+      :Choose diagnostic-gap or action-ranking tool from profile state;
+      :Deterministic ranker returns action, alternatives,
+      confidence and duration;
+      :Map quiz/observation IDs in provenance to
+      AgentRun Evidence IDs for decision citations;
+      :Keep primary learner Evidence in top_k,
+      including after retrieve_more;
+    endif
+    :Draft answer from numbered evidence;
+    :Draft/vision/Critic dùng chung TurnRuntime.completion(),
+    vẫn giữ Evidence, grant và budget của workflow;
+    :Apply global max_output_tokens=5000;
+    note right
+      CloudCode must honor each caller maxOutputTokens.
+      Thinking is disabled when its calibrated budget plus
+      answer reserve cannot fit the bounded request.
+    end note
+    if (variant == P1 OR P2 OR P3?) then (yes)
+      :Split draft into deterministic claim IDs;
+      :CriticVerificationAgent verifies atomic claims,
+      citations and learning decision policy;
+      :Parse strict/scanned/repaired JSON then enforce
+      the typed VerificationResult contract;
+      while (decision == retrieve_more OR revise?) is (bounded)
+        :Check global step/replan/tool/token/time/estimated-cost budgets;
+        if (retrieve_more?) then (yes)
+          :Retrieve focused evidence and redraft;
+        else (revise)
+          :Apply bounded Critic revision;
+        endif
+        :Re-verify every final claim;
+      endwhile (accept/refuse/budget exhausted)
+    else (P0)
+      :Apply citation contract gate;
+    endif
+    if (final answer passed the applicable P0/P1/P2/P3 gate?) then (yes)
+      if (learning decision exists?) then (yes)
+        :Stage AgentDecision + StudyRecommendation
+        in the final response transaction;
+        if (action requires approval?) then (yes)
+          :Stage HumanApproval(pending);
+        endif
+      endif
+    else (refused)
+      :Do not publish recommendation/approval;
+    endif
+    :Persist P3 planned, acquisition_ready, draft_ready,
+    verification_ready and result_ready checkpoints;
+    :Prepare terminal WorkflowResult without committing AgentRun;
+    :AgenticResultFinalizer creates ASSISTANT Message
+    + chunk-backed Citation rows;
+    :Set AgentRun.response_message_id and terminal state;
+    :Insert exactly one terminal outbox event:
+    completed for completed/refused, failed for failure;
+    if (edit/reprocess request?) then (yes)
+      :Flush staged Message + Citations + terminal run/event;
+      :API atomically updates target USER, deletes old branch
+      and commits staged response + terminal AgentRun/outbox;
+    else (new message)
+      :Commit Message + Citations + decision/approval rows
+      + terminal AgentRun + terminal event atomically;
+    endif
+    :Emit run_started, step_started, evidence_found,
+    verification/replanned, optional learning_decision,
+    optional approval_required, completed or failed;
+    :Publish only evidence explicitly cited by final answer;
+    :Keep original display_index in response;
+    :Keep complete evidence in AgentEvidence rows;
+    :Save chunk-backed sources through Citation rows;
+    :Save complete public source list in Message.agent_citations
+    for URL/graph/multimodal reload;
+    note right
+      Failure/cancel closes active steps,
+      clears leases and records terminal error codes.
+      Terminal cleanup uses an independent DB session
+      if the request session is busy or cancelling.
+      Controlled refusal emits completed(status=refused).
+      Detailed agent/tool/approval and source mapping
+      are in 07_agent_full_flow.puml.
+    end note
+    stop
+  else (fast / standard_rag)
+    :Continue established ChatPipeline behavior;
+  endif
+  note right
+    No chain-of-thought is stored or returned.
+    P3 is the product default for Agentic requests.
+    It parallelizes only independent Evidence/Learner branches;
+    Draft -> Critic -> Gate remains ordered.
+    LearningDecisionAgent runs conditionally in P2/P3.
+    D0-D2/P2 scientific evaluation remains open.
+    OCR, ASR, retrieval, reranking, graph search,
+    quiz, flashcard and TTS remain Tool/Service.
+  end note
+}
+
+partition "? Universal Intent Detection + Mode Policy" #F3E5F5 {
+  note right
+    Intent is universal for all modes.
+    The classifier can detect:
+    has_image, image_generation_mode,
+    wants_image_generation, greeting,
+    conversational, document_query,
+    metadata_tool_query, code/image/other.
+
+    The mode policy then decides which
+    action is legal.
+  end note
+  if (has_image AND image_data?) then (yes)
+    :Save user message with attached image
+    only if not already saved;
+
+    :Detect image-generation intent
+    + document-context intent;
+    if (wants image generation
+    AND NOT image_generation_mode?) then (yes)
+      :Emit hint: enable Image Generation mode via +;
+      :Save assistant + Emit SAVED;
+      stop
+    endif
+
+    if (document context needed?) then (yes)
+      :Retrieve document chunks for visual query;
+      :Build RAG context + citations;
+    else (image-only question)
+      note right
+        Uploaded chat image is user-provided
+        context. Vision can describe the attached image.
+        Citations are required only when
+        the answer is factual about docs.
+      end note
+    endif
+
+    if (image_generation_mode AND empty prompt?) then (yes)
+      :Ask user for image prompt;
+      :Save assistant + Emit SAVED;
+      stop
+    endif
+
+
+    if (image_generation_mode?) then (yes)
+      :Use vision-text model (gemini-3-flash)
+      to analyze attached image + optional RAG context
+      and emit IMAGE_PROMPT;
+      note right
+        The image-generation model is not used
+        to read uploaded chat images.
+        It is used only by ImageGenerationService.
+      end note
+      :ImageGenerationService.generate(prompt, requested image model);
+      note right
+        Cloudflare FLUX routes are image-only:
+        Schnell uses JSON and square output;
+        Klein uses multipart and accepts one real
+        uploaded binary reference (resized below 512x512)
+        after the existing vision/prompt-analysis stage.
+        Explicit FLUX choice never silently switches provider.
+        Other image routes keep their existing behavior.
+      end note
+      :Save assistant with generated images;
+      :Emit TOKEN + CITATIONS + METADATA(images);
+      :Emit SAVED;
+      stop
+    else (no)
+      :Stream CloudCode vision answer
+      with optional RAG context;
+      :Save assistant + citations;
+      :Run lightweight output safety check;
+      :Emit CITATIONS + METADATA;
+      :Emit SAVED;
+      stop
+    endif
+  endif
+
+  :Deterministic document/Study tool route pre-check;
+  if (Explicit tool command matched?) then (yes)
+    :Set local DOCUMENT_QUERY intent;
+    note right
+      Guardrails and PII handling already ran.
+      Skip the LLM intent classifier so metadata
+      commands do not inherit provider latency.
+    end note
+  else (no)
+    :IntentDetector.detect_with_caching(query);
+  endif
+
+  if (intent == GREETING
+  OR [intent == CHITCHAT AND direct_response exists]?) then (yes)
+    :Save user msg → DB
+    only if not already saved;
+    :Generate direct response;
+    :Emit PROGRESS (90%);
+    :Emit TOKEN (response);
+    :Save assistant (model: "intent_direct");
+    :Run lightweight output safety check;
+    :Emit METADATA (no citations);
+    :Emit SAVED;
+    note right
+      Greeting/social chitchat is non-factual.
+      Other factual responses retain source attribution.
+    end note
+    stop
+  elseif (intent == CONVERSATIONAL?) then (yes)
+    :Save user msg → DB
+    only if not already saved;
+    :Emit PROGRESS "Đang xem lại cuộc trò chuyện..." (30%);
+    :Load History + Rolling Summary context;
+    :Recall approved Memory + Memori + Graph
+    in parallel (timeout 2.5s);
+    :Query CloudCode / Fallback LLM directly
+    (first-token + idle stream deadlines);
+    while (Streaming?) is (chunk)
+      :Emit TOKEN;
+      :accumulator += chunk;
+    endwhile (done)
+    :Save assistant msg → DB;
+    :Run lightweight output safety check;
+    :Emit METADATA (citations=[]);
+    :Emit SAVED;
+    :Cache in Dedup;
+    stop
+  else (DOCUMENT_QUERY / CODE_GEN / IMAGE_GEN / OTHER)
+    :Continue;
+  endif
+}
+
+partition "④ Function Calling (router + executor)" #FFE0B2 {
+    :FunctionCallingService.process_question(query)
+    routes, checks policy and executes tools;
+  note right
+    Outer timeout: Study batch 65s, document tools 8s.
+    Per-call timeout: Study 15s, document tools 7s.
+    Deterministic intent guards reject definition,
+    example and negated phrases. Explicit Study
+    commands support 1..4 artifacts in mention order.
+
+    Every executor call verifies user membership,
+    workspace scope and selected document ownership.
+
+    Tool errors become localized structured answers;
+    partial Study failures preserve successful runs.
+    Metadata timeout/failure never falls through to RAG.
+
+    Multiple Study outcomes are rendered once by the
+    deterministic batch presenter: one introduction,
+    one item list, one tracking link, plus a concise
+    partial-failure sentence when needed.
+
+    Type A metadata tools:
+    count_documents, list_documents,
+    search_documents, get_document_info,
+    get_recent_documents, get_document_stats
+    -> answer immediately with localized natural presentation
+    + persisted workspace_database provenance.
+    Database provenance is shown in a dedicated UI popover;
+    it is never fabricated as a numbered Chunk citation.
+
+    Type B context tools:
+    get_document_chunks,
+    search_document_content
+    -> accent-insensitive title/content search,
+    return context + canonical Chunk citations,
+    then continue generation while reusing this exact evidence
+    (no duplicate Memory/Graph/vector retrieval,
+    pattern planning, query rewrite or reranking).
+    Final answer still runs one bounded LLM generation,
+    output quality checks and citation persistence.
+
+    Study workflow tool:
+    create_study_artifact supports all 16
+    Transformations actions. It inherits the
+    Chat source selection, model,
+    conversation_id and trace_id. New-message requests
+    commit then dispatch a durable Celery Study run.
+    Edit requests stage the Job in the branch transaction;
+    dispatch occurs only after successful branch commit.
+
+    Chat thống nhất:
+    internal document tools only.
+    No utility/external/web/calculator/time
+    tools in the chat policy.
+  end note
+
+  if (used_function_calling?) then (yes)
+    if (create_study_artifact?) then (yes)
+      :Snapshot selected/all READY document IDs;
+      :Create up to four idempotent Study Jobs;
+      if (Edit/reprocess?) then (yes)
+        :Flush Jobs with branch; do not enqueue yet;
+      else (new message)
+        :Commit Jobs and dispatch queue=study;
+      endif
+      :Save tool_calls containing outcome, duration,
+      run_id and trace_id;
+      :Emit natural TOKEN response with Transformations deep link
+      + METADATA + SAVED;
+      |#E3F2FD|Frontend (Chat.tsx)|
+      :Render natural response + shared StudyRunStatusCard
+      in main Chat and floating chat;
+      :Open /transformations?tab=...&run=... on demand;
+      :Transformations polls and opens its shared Hoc ngay modal when ready;
+      stop
+    elseif (short_circuit metadata tool?) then (yes)
+      :Save user msg only if not already saved;
+      :Save assistant msg → DB;
+      :Emit PROGRESS (90%);
+      :Emit TOKEN (fc_answer);
+      :Run lightweight output safety check;
+      :Emit METADATA (tool_calls);
+      :Persist tool result + DB provenance in assistant metadata;
+      |#E3F2FD|Frontend (Chat.tsx + FloatingChatBubble.tsx)|
+      :Render database-source popover from tool_calls;
+      :Emit SAVED;
+      stop
+    else (context tool)
+      :Store tool_context_result;
+      :Emit PROGRESS tool_context (18%);
+      :Append tool context before prompt build;
+      :Merge tool citations before rerank/dedup;
+      :Continue RAG stream + citation UI;
+    endif
+  endif
+}
+
+partition "④b Function Registry (deprecated)" #FFCC80 {
+  :Not used by ChatPipeline;
+  note right
+    function_registry.py remains as a generic
+    schema/call-history wrapper only.
+    Real chat tools live in tools_service_v2.py.
+  end note
+}
+partition "?c Image Generation" #E1BEE7 {
+  if (intent == IMAGE_GENERATION / IMAGE_GENERATION_RAG
+  AND **not image_generation_mode**?) then (yes)
+    :Emit hint: enable Image Generation mode via +;
+    :Save assistant + Emit SAVED;
+    stop
+  elseif (intent == IMAGE_GENERATION / IMAGE_GENERATION_RAG
+  AND **image_generation_mode**?) then (yes)
+    if (intent == IMAGE_GENERATION_RAG?) then (yes)
+      :Retrieve RAG document context;
+      :Enrich system prompt with retrieved context;
+    else (no)
+      :Standard image prompt optimization;
+    endif
+    :Save user msg → DB
+    only if not already saved;
+    :image_service.generate(prompt);
+    note right
+      Image Auto considers only source-reported FLUX IDs.
+      Cloudflare text Auto excludes image models.
+      Llama 3.3 70B is removed; Cloudflare text preferences
+      are Qwen default / GLM fast-docs / GPT capable,
+      with reported Llama 3.1 8B as fallback.
+    end note
+    if (Success?) then (yes)
+      :Run lightweight output safety check;
+      :Emit TOKEN + METADATA (images);
+      :Emit SAVED;
+      stop
+    else (fail)
+      :Emit TOKEN with error;
+      :Run lightweight output safety check;
+      :Emit METADATA;
+      :Emit SAVED;
+      stop
+    endif
+  endif
+}
+
+|#E0F7FA|Full RAG Path|
+
+partition "⑤ Setup" #E3F2FD {
+  :RAGService.get_instance(session);
+  :Reuse early-persisted user message;
+  :ConversationService.get_messages(limit=10);
+  :Build history_dicts;
+}
+
+partition "⑤a Memory Recall + Cache" #E0F7FA {
+  note right
+    History and rolling summary keep continuity.
+    Memory/Memori/graph use authenticated user/workspace scope.
+    Approved personal memory is not a numbered document citation.
+    ContextService chung chọn recent, verified summary và old episodes trước
+    personal Memori/graph adapter; receipt không chứa raw private memory.
+    Recheck context nguồn trước commit; không cache bundle actor dùng chung.
+  end note
+  :Emit PROGRESS "Phân tích ngữ cảnh..." (10%);
+
+  :MemoryCacheManager.get_context_bundle
+  (history memory + Memori + graph);
+  if (Cache HIT?) then (yes)
+    :Restore the complete atomic context bundle;
+  else (no)
+    :ParallelMemoryExecutor (single 5s bounded attempt);
+    note right
+      Each branch owns a short-lived DB session.
+      Timeout/client cancellation cancels and drains
+      all owned tasks before the pipeline continues,
+      so checked-out connections are always returned.
+    end note
+    fork
+      :MemoryManager (short-term);
+    fork again
+      :MemoriManager (long-term facts);
+    fork again
+      :GraphSearchService (knowledge graph);
+    end fork
+    :Cache all three results as one Redis value,
+    including intentionally empty fields;
+  endif
+}
+
+partition "⑤b Context Budget" #B2EBF2 {
+  :ContextBudgetManager(max_tokens=8000);
+  :Allocate: query + memory + history;
+  :Apply nonempty memory/history allocations;
+  note right
+    Source correction 01/11: the helper caps optional chunks by remaining
+    query/prompt/memory budget. It still estimates tokens by characters.
+    Full prompt packing and empty-allocation application remain open
+    under RAG-13; this is not a complete context-window guarantee.
+  end note
+}
+
+partition "⑤c Rolling Summary + Latency Budget" #80DEEA {
+  :RollingSummaryService.get_summary_context(
+    conversation_id, current_query, top_k_old=2);
+  :Prepend summary to memory_context;
+  :LatencyBudgetManager.allocate_budget(
+    4 nodes: guardrails 10%, intent 10%,
+    rag 60%, quality 20%);
+}
+
+partition "⑤d Multi-RAG Pattern Orchestration" #B2DFDB {
+  :QueryAnalyzer.analyze_with_routing(query);
+  :SmartRouter.route(analysis_result);
+  if (No patterns OR confidence < 0.6?) then (yes)
+    :selected_patterns = ["adaptive_rag"];
+    :Record explicit fallback_reason;
+  endif
+  :Limit to at most 2 compatible patterns;
+  :Build immutable RAGExecutionPlan;
+  note right
+    Required evidence-first planning stage.
+    Patterns: corrective_rag, self_rag,
+    adaptive_rag, corag, semantic_highlight,
+    speculative_rag, code_rag, coral, reveal.
+    Planning performs no retrieval and no LLM call.
+    Legacy behavior remains available through
+    RAG_ORCHESTRATION_MODE=legacy.
+  end note
+  :quality_scores["orchestration"] =
+    { mode: evidence_first, phase: planned,
+      mandatory: true, patterns, strategy,
+      router_confidence, internal_llm_calls: 0 };
+}
+
+partition "⑥0 Normal-path Query" #FFFDE7 {
+  :retrieval_query = original query;
+  if (CORAL selected OR natural/explicit topic follow-up?) then (yes)
+    :Build contextual retrieval query from
+    previous USER + grounded ASSISTANT turn;
+    note right
+      Conversation context only resolves references
+      such as "nó", "ý trên", "tài liệu này".
+      Document-backed factual claims still require
+      real document chunks and citations.
+    end note
+  endif
+  note right
+    Evidence-first does not spend an LLM call
+    rewriting every non-trivial query. STEP_BACK
+    rewrite is delayed until evidence is weak.
+  end note
+}
+
+partition "⑥1 Retrieve — Hybrid Search" #FFF9C4 {
+  :Emit PROGRESS "Tìm kiếm tài liệu..." (20%);
+  :HybridRetriever.retrieve(
+    query=retrieval_query,
+    workspace_id,
+    candidate_k=min(60,max(20,requested_top_k*3)),
+    document_ids) [shared ladder deadline: 60s];
+  :Run synchronous query embedding via asyncio.to_thread;
+  note right
+    Graph + pgvector + PostgreSQL FTS via RRF.
+    Graph aquery_data() uses a workspace-specific
+    LightRAG/Neo4j namespace and a 45s response budget.
+    Evidence is mapped to real PostgreSQL chunk UUIDs.
+    On timeout, Graph finishes cache warmup in background;
+    vector/PostgreSQL FTS evidence still serves the current turn and
+    runtime metadata records graph_degraded=true.
+    Falls back to RetrieverService only
+    if HybridRetriever itself fails.
+    ACL prefilter at query-time
+    (workspace_id + document_ids scoped)
+  end note
+}
+
+partition "?1b Fallback Ladder" #FFF59D {
+  :Reuse remaining time from the same 60s retrieval deadline;
+  :Check: empty results OR top_score < 0.3;
+  if (Needs fallback?) then (yes)
+    :Step 1: Retry with original query
+    (if retrieval_query was rewritten);
+    if (Still empty/low?) then (yes)
+      :Step 2: One on-demand Step-back LLM rewrite
+      [max 5s] then retrieve with remaining budget;
+      if (Still empty/low?) then (yes)
+        :Step 3: Flag "exhausted" — refuse;
+        note right
+          **Prevents hallucination:**
+          refuses to answer rather than
+          fabricate from empty context
+        end note
+      endif
+    endif
+  endif
+
+  :Extract raw_citations from retrieval result;
+  :ACL postfilter (document_ids whitelist);
+}
+
+partition "⑥1c Evidence-first Pattern Processing" #FCE4EC {
+  :EvidenceBundle.from_citations(
+    raw_citations, retrieval_count);
+  :PatternOrchestrator executes selected patterns
+  over the same EvidenceBundle [timeout: 30s];
+  note right
+    Contract: EvidenceBundle -> PatternResult.
+    Patterns cannot retrieve, call an LLM,
+    or produce the user-facing final answer.
+  end note
+  if (Pattern timeout/failure?) then (yes)
+    :Keep unmodified evidence;
+    :Record degraded trace metadata;
+  else (success)
+    :Apply chunk selection/compression/hints;
+    :Record latency, retrieval_count,
+    input/output evidence and internal_llm_calls=0;
+  endif
+}
+
+partition "⑥1d Canonical Citation Candidates" #E8F5E9 {
+  :_relevant_citations(score >= 0.30);
+  :_filter_persistable_citations();
+  note right
+    Query PostgreSQL Chunk.id and keep only real rows.
+    Synthetic zero UUIDs and missing Graph chunk IDs
+    remain unnumbered context only; they cannot become
+    prompt citations, SSE citations, or Citation FK rows.
+  end note
+}
+
+partition "⑥2 Rerank candidates → requested top_k" #FFF176 {
+  if (tool context or native-table preserved order?) then (yes)
+    :Select requested_top_k in the tool/native order;
+    note right
+      Recorded bypass reasons:
+      tool_preserved_order / native_table_preserved_order.
+      Native selection keeps diverse source artifacts.
+    end note
+  elseif (reranker available and raw_citations > 3?) then (yes)
+    :Emit PROGRESS "Chọn tài liệu..." (30%);
+    :Giới hạn mảnh lặp theo tài liệu
+    trong pool ứng viên;
+    :Bound candidate pool with _rerank_candidate_limit
+    and diversify repeated document fragments;
+    :RerankerService.rerank(
+    query, top_k=len(bounded candidates));
+    :Select requested_top_k with document diversity;
+    note right
+      Cross-encoder scoring
+      BEFORE context packing.
+      Timeout/error falls back to fused order;
+      record degradation, do not fake a rerank score.
+    end note
+  else (no reranker / small pool)
+    :citations = raw_citations[:requested_top_k];
+  endif
+
+  :For count/schema questions, retain bounded leading chunks + requested Target descriptions
+  from retrieved JSON source versions (workspace/document ACL scoped);
+  :Revalidate final citation chunks;
+  :Assign display_index densely from 1..N;
+}
+
+partition "?3 Context Pack + Prompt Build" #FFEE58 {
+    :Combine memory + memori + graph
+    + processed evidence chunks → combined_context;
+  :PromptBuilder(language="vi")
+  .build_rag_prompt(question, context, memory);
+  :Append exact citation contract:
+  available sources are [1]..[N],
+  never invent an out-of-range marker;
+  :Build [Source N] context from the same ordered list;
+  note right
+  Coverage policy: retrieved excerpts are not a full-document audit.
+  Do not infer global absence, an unnamed class identity or a
+  geolocation without source support. Use supplied numeric citations.
+  Chat cache policy v26-verification-limit-provenance fences old cache keys.
+  end note
+}
+
+partition "?4 Stream Generate + Light QA" #FFD54F {
+  :Emit PROGRESS "Đang viết câu trả lời..." (40%);
+  :Apply first-token + idle stream deadlines;
+  if (raw retrieval has final answer?) then (yes)
+    :Simulate stream of retrieval-owned answer;
+  else (no)
+    :AIProviderManager.stream_chat_completion(
+      system_prompt + history + query,
+      model, user_id, max_tokens=4096);
+  endif
+  note right
+    Primary user-facing generation.
+    Evidence-first patterns return evidence decisions,
+    not pre-built answers. A bounded post-quality
+    revision may replace this draft using the same evidence;
+    it does not start another retrieval loop.
+  end note
+
+  while (Streaming?) is (chunk)
+    :Emit TOKEN;
+    :answer_accumulator += chunk;
+    :Light QA checks every ~400 chars:;
+    note right
+      • Secrets regex (API keys)
+      • PII regex (email, phone)
+      • Length check (> 8000 chars)
+      **NOT:** hallucination check
+      (needs full response)
+    end note
+    if (Secret/PII detected?) then (yes)
+      :Emit QUALITY_WARNING;
+    endif
+  endwhile (done)
+}
+
+|#FFCDD2|Post-Stream Quality|
+
+partition "⑦ Hallucination + Grounding + Fact Check" #FCE4EC {
+  if (answer + context exist?) then (yes)
+    :Emit PROGRESS "Kiểm tra chất lượng..." (90%);
+    fork
+      :HallucinationChecker.check_faithfulness();
+    fork again
+      :GroundingVerifier.verify();
+    fork again
+      :FactChecker.verify_numerical_claims();
+    fork again
+      :Nếu answer tiếng Việt và nguồn chủ yếu tiếng Anh,
+      so khớp từng ý với citation bằng embedding
+      và kiểm tra số liệu;
+    end fork
+    note right
+      Citation alignment là semantic support proxy.
+      Lưu lexical score riêng; không dùng proxy làm
+      faithfulness khoa học hay Critic claim-level.
+      Explicit sums may derive totals only when the cited source
+      confirms group multiplicity and each operand; no arbitrary arithmetic.
+      Alignment v2 resolves explicit display_index, not array position.
+      Parsed table ordinal columns must be consecutive 1..N;
+      only an explicitly suggested heading may omit its matching count.
+      Other quantities and source requirements remain checked.
+    end note
+  endif
+}
+
+partition "⑦f Corrective Loop (Self-RAG)" #E91E63 {
+  if (faithfulness < 0.5
+  AND retry_count < 2?) then (yes)
+    :Emit PROGRESS "Kiểm tra lại..." (92%);
+    :Build revision prompt from the same numbered evidence
+    + current draft;
+    :AIProviderManager.generate_completion(
+      temperature=0.1) [timeout: 20s];
+    :Re-check faithfulness of corrective answer;
+    if (Corrective better?) then (yes)
+      :answer = corrective_answer;
+      :Emit REPLACE_RESPONSE {
+        content, reason, faithfulness,
+        fallback_mode: "revision_append" };
+      :Emit TOKEN revision note (safety net);
+    endif
+  elseif (faithfulness < 0.5 AND no corrective?) then (yes)
+    :Append disclaimer ⚠️;
+    :Emit TOKEN disclaimer;
+  elseif (faithfulness < 0.7?) then
+    :Log medium faithfulness (no UI action);
+  endif
+}
+
+partition "⑦c Confidence Scoring" #F8BBD0 {
+  :confidence_scorer.compute_confidence(
+    hallucination, grounding, safety,
+    fact_check, latency_ms);
+  :confidence_label = get_confidence_level(score);
+}
+
+partition "⑦d Policy Evaluation" #F48FB1 {
+  :PolicyService.evaluate_with_dynamic_thresholds(
+    workspace_id, grounding_score, relevance_score);
+  if (Not approved?) then (yes)
+    :Append disclaimer "⚠️ Không đủ thông tin...";
+    :Emit TOKEN disclaimer;
+  endif
+}
+
+partition "⑦e Result Validation" #EC407A {
+  :result_validator.validate(
+    query, response, sources,
+    optional citation alignment);
+  if (status == "fail"?) then (yes)
+    :Add validation warning;
+  endif
+}
+
+partition "Shared EvidencePolicy — standard text RAG" #E0F2F1 {
+  :Adapt current authorized citations to typed Evidence;
+  :Explicit requested source ID must match cited title/excerpt, not another ID;
+  :Bounded claim review; distinguish retrieval outage from empty results;
+  :Giữ nguyên câu tính toán có ngoặc, không tách mảnh comma mất citation;
+  :Reject inferred source-wide absence; excerpts are not a complete audit;
+  :Mixed-draft refusal may retain independently supported original claims only;
+  :Contract issues, conflict, invalid citations or review/retrieval outage still veto;
+  :Negative source claims require literal assertion in cited evidence plus Critic support;
+  :A real source_quote alone is not a semantic exemption;
+  :Giữ nguyên model prose cho kiến thức chung, không nhãn/câu dẫn cứng;
+  :Giữ original supported claims; khi nguồn yếu, model viết phần giúp thêm;
+  :Assistance v2 gọi tên ý chưa xác nhận, không ấn định câu dẫn;
+  :Review độc lập phần bổ trợ, không giả citation/dữ kiện riêng/thời sự;
+  :Phân biệt review budget, review outage và retrieval outage,
+  không báo nhầm hết ngân sách thành dịch vụ nguồn không sẵn sàng;
+  :Không đủ budget hoặc review lỗi thì giữ giới hạn an toàn, không lộ draft;
+  :Never use relevance/confidence percent as answer accuracy;
+  :Recheck cited documents/chunks under publication locks;
+  :If web pack is used, recheck current grants/scope/claim/expiry/revoke;
+  :Replace buffered draft with reviewed answer + typed source_policy;
+  note right
+    Chat giữ existing bounded retrieval fallback/evidence-first/rerank;
+    chưa hợp nhất toàn bộ adaptive retriever với actor registry.
+    Fixed P3 giữ verifier/publication adapter riêng phía trên.
+    Notebook/Study/image không tự nhận web từ common runtime.
+    Chưa có paired live-model parity acceptance.
+  end note
+}
+
+|#C8E6C9|Finalization|
+
+partition "Emit CITATIONS + METADATA" #E8F5E9 {
+  :Build paragraph_citations map;
+  note right
+    Span-match: 4+ word phrase
+    overlap between paragraphs
+    and citation chunks.
+  end note
+  :Flag unsupported paragraphs;
+  :Keep only explicitly cited sources;
+  :Preserve original display_index through SSE and DB;
+  :Frontend numbers actual citations by first appearance,
+never fabricating links from word overlap;
+  :metadata = { model, provider,
+    citations, trace_id, quality,
+    quality_warnings,
+    paragraph_citations };
+  :Emit CITATIONS event;
+  :Emit METADATA event;
+}
+
+partition "Save + Auto-title" #ECEFF1 {
+  :Save assistant message → DB;
+  :Save cited sources with their original Citation.position;
+  :Emit SAVED { message_id, conversation_id };
+  note right
+    FE records the saved assistant id,
+    then fetches server messages after
+    stream completion and replaces the
+    local message cache. It does not merge
+    old optimistic USER bubbles.
+
+    citationParser keeps only cited sources for display
+    and renumbers them by first appearance 1..M while
+    preserving the original chunk identity. Inline chips
+    and the source popover therefore share one order.
+  end note
+  :Enqueue create_rolling_summary_task;
+  :Enqueue auto_title_conversation_task;
+  note right
+    Auto-title worker waits for
+    CHAT_AUTO_TITLE_AFTER_USER_MESSAGES and
+    runs once using Auto provider routing while
+    the conversation title is still default.
+    A deterministic first-message title is persisted
+    if AI is unavailable, preventing repeated AI calls.
+    Both workers receive the authenticated sender id
+    and set user API-key + CloudCode account scope.
+  end note
+}
+
+partition "? Background Post-Processing" #E0E0E0 {
+  note right
+    Enter only after a successful, non-blocked response.
+    Guardrail/PII failures queue no AI background work,
+    so the original input cannot leak through summary/title.
+  end note
+  fork
+    if (Ordinary Chat user turn has a durable memory signal?) then (yes)
+      :Queue extract_memori_facts_task on memori queue
+      with trigger_message_id;
+    else (no)
+      :Skip memory extraction;
+    endif
+    note right
+      The worker stores only MemoriPendingFact rows.
+      Candidates cannot be recalled or added to the graph.
+      The user approves each candidate in Chat's Memori review popover;
+      approval then queues embedding/triple enrichment.
+      Extraction/enrichment workers use the same
+      authenticated user provider scope and reset it.
+      A durable extraction-window hash plus advisory lock
+      prevents duplicate LLM work on retries.
+    end note
+  fork again
+    :DedupCache.set (cache response);
+  end fork
+}
+
+partition "⑨ Monitoring" #CFD8DC {
+  :PatternMonitor.record_query(latency, accuracy);
+  :LatencyBudgetManager.check_budget;
+  if (Budget exceeded?) then (yes)
+    :Log warning;
+  endif
+}
+
+partition "⑨b Stale Agent Run Reconciliation" #CFD8DC {
+  :Background loop locks stale running/resume_queued AgentRun rows
+  with SKIP LOCKED;
+  if (Fixed-DAG non-edit P3, not group/independent/actor,
+  and resume attempts remain?) then (yes)
+    :Close stale attempt, clear lease and set resume_queued;
+    :Enqueue resume_agent_run on Celery agentic queue;
+    :CAS resume_queued -> running and acquire
+    tokenized AgentRun recovery lease;
+    if (Lease claim lost?) then (yes)
+      :Exit without executing workflow or touching active steps;
+      stop
+    endif
+    :Restore result_ready without provider calls
+    or replay earlier phase with stable Evidence IDs
+    and operation/tool idempotency keys;
+    :Finalize response exactly once;
+    if (Recovery retries exhausted?) then (yes)
+      :Fail only through locked CAS while status is
+      resume_queued and no recovery lease exists;
+      note right
+        If another worker has already claimed the run,
+        the exhausted delivery exits without changing it.
+      end note
+    endif
+  else (dynamic actor / legacy / exhausted / edit)
+    :Mark run failed with AGENT_PROCESS_INTERRUPTED;
+  endif
+  note right
+    P3 recovery is bounded and does not resume midway
+    through a provider token stream. Client disconnect
+    remains a controlled cancellation. Stale edit/reprocess
+    never auto-publishes a staged replacement.
+  end note
+}
+
+partition "Workflow Outbox Dispatch" #E8F5E9 {
+  :Select due pending events with FOR UPDATE SKIP LOCKED;
+  :XADD event JSON to Redis stream agent-workflow-events:v1;
+  if (Publish fails?) then (yes)
+    :Increment attempts and schedule bounded exponential retry;
+    if (Maximum attempts reached?) then (yes)
+      :Mark this event and all later pending events
+      of the same run dead_letter;
+    endif
+  else (published)
+    :Set published_at and status=published;
+  endif
+}
+
+:Emit DONE { total_time_ms, trace_id };
+stop
+
+legend right
+  **TheDocAI Unified Chat Runtime — Current source map (2026-11-20)**
+  Current source map, not a full-plan acceptance certificate.
+  Shared TurnRuntime hosts capabilities; actor state and research DAG remain distinct.
+  Notebook has separate page-bound persistence, not a hidden Chat conversation.
+  Provider streaming: first item / idle / absolute deadline, iterator cleanup.
+  Entire-answer safety remains a publication gate, never per-chunk redaction only.
+  |= Mode |= Endpoint |= Key Behavior |
+  | 🔄 Hybrid | POST /api/v1/chat/stream | Docs + AI + memori + graph + internal tools; complex attached-image requests can produce bounded visual Evidence |
+  | 🖼️ Image | POST /api/v1/chat/stream (with image_data) | Simple requests use existing vision flow; complex Hybrid agent flow stores hash/MIME + analysis, never raw base64; generation requires image_generation_mode |
+  | ✏️ Edit | PUT .../messages/{id}/edit | Send/Edit share one conversation-write lock; stage against history before target; replace branch and staged Study Jobs only after SAVED + DONE |
+  | 📚 Conversation list | GET .../workspaces/{id}/conversations | Server returns real total with limit/offset and batched message counts; FE merges every 100-item page and revalidates active/archive caches after delete |
+  | ☑ Bulk delete | POST .../conversations/bulk-delete | Select up to 100 visible conversations; validate every workspace ACL; soft-delete once and update both active/archive caches |
+  | 🧹 Removed | /api/v1/chat/direct | Removed from API/FE; unified Chat uses SSE |
+  ----
+  |= # |= Stage |= Key Detail |
+  | ⓪ | Source selection | UI rejects empty categories; API [] keeps Hybrid normalization; scoped IDs stay ACL-filtered |
+  | ? | Dedup Cache | Privacy-safe key; explicit Study side effects bypass answer cache |
+  | ? | Guardrails | 5 rails: jailbreak, topic, injection, SQL, content |
+  | ?b | PII Redaction | Before RAG/LLM touches query |
+  | ? | Intent | Universal detection; source scope and image opt-in control allowed actions |
+  | ? | Function Calling | Internal document tools + durable Study artifacts; executed outside image-generation requests |
+  | ?b | Function Registry | Deprecated in chat; generic wrapper only, no placeholders |
+  | ?c | Image Generation | Requires image_generation_mode, preserves requested model/reference |
+  | ⑤a | Memory Recall | Scoped history/summary and approved memory; never fabricate a document citation |
+  | ⑤b | Context Budget | max_tokens=8000 |
+  | ⑤c | Rolling Summary | Semantic ranked old summaries |
+  | ⑤d | Multi-RAG | Evidence-first plan, max 2 of 9 patterns; no retrieval/LLM in planning |
+  | ⑥0 | Query Rewrite | CORAL resolves follow-up references; STEP_BACK runs only after weak evidence |
+  | ?1 | Retrieve | Graph context-only (parallel, max 45s) + pgvector + PostgreSQL FTS via RRF under one 60s retrieval budget; ACL scoped |
+  | ⑥1b | Fallback Ladder | 3-step: retry → broaden → refuse |
+  | ⑥1d | Citation candidates | score >= 0.30 + real PostgreSQL Chunk rows only |
+  | ⑥2 | Rerank | Bounded diversified candidates → requested_top_k; tool/native order bypass; timeout/error keeps fused order |
+  | ?3 | Context Pack | PromptBuilder(vi) + exact [Source 1..N] contract |
+  | ?4 | Stream Generate | Light QA: secrets + PII + length |
+  | ⑦ | Post Quality | Parallel: hallucination + grounding + fact |
+  | ⑦f | Corrective Loop | If faithfulness < 0.5 bounded revision on the same numbered evidence; recheck before replacement, no re-retrieval |
+  | ⑦c | Confidence | Composite score from all signals |
+  | ⑦d | Policy | STRICT/BALANCED/OPEN thresholds |
+  | ⑦e | Validation | Second-opinion result check |
+  | ? | Background | Queued summary + auto-title + Memori extraction + cache |
+  | ⑨ | Monitoring | Pattern + Latency budget |
+endlegend
+
+@enduml

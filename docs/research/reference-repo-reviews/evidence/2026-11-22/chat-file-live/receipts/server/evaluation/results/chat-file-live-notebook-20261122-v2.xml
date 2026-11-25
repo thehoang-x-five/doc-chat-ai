@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="10" time="40.348" timestamp="2026-11-22T07:43:14.752594+00:00" hostname="8c966df95245"><testcase classname="tests.notebook_assistant.test_sources" name="test_empty_selection_never_retrieves_and_legacy_hash_is_stable" time="1.926" /><testcase classname="tests.notebook_assistant.test_sources" name="test_requested_document_receipt_survives_reload_and_reset_purges_copy" time="1.017" /><testcase classname="tests.notebook_assistant.test_sources" name="test_unavailable_review_does_not_package_a_notebook_error_as_a_file[error]" time="20.339"><failure message="AssertionError: assert None == 'FILE_ANSWER_UNAVAILABLE'&#10; +  where None = NotebookAssistantMessage(id=UUID('b5781ca1-c852-49a3-9349-fc208cba2aed'), role='assistant', content='Answer verificati...items': [], 'candidates': 0}, 'basis': 'limitation'}, attached_image=None, document_files=[], document_file_error=None).document_file_error">isolated_scope = namespace(sessions=async_sessionmaker(class_='AsyncSession', bind=&lt;sqlalchemy.ext.asyncio.engine.AsyncEngine object at...te_id=3438, other_note_id=3439, memory_id=3440, entity_id=2351, draft_key='draft-29398b2f-995a-4b3a-b886-e8a36d5d8398')
+provider = &lt;conftest.ProviderDouble object at 0x74b040bfa980&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x74b041d54a00&gt;
+state = 'error'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('state', ['error', 'unavailable'])
+    async def test_unavailable_review_does_not_package_a_notebook_error_as_a_file(isolated_scope, provider, monkeypatch, state):
+        from app.db.models import StudyArtifact
+        from app.services.agentic.adapters.retrieval_tools import HybridRetriever
+        from app.services.conversation.evidence_policy import publish_answer
+        scope = isolated_scope
+        async with scope.sessions() as db:
+            doc, chunk = await source(scope, db)
+            monkeypatch.setattr(HybridRetriever, 'retrieve', AsyncMock(return_value=[SimpleNamespace(
+                document_id=doc.id, chunk_id=chunk.id, document_title=doc.title, content=chunk.content, score=.9)]))
+            async def unavailable_review(**kwargs):
+                value = publish_answer(question=kwargs['question'], draft=kwargs['draft'], evidence=kwargs['evidence'],
+                    verification_failed=state == 'error', retrieval_state='unavailable' if state == 'unavailable' else 'ok')
+                return value, None, {}
+            monkeypatch.setattr('app.services.conversation.evidence_review.review_answer', unavailable_review)
+            provider.answer = 'The Iris dataset contains 150 instances [1].'
+            saved = await service(scope, db, provider).send(request(scope, [doc.id]).model_copy(
+                update={'question': 'According to the document, create report.docx'}))
+            assert saved.messages[1].document_files == []
+&gt;           assert saved.messages[1].document_file_error == 'FILE_ANSWER_UNAVAILABLE'
+E           AssertionError: assert None == 'FILE_ANSWER_UNAVAILABLE'
+E            +  where None = NotebookAssistantMessage(id=UUID('b5781ca1-c852-49a3-9349-fc208cba2aed'), role='assistant', content='Answer verificati...items': [], 'candidates': 0}, 'basis': 'limitation'}, attached_image=None, document_files=[], document_file_error=None).document_file_error
+
+tests/notebook_assistant/test_sources.py:98: AssertionError</failure></testcase><testcase classname="tests.notebook_assistant.test_sources" name="test_unavailable_review_does_not_package_a_notebook_error_as_a_file[unavailable]" time="0.837"><failure message="AssertionError: assert None == 'FILE_ANSWER_UNAVAILABLE'&#10; +  where None = NotebookAssistantMessage(id=UUID('27529c78-97f5-4915-8007-31bc9c67893b'), role='assistant', content='The source servic...items': [], 'candidates': 0}, 'basis': 'limitation'}, attached_image=None, document_files=[], document_file_error=None).document_file_error">isolated_scope = namespace(sessions=async_sessionmaker(class_='AsyncSession', bind=&lt;sqlalchemy.ext.asyncio.engine.AsyncEngine object at...te_id=3441, other_note_id=3442, memory_id=3443, entity_id=2353, draft_key='draft-62cfad8b-7816-40b2-b463-a97d4d0a8035')
+provider = &lt;conftest.ProviderDouble object at 0x74b040bfb1f0&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x74b040632650&gt;
+state = 'unavailable'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('state', ['error', 'unavailable'])
+    async def test_unavailable_review_does_not_package_a_notebook_error_as_a_file(isolated_scope, provider, monkeypatch, state):
+        from app.db.models import StudyArtifact
+        from app.services.agentic.adapters.retrieval_tools import HybridRetriever
+        from app.services.conversation.evidence_policy import publish_answer
+        scope = isolated_scope
+        async with scope.sessions() as db:
+            doc, chunk = await source(scope, db)
+            monkeypatch.setattr(HybridRetriever, 'retrieve', AsyncMock(return_value=[SimpleNamespace(
+                document_id=doc.id, chunk_id=chunk.id, document_title=doc.title, content=chunk.content, score=.9)]))
+            async def unavailable_review(**kwargs):
+                value = publish_answer(question=kwargs['question'], draft=kwargs['draft'], evidence=kwargs['evidence'],
+                    verification_failed=state == 'error', retrieval_state='unavailable' if state == 'unavailable' else 'ok')
+                return value, None, {}
+            monkeypatch.setattr('app.services.conversation.evidence_review.review_answer', unavailable_review)
+            provider.answer = 'The Iris dataset contains 150 instances [1].'
+            saved = await service(scope, db, provider).send(request(scope, [doc.id]).model_copy(
+                update={'question': 'According to the document, create report.docx'}))
+            assert saved.messages[1].document_files == []
+&gt;           assert saved.messages[1].document_file_error == 'FILE_ANSWER_UNAVAILABLE'
+E           AssertionError: assert None == 'FILE_ANSWER_UNAVAILABLE'
+E            +  where None = NotebookAssistantMessage(id=UUID('27529c78-97f5-4915-8007-31bc9c67893b'), role='assistant', content='The source servic...items': [], 'candidates': 0}, 'basis': 'limitation'}, attached_image=None, document_files=[], document_file_error=None).document_file_error
+
+tests/notebook_assistant/test_sources.py:98: AssertionError</failure></testcase><testcase classname="tests.notebook_assistant.test_sources" name="test_invalid_selection_denied_before_provider[foreign]" time="0.680" /><testcase classname="tests.notebook_assistant.test_sources" name="test_invalid_selection_denied_before_provider[missing]" time="0.593" /><testcase classname="tests.notebook_assistant.test_sources" name="test_invalid_selection_denied_before_provider[archived]" time="0.612" /><testcase classname="tests.notebook_assistant.test_sources" name="test_shared_retrieval_review_citations_replay_reset_and_revocation[False]" time="1.486" /><testcase classname="tests.notebook_assistant.test_sources" name="test_shared_retrieval_review_citations_replay_reset_and_revocation[True]" time="0.919" /><testcase classname="tests.notebook_assistant.test_sources" name="test_shared_retrieval_review_citations_replay_reset_and_revocation[chunk_changed]" time="1.352" /></testsuite></testsuites>

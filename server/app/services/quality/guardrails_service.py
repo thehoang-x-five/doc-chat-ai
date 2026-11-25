@@ -287,6 +287,8 @@ class GuardrailsService:
         self,
         text: str,
         context: str,
+        *,
+        grounding_review=None,
     ) -> GuardrailResult:
         """
         Kiểm tra LLM output với các output rails.
@@ -301,6 +303,10 @@ class GuardrailsService:
         if not self.config.get("settings", {}).get("enabled", True):
             return GuardrailResult(passed=True, violations=[], action="allow")
         
+        from app.services.conversation.evidence_policy import PublishedAnswer
+        # A reviewed publication replaces lexical overlap, not output safety.
+        # Exact text binding prevents a prior verdict approving another draft.
+        claim_reviewed = isinstance(grounding_review, PublishedAnswer) and grounding_review.content == text
         violations = []
         sanitized_text = text
         action = "allow"
@@ -326,6 +332,8 @@ class GuardrailsService:
                     action = rail.get("action", "warn")
             
             elif rail_name == "factuality_check":
+                if claim_reviewed:
+                    continue
                 violation = self._check_factuality(text, context, rail)
                 if violation:
                     violations.append(violation)

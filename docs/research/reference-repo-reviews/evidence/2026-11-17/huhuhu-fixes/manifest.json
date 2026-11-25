@@ -1,0 +1,113 @@
+﻿{
+    "date":  "2026-11-17",
+    "timezone":  "Asia/Bangkok",
+    "workspace_id":  "322ee8a9-ddc2-445d-9f71-af0b9f91829b",
+    "scope":  "Targeted source-order/actor prompt regression, not full parity",
+    "artifacts":  [
+                      {
+                          "name":  "anchors-11.xml",
+                          "bytes":  1965,
+                          "sha256":  "b7181e6267aff7ac90c880932388f0cec8305260711580410f0c71f265ff690c"
+                      },
+                      {
+                          "name":  "baseline-live-24.json",
+                          "bytes":  553941,
+                          "sha256":  "d5ef9676fd742db44812c8ef1e098e88d2a8f46f890783d802e9ba5d816f91b9"
+                      },
+                      {
+                          "name":  "browser-csv-28.json",
+                          "bytes":  2684,
+                          "sha256":  "3aa10b5a768f2ceddc56d8df9c722588f278f6a3f1c584e23bccb46b4b5ad416"
+                      },
+                      {
+                          "name":  "browser-csv-chip-timeout.json",
+                          "bytes":  2697,
+                          "sha256":  "7919eb43b9863aeeb16db887a848d62dd5bf56c8591be7b49bf41b64669fc293"
+                      },
+                      {
+                          "name":  "browser-metadata-28.json",
+                          "bytes":  2656,
+                          "sha256":  "2f429ea38be096c0395e39090e2342a6ce89a2ee76765b0de211a09c108c19c5"
+                      },
+                      {
+                          "name":  "browser-raw-markdown-timeout.json",
+                          "bytes":  1342,
+                          "sha256":  "2b7eecb2df7583f9b702eb617486907e9f2942a7b58b0774e810fd369b44cd3e"
+                      },
+                      {
+                          "name":  "csv-agent-320.png",
+                          "bytes":  57617,
+                          "sha256":  "75a020866904d2cffad202e2dff00f38c62c6a1062ffb8d7bed43f2ff08768ca"
+                      },
+                      {
+                          "name":  "csv-chat-1440.png",
+                          "bytes":  127898,
+                          "sha256":  "2971980bcc4bc4aa4ca266fbf14a2ebbff35746d07dcbb9a2a0982f69fed8a46"
+                      },
+                      {
+                          "name":  "csv-group-1440.png",
+                          "bytes":  168903,
+                          "sha256":  "0c5760533796add4c1bd3689ae76816b0712352871c0c7b296ea58917802b7f0"
+                      },
+                      {
+                          "name":  "idle-after.json",
+                          "bytes":  219,
+                          "sha256":  "b3cca7c08555370fdf2268bcfc7ef4119184a8b0c2e4c2632a8370ffaf3fff9c"
+                      },
+                      {
+                          "name":  "idle-before.json",
+                          "bytes":  219,
+                          "sha256":  "b3cca7c08555370fdf2268bcfc7ef4119184a8b0c2e4c2632a8370ffaf3fff9c"
+                      },
+                      {
+                          "name":  "idle-before-final.json",
+                          "bytes":  219,
+                          "sha256":  "b3cca7c08555370fdf2268bcfc7ef4119184a8b0c2e4c2632a8370ffaf3fff9c"
+                      },
+                      {
+                          "name":  "live-v2-6.json",
+                          "bytes":  146252,
+                          "sha256":  "c55147f399bdf07599daf3502a845c52c8902fa8cd0088bdfe0e83a91635ddb1"
+                      },
+                      {
+                          "name":  "live-v3-9.json",
+                          "bytes":  259655,
+                          "sha256":  "94c5a96aef39ebf930244ccb8b36e8d9eef833ec105c3e1ebd0aff0726332282"
+                      },
+                      {
+                          "name":  "metadata-chat-320.png",
+                          "bytes":  45489,
+                          "sha256":  "6960852d56caeda0b035e655a290dc3b2d98ce3131a560ebdd2fd6cb66baf0ea"
+                      },
+                      {
+                          "name":  "README.md",
+                          "bytes":  1984,
+                          "sha256":  "c2e49f4687dcdca2df3fcab0ac5e90ed29d103dcaf6ac3159f665cd583c69843"
+                      },
+                      {
+                          "name":  "regression-243.xml",
+                          "bytes":  42191,
+                          "sha256":  "632a869abd55df8f82485566ae5422ae45927afeabc98a43b9a888ba8f06e556"
+                      },
+                      {
+                          "name":  "regression-77.xml",
+                          "bytes":  11520,
+                          "sha256":  "e8821663a0bd042317667bb7f06542d6978ef86d566ab4161f1702c15f317fba"
+                      },
+                      {
+                          "name":  "regression-v4-failure.xml",
+                          "bytes":  6490,
+                          "sha256":  "96c8978bf7626f971640a3198280348d8af5cf5caea0530b965bf7f6cb7e1964"
+                      },
+                      {
+                          "name":  "source-final-87.xml",
+                          "bytes":  13504,
+                          "sha256":  "2660f8e26451d02791b6f56c6b30bb3a89d071194e693c36f397a52ad48f0ed7"
+                      },
+                      {
+                          "name":  "source-fingerprint.json",
+                          "bytes":  1557,
+                          "sha256":  "9b06e2475ef4d5681a54c2dbef04e5ebd9a964b045fcbef66f26c291092aa1df"
+                      }
+                  ]
+}

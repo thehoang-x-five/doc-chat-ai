@@ -14,7 +14,7 @@ async def validate_document_evidence(db, context, evidence, *, lock=False):
         Document.id.in_(documents), Document.workspace_id == context.workspace_id,
         WorkspaceUser.user_id == context.user_id, Document.status.not_in(["DELETED", "ARCHIVED"])).order_by(Document.id)
     if lock:
-        query = query.with_for_update(of=[Document, WorkspaceUser])
+        query = query.with_for_update(read=context.surface == "notebook", of=[Document, WorkspaceUser])
     if set(await db.scalars(query)) != documents:
         raise ValueError("AGENT_EVIDENCE_ACCESS_CHANGED")
     chunks = {item.chunk_id for item in evidence if item.document_id is not None and item.chunk_id is not None}
@@ -22,7 +22,7 @@ async def validate_document_evidence(db, context, evidence, *, lock=False):
         query = select(Chunk.id, DocumentVersion.document_id).join(
             DocumentVersion, DocumentVersion.id == Chunk.document_version_id).where(Chunk.id.in_(chunks)).order_by(Chunk.id)
         if lock:
-            query = query.with_for_update(of=[Chunk, DocumentVersion])
+            query = query.with_for_update(read=context.surface == "notebook", of=[Chunk, DocumentVersion])
         pairs = set((await db.execute(query)).all())
         if any((item.chunk_id, item.document_id) not in pairs for item in evidence
                if item.document_id is not None and item.chunk_id is not None):

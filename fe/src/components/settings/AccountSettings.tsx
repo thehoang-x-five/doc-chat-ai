@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
-import { ConversationTimeline } from '@/components/deeptutor/ConversationTimeline';
 import {
   Activity, Bell, BookOpen, BriefcaseBusiness, CalendarDays,
   Check, CircleHelp, Cloud, FileQuestion, KeyRound, Languages, Layers3, LogOut, Mail, Moon,
@@ -201,7 +200,7 @@ const AccountSettings = ({ section }: { section: string }) => {
 
   return (
     <div className="account-settings" data-account-section={section}>
-      <Tabs value={['activity', 'archived'].includes(section) ? section : 'profile'} className="space-y-2">
+      <Tabs value={section === 'activity' ? 'activity' : 'profile'} className="space-y-2">
         {['profile', 'activity'].includes(section) && <div className="settings-account-toolbar">
           {section === 'profile' && <div className="flex min-w-0 items-center gap-3">
             {user?.avatarUrl ? (
@@ -389,7 +388,6 @@ const AccountSettings = ({ section }: { section: string }) => {
           </section>
           <div className="notification-footer"><span>{visibleActivities.length}/{activities.length}</span>{activityLimit < 50 && activities.length >= activityLimit && <button disabled={profileLoading} onClick={() => setActivityLimit(50)}>{t.common.loadMore}</button>}</div>
         </TabsContent>
-        <TabsContent value="archived" className="max-w-2xl"><ConversationTimeline archived /></TabsContent>
       </Tabs>
     </div>
   );

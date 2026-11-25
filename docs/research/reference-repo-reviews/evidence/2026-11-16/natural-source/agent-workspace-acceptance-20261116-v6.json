@@ -1,0 +1,650 @@
+{
+  "started_at": "2026-11-15T23:48:06.981862+00:00",
+  "scope": "Actual loopback HTTP and configured owner-scoped model; synthetic retained data. Not a held-out intelligence benchmark.",
+  "checks": [
+    {
+      "name": "resumed_only_confirmed_owner_test_workspace",
+      "passed": true,
+      "observed": {}
+    },
+    {
+      "name": "actual_upload_documents_ready_with_readable_chunks",
+      "passed": true,
+      "observed": {}
+    }
+  ],
+  "cases": [
+    {
+      "name": "Kiến thức chung",
+      "surface": "chat",
+      "conversation_id": "90537dfe-670a-4a06-85a9-2e8e82503a63",
+      "question": "Giải thích vòng lặp Python bằng một ví dụ, tối đa 5 câu. Không cần học liệu.",
+      "expected": "background",
+      "seconds": 7.34,
+      "checks": {
+        "saved_answer": true,
+        "no_sse_error": true,
+        "source_policy_present": true,
+        "natural_background_without_stock_label": true
+      },
+      "passed": true,
+      "message_id": "9f36a8b9-67f8-4282-bc82-6719b49b4e7d",
+      "answer": "Vòng lặp trong Python giúp tự động thực hiện lại một đoạn mã nhiều lần cho đến khi thỏa mãn điều kiện dừng. Ví dụ, câu lệnh `for i in range(3):` sẽ tạo ra một vòng lặp chạy ba lần liên tiếp. Trong mỗi lần lặp, biến `i` nhận giá trị lần lượt là 0, 1 và rồi 2. Bạn có thể kết hợp với lệnh `print(i)` bên trong để hiển thị giá trị của biến ra màn hình. Nhờ có vòng lặp, chương trình có thể xử lý các tập dữ liệu lớn mà không cần viết lặp lại các dòng mã thủ công.",
+      "source_policy": {
+        "gaps": [
+          "not_source_verified"
+        ],
+        "basis": "background",
+        "state": "partial",
+        "intent": {
+          "method": "bounded_vi_en_rules",
+          "web_requested": false,
+          "source_specific": false,
+          "freshness_required": false
+        },
+        "sources": [],
+        "version": "shared-evidence:v1",
+        "assistance": "none",
+        "next_action": "answer",
+        "source_only": false,
+        "support_scope": "catalogued_claims_only",
+        "assessed_claims": 4,
+        "score_semantics": "not_accuracy_probability",
+        "supported_claims": 0
+      },
+      "metadata": {
+        "mode": "hybrid",
+        "cache": {
+          "hit": false,
+          "key_parts": {
+            "mode": "hybrid",
+            "image_hash": null,
+            "query_hash": "53fb5ad5ecee21b7a70a8e89",
+            "execution_mode": "rag",
+            "conversation_id": "90537dfe-670a-4a06-85a9-2e8e82503a63",
+            "document_ids_hash": null,
+            "source_constraint": null,
+            "image_generation_mode": false
+          }
+        },
+        "model": "gemini-3.1-flash-lite",
+        "images": [],
+        "quality": {
+          "policy": {
+            "approved": true,
+            "reasoning": "BALANCED mode: Combined score 0.60 dưới threshold 0.70, trả lời với disclaimer",
+            "policy_mode": "balanced"
+          },
+          "retrieval": {
+            "attempts": [
+              {
+                "bm25": {
+                  "count": 0,
+                  "status": "ok",
+                  "latency_ms": 16
+                },
+                "graph": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "table": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "vector": {
+                  "count": 2,
+                  "status": "ok",
+                  "latency_ms": 26
+                },
+                "visual": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "routing": {
+                  "reason": "deterministic_query_modality",
+                  "channels": [
+                    "bm25",
+                    "vector"
+                  ]
+                }
+              }
+            ],
+            "attempt_count": 1,
+            "graph_degraded": false,
+            "workspace_scoped_graph": true,
+            "canonical_graph_citations": true
+          },
+          "confidence": 0.7,
+          "validation": {
+            "issues": 3,
+            "status": "fail",
+            "confidence": 0.32
+          },
+          "is_faithful": false,
+          "needs_retry": false,
+          "faithfulness": 0.2,
+          "orchestration": {
+            "mode": "evidence_first",
+            "plan": {
+              "domain": "general",
+              "strategy": "sequential",
+              "complexity": "complex",
+              "needs_graph": true,
+              "needs_rerank": true,
+              "sla_budget_ms": 30000,
+              "routing_reason": "Complexity: complex; Selected patterns: adaptive_rag; Strategy: sequential",
+              "primary_pattern": "adaptive_rag",
+              "router_confidence": 0.825,
+              "selected_patterns": [
+                "adaptive_rag"
+              ],
+              "needs_query_rewrite": true,
+              "context_token_budget": 5000,
+              "verification_pattern": null
+            },
+            "success": true,
+            "patterns": [
+              "adaptive_rag"
+            ],
+            "strategy": "sequential",
+            "mandatory": true,
+            "latency_ms": 0,
+            "pattern_results": [
+              {
+                "pattern": "adaptive_rag",
+                "warnings": [],
+                "confidence": 0.825,
+                "evidence_count": 2,
+                "retrieval_depth": "deep",
+                "selected_chunk_count": 0,
+                "verification_required": false,
+                "content_override_count": 0,
+                "needs_second_retrieval": false
+              }
+            ],
+            "retrieval_count": 1,
+            "internal_llm_calls": 0,
+            "input_evidence_count": 2,
+            "output_evidence_count": 2
+          },
+          "query_rewrite": {
+            "strategy": "on_demand_after_weak_evidence",
+            "attempted": false
+          },
+          "source_policy": {
+            "gaps": [
+              "not_source_verified"
+            ],
+            "basis": "background",
+            "state": "partial",
+            "intent": {
+              "method": "bounded_vi_en_rules",
+              "web_requested": false,
+              "source_specific": false,
+              "freshness_required": false
+            },
+            "sources": [],
+            "version": "shared-evidence:v1",
+            "assistance": "none",
+            "next_action": "answer",
+            "source_only": false,
+            "support_scope": "catalogued_claims_only",
+            "assessed_claims": 4,
+            "score_semantics": "not_accuracy_probability",
+            "supported_claims": 0
+          },
+          "prompt_builder": {
+            "language": "vi",
+            "has_memory": true,
+            "citation_count": 2,
+            "has_system_prompt": true,
+            "allow_general_knowledge": true
+          },
+          "score_semantics": "heuristic_quality_not_accuracy_probability",
+          "confidence_label": "medium",
+          "hybrid_knowledge": {
+            "presentation": "model_written",
+            "document_citations": 2,
+            "general_knowledge_allowed": true
+          },
+          "source_review_usage": {
+            "source": "estimated",
+            "cost_usd": 0.0,
+            "input_tokens": 0,
+            "output_tokens": 0
+          }
+        },
+        "request": {
+          "has_image": false,
+          "image_hash": null,
+          "document_ids": [],
+          "request_source": "new_message",
+          "image_mime_type": null
+        },
+        "provider": "auto-router",
+        "trace_id": "1c5845df-d19",
+        "cache_hit": false,
+        "citations": [],
+        "latency_ms": 6513,
+        "model_used": "gemini-3.1-flash-lite",
+        "tool_calls": [],
+        "edit_staged": false,
+        "source_policy": {
+          "gaps": [
+            "not_source_verified"
+          ],
+          "basis": "background",
+          "state": "partial",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [],
+          "version": "shared-evidence:v1",
+          "assistance": "none",
+          "next_action": "answer",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 4,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 0
+        },
+        "quality_scores": {
+          "policy": {
+            "approved": true,
+            "reasoning": "BALANCED mode: Combined score 0.60 dưới threshold 0.70, trả lời với disclaimer",
+            "policy_mode": "balanced"
+          },
+          "retrieval": {
+            "attempts": [
+              {
+                "bm25": {
+                  "count": 0,
+                  "status": "ok",
+                  "latency_ms": 16
+                },
+                "graph": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "table": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "vector": {
+                  "count": 2,
+                  "status": "ok",
+                  "latency_ms": 26
+                },
+                "visual": {
+                  "count": 0,
+                  "status": "disabled"
+                },
+                "routing": {
+                  "reason": "deterministic_query_modality",
+                  "channels": [
+                    "bm25",
+                    "vector"
+                  ]
+                }
+              }
+            ],
+            "attempt_count": 1,
+            "graph_degraded": false,
+            "workspace_scoped_graph": true,
+            "canonical_graph_citations": true
+          },
+          "confidence": 0.7,
+          "validation": {
+            "issues": 3,
+            "status": "fail",
+            "confidence": 0.32
+          },
+          "is_faithful": false,
+          "needs_retry": false,
+          "faithfulness": 0.2,
+          "orchestration": {
+            "mode": "evidence_first",
+            "plan": {
+              "domain": "general",
+              "strategy": "sequential",
+              "complexity": "complex",
+              "needs_graph": true,
+              "needs_rerank": true,
+              "sla_budget_ms": 30000,
+              "routing_reason": "Complexity: complex; Selected patterns: adaptive_rag; Strategy: sequential",
+              "primary_pattern": "adaptive_rag",
+              "router_confidence": 0.825,
+              "selected_patterns": [
+                "adaptive_rag"
+              ],
+              "needs_query_rewrite": true,
+              "context_token_budget": 5000,
+              "verification_pattern": null
+            },
+            "success": true,
+            "patterns": [
+              "adaptive_rag"
+            ],
+            "strategy": "sequential",
+            "mandatory": true,
+            "latency_ms": 0,
+            "pattern_results": [
+              {
+                "pattern": "adaptive_rag",
+                "warnings": [],
+                "confidence": 0.825,
+                "evidence_count": 2,
+                "retrieval_depth": "deep",
+                "selected_chunk_count": 0,
+                "verification_required": false,
+                "content_override_count": 0,
+                "needs_second_retrieval": false
+              }
+            ],
+            "retrieval_count": 1,
+            "internal_llm_calls": 0,
+            "input_evidence_count": 2,
+            "output_evidence_count": 2
+          },
+          "query_rewrite": {
+            "strategy": "on_demand_after_weak_evidence",
+            "attempted": false
+          },
+          "source_policy": {
+            "gaps": [
+              "not_source_verified"
+            ],
+            "basis": "background",
+            "state": "partial",
+            "intent": {
+              "method": "bounded_vi_en_rules",
+              "web_requested": false,
+              "source_specific": false,
+              "freshness_required": false
+            },
+            "sources": [],
+            "version": "shared-evidence:v1",
+            "assistance": "none",
+            "next_action": "answer",
+            "source_only": false,
+            "support_scope": "catalogued_claims_only",
+            "assessed_claims": 4,
+            "score_semantics": "not_accuracy_probability",
+            "supported_claims": 0
+          },
+          "prompt_builder": {
+            "language": "vi",
+            "has_memory": true,
+            "citation_count": 2,
+            "has_system_prompt": true,
+            "allow_general_knowledge": true
+          },
+          "score_semantics": "heuristic_quality_not_accuracy_probability",
+          "confidence_label": "medium",
+          "hybrid_knowledge": {
+            "presentation": "model_written",
+            "document_citations": 2,
+            "general_knowledge_allowed": true
+          },
+          "source_review_usage": {
+            "source": "estimated",
+            "cost_usd": 0.0,
+            "input_tokens": 0,
+            "output_tokens": 0
+          }
+        },
+        "agent_citations": [],
+        "cache_key_parts": {
+          "mode": "hybrid",
+          "image_hash": null,
+          "query_hash": "53fb5ad5ecee21b7a70a8e89",
+          "execution_mode": "rag",
+          "conversation_id": "90537dfe-670a-4a06-85a9-2e8e82503a63",
+          "document_ids_hash": null,
+          "source_constraint": null,
+          "image_generation_mode": false
+        },
+        "citations_count": 0,
+        "model_requested": "gemini-3.1-flash-lite",
+        "quality_warnings": [
+          {
+            "type": "validation",
+            "message": "Validation: 3 issues detected",
+            "severity": "warning"
+          }
+        ],
+        "stage_timings_ms": {
+          "memory_recall": 20,
+          "0_query_rewrite": 594,
+          "b_context_budget": 197,
+          "c_latency_budget": 41,
+          "function_calling": 1387,
+          "intent_detection": 116,
+          "full_rag_path___setup": 15,
+          "dedup_cache___checking_cache": 111,
+          "start____stream_with_context": 0,
+          "d_multi_rag_pattern_orchestration": 110,
+          "4_stream_generate___starting_llm_call": 5,
+          "2_rerank_complete___candidates_2__selected_2": 9,
+          "1_retrieve_complete___attempts_1__candidates_2": 265,
+          "rag_complete___rag_latency_3126ms__answer_len_460": 2846,
+          "input_guardrails___checking_jailbreak_pii_injection": 0,
+          "rag_pipeline___retrieve___rerank___context___stream": 0,
+          "post_stream_quality___hallucination___grounding___fact_check": 4
+        },
+        "is_image_response": false,
+        "role_metadata_type": "runtime",
+        "image_generation_mode": false,
+        "edit_target_message_id": null
+      },
+      "errors": [],
+      "event_types": [
+        "progress",
+        "progress",
+        "progress",
+        "progress",
+        "progress",
+        "progress",
+        "progress",
+        "progress",
+        "progress",
+        "token",
+        "citations",
+        "metadata",
+        "saved",
+        "done"
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "Trợ lý QA",
+      "description": "Dữ liệu kiểm thử tổng hợp, không phải tài liệu thật.",
+      "icon": "book",
+      "appearance": {
+        "color": "#2563eb",
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Use Vietnamese. For source questions use a granted search tool before answering; cite current evidence indices. Keep each public contribution under 120 words. Do your own addressed work; do not delegate back or start unnecessary peer calls.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 900,
+        "tool_ids": [
+          "create_text_file:v1",
+          "memory_propose:v1",
+          "memory_read:v1",
+          "memory_search:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "9b8184d4-7963-44d0-816f-785b0f3de7c5"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "041e465f-6299-4c8f-82b5-d95daa3cfd76",
+      "workspace_id": "552f9b76-b120-47d1-8daf-ca8c87a7b0e3",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-15T13:40:21.903931Z",
+      "updated_at": "2026-11-15T13:40:21.903931Z"
+    },
+    {
+      "name": "Trưởng nhóm QA",
+      "description": "Dữ liệu kiểm thử tổng hợp, không phải tài liệu thật.",
+      "icon": "bot",
+      "appearance": {
+        "color": "#0f766e",
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Use Vietnamese. For source questions use a granted search tool before answering; cite current evidence indices. Keep each public contribution under 120 words. When a group source question requires collaboration, delegate a concrete source-reading task to the source reader and a check to the reviewer, then synthesize their public findings. Never invent their answers.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 900,
+        "tool_ids": [
+          "create_text_file:v1",
+          "memory_propose:v1",
+          "memory_read:v1",
+          "memory_search:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "9b8184d4-7963-44d0-816f-785b0f3de7c5"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "94e60c7b-0878-44cd-a7d7-cba2c201ad78",
+      "workspace_id": "552f9b76-b120-47d1-8daf-ca8c87a7b0e3",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-15T13:40:23.007370Z",
+      "updated_at": "2026-11-15T13:40:23.007370Z"
+    },
+    {
+      "name": "Đọc nguồn QA",
+      "description": "Dữ liệu kiểm thử tổng hợp, không phải tài liệu thật.",
+      "icon": "search",
+      "appearance": {
+        "color": "#7c3aed",
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Use Vietnamese. For source questions use a granted search tool before answering; cite current evidence indices. Keep each public contribution under 120 words. Do your own addressed work; do not delegate back or start unnecessary peer calls.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 900,
+        "tool_ids": [
+          "create_text_file:v1",
+          "memory_propose:v1",
+          "memory_read:v1",
+          "memory_search:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "9b8184d4-7963-44d0-816f-785b0f3de7c5"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "8ebb93dd-b667-4a76-8aae-0f5cb1fd8efd",
+      "workspace_id": "552f9b76-b120-47d1-8daf-ca8c87a7b0e3",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-15T13:40:24.068303Z",
+      "updated_at": "2026-11-15T13:40:24.068303Z"
+    },
+    {
+      "name": "Phản biện QA",
+      "description": "Dữ liệu kiểm thử tổng hợp, không phải tài liệu thật.",
+      "icon": "shield",
+      "appearance": {
+        "color": "#be123c",
+        "image": null
+      },
+      "status": "enabled",
+      "config": {
+        "capability": "AssistantAgent",
+        "instructions": "Use Vietnamese. For source questions use a granted search tool before answering; cite current evidence indices. Keep each public contribution under 120 words. Do your own addressed work; do not delegate back or start unnecessary peer calls.",
+        "reply_language": "vi",
+        "response_style": "concise",
+        "model": "gemini-3.1-flash-lite",
+        "temperature": 0.1,
+        "max_output_tokens": 900,
+        "tool_ids": [
+          "create_text_file:v1",
+          "memory_propose:v1",
+          "memory_read:v1",
+          "memory_search:v1",
+          "search_lexical_evidence:v2",
+          "search_multimodal_evidence:v2"
+        ],
+        "skill_ids": [
+          "9b8184d4-7963-44d0-816f-785b0f3de7c5"
+        ],
+        "document_ids": [],
+        "memory": []
+      },
+      "id": "cb83d789-fdc5-47ca-a8de-ef36559be2b6",
+      "workspace_id": "552f9b76-b120-47d1-8daf-ca8c87a7b0e3",
+      "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+      "current_revision": 1,
+      "created_at": "2026-11-15T13:40:25.284784Z",
+      "updated_at": "2026-11-15T13:40:25.284784Z"
+    }
+  ],
+  "documents": [
+    {
+      "id": "d1c7ed11-17e5-406f-9787-e779d86ee81a",
+      "filename": "qa-invoice.txt",
+      "status": "READY_ENRICHED",
+      "chunk_count": 2
+    },
+    {
+      "id": "7e3de2ad-8787-43d9-9ead-bd73125dfa63",
+      "filename": "qa-conflict.txt",
+      "status": "READY_BASIC",
+      "chunk_count": 1
+    }
+  ],
+  "conversations": [
+    {
+      "id": "90537dfe-670a-4a06-85a9-2e8e82503a63",
+      "surface": "chat",
+      "title": "CHAT · Kiến thức chung"
+    }
+  ],
+  "live_requests": 1,
+  "workspace_id": "552f9b76-b120-47d1-8daf-ca8c87a7b0e3",
+  "workspace_name": "Kiểm thử Agent & nguồn yếu - 15/11/2026",
+  "owner_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+  "model": "gemini-3.1-flash-lite",
+  "skill_id": "9b8184d4-7963-44d0-816f-785b0f3de7c5",
+  "previous_receipt": "agent-workspace-acceptance-20261116-v5.json",
+  "expected_live_cases": 2,
+  "error": "HTTP_409:POST:/agents/041e465f-6299-4c8f-82b5-d95daa3cfd76/conversations",
+  "finished_at": "2026-11-15T23:48:15.369260+00:00",
+  "evaluation_session_revoked": true,
+  "active_agent_runs": 0,
+  "pass_checks": false
+}

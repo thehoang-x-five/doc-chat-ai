@@ -23,9 +23,10 @@ from tests.agentic.test_agent_definitions import agent_scope, body, create
 from tests.test_source_constraint import _register_result
 
 
-async def coordinator(scope):
-    value = body(name="Trợ lý học tập", config={"capability": "CoordinatorAgent", "instructions": "PRIVATE: explain concisely",
-                  "model": "fixture-text", "temperature": 0.3, "max_output_tokens": 720, "tool_ids": []})
+async def coordinator(scope, *, source_grant=False):
+    value = body(name="Trợ lý học tập", config={"capability": "AssistantAgent" if source_grant else "CoordinatorAgent", "instructions": "PRIVATE: explain concisely",
+                  "model": "fixture-text", "temperature": 0.3, "max_output_tokens": 720,
+                  "tool_ids": ["search_multimodal_evidence:v2"] if source_grant else []})
     agent = await create(scope, value)
     response = await scope.client.post(f"/agents/conversations/{scope.conversation}/members", params=scope.query,
                                        json={"agent_id": agent["id"]})
@@ -37,7 +38,6 @@ async def coordinator(scope):
 @pytest.mark.parametrize("values", [
     {"agent_id": uuid4()}, {"agent_revision": 1}, {"agent_id": uuid4(), "agent_revision": True},
     {"agent_id": uuid4(), "agent_revision": 1, "has_image": True},
-    {"agent_id": uuid4(), "agent_revision": 1, "image_generation_mode": True},
     {"agent_id": uuid4(), "agent_revision": 1, "agent_variant": "p0", "max_agent_steps": 3},
 ])
 def test_direct_request_rejects_ambiguous_or_unsupported_input(schema, values):
@@ -141,7 +141,7 @@ async def test_direct_pipeline_allows_background_without_forcing_source_only(age
 @pytest.mark.asyncio
 async def test_direct_supported_answer_uses_config_and_finalizer_rejects_removed_member(agent_scope, db_session, monkeypatch):
     scope = agent_scope
-    agent = await coordinator(scope)
+    agent = await coordinator(scope, source_grant=True)
     snapshot = await AgentDefinitionRepository(db_session, scope.users[0], scope.workspaces[0]).dispatch_snapshot(scope.conversation, UUID(agent["id"]), 1)
     source = Document(workspace_id=scope.workspaces[0], created_by=scope.users[0], title="Direct fixture", source="text", doc_type="text", status="READY")
     db_session.add(source)
@@ -188,7 +188,7 @@ async def test_invalid_target_does_not_persist_a_turn(agent_scope, db_session):
 @pytest.mark.asyncio
 async def test_recovery_rejects_losing_or_replacing_private_agent_snapshot(agent_scope, db_session, monkeypatch):
     scope = agent_scope
-    agent = await coordinator(scope)
+    agent = await coordinator(scope, source_grant=True)
     snapshot = await AgentDefinitionRepository(db_session, scope.users[0], scope.workspaces[0]).dispatch_snapshot(scope.conversation, UUID(agent["id"]), 1)
     context = ExecutionContext(user_id=scope.users[0], workspace_id=scope.workspaces[0], conversation_id=scope.conversation,
                                source_constraint="source_only", workflow_variant="p3", model_requested="fixture-text", agent_snapshot=snapshot)

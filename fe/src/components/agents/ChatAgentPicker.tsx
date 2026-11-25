@@ -90,7 +90,7 @@ export function ChatAgentPicker({ workspaceId, conversationId, selected, onSelec
     </button></PopoverTrigger>
     <PopoverContent align="end" side={placement === 'tray' ? 'top' : 'bottom'} collisionPadding={12} className="w-[min(340px,calc(100vw-24px))] p-2" onOpenAutoFocus={event => { if (mention !== null) event.preventDefault(); }}>
       <div className="flex items-center justify-between px-2 py-1 text-sm"><span>{vi ? 'Tác tử' : 'Agents'}</span>
-        <button className="workspace-icon-button" disabled={busy} onClick={() => void load()} title={vi ? 'Tải lại' : 'Reload'} aria-label={vi ? 'Tải lại tác tử' : 'Reload agents'}><RefreshCw size={14} /></button></div>
+        {error && <button type="button" className="workspace-icon-button" disabled={busy} onClick={() => void load()} title={vi ? 'Thử lại' : 'Retry'} aria-label={vi ? 'Thử tải lại tác tử' : 'Retry agents'}><RefreshCw size={14} /></button>}</div>
       {error && <p role="alert" className="px-2 py-2 text-xs text-destructive break-words">{error}</p>}
       {busy && <Loader2 className="m-2 animate-spin" size={16} aria-label={vi ? 'Đang tải' : 'Loading'} />}
       {mention === null && <label className="my-2 flex items-center gap-2 rounded-md border border-border px-2"><Search size={14} /><input className="h-8 min-w-0 flex-1 bg-transparent text-sm outline-none" value={query} onChange={event => setQuery(event.target.value)} aria-label={vi ? 'Tìm tác tử' : 'Search agents'} /></label>}

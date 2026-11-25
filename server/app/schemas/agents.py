@@ -171,6 +171,36 @@ class AgentMemoryResolve(StrictAgentModel):
     action: Literal["approve", "reject", "delete"]
 
 
+class AgentMemoryUpdate(StrictAgentModel):
+    expected_revision: int = Field(ge=1, strict=True)
+    content: str = Field(min_length=1, max_length=2000)
+    expiry_days: int | None = Field(default=None, ge=1, le=3650, strict=True)
+
+
+class AgentMemoryRestore(StrictAgentModel):
+    expected_revision: int = Field(ge=1, strict=True)
+    target_revision: int = Field(ge=1, strict=True)
+
+
+class AgentMemoryUndoMerge(StrictAgentModel):
+    expected_revision: int = Field(ge=1, strict=True)
+
+
+class AgentMemoryMergeSource(StrictAgentModel):
+    id: UUID
+    expected_revision: int = Field(ge=1, strict=True)
+
+
+class AgentMemoryMerge(AgentMemoryCreate):
+    sources: list[AgentMemoryMergeSource] = Field(min_length=2, max_length=10)
+
+    @model_validator(mode="after")
+    def distinct_sources(self):
+        if len({row.id for row in self.sources}) != len(self.sources) or self.id in {row.id for row in self.sources}:
+            raise ValueError("Choose distinct source memories and a new merge ID")
+        return self
+
+
 class GroupWhiteboardPin(StrictAgentModel):
     expected_revision: int = Field(ge=1, strict=True)
     source_message_id: UUID | None = None
@@ -196,7 +226,7 @@ class AgentGroupConfig(StrictAgentModel):
     memory: list[str] = Field(default_factory=list, max_length=20)
     member_instructions: dict[UUID, str] = Field(default_factory=dict, max_length=8)
     whiteboard: list[GroupWhiteboardEntry] = Field(default_factory=list, max_length=16)
-    max_rounds: int = Field(default=2, ge=1, le=4, strict=True)
+    max_rounds: int = Field(default=2, ge=1, le=12, strict=True)
 
     @model_validator(mode="after")
     def valid_group(self):
@@ -225,6 +255,7 @@ class AgentGroupCreate(AgentGroupConfig):
     id: UUID = Field(default_factory=uuid4)
     name: str = Field(min_length=1, max_length=100)
     enabled: bool = True
+    max_rounds: int = Field(default=7, ge=1, le=12, strict=True)
     member_ids: list[UUID] = Field(min_length=2, max_length=8)
 
     @model_validator(mode="after")

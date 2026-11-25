@@ -56,6 +56,14 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 logger = logging.getLogger(__name__)
 
 
+@router.get("/capabilities")
+async def surface_capabilities(user: User = Depends(get_current_user)):
+    """Read-only wiring catalog; does not disclose private config or grant tools."""
+    from fastapi.responses import JSONResponse
+    from app.services.conversation.surface_capabilities import capability_catalog
+    return JSONResponse(capability_catalog(), headers={"Cache-Control": "no-store"})
+
+
 def _conversation_write_lock_key(conversation_id: UUID) -> int:
     """Return the shared PostgreSQL lock key for every chat branch writer."""
     digest = hashlib.sha256(f"chat-write:{conversation_id}".encode()).digest()
@@ -1175,6 +1183,10 @@ async def edit_message_and_reprocess(
             raise RuntimeError("Edited message disappeared before commit")
 
         staged_target.content = data.content
+        staged_target.attached_image = (
+            data.image_data if data.image_data.startswith("data:")
+            else f"data:{data.image_mime_type or 'image/jpeg'};base64,{data.image_data}"
+        ) if data.has_image and data.image_data else None
         staged_target.message_metadata = request_metadata
         if not staged_target.created_by:
             staged_target.created_by = authenticated_user_id
@@ -1762,6 +1774,8 @@ async def stream_query(
 )
 async def get_workspace_images(
     workspace_id: UUID,
+    conversation_id: UUID | None = None,
+    agent_id: UUID | None = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -1781,6 +1795,9 @@ async def get_workspace_images(
         .where(
             and_(
                 Conversation.workspace_id == workspace_id,
+                Conversation.created_by == current_user.id,
+                Conversation.deleted_at.is_(None),
+                Message.message_metadata['edit_staged'].astext.is_distinct_from('true'),
                 or_(
                     Message.attached_image.isnot(None),
                     Message.content.like("%![Attached Image]%")
@@ -1790,6 +1807,13 @@ async def get_workspace_images(
         .order_by(Message.created_at.desc())
     )
     
+    if conversation_id is not None:
+        stmt = stmt.where(Conversation.id == conversation_id)
+    if agent_id is not None:
+        from app.services.agentic.definitions import AgentDefinitionRepository
+        await AgentDefinitionRepository(db, current_user.id, workspace_id).agent(agent_id)
+        stmt = stmt.where(Message.role == 'assistant',
+            Message.message_metadata['responding_agent']['id'].astext == str(agent_id))
     result = await db.execute(stmt)
     rows = result.all()
     

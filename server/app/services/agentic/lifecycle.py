@@ -5,6 +5,7 @@ An in-flight provider request may finish remotely; its result cannot publish
 after the Stop transaction commits. No provider cancellation is implied.
 """
 from fastapi import HTTPException
+from uuid import UUID
 from sqlalchemy import select
 
 from app.db.models import AgentRun, Conversation, WorkspaceUser
@@ -15,7 +16,7 @@ TERMINAL_STATUSES = frozenset({"completed", "refused", "failed", "cancelled"})
 INDEPENDENT_VERSIONS = frozenset({"independent-agents:v2", "independent-agents:v3"})
 
 
-async def check_run_active(context, session, *, lock=False):
+async def check_run_active(context, session, *, lock=False, allow_wait=False):
     """Refresh the root row, including when this Session previously read it."""
     if not (context.agent_snapshot or context.group_snapshot):
         return
@@ -31,7 +32,28 @@ async def check_run_active(context, session, *, lock=False):
     if (run.user_id != context.user_id or run.workspace_id != context.workspace_id
             or run.conversation_id != context.conversation_id):
         raise HTTPException(409, "AGENT_ROOT_SCOPE_CHANGED")
-    if run.status != "running":
+    if (run.state_json or {}).get("actor_generation", 0) != context.actor_generation:
+        raise HTTPException(409, "AGENT_ACTOR_GENERATION_CHANGED")
+    if context.actor_resume_token:
+        from datetime import datetime, timezone
+        if (run.recovery_lease_token != context.actor_resume_token or run.recovery_lease_expires_at is None
+                or run.recovery_lease_expires_at <= datetime.now(timezone.utc)):
+            raise HTTPException(409, "AGENT_ACTOR_RESUME_LEASE_LOST")
+    if context.actor_reply_message_id:
+        from app.db.models import Message
+        import hashlib
+        latest = await session.scalar(select(Message.id).where(
+            Message.conversation_id == context.conversation_id).order_by(Message.created_at.desc(), Message.id.desc()).limit(1))
+        if latest != context.actor_reply_message_id:
+            raise HTTPException(409, "AGENT_ACTOR_REPLY_SUPERSEDED")
+        wait = (run.state_json or {}).get("actor_wait") or {}
+        reply = await session.get(Message, context.actor_reply_message_id, populate_existing=True)
+        question = await session.get(Message, UUID(wait["question_message_id"]), populate_existing=True) if wait.get("question_message_id") else None
+        if (reply is None or question is None
+                or hashlib.sha256(reply.content.encode()).hexdigest() != wait.get("reply_content_hash")
+                or hashlib.sha256(question.content.encode()).hexdigest() != wait.get("question_hash")):
+            raise HTTPException(409, "AGENT_ACTOR_REPLY_SUPERSEDED")
+    if run.status != "running" and not (allow_wait and run.status in {"waiting_human", "resume_queued"}):
         raise HTTPException(409, "AGENT_RUN_STOPPED" if run.status == "cancelled" else "AGENT_RUN_NOT_ACTIVE")
 
 

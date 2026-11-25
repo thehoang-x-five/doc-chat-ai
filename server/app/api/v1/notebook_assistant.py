@@ -7,7 +7,7 @@ import time
 from uuid import UUID
 
 import anyio
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,9 +15,11 @@ from app.api.deps import get_current_user, get_db
 from app.api.v1.chat import _check_rate_limit, _release_stream
 from app.db.models import User
 from app.db.session import AsyncSessionLocal
-from app.schemas.notebook_assistant import NotebookAssistantHistory, NotebookAssistantSend
+from app.schemas.notebook_assistant import NotebookAssistantHistory, NotebookAssistantSend, NotebookThreadCreate, NotebookProposalCreate, NotebookProposalResolve
+from app.services.study.notebook_workspace import NotebookWorkspaceService
 from app.services.infrastructure.ai_providers.base_provider import QuotaExceededException, RateLimitException
 from app.services.study.notebook_assistant_service import NotebookAssistantError, NotebookAssistantService
+from app.services.agentic.budget import BudgetExceeded
 
 router = APIRouter(prefix="/study/notebook-assistant", tags=["Notebook Assistant"])
 
@@ -67,21 +69,65 @@ def _service(db, user_id, workspace_id, page_key, session_id, **kwargs):
                                     page_key=page_key, session_id=session_id, **kwargs)
 
 
+def _workspace(db, user_id, workspace_id, page_key, request, **kwargs):
+    return NotebookWorkspaceService(db, user_id=user_id, workspace_id=workspace_id,
+        page_key=page_key, session_id=_session_id(request), **kwargs)
+
+
+@router.get("/{page_key}/threads")
+async def threads(page_key: str, request: Request, response: Response, workspace_id: UUID = Query(...),
+                  offset: int = Query(0, ge=0, le=1000), limit: int = Query(50, ge=1, le=50),
+                  db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    return await _workspace(db, current_user.id, workspace_id, page_key, request).threads(offset=offset, limit=limit)
+
+
+@router.post("/{page_key}/threads")
+async def create_thread(page_key: str, request: Request, data: NotebookThreadCreate, response: Response,
+                        db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    return await _workspace(db, current_user.id, data.workspace_id, page_key, request).create_thread(data)
+
+
+@router.get("/{page_key}/proposals")
+async def proposals(page_key: str, request: Request, response: Response, workspace_id: UUID = Query(...), thread_id: UUID | None = Query(None),
+                    offset: int = Query(0, ge=0, le=1000), limit: int = Query(20, ge=1, le=50),
+                    db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    return await _workspace(db, current_user.id, workspace_id, page_key, request, thread_id=thread_id).proposals(offset=offset, limit=limit)
+
+
+@router.post("/{page_key}/proposals")
+async def suggest(page_key: str, request: Request, data: NotebookProposalCreate, response: Response,
+                  db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    return await _workspace(db, current_user.id, data.workspace_id, page_key, request, thread_id=data.thread_id).suggest(data)
+
+
+@router.post("/{page_key}/proposals/{proposal_id}/resolve")
+async def resolve(page_key: str, proposal_id: UUID, request: Request, data: NotebookProposalResolve, response: Response,
+                  db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    return await _workspace(db, current_user.id, data.workspace_id, page_key, request).resolve(proposal_id, data)
+
+
 @router.get("/{page_key}", response_model=NotebookAssistantHistory)
 async def history(
     page_key: str, request: Request, workspace_id: UUID = Query(...),
+    thread_id: UUID | None = Query(None),
     db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user),
 ):
-    return await _service(db, current_user.id, workspace_id, page_key, _session_id(request)).history()
+    return await _service(db, current_user.id, workspace_id, page_key, _session_id(request), thread_id=thread_id).history()
 
 
 @router.delete("/{page_key}", response_model=NotebookAssistantHistory)
 async def reset(
     page_key: str, request: Request, workspace_id: UUID = Query(...),
     expected_revision: int = Query(..., ge=0, le=9223372036854775806),
+    thread_id: UUID | None = Query(None),
     db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user),
 ):
-    return await _service(db, current_user.id, workspace_id, page_key, _session_id(request)).reset(expected_revision)
+    return await _service(db, current_user.id, workspace_id, page_key, _session_id(request), thread_id=thread_id).reset(expected_revision)
 
 
 @router.post("/{page_key}/stream")
@@ -91,7 +137,7 @@ async def send(
 ):
     user_id, workspace_id, session_id = current_user.id, data.workspace_id, _session_id(request)
     # Admission errors retain HTTP status; the generator repeats all checks under its own lock/session.
-    await _service(db, user_id, workspace_id, page_key, session_id).admit(data)
+    await _service(db, user_id, workspace_id, page_key, session_id, thread_id=data.thread_id).admit(data)
     await db.rollback()
     cancelled = asyncio.Event()
     ip_address = request.client.host if request.client else ""
@@ -111,7 +157,7 @@ async def send(
             yield _sse("progress", {"step": "notebook", "progress": 0, "message": "Processing"})
             async with AsyncSessionLocal() as stream_db:
                 result = await _service(stream_db, user_id, workspace_id, page_key, session_id,
-                                        cancelled=cancelled.is_set).send(data)
+                                        cancelled=cancelled.is_set, thread_id=data.thread_id).send(data)
             if cancelled.is_set():
                 raise asyncio.CancelledError()
             yield _sse("metadata", result.metadata())
@@ -127,6 +173,8 @@ async def send(
             raise
         except NotebookAssistantError as exc:
             yield _sse("error", {"code": exc.code, "message": exc.detail, "status": exc.status_code})
+        except BudgetExceeded as exc:
+            yield _sse("error", {"code": exc.code, "message": "Notebook request reached its processing limit", "status": 422})
         except (QuotaExceededException, RateLimitException):
             yield _sse("error", {"code": "MODEL_RATE_LIMITED", "message": "Selected model is unavailable; retry later", "status": 429})
         except (TimeoutError, asyncio.TimeoutError):

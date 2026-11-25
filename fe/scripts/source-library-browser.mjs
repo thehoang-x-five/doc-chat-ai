@@ -45,11 +45,17 @@ try {
   await page.setRequestInterception(true);
   page.on('request', request => { void (async () => {
     const url = new URL(request.url());
-    if (url.origin !== origin && !['data:', 'blob:'].includes(url.protocol)) return request.abort();
-    if (!url.pathname.startsWith('/api/')) return request.continue();
+    const apiOrigin = [origin, 'http://localhost:8000', 'http://127.0.0.1:8000'].includes(url.origin);
+    if (!url.pathname.startsWith('/api/')) {
+      if (url.origin !== origin && !['data:', 'blob:'].includes(url.protocol)) return request.abort();
+      return request.continue();
+    }
+    if (!apiOrigin) return request.abort();
     const endpoint = url.pathname, method = request.method();
     const body = request.postData() && request.headers()['content-type']?.includes('application/json') ? JSON.parse(request.postData()) : {};
-    const respond = (data, status = 200, type = 'application/json') => request.respond({ status, contentType: type, body: type === 'application/json' ? JSON.stringify(data) : data });
+    const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' };
+    if (method === 'OPTIONS') return request.respond({ status: 204, headers: cors });
+    const respond = (data, status = 200, type = 'application/json') => request.respond({ status, headers: cors, contentType: type, body: type === 'application/json' ? JSON.stringify(data) : data });
     calls.push({ endpoint, method, body, query: url.search });
     if (endpoint === '/api/v1/preferences' && method === 'GET') return respond({ revision: 0, display: { text_size: 14, line_spacing: 'normal', code_wrap: false, code_line_numbers: false }, reminders: { enabled: false, hour: 18, timezone: 'Asia/Bangkok', reviews: true, goals: true, tasks: true, unfinished: true, calendar: true } });
     if (endpoint === '/api/v1/auth/me') return respond({ id: uid, full_name: 'Source Fixture', email: 'source@example.invalid', role_global: 'user' });
@@ -66,7 +72,7 @@ try {
     }
     const doc = docs.find(doc => endpoint.includes(doc.id));
     if (doc && endpoint === `/api/v1/documents/${doc.id}` && method === 'GET') return respond(doc);
-    if (doc && endpoint.endsWith('/download')) return request.respond({ status: 200, contentType: 'text/plain', headers: { 'Content-Disposition': `attachment; filename="${doc.title}"` }, body: `Original fixture for ${doc.id}` });
+    if (doc && endpoint.endsWith('/download')) return request.respond({ status: 200, contentType: 'text/plain', headers: { ...cors, 'Content-Disposition': `attachment; filename="${doc.title}"` }, body: `Original fixture for ${doc.id}` });
     if (doc && /\/text$/.test(endpoint)) return respond(`# Original\n\nFixture ${doc.title}`, 200, 'text/plain');
     if (method !== 'GET' && role === 'VIEWER') return respond({ detail: 'Forbidden fixture' }, 403);
     if (endpoint.endsWith('/presigned-upload')) { pendingUpload = { ...docs[0], id: crypto.randomUUID(), title: body.filename, status: 'NEW', category_id: null, deleted: false }; return respond({ document_id: pendingUpload.id, upload_url: `${origin}/api/fixture-upload` }); }
@@ -101,6 +107,7 @@ try {
   const choose = async (selector, text) => { await page.waitForSelector(selector, { visible: true }); for (const el of await page.$$(selector)) { if ((await el.evaluate(el => el.textContent.trim())).includes(text)) { await el.click(); return; } } throw new Error(`Missing item ${text}`); };
   const readyTrigger = async selector => { await page.waitForNetworkIdle({ idleTime: 150 }); await page.waitForFunction(selector => { const el = document.querySelector(selector); return el && !el.disabled && !document.querySelector('.source-library-dialog') && getComputedStyle(el).pointerEvents !== 'none'; }, {}, selector); await page.locator(selector).click(); };
   const organize = async text => { await readyTrigger('[data-source-organize]'); await choose('[data-source-organize-menu] [role=menuitem]', text); };
+  const filter = async text => { await readyTrigger('[data-source-filter]'); await choose('[data-source-filter-menu] [role^=menuitem]', text); };
   const docAction = async (id, text) => { await readyTrigger(`[data-source-menu="${id}"]`); await choose('[data-source-actions] [role=menuitem]', text); };
   const catAction = async (id, text) => { await readyTrigger(`[data-category-menu="${id}"]`); await choose('[data-category-actions] [role=menuitem]', text); };
   const expandLabels = async () => { await page.$$eval('.source-label-toggle[aria-expanded=false]', els => els.forEach(el => el.click())); };
@@ -115,7 +122,7 @@ try {
     const headers = () => page.evaluate(() => {
       const chat = document.querySelector('.chat-session-toolbar').getBoundingClientRect().height;
       const tabs = document.querySelector('[data-reader-file-tabs]').getBoundingClientRect().height;
-      const toolbar = document.querySelector('[role=tabpanel]:not([hidden]) .document-viewer-toolbar');
+      const toolbar = document.querySelector('[role=tabpanel]:not([hidden]) .reader-source-toolbar');
       const r = toolbar.getBoundingClientRect();
       return { chat, tabs, toolbar: r.height, childrenFit: [...toolbar.children].every(el => { const b = el.getBoundingClientRect(); return b.left >= r.left && b.right <= r.right && b.top >= r.top && b.bottom <= r.bottom; }) };
     });
@@ -179,10 +186,16 @@ try {
   check('labels_and_files_have_own_menus_and_source_checkboxes', Boolean(await page.$(`[data-category-menu="${catId}"]`)) && Boolean(await page.$(`[data-source-menu="${docId}"]`)) && (await page.$$('.source-library input[type=checkbox]')).length >= 3);
   check('enriched_and_pending_enrichment_are_distinct', await page.$eval('[data-source-library]', el => el.innerText.includes('Đã làm giàu') && el.innerText.includes('Đang làm giàu')));
   await shot('sources-desktop.png');
-  await organize('Chế độ xem danh sách');
+  await readyTrigger('[data-source-organize]');
+  check('organize_menu_contains_only_label_commands', await page.$eval('[data-source-organize-menu]', el => el.querySelectorAll('[role=menuitem]').length === 2 && !el.textContent.includes('Tất cả các nguồn')));
+  await page.keyboard.press('Escape');
+  await filter('Nguồn chưa gắn nhãn');
+  check('unlabelled_filter_hides_labelled_sources', !await page.$(`[data-source-id="${docId}"]`) && Boolean(await page.$(`[data-source-id="${secondId}"]`)));
+  await filter('Tất cả các nguồn');
+  await filter('Chế độ xem danh sách');
   await readyTrigger('[aria-label="Thứ tự nguồn"]'); await choose('[role=menuitemradio]', 'Kích thước lớn nhất');
   check('size_sort_orders_largest_first', await page.$eval('[data-source-id]', el => el.getAttribute('data-source-id') === '44000000-0000-4000-8000-000000000002'));
-  await organize('Nhóm theo nhãn');
+  await filter('Chế độ xem danh sách');
   await page.click('[data-source-processing]'); await page.waitForSelector('[data-source-progress-list]');
   check('progress_opens_file_list_with_backend_percentage', await page.$eval(`[data-progress-id="${secondId}"] progress`, el => el.value === 20));
   docs[1].processing_progress = 65;
@@ -246,9 +259,9 @@ try {
   await page.evaluate(() => document.documentElement.classList.remove('dark')); await page.keyboard.press('Escape');
   await docAction(docId, 'Lưu trữ'); await page.waitForFunction(id => !document.querySelector(`[data-source-id="${id}"]`), {}, docId);
   check('source_archive_removes_active_row_without_delete', docs[0].status === 'ARCHIVED' && !docs[0].deleted);
-  await organize('Nguồn lưu trữ'); await page.waitForSelector('[data-source-view="archived"]'); await page.waitForSelector(`[data-source-id="${docId}"]`, { visible: true });
+  await filter('Nguồn lưu trữ'); await page.waitForSelector('[data-source-view="archived"]'); await page.waitForSelector(`[data-source-id="${docId}"]`, { visible: true });
   await docAction(docId, 'Khôi phục'); await page.waitForFunction(id => !document.querySelector(`[data-source-id="${id}"]`), {}, docId);
-  await organize('Nguồn đang dùng'); await page.waitForSelector('[data-source-view="active"]'); await page.waitForSelector(`[data-source-id="${docId}"]`, { visible: true });
+  await filter('Nguồn lưu trữ'); await page.waitForSelector('[data-source-view="active"]'); await page.waitForSelector(`[data-source-id="${docId}"]`, { visible: true });
   check('restore_uses_real_restore_contract', docs[0].status === 'READY_BASIC' && calls.some(call => call.endpoint.endsWith('/restore')));
   await docAction(docId, 'Đổi tên nguồn'); await page.waitForSelector('[data-source-name-input]');
   failRename = true; await page.$eval('[data-source-name-input]', el => el.select()); await page.type('[data-source-name-input]', 'Đổi tên.txt'); await page.click('[data-source-save]');
@@ -261,7 +274,7 @@ try {
   const firstNode = await page.$('[data-reader-pane] .embedded-document-viewer');
   await page.click(`[data-source-id="${secondId}"] .source-document`); await page.waitForFunction(() => document.querySelectorAll('[data-reader-file-tabs] [role=tab]').length === 2);
   check('opening_second_file_creates_another_tab', (await page.$$('[data-reader-file-tabs] [role=tab]')).length === 2);
-  check('reader_has_no_duplicate_top_header_or_mime_subtitle', !await page.$('.reader-toolbar') && await page.$$eval('.embedded-document-viewer .document-viewer-toolbar', els => els.every(el => !el.querySelector('p') && getComputedStyle(el.querySelector('h3')).fontWeight === '400')));
+  check('reader_has_no_duplicate_top_header_or_mime_subtitle', !await page.$('[data-reader-pane] .document-viewer-toolbar') && Boolean(await page.$('[role=tabpanel]:not([hidden]) .reader-source-toolbar [data-viewer-download]')));
   check('reader_expand_is_beside_download', await page.$eval('[role=tabpanel]:not([hidden]) [data-viewer-expand]', el => el.previousElementSibling.hasAttribute('data-viewer-download')));
   await page.click('[role=tabpanel]:not([hidden]) [data-viewer-expand]'); await page.waitForSelector('.workspace-reader.reader-expanded');
   await page.click('[role=tabpanel]:not([hidden]) [data-viewer-expand]'); await page.waitForSelector('.workspace-reader:not(.reader-expanded)');
@@ -327,6 +340,7 @@ try {
   if (page) await page.screenshot({ path: path.join(output, 'failure.png') }).catch(() => {});
 } finally {
   await browser.close(); result.after = await fingerprint();
+  result.api_calls = calls.map(({ endpoint, method, query }) => ({ endpoint, method, query }));
   result.checks.push({ name: 'source_unchanged', passed: JSON.stringify(result.before) === JSON.stringify(result.after) });
   await writeFile(path.join(output, 'result.json'), JSON.stringify(result, null, 2)); console.log(`Receipt: ${output}`);
   if (result.errors.length || result.checks.some(check => !check.passed)) process.exitCode = 1;

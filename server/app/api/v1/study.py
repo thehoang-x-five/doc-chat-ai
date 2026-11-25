@@ -8,11 +8,12 @@ import re
 from urllib.parse import quote
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db, resolve_workspace_id
+from app.schemas.document_files import DocumentExportRequest
 from app.db.models import Job, JobType, StudyArtifact, StudyFlashcardDeck, StudyQuizSet, User, WorkspaceUser
 from app.schemas.study import (
     CreateStudyArtifactRequest,
@@ -65,6 +66,8 @@ router = APIRouter(prefix="/study", tags=["Study Practice"])
 
 
 def _artifact_export_extension(artifact: StudyArtifact) -> str:
+    if (artifact.meta_json or {}).get('file_version') == 'document-file:v1':
+        return artifact.meta_json['format']
     if artifact.artifact_type == "audio_script":
         return "mp3"
     if artifact.artifact_type == "five_min_lesson":
@@ -74,6 +77,9 @@ def _artifact_export_extension(artifact: StudyArtifact) -> str:
 
 def _artifact_export_status(artifact: StudyArtifact) -> StudyArtifactExportStatusResponse:
     extension = _artifact_export_extension(artifact)
+    if (artifact.meta_json or {}).get('file_version') == 'document-file:v1':
+        return StudyArtifactExportStatusResponse(artifact_id=artifact.id, extension=extension,
+            status='completed', progress=100, stage='completed', download_ready=True)
     meta = dict(artifact.meta_json or {})
     asset = dict(meta.get("export_assets") or {}).get(extension)
     job = dict(meta.get("export_jobs") or {}).get(extension) or {}
@@ -483,7 +489,7 @@ async def list_artifacts(
         select(StudyArtifact)
         .where(StudyArtifact.workspace_id == actual_workspace_id)
         .where(StudyArtifact.created_by == current_user.id)
-        .where(StudyArtifact.artifact_type != "agent_file")
+        .where(StudyArtifact.artifact_type.not_in(["agent_file", "generated_document"]))
         .order_by(StudyArtifact.created_at.desc())
     )
     if artifact_type:
@@ -507,7 +513,7 @@ async def list_artifact_summaries(
     filters = (
         StudyArtifact.workspace_id == actual_workspace_id,
         StudyArtifact.created_by == current_user.id,
-        StudyArtifact.artifact_type != "agent_file",
+        StudyArtifact.artifact_type.not_in(["agent_file", "generated_document"]),
     )
     total = await db.scalar(select(func.count()).select_from(StudyArtifact).where(*filters))
     result = await db.execute(
@@ -601,6 +607,8 @@ async def create_artifact(
 @router.get("/artifacts/{artifact_id}", response_model=StudyArtifactResponse)
 async def get_artifact(
     artifact_id: UUID,
+    request: Request,
+    response: Response,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -615,6 +623,13 @@ async def get_artifact(
     if not artifact:
         raise HTTPException(status_code=404, detail="Study artifact not found")
     await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
+    if artifact.artifact_type in {'agent_file', 'generated_document'}:
+        from app.services.study.document_file_repository import validate_file_source, validate_actor_file_source
+        if (artifact.meta_json or {}).get('file_version'):
+            await validate_file_source(db, artifact, session_id=getattr(request.state, 'auth_session_id', None))
+        else:
+            await validate_actor_file_source(db, artifact)
+        response.headers['Cache-Control'] = 'no-store'
     return _artifact_response(artifact)
 
 
@@ -722,11 +737,46 @@ async def _delete_artifact_with_visuals(
         await db.commit()
 
 
+@router.get('/files')
+async def generated_files(request: Request, response: Response, workspace_id: UUID,
+                          format: str | None = Query(None, pattern='^(md|txt|csv|json|docx|xlsx|pdf|pptx)$'),
+                          page_key: str | None = Query(None, max_length=100),
+                          conversation_id: UUID | None = None,
+                          agent_id: UUID | None = None,
+                          limit: int = Query(30, ge=1, le=50), offset: int = Query(0, ge=0, le=100000),
+                          db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    from app.services.study.document_file_repository import list_generated_files
+    await _ensure_workspace_access(db, current_user.id, workspace_id)
+    response.headers['Cache-Control'] = 'no-store'
+    return await list_generated_files(db, owner=current_user.id, workspace=workspace_id,
+        session_id=getattr(request.state, 'auth_session_id', None), limit=limit, offset=offset, format=format, page_key=page_key,
+        conversation_id=conversation_id, agent_id=agent_id)
+
+
+@router.post('/files', status_code=201)
+async def create_document_file(body: DocumentExportRequest,
+                               request: Request, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    from app.services.study.document_file_repository import export_source, stage_document
+    try:
+        content, binding = await export_source(db, current_user.id, body, session_id=getattr(request.state, 'auth_session_id', None))
+        value = await stage_document(db, owner=current_user.id, workspace=body.workspace_id, content=content,
+            filename=f'tai-lieu.{body.format}', binding=binding)
+        if await request.is_disconnected():
+            raise HTTPException(409, 'FILE_REQUEST_CANCELLED')
+        await db.commit()
+        return value
+    except TimeoutError as exc:
+        raise HTTPException(504, 'FILE_RENDER_TIMEOUT') from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 @router.get("/artifacts/{artifact_id}/download")
 async def download_artifact(
     artifact_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    request: Request = None,
 ):
     """Download an artifact in its native learning format (MP3, MP4, or Markdown)."""
     result = await db.execute(
@@ -739,6 +789,28 @@ async def download_artifact(
     if not artifact:
         raise HTTPException(status_code=404, detail="Study artifact not found")
     await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
+
+    if artifact.artifact_type == 'agent_file' and (artifact.meta_json or {}).get('file_version') != 'document-file:v1':
+        from app.services.study.document_file_repository import validate_actor_file_source
+        await validate_actor_file_source(db, artifact)
+
+    if (artifact.meta_json or {}).get('file_version') == 'document-file:v1':
+        from app.services.study.document_file_repository import validate_file_source
+        from app.services.study.document_files import filename_for, render_document
+        await validate_file_source(db, artifact, session_id=getattr(getattr(request, 'state', None), 'auth_session_id', None))
+        meta = artifact.meta_json
+        try:
+            filename = filename_for(meta['filename'], meta['format'])
+            export = await asyncio.wait_for(asyncio.to_thread(render_document, artifact.content_markdown,
+                meta['format'], artifact.title), 10)
+        except TimeoutError as exc:
+            raise HTTPException(504, 'FILE_RENDER_TIMEOUT') from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return Response(export.data, media_type=export.media_type, headers={
+            'Content-Disposition': f"attachment; filename=\"document.{export.extension}\"; filename*=UTF-8''{quote(filename)}",
+            'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+        })
 
     service = StudyArtifactExportService()
     expected_extension = _artifact_export_extension(artifact)
@@ -821,6 +893,8 @@ async def prepare_artifact_export(
     await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
 
     extension = _artifact_export_extension(artifact)
+    if (artifact.meta_json or {}).get('file_version') == 'document-file:v1':
+        return _artifact_export_status(artifact)
     if extension == "md":
         return StudyArtifactExportStatusResponse(
             artifact_id=artifact.id,

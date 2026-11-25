@@ -31,6 +31,8 @@ try {
   check('nginx_health', health.status === 200 && (await health.text()).trim() === 'ok');
   const api = await get('/api/v1/preferences');
   check('anonymous_private_api_is_401_json', api.status === 401 && api.headers.get('content-type')?.includes('application/json'));
+  const capabilities = await get('/api/v1/chat/capabilities');
+  check('anonymous_readiness_discovery_requires_auth', capabilities.status === 401 && capabilities.headers.get('content-type')?.includes('application/json'));
   const backend = await get('/api/health');
   check('backend_health_is_proxied_json', backend.status === 200 && backend.headers.get('content-type')?.includes('application/json'));
   const container = JSON.parse(execFileSync('docker', ['inspect', 'thedocai-frontend'], { encoding: 'utf8' }))[0];

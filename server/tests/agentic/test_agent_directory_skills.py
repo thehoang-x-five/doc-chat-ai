@@ -72,6 +72,16 @@ async def test_group_directory_creation_is_atomic_private_and_retryable(agent_sc
     assert (await scope.client.post('/agents/groups', params=scope.query, json=value)).json() == response.json()
     directory = (await scope.client.get('/agents/groups', params=scope.query)).json()
     assert directory['total'] == 1 and directory['items'][0]['name'] == value['name']
+    room = await db_session.get(Conversation, value['id'])
+    room.is_archived = True
+    await db_session.commit()
+    archived_directory = (await scope.client.get('/agents/groups', params=scope.query)).json()
+    assert archived_directory['total'] == 0 and not archived_directory['items']
+    # Archiving hides the directory entry, not group membership or saved history.
+    assert await db_session.get(Conversation, value['id']) is not None
+    room.is_archived = False
+    await db_session.commit()
+    assert (await scope.client.get('/agents/groups', params=scope.query)).json()['total'] == 1
     members = list(await db_session.scalars(select(ConversationAgentMembership).where(ConversationAgentMembership.conversation_id == value['id'])))
     assert len(members) == 2
     scope.current['id'] = scope.users[1]

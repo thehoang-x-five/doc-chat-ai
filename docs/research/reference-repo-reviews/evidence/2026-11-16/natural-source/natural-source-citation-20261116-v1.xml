@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="25.686" timestamp="2026-11-15T19:11:15.043576+00:00" hostname="8c966df95245"><testcase classname="tests.agentic.test_independent_actors" name="test_public_peer_has_its_own_verified_citation_payload" time="3.295" /></testsuite></testsuites>

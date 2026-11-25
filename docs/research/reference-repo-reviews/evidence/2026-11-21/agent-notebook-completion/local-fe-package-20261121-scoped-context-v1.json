@@ -1,0 +1,11 @@
+{
+  "scope": "Local Vite build plus existing serving Nginx image, no registry/dependency changes or service restart.",
+  "label": "20261121-scoped-context-v1",
+  "passed": true,
+  "base_image_id": "sha256:946e0e8c74b9ffddbac16f1d973e38e25e4acac256063652706b240bd309dc07",
+  "source_sha256": "977084362daa229d4c6a9a6faa824e9a907d07afcfbca0fa092ae91f8e1c06c0",
+  "bundle_sha256": "d6e79f4e8b9624970d20da480aeadd6741b1df04afe646cafbce8fa3ae022186",
+  "bundle_files": 128,
+  "index_sha256": "b0bf7911e9e565f8daff95606f6a8a4d69f32d13d41b0cf6bf0562ac6334a235",
+  "image_id": "sha256:f4509c55aa167644d8448ee95ebeabd099a607e232de374aeb06a1c948531c96"
+}

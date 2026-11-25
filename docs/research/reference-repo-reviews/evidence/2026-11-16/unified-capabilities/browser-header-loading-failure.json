@@ -1,0 +1,166 @@
+{
+  "scope": "Serving5173, retained actual model replies, isolated service-issued owner session. No new model turns or Google consent test. Capability fault injection aborts one discovery GET; stored conversations and all other API responses are real.",
+  "workspace_id": "552f9b76-b120-47d1-8daf-ca8c87a7b0e3",
+  "checks": [
+    {
+      "name": "ordinary_chat_has_personal_memory_not_group_profile",
+      "passed": true
+    },
+    {
+      "name": "ordinary_reply_has_no_source_info_icon",
+      "passed": true
+    },
+    {
+      "name": "ordinary_reply_keeps_real_inline_citation",
+      "passed": true
+    },
+    {
+      "name": "ordinary_citation_still_opens_its_source_reader",
+      "passed": true
+    },
+    {
+      "name": "composer_menu_compact_type_chat_1440",
+      "passed": true
+    },
+    {
+      "name": "composer_menu_fits_chat_1440",
+      "passed": true
+    },
+    {
+      "name": "composer_media_readiness_chat_1440",
+      "passed": true
+    },
+    {
+      "name": "composer_menu_compact_type_chat_390",
+      "passed": true
+    },
+    {
+      "name": "composer_menu_fits_chat_390",
+      "passed": true
+    },
+    {
+      "name": "composer_media_readiness_chat_390",
+      "passed": true
+    },
+    {
+      "name": "composer_menu_compact_type_chat_320",
+      "passed": true
+    },
+    {
+      "name": "composer_menu_fits_chat_320",
+      "passed": true
+    },
+    {
+      "name": "composer_media_readiness_chat_320",
+      "passed": true
+    },
+    {
+      "name": "switching_to_group_never_keeps_personal_memory_panel",
+      "passed": true
+    },
+    {
+      "name": "group_memory_is_accessible_inside_group_profile",
+      "passed": true
+    },
+    {
+      "name": "direct_agent_header_does_not_show_group_profile",
+      "passed": true
+    },
+    {
+      "name": "composer_menu_compact_type_agent_1440",
+      "passed": true
+    },
+    {
+      "name": "composer_menu_fits_agent_1440",
+      "passed": true
+    },
+    {
+      "name": "composer_media_readiness_agent_1440",
+      "passed": true
+    },
+    {
+      "name": "composer_menu_compact_type_agent_390",
+      "passed": true
+    },
+    {
+      "name": "composer_menu_fits_agent_390",
+      "passed": true
+    },
+    {
+      "name": "composer_media_readiness_agent_390",
+      "passed": true
+    },
+    {
+      "name": "composer_menu_compact_type_agent_320",
+      "passed": true
+    },
+    {
+      "name": "composer_menu_fits_agent_320",
+      "passed": true
+    },
+    {
+      "name": "composer_media_readiness_agent_320",
+      "passed": true
+    },
+    {
+      "name": "direct_memory_opens_current_agent_not_personal_memori",
+      "passed": true
+    },
+    {
+      "name": "file_and_spoken_reply_have_one_root_avatar",
+      "passed": true
+    },
+    {
+      "name": "spoken_file_confirmation_is_visible",
+      "passed": true
+    },
+    {
+      "name": "direct_reply_has_no_source_info_icon",
+      "passed": true
+    },
+    {
+      "name": "f5_preserves_session_and_combined_reply",
+      "passed": true
+    },
+    {
+      "name": "actual_floating_chat_has_no_mode_label",
+      "passed": true
+    },
+    {
+      "name": "floating_title_is_compact_and_regular",
+      "passed": true
+    },
+    {
+      "name": "floating_user_prompt_uses_neutral_muted_background",
+      "passed": true
+    },
+    {
+      "name": "peer_renders_its_own_real_citation",
+      "passed": true
+    },
+    {
+      "name": "group_replies_have_no_source_info_icon",
+      "passed": true
+    },
+    {
+      "name": "group_header_has_profile_but_no_personal_memory_or_agent_settings",
+      "passed": false
+    }
+  ],
+  "screenshots": [
+    "composer-chat-1440.png",
+    "composer-chat-390.png",
+    "composer-chat-320.png",
+    "composer-agent-1440.png",
+    "composer-agent-390.png",
+    "composer-agent-320.png",
+    "file-with-spoken-answer.png",
+    "floating-chat.png",
+    "failure.png"
+  ],
+  "errors": [],
+  "error": "AssertionError [ERR_ASSERTION]: group_header_has_profile_but_no_personal_memory_or_agent_settings\n    at check (file:///C:/Users/THINKPAD/Documents/GitHub/doc-chat-ai/fe/scripts/source-workspace-browser.mjs:25:137)\n    at file:///C:/Users/THINKPAD/Documents/GitHub/doc-chat-ai/fe/scripts/source-workspace-browser.mjs:162:3",
+  "failure_links": [],
+  "archive_states_restored": true,
+  "evaluation_session_revoked": true
+}

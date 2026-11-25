@@ -2,6 +2,7 @@
 Request logging middleware with correlation IDs.
 Provides structured logging for all API requests.
 """
+import json
 import logging
 import time
 import uuid
@@ -20,6 +21,31 @@ correlation_id_var: ContextVar[Optional[str]] = ContextVar("correlation_id", def
 def get_correlation_id() -> Optional[str]:
     """Get current correlation ID from context."""
     return correlation_id_var.get()
+
+
+def safe_request_correlation_id(value: str | None) -> str:
+    if isinstance(value, str) and len(value) in {32, 36}:
+        try:
+            return str(uuid.UUID(value))
+        except ValueError:
+            pass
+    return str(uuid.uuid4())
+
+
+class JsonLogFormatter(logging.Formatter):
+    """One valid JSON record per line, including quoted/multiline messages."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        payload = {"timestamp": self.formatTime(record), "level": record.levelname,
+            "correlation_id": getattr(record, "correlation_id", "-"),
+            "name": record.name, "message": record.getMessage()}
+        execution = getattr(record, "ai_execution", None)
+        if record.name == "app.services.conversation.turn_observability" and isinstance(execution, dict):
+            payload["ai_execution"] = execution
+        # Production logs retain the error type, not possibly secret exception text.
+        if record.exc_info and record.exc_info[0]:
+            payload["error_type"] = record.exc_info[0].__name__
+        return json.dumps(payload, ensure_ascii=True, allow_nan=False)
 
 
 class RequestLoggingMiddleware(BaseHTTPMiddleware):
@@ -42,8 +68,8 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
         
         # Generate or extract correlation ID
-        correlation_id = request.headers.get("X-Correlation-ID") or str(uuid.uuid4())[:8]
-        correlation_id_var.set(correlation_id)
+        correlation_id = safe_request_correlation_id(request.headers.get("X-Correlation-ID"))
+        correlation_token = correlation_id_var.set(correlation_id)
         
         # Extract request info
         method = request.method
@@ -94,7 +120,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
             raise
         finally:
             # Clear correlation ID
-            correlation_id_var.set(None)
+            correlation_id_var.reset(correlation_token)
 
 
 class CorrelationIDFilter(logging.Filter):
@@ -118,16 +144,13 @@ def setup_logging(level: str = "INFO", json_format: bool = False):
     """
     # Create formatter
     if json_format:
-        format_str = (
-            '{"timestamp": "%(asctime)s", "level": "%(levelname)s", '
-            '"correlation_id": "%(correlation_id)s", "name": "%(name)s", '
-            '"message": "%(message)s"}'
-        )
+        formatter = JsonLogFormatter()
     else:
         format_str = (
             "%(asctime)s - %(levelname)s - [%(correlation_id)s] - "
             "%(name)s - %(message)s"
         )
+        formatter = logging.Formatter(format_str)
     
     # Configure root logger
     root_logger = logging.getLogger()
@@ -139,7 +162,7 @@ def setup_logging(level: str = "INFO", json_format: bool = False):
     
     # Add new handler with filter
     handler = logging.StreamHandler()
-    handler.setFormatter(logging.Formatter(format_str))
+    handler.setFormatter(formatter)
     handler.addFilter(CorrelationIDFilter())
     root_logger.addHandler(handler)
     

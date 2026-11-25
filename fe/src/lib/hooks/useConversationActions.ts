@@ -46,7 +46,8 @@ export function useConversationActions(workspaceId: string | null) {
   return {
     busy, error: failure?.workspaceId === workspaceId ? failure.message : '',
     pin: (row: Conversation) => execute([row.id], () => apiClient.togglePinConversation(row.id, !row.isPinned)),
-    archive: (row: Conversation) => execute([row.id], () => apiClient.toggleArchiveConversation(row.id, !row.isArchived), true),
+    // Restore keeps the open conversation; only archiving removes it from use.
+    archive: (row: Conversation) => execute([row.id], () => apiClient.toggleArchiveConversation(row.id, !row.isArchived), !row.isArchived),
     note: (row: Conversation, text: string) => execute([row.id], () => apiClient.updateConversationNote(row.id, text.trim() || null)),
     remove: (ids: string[]) => execute(ids, () => ids.length === 1 ? apiClient.deleteConversation(ids[0]) : apiClient.deleteConversations(ids), true, true),
   };

@@ -39,7 +39,8 @@ class AgentGroupRepository(AgentDefinitionRepository):
         query = select(ConversationAgentGroup, Conversation).join(Conversation,
             Conversation.id == ConversationAgentGroup.conversation_id).where(
             ConversationAgentGroup.workspace_id == self.workspace_id,
-            ConversationAgentGroup.owner_id == self.user_id, Conversation.deleted_at.is_(None))
+            ConversationAgentGroup.owner_id == self.user_id, Conversation.deleted_at.is_(None),
+            Conversation.is_archived.is_(False))
         total = await self.db.scalar(select(func.count()).select_from(query.subquery()))
         rows = (await self.db.execute(query.order_by(ConversationAgentGroup.updated_at.desc(),
             ConversationAgentGroup.conversation_id).limit(limit).offset(offset))).all()

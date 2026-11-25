@@ -3,6 +3,12 @@
 Ngày15/11/2026. Tiếp nhận yêu cầu thực thi plan3.9. Đây là báo cáo triển khai,
 không phải plan thứ hai hay chứng nhận hoàn tất toàn bộ hệ Agent.
 
+**Đã thay UX ngày16/11:** các mô tả nhãn AI/web CTA bên dưới là snapshot15/11,
+không còn là UI hiện hành. Một Chat mặc định, lời tự nhiên do model, không chèn
+nhãn/câu dẫn, web rời UI chính; gate dữ kiện nguồn vẫn giữ. Đọc
+[báo cáo hiện hành16/11](NATURAL_SOURCE_RESPONSES_2026_11_16.md) cho tests,
+workspace model thật, source/package và giới hạn. Không sửa receipt15/11.
+
 ## Phạm Vi
 
 - `evidence_policy.py`: quyết định typed `supported|partial|missing|conflict|

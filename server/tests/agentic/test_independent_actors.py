@@ -79,14 +79,95 @@ async def test_actual_recipient_runs_own_session_and_publishes_once(agent_scope,
 
 
 @pytest.mark.asyncio
+async def test_unseen_citation_gets_one_bounded_rewrite_not_implicit_source_access(agent_scope, db_session, monkeypatch):
+    _, context = await actors(agent_scope, db_session)
+    mock = provider(monkeypatch, [
+        {"action": "finish", "content": "Unsupported claim [99]."},
+        {"action": "finish", "content": "Start with a short practice session."}])
+    execution, _ = await run(db_session, context)
+    assert execution.result.status == "completed" and "99" not in execution.result.answer
+    assert mock.generate_completion.await_count == 2
+    assert "source indices: []" in json.dumps(mock.generate_completion.await_args_list[1].args[0])
+
+
+@pytest.mark.asyncio
+async def test_repeated_unseen_citation_still_fails_closed(agent_scope, db_session, monkeypatch):
+    _, context = await actors(agent_scope, db_session)
+    mock = provider(monkeypatch, [
+        {"action": "finish", "content": "Unsupported claim [99]."},
+        {"action": "finish", "content": "Still unsupported [99]."}])
+    execution, events = await run(db_session, context)
+    assert execution.result.status == "failed" and execution.result.error_code == "AGENT_CITATION_INVALID"
+    assert mock.generate_completion.await_count == 2
+    assert not [event for event in events if event.event_type == "agent_message" and event.payload["kind"] == "response"]
+
+
+@pytest.mark.asyncio
+async def test_delegation_does_not_grant_caller_citations_to_recipient(agent_scope, db_session, monkeypatch):
+    definitions, context = await actors(agent_scope, db_session)
+    mock = provider(monkeypatch, [
+        {"action": "call_agent", "agent_id": definitions[1]["id"], "task": "Review the plan [1]. Keep code `x = [1]` unchanged."},
+        {"action": "finish", "content": "Start with a short practice session."},
+        {"action": "finish", "content": "Review the practice plan before starting."}])
+    execution, events = await run(db_session, context)
+    assert execution.result.status == "completed", execution.result
+    child_inbox = json.loads(mock.generate_completion.await_args_list[1].args[0][1]["content"])
+    assert "plan [1]" not in child_inbox["task"]
+    assert "`x = [1]`" in child_inbox["task"] and child_inbox["evidence"] == []
+    request = next(event.payload for event in events if event.event_type == "agent_message" and event.payload["kind"] == "request")
+    assert "plan [1]" not in request["content"]
+
+
+@pytest.mark.asyncio
+async def test_invalid_peer_citation_is_local_but_unverified_peer_text_never_publishes(agent_scope, db_session, monkeypatch):
+    definitions, context = await actors(agent_scope, db_session)
+    mock = provider(monkeypatch, [
+        {"action": "call_agent", "agent_id": definitions[1]["id"], "task": "Suggest a practice step"},
+        {"action": "finish", "content": "Invented private fact [99]."},
+        {"action": "finish", "content": "Still invented [99]."},
+        {"action": "finish", "content": "The review could not finish. Start with a short practice session."}])
+    execution, events = await run(db_session, context)
+    assert execution.result.status == "completed", execution.result
+    assert mock.generate_completion.await_count == 4
+    assert "AGENT_RECIPIENT_FAILED" in json.dumps(mock.generate_completion.await_args_list[-1].args[0])
+    repaired = mock.generate_completion.await_args_list[2].args[0]
+    assert any(m["role"] == "assistant" and "Invented private fact [99]" in m["content"] for m in repaired)
+    assert any(e.event_type == "agent_activity" and e.payload["state"] == "failed" for e in events)
+    public = [e.payload for e in events if e.event_type == "agent_message"]
+    assert any(e["kind"] == "error" for e in public)
+    assert not any(e["kind"] in {"response", "question"} for e in public)
+    assert "Invented" not in json.dumps(public) and "99" not in execution.result.answer
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("code", ["AGENT_MODEL_MISMATCH", "AGENT_EVIDENCE_SCOPE_INVALID", "AGENT_DISPATCH_REVOKED"])
+async def test_peer_citation_recovery_never_swallows_model_or_authorization_failures(agent_scope, db_session, monkeypatch, code):
+    definitions, context = await actors(agent_scope, db_session)
+    mock = SimpleNamespace(generate_completion=AsyncMock(side_effect=[
+        (json.dumps({"action": "call_agent", "agent_id": definitions[1]["id"], "task": "Review"}), "fixture", "fixture-text"),
+        ValueError(code)]))
+    monkeypatch.setattr("app.services.agentic.actor_execution.get_ai_provider_manager", lambda: mock)
+    execution, events = await run(db_session, context)
+    assert execution.result.status == "failed" and execution.result.error_code == code
+    assert mock.generate_completion.await_count == 2
+    assert not [e for e in events if e.event_type == "agent_message" and e.payload["kind"] == "response"]
+
+
+@pytest.mark.asyncio
 async def test_peer_inherits_private_source_requirement_from_original_goal(agent_scope, db_session, monkeypatch):
     definitions, context = await actors(agent_scope, db_session)
     mock = provider(monkeypatch, [
         {"action": "call_agent", "agent_id": definitions[1]["id"], "task": "Give the total"},
         {"action": "finish", "content": "The total is 999 dollars."},
-        {"action": "finish", "content": "The total is 999 dollars."}])
-    execution, events = await run(db_session, context, "According to my invoice, what is the total?")
-    assert execution.result.status == "refused" and "999" not in execution.result.answer
+        {"kind": "guidance", "content": "I cannot establish the amount. Add the invoice line items and applicable tax to calculate the total."},
+        {"safe": True, "useful": True, "source_boundary_clear": True,
+         "repeats_verified_content": False, "repeats_team_content": False},
+        {"action": "finish", "content": "The total is 999 dollars."},
+        {"kind": "guidance", "content": "The excerpts do not establish the total. You can calculate it from the line items, tax and discounts."},
+        {"safe": True, "useful": True, "source_boundary_clear": True,
+         "repeats_verified_content": False, "repeats_team_content": False}])
+    execution, events = await run(db_session, context, "According to my invoice, what is the total?", max_input_tokens=32000)
+    assert execution.result.status == "completed" and "999" not in execution.result.answer
     peer = next(event.payload for event in events if event.event_type == "agent_message" and event.payload["kind"] == "response")
     assert peer["source_policy"]["intent"]["source_specific"] is True
     assert peer["source_policy"]["basis"] == "limitation" and "999" not in peer["content"]
@@ -397,6 +478,59 @@ async def test_peer_cannot_cycle_back_to_an_ancestor(agent_scope, db_session, mo
     assert execution.result.status == "completed", execution.result
     assert len(execution.child_runs) == 2
     assert "AGENT_HANDOFF_TARGET_INVALID" in json.dumps(mock.generate_completion.await_args_list[2].args[0])
+
+
+@pytest.mark.asyncio
+async def test_exhausted_optional_tool_quota_keeps_room_for_spoken_answers(agent_scope, db_session, monkeypatch):
+    definitions, context = await actors(agent_scope, db_session, ["search_multimodal_evidence:v2"])
+    mock = provider(monkeypatch, [
+        {"action": "call_agent", "agent_id": definitions[1]["id"], "task": "Explain loops"},
+        {"action": "tool", "tool": "search_multimodal_evidence:v2", "arguments": {"query": "loops"}},
+        {"action": "finish", "content": "A loop repeats instructions."},
+        {"action": "finish", "content": "Use a loop to repeat the exercise."}])
+    execution, _ = await run(db_session, context, max_tool_calls=1)
+    assert execution.result.status == "completed", execution.result
+    assert execution.tracker.usage.tool_calls == 1
+    assert "AGENT_TOOL_CAPACITY_RESERVED" in json.dumps(mock.generate_completion.await_args_list[2].args[0])
+
+
+@pytest.mark.asyncio
+async def test_public_peer_has_its_own_verified_citation_payload(agent_scope, db_session, monkeypatch):
+    from app.db.models import Document
+    from app.services.agentic.contracts import Evidence, ToolResult, VerificationResult
+    from app.services.agents.critic_agent import CriticVerificationAgent
+    from tests.test_source_constraint import _register_result
+    definitions, context = await actors(agent_scope, db_session, ["search_multimodal_evidence:v2"])
+    document = Document(workspace_id=context.workspace_id, created_by=context.user_id,
+        title="Invoice", source="text", doc_type="text", status="READY")
+    db_session.add(document)
+    await db_session.commit()
+    context.document_ids = [document.id]
+    evidence = Evidence(document_id=document.id, excerpt="The total is 50 dollars.", title="Invoice", content_hash="fixture",
+        access_scope=f"workspace:{context.workspace_id}", tool_name="fixture", tool_version="v1")
+    monkeypatch.setattr("app.services.agentic.actor_execution.register_retrieval_tools",
+        _register_result(ToolResult(success=True, evidence=[evidence]), []))
+    provider(monkeypatch, [
+        {"action": "call_agent", "agent_id": definitions[1]["id"], "task": "Read the total"},
+        {"action": "tool", "tool": "search_multimodal_evidence:v2", "arguments": {"query": "total"}},
+        {"action": "finish", "content": "The total is 50 dollars [1]."},
+        {"action": "finish", "content": "Start by checking the payment method next."}])
+    async def verify(_self, **kwargs):
+        return VerificationResult(action="accept", claims=[{
+            "claim_id": claim.id, "status": "supported", "confidence": .9, "evidence_ids": claim.evidence_ids}
+            for claim in CriticVerificationAgent.draft_claims(kwargs["draft"], kwargs["evidence"])]), "fixture", "fixture-text"
+    monkeypatch.setattr(CriticVerificationAgent, "verify", verify)
+    execution, events = await run(db_session, context, "According to the invoice, what is the total?", max_input_tokens=32000)
+    # This collaboration scenario uses the product's 32k cap, not RunBudget's 16k unit default.
+    # The lead has no source grant; a valid peer answer does not authorize its own citations.
+    assert execution.result.status in {"completed", "refused"}, execution.result
+    peers = [e.payload for e in events if e.event_type == "agent_message" and e.payload["kind"] == "response"]
+    assert peers, [(e.event_type, e.payload) for e in events]
+    peer = peers[0]
+    assert peer["cited_content"].endswith("[1].") and "[1]" not in peer["content"]
+    assert peer["citations"][0]["document_id"] == str(document.id)
+    assert peer["citations"][0]["display_index"] == 1
+    assert peer["metrics"]["actor_run_id"] == peer["actor_run_id"]
 
 
 @pytest.mark.asyncio

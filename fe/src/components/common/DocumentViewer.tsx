@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import type { ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Download, Maximize2, Minimize2, X } from 'lucide-react';
@@ -30,6 +32,8 @@ type RendererType = 'pdf' | 'image' | 'audio' | 'video' | 'docx' | 'spreadsheet'
 
 interface DocumentViewerProps {
   embedded?: boolean;
+  /** Optional external toolbar; null waits for the host to mount. */
+  toolbarHost?: HTMLElement | null;
   onToggleExpand?: () => void;
   expanded?: boolean;
   expandLabel?: string;
@@ -65,6 +69,7 @@ const BLOB_RENDERERS: RendererType[] = [
  * ──────────────────────────────────────────────────────────── */
 export default function DocumentViewer({
   embedded = false,
+  toolbarHost,
   onToggleExpand,
   expanded = false,
   expandLabel = 'Expand / collapse',
@@ -297,9 +302,9 @@ export default function DocumentViewer({
       <div className="bg-card border border-border rounded-2xl w-[90vw] max-w-[1100px] h-[88vh] shadow-2xl flex flex-col animate-in zoom-in-95 duration-200">
 
         {/* ═══════════ Header ═══════════ */}
-        <div className="document-viewer-toolbar flex items-center justify-between gap-6 px-5 py-3 border-b border-border bg-muted/30 rounded-t-2xl flex-shrink-0">
+        <ViewerToolbar host={toolbarHost}>
           {/* Left: doc icon + name */}
-          <div className="flex items-center gap-3 min-w-0 flex-1">
+          {toolbarHost === undefined && <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
               {fileIcon(ext)}
             </div>
@@ -307,13 +312,16 @@ export default function DocumentViewer({
               <h3 className={`text-sm ${embedded ? 'font-normal' : 'font-semibold'} truncate`} title={documentName}>{documentName}</h3>
               {!embedded && <p className="text-xs text-muted-foreground truncate">{mimeType || ext.toUpperCase()}</p>}
             </div>
-          </div>
+          </div>}
 
           {/* Right: tabs + actions */}
           <div className="document-viewer-actions flex items-center gap-2 flex-shrink-0">
             {/* Tab switcher */}
             <div className="flex rounded-lg border border-border overflow-hidden text-sm">
               <button
+                type="button"
+                aria-pressed={activeTab === 'original'}
+                data-viewer-mode="original"
                 onClick={() => setActiveTab('original')}
                 className={`px-3 py-1.5 font-semibold transition ${
                   activeTab === 'original'
@@ -324,6 +332,9 @@ export default function DocumentViewer({
                 {t?.kb?.originalFile || 'Original'}
               </button>
               <button
+                type="button"
+                aria-pressed={activeTab === 'ocr'}
+                data-viewer-mode="ocr"
                 onClick={() => setActiveTab('ocr')}
                 className={`px-3 py-1.5 font-semibold transition ${
                   activeTab === 'ocr'
@@ -350,15 +361,15 @@ export default function DocumentViewer({
             {onToggleExpand && <button type="button" className="p-2 rounded-lg hover:bg-muted transition text-muted-foreground hover:text-foreground" data-viewer-expand aria-label={expandLabel} title={expandLabel} aria-pressed={expanded} onClick={onToggleExpand}>{expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>}
 
             {/* Close button */}
-            <button
+            {toolbarHost === undefined && <button
               onClick={onClose}
               className="p-2 rounded-lg hover:bg-destructive/10 hover:text-destructive transition"
               title={t?.common?.close || t?.kb?.close || 'Close'}
             >
               <X size={16} />
-            </button>
+            </button>}
           </div>
-        </div>
+        </ViewerToolbar>
 
         {/* ═══════════ Content Area ═══════════ */}
         <div className="flex-1 overflow-hidden">
@@ -389,6 +400,11 @@ export default function DocumentViewer({
       </div>
     </div>
   );
+}
+
+function ViewerToolbar({ host, children }: { host?: HTMLElement | null; children: ReactNode }) {
+  if (host !== undefined) return host ? createPortal(children, host) : null;
+  return <div className="document-viewer-toolbar flex items-center justify-between gap-6 px-5 py-3 border-b border-border bg-muted/30 rounded-t-2xl flex-shrink-0">{children}</div>;
 }
 
 /* ═══════════════════════════════════════════════════════════════

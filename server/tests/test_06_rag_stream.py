@@ -106,9 +106,9 @@ async def test_prompt_builder_hybrid_can_supplement_missing_document_evidence():
         allow_general_knowledge=True,
     )
 
-    assert "Học liệu + AI" in system_prompt
-    assert "Kiến thức AI bổ sung" in system_prompt
-    assert "vẫn phải trả lời" in system_prompt
+    assert "Học liệu + AI" not in system_prompt
+    assert "không gắn nhãn AI" in system_prompt
+    assert "vẫn giúp bằng giải thích khái niệm" in system_prompt
     assert "Chỉ sử dụng thông tin từ ngữ cảnh" not in system_prompt
 
 

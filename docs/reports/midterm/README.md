@@ -1,5 +1,12 @@
 # Báo cáo giữa kỳ Dự án CNTT – TheDocAI
 
+**Mốc đối chiếu16/11 theo xác nhận của nhóm:** V6 là tài liệu nền trước
+đợt nâng cấp FE, hợp nhất Chat và thêm Agent riêng/nhóm hiện tại; một số
+ghi chú chuyển tiếp không có nghĩa V6 đã bao phủ toàn đợt này. Đọc
+[mô tả đề tài mới](../../MO_TA_CHI_TIET_DE_TAI_THEDOCAI_2026_11_16.md) hoặc
+[bản Word](../proposal/MO_TA_CHI_TIET_DE_TAI_THEDOCAI_2026_11_16.docx) cho phạm vi
+sau nâng cấp. Không ghi đè V6, sửa số liệu hoặc gọi bản mô tả là báo cáo V7.
+
 Thực nghiệm nghiên cứu giữ mốc **23–26/10/2026**, bổ sung đối chiếu source,
 kết quả hồi quy kỹ thuật ngày 27/10; kiến trúc Chat và hình liên quan cập nhật **02/11/2026**,
 hai thành viên **Đặng Thùy Vân – 52300082** và

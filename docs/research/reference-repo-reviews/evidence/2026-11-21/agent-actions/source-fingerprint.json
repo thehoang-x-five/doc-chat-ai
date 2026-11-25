@@ -1,0 +1,3186 @@
+﻿{
+    "captured_at_utc":  "2026-11-21T11:57:23.8373228Z",
+    "scope":  "Current source and completed action receipts; failures retained. Not full-plan/model/644 acceptance.",
+    "files":  [
+                  {
+                      "path":  "docs/agent-build-2026-11-13/AGENT_ACTIONS_2026_11_21.md",
+                      "bytes":  8412,
+                      "sha256":  "093755aae643900adb1c6a6abcd7b8612b46c0684aa6e67beb78f6ea7eda3860"
+                  },
+                  {
+                      "path":  "docs/IMPLEMENTATION_PLAN.md",
+                      "bytes":  121519,
+                      "sha256":  "71a42bf930ce1b6f7e4b6e524d7d6eb8212b80d610783edf4b780e9e2b112b08"
+                  },
+                  {
+                      "path":  "docs/READ_FIRST_CURRENT_WORK.md",
+                      "bytes":  50323,
+                      "sha256":  "8fd35c9b0625d7f323c24469e3eb33c4785bd0d33f62de38f4ac8b39a673a8d5"
+                  },
+                  {
+                      "path":  "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+                      "bytes":  169632,
+                      "sha256":  "2685492546c729099260e9ce554b12c88b6d0a120fe413abe0cd0b01fbd264b7"
+                  },
+                  {
+                      "path":  "docs/reports/weekly/WEEK_10_RESEARCH_PROGRESS_REPORT.md",
+                      "bytes":  9190,
+                      "sha256":  "992d78d51f933a17023568d9d6778d5f08d8f806a7dde3398b59b2045ba53e1b"
+                  },
+                  {
+                      "path":  "docs/uml/06_chat_full_flow.puml",
+                      "bytes":  72549,
+                      "sha256":  "84d6c084fa302a6498550f50ed0c0989b29ef1c993a0f4c5d66d488fbd351100"
+                  },
+                  {
+                      "path":  "docs/uml/chat_full_flow.png",
+                      "bytes":  407935,
+                      "sha256":  "541c3c9173dc1fe87a540362e69510f746b98335e7f6273f27d66eaffcc0d735"
+                  },
+                  {
+                      "path":  "docs/uml/chat_full_flow.svg",
+                      "bytes":  693234,
+                      "sha256":  "6dd852a55eca56713fb36c0446289cea01e4b13ee6b1abad2b9ad410c76d8f96"
+                  },
+                  {
+                      "path":  "fe/scripts/huhuhu-workspace-browser.mjs",
+                      "bytes":  12836,
+                      "sha256":  "e206ac0bb5558fdf0261ca2c81eb4c8bd8980cee11841e4ad33d8c08b7d465e8"
+                  },
+                  {
+                      "path":  "fe/src/App.css",
+                      "bytes":  606,
+                      "sha256":  "a0715e0a09edbd0fbde65816a75e0fa0fc8b314c5260c0768c19bf3aac22621a"
+                  },
+                  {
+                      "path":  "fe/src/App.tsx",
+                      "bytes":  9196,
+                      "sha256":  "bd1ac6cf559c1d7b62bdbcb0bf6aff53141b1aac04f9e41b68696a8a43ead3c8"
+                  },
+                  {
+                      "path":  "fe/src/components/agents/AgentAppearanceEditor.tsx",
+                      "bytes":  3326,
+                      "sha256":  "180bbe2d3ec08be1c4dd6e95dbb5d5036b7b2113c0c5518d5961efe78aed8d1a"
+                  },
+                  {
+                      "path":  "fe/src/components/agents/AgentAvatar.tsx",
+                      "bytes":  937,
+                      "sha256":  "49e7b074f2930fc1a770336c76c3e336541c73e28b23bfec98767259e3698cab"
+                  },
+                  {
+                      "path":  "fe/src/components/agents/AgentFileDownload.tsx",
+                      "bytes":  3499,
+                      "sha256":  "67f7c1ac383b4cbf91c443e4023dfaba2d310dbd16ed3a6a665f154972e8f18c"
+                  },
+                  {
+                      "path":  "fe/src/components/agents/AgentGroupPanel.tsx",
+                      "bytes":  20099,
+                      "sha256":  "1105b0e58553997361a473cacddc25a0ea8d4dc2c5a415a1dc4ffa3cc1bd71d3"
+                  },
+                  {
+                      "path":  "fe/src/components/agents/AgentManager.tsx",
+                      "bytes":  30863,
+                      "sha256":  "a881c6999b48af9d1a17175194b744c1782a698d7e95e38b01303f49f68f4539"
+                  },
+                  {
+                      "path":  "fe/src/components/agents/AgentMemoryPanel.tsx",
+                      "bytes":  13593,
+                      "sha256":  "57fb5759f727d50a80a6b52d5447fbd1bd183ccdfbe10d192e0db083634dcaf1"
+                  },
+                  {
+                      "path":  "fe/src/components/agents/AgentReplies.tsx",
+                      "bytes":  2960,
+                      "sha256":  "802c5c9cd7537bf89383252a77af614167c633abe1216348fee30b4313d69d30"
+                  },
+                  {
+                      "path":  "fe/src/components/agents/AgentReplyMetadata.tsx",
+                      "bytes":  416,
+                      "sha256":  "e32158c6af3b7e52fdf1394c28047dd17855c0f30996f64241a00893a97a8e23"
+                  },
+                  {
+                      "path":  "fe/src/components/agents/AgentResources.tsx",
+                      "bytes":  4685,
+                      "sha256":  "73c97f55ee1e2e5d89d12115686473bdfbc38292d29faa3e3117be435dcc628e"
+                  },
+                  {
+                      "path":  "fe/src/components/agents/AgentRuntimeMenu.tsx",
+                      "bytes":  4509,
+                      "sha256":  "5fa581c225ff8541ddcb315f36d3826966699017d3cf404fb546ba74ec577cd5"
+                  },
+                  {
+                      "path":  "fe/src/components/agents/AgentSidebar.tsx",
+                      "bytes":  5296,
+                      "sha256":  "e00c7caa00e349afe68bde163e790d32c6b5a04e374de5cb6be82e6ce14afb13"
+                  },
+                  {
+                      "path":  "fe/src/components/agents/ChatAgentPicker.tsx",
+                      "bytes":  11360,
+                      "sha256":  "ed5e808f4153781497a6b5407cefdf0c5b634d940253a9ca826fe7a12d613a08"
+                  },
+                  {
+                      "path":  "fe/src/components/agents/ContextUsageSummary.tsx",
+                      "bytes":  1272,
+                      "sha256":  "931c47a169e0e7c422f70d3a7ed2ba8eaf441c45749c2c25887b364307d549a1"
+                  },
+                  {
+                      "path":  "fe/src/components/agents/GroupAnswerPin.tsx",
+                      "bytes":  4997,
+                      "sha256":  "a6066cd83e0e49119e9f9500f1905ccbb0ad09aee1a2dd67f49674b0cb33b63f"
+                  },
+                  {
+                      "path":  "fe/src/components/agents/GroupThinking.tsx",
+                      "bytes":  2778,
+                      "sha256":  "3926a83bbb4d2af7b8deccf7f5f61a1f9ce64cd4f07af3883ae139bc2f4eabdf"
+                  },
+                  {
+                      "path":  "fe/src/components/auth/ForgotPasswordForm.tsx",
+                      "bytes":  5030,
+                      "sha256":  "33ae70bd17d16fb587132697f1eea21d45291cc3ee3c061b60a8828e7ae72fbe"
+                  },
+                  {
+                      "path":  "fe/src/components/auth/OtpVerificationModal.tsx",
+                      "bytes":  12982,
+                      "sha256":  "61a526ebf373dc1752198673f2a86fa223616b831856e6150c9de9fa920dd140"
+                  },
+                  {
+                      "path":  "fe/src/components/auth/ProtectedRoute.tsx",
+                      "bytes":  2217,
+                      "sha256":  "7a3f979c01fd91672e1ab7a0af4bb94a00038ce0a22caaf5981d48dd2c7fd088"
+                  },
+                  {
+                      "path":  "fe/src/components/auth/RegisterForm.tsx",
+                      "bytes":  8178,
+                      "sha256":  "678515129b22797f0b75d2009ec99546c31d549cf8bf2221eb0728a8f2b83f4d"
+                  },
+                  {
+                      "path":  "fe/src/components/chat/AgentTracePanel.tsx",
+                      "bytes":  11017,
+                      "sha256":  "4bd25385943241923911c49a888924b5b00918f29340759fa0e6d373fda4526d"
+                  },
+                  {
+                      "path":  "fe/src/components/chat/AnswerActions.tsx",
+                      "bytes":  1582,
+                      "sha256":  "f83ec4d05ba4bdfab385352fbf7633b89d11938ea17db76b94b6563dd34605c9"
+                  },
+                  {
+                      "path":  "fe/src/components/chat/CitationModal.tsx",
+                      "bytes":  7557,
+                      "sha256":  "c94ac6a7de2d194e7c9351b4bb5004ba2364d965d39d3d144c859d0061fcf8f8"
+                  },
+                  {
+                      "path":  "fe/src/components/chat/CollapsibleCitations.tsx",
+                      "bytes":  4144,
+                      "sha256":  "eb3bd7440a744f1a677858b24069f70ed9883cf6284e74a3b5ec046162e622a9"
+                  },
+                  {
+                      "path":  "fe/src/components/chat/CompletedAnswerActions.tsx",
+                      "bytes":  1312,
+                      "sha256":  "e3ba2aee6757d75ade031be47c7afad2d9735e6beb68b672a09b2eb971334d95"
+                  },
+                  {
+                      "path":  "fe/src/components/chat/FeedbackButtons.tsx",
+                      "bytes":  10699,
+                      "sha256":  "827dda02576d4f917f91abe5a3e101ae033e1b1307c55527852e8877a468b3d4"
+                  },
+                  {
+                      "path":  "fe/src/components/chat/FloatingChatBubble.tsx",
+                      "bytes":  16751,
+                      "sha256":  "562697f0573afb261c07c7ceb89f0bf67011e6b750e8714af67f7afddda790bb"
+                  },
+                  {
+                      "path":  "fe/src/components/chat/InlineCitation.tsx",
+                      "bytes":  2845,
+                      "sha256":  "ade950cb1e1d73b9a132914c9f206056ac9048b300747a4685623dbb182e621e"
+                  },
+                  {
+                      "path":  "fe/src/components/chat/LearningDecisionCard.tsx",
+                      "bytes":  8770,
+                      "sha256":  "2d1210875e62656194baee5a9cfe7d2b90c51a44710d2354249c8aa8efa63e8e"
+                  },
+                  {
+                      "path":  "fe/src/components/chat/MessageContent.tsx",
+                      "bytes":  13592,
+                      "sha256":  "6291388ad8b17e81bf5def389743f26635c386383a9dbd77a3b29b11208babd7"
+                  },
+                  {
+                      "path":  "fe/src/components/chat/SpeakerButton.tsx",
+                      "bytes":  3441,
+                      "sha256":  "25926bd7db18750560ec73050a795f9ef7a8ef7acabdb4f0dae56e871494a384"
+                  },
+                  {
+                      "path":  "fe/src/components/chat/ToolEvidencePopover.tsx",
+                      "bytes":  4276,
+                      "sha256":  "548e41f093c11162422a737a0d24bb708f80caf2cf75da25ae25b6ecb7e81427"
+                  },
+                  {
+                      "path":  "fe/src/components/chat/VoiceMicButton.tsx",
+                      "bytes":  4105,
+                      "sha256":  "89317ab1dddbdff50b1f9a4c80b7fa85b4b052bb758f491e49c3cb0ed6081b39"
+                  },
+                  {
+                      "path":  "fe/src/components/common/DocumentViewer.tsx",
+                      "bytes":  49646,
+                      "sha256":  "52c82e8d8716445b15c86e0b87175bf2d9dc84b48f3191e77634771c4fb86ede"
+                  },
+                  {
+                      "path":  "fe/src/components/common/ImageLightbox.tsx",
+                      "bytes":  6150,
+                      "sha256":  "ad06cfb82a935cbb78aee6502b44b28e4a8105b56da58a796981b38d524be7ca"
+                  },
+                  {
+                      "path":  "fe/src/components/common/Toast.tsx",
+                      "bytes":  1426,
+                      "sha256":  "90a6ae75d5d0cd1c065a62635a1a2babd88947b6c28215ce5f16cf195cf120b3"
+                  },
+                  {
+                      "path":  "fe/src/components/deeptutor/AppFrame.tsx",
+                      "bytes":  2752,
+                      "sha256":  "3146969f526d9459c9a00399e0b6c820693ba4e1942fb1a92d4b83559cc3507d"
+                  },
+                  {
+                      "path":  "fe/src/components/deeptutor/ChatComposer.tsx",
+                      "bytes":  2589,
+                      "sha256":  "5a3ad602c2db0a668b327d672909b3e2c7fae523babf318d44b2892c12811093"
+                  },
+                  {
+                      "path":  "fe/src/components/deeptutor/ConversationTimeline.tsx",
+                      "bytes":  14166,
+                      "sha256":  "33d1ac6ee26ef779bff6e330a1bd289ef90c93856406b672090b5c1df2858961"
+                  },
+                  {
+                      "path":  "fe/src/components/deeptutor/LearningCard.tsx",
+                      "bytes":  1410,
+                      "sha256":  "970aa3fc477c76d39246810cca5358a21994f000535a0fc491af9b32d3a5683f"
+                  },
+                  {
+                      "path":  "fe/src/components/deeptutor/NoteDocument.tsx",
+                      "bytes":  2224,
+                      "sha256":  "351c974e674420c3ac697569369579e45c41ff8a756c9c2b29865ae7e7b05d44"
+                  },
+                  {
+                      "path":  "fe/src/components/deeptutor/workspace.module.css",
+                      "bytes":  17678,
+                      "sha256":  "a9dcccf627e0be12386fe5570627f231f40ecf3ca149f7ca6c4f41b7d7605c5b"
+                  },
+                  {
+                      "path":  "fe/src/components/layout/Header.tsx",
+                      "bytes":  14937,
+                      "sha256":  "e15dd57eda7a539e0b089badf7556c7dace9f7bd97d47deb71356ba0f21dca6f"
+                  },
+                  {
+                      "path":  "fe/src/components/layout/Sidebar.tsx",
+                      "bytes":  16070,
+                      "sha256":  "d18baabb05790ca1ba188b34f702dd707d81c853656ba4c1517cd4582a75354d"
+                  },
+                  {
+                      "path":  "fe/src/components/layout/WorkspaceDialogs.tsx",
+                      "bytes":  19338,
+                      "sha256":  "2e8e69a99b4afd9961ed7aefcc39ded876f24b36019cfe189ed5c5d2d4037407"
+                  },
+                  {
+                      "path":  "fe/src/components/learning/LearnerAnalysis.tsx",
+                      "bytes":  6121,
+                      "sha256":  "592d3674e135face74701879b7851318fa5c10274b15e5f585ee1f5f2920c861"
+                  },
+                  {
+                      "path":  "fe/src/components/learning/LearningGoalSettings.tsx",
+                      "bytes":  6104,
+                      "sha256":  "a737501e9caf39b9f3c313bbd697678d9aa491a8500df7625323070e22c07fe7"
+                  },
+                  {
+                      "path":  "fe/src/components/learning/LearningItemActions.tsx",
+                      "bytes":  7431,
+                      "sha256":  "bc0fdbe77d6d2c2c19d4a2f99b355e85bcc1f199fd0cbd17c8b718b2ee9c00eb"
+                  },
+                  {
+                      "path":  "fe/src/components/learning/learningPlanner.css",
+                      "bytes":  8771,
+                      "sha256":  "27ac8c29f765ea0d00790a610240c6c5a91465953f6f4e2ed67262d56104ad18"
+                  },
+                  {
+                      "path":  "fe/src/components/learning/LearningPlanner.tsx",
+                      "bytes":  30036,
+                      "sha256":  "13a8e6f9066eb2286558ba643f3b660ea23ba5d57cf879fcaa89edf7b2496281"
+                  },
+                  {
+                      "path":  "fe/src/components/learning/LearningProfile.tsx",
+                      "bytes":  7197,
+                      "sha256":  "2d980a43cd9e054218d00a5af4c5028fb37c1061556ae4e0f28822f1ec4fca15"
+                  },
+                  {
+                      "path":  "fe/src/components/memori/MemoryGraph.tsx",
+                      "bytes":  8165,
+                      "sha256":  "10487fab0ab019b6f56edbfef70bb91f34f89d62507123163c252027e3ad78d3"
+                  },
+                  {
+                      "path":  "fe/src/components/memori/memoryPanel.css",
+                      "bytes":  7310,
+                      "sha256":  "d185cf659e9d08aa1320887039af62cb08849d116dcaed92815b49bce7c6050c"
+                  },
+                  {
+                      "path":  "fe/src/components/memori/MemorySidebar.tsx",
+                      "bytes":  21724,
+                      "sha256":  "3fc825ac762fa7cae624d0fef31532000e3604b9881e4d50bf0c965922adfe0b"
+                  },
+                  {
+                      "path":  "fe/src/components/notebook/NoteAppearancePicker.tsx",
+                      "bytes":  2880,
+                      "sha256":  "8603fe4c7f204f08b179bc7c02f8bb1179cbfa646f3f14ea0b7366b41fa49a11"
+                  },
+                  {
+                      "path":  "fe/src/components/notebook/notebook.css",
+                      "bytes":  15453,
+                      "sha256":  "f028439de5c8242dbc20d2aabf3b929eebf192f5c70ef17e3bc8150100b4051c"
+                  },
+                  {
+                      "path":  "fe/src/components/notebook/NotebookNotes.tsx",
+                      "bytes":  25107,
+                      "sha256":  "af8fed524fba1d16fcaa07a8fcb5af72a11e5455949ffa5c65ca156233c897af"
+                  },
+                  {
+                      "path":  "fe/src/components/notebook/NotebookRecordActions.tsx",
+                      "bytes":  7975,
+                      "sha256":  "567c6d554af90f86be05b7bbe5c7030667217dc7c4c7f201921da092671c7663"
+                  },
+                  {
+                      "path":  "fe/src/components/notebook/notebookSidebar.css",
+                      "bytes":  7744,
+                      "sha256":  "12ca2786da7f019af1fe5dbde94480a76ab6126c2d40785a286e0d8c7b0656dd"
+                  },
+                  {
+                      "path":  "fe/src/components/notebook/NotebookSidebar.tsx",
+                      "bytes":  16110,
+                      "sha256":  "2e89bada50a3cb4515ec00a4d2f26c59b8a3c75db16a8d72c361156cb0a2ebc3"
+                  },
+                  {
+                      "path":  "fe/src/components/notebook/NoteCompanion.tsx",
+                      "bytes":  24744,
+                      "sha256":  "95931b0956989544c22ccd4255751e5ccf7c4a7225f1030e3cd60667cb1a60cc"
+                  },
+                  {
+                      "path":  "fe/src/components/notebook/NoteInsertMenu.tsx",
+                      "bytes":  3747,
+                      "sha256":  "3f7a54a0f70d44506919032e951dfe037113ad75cb93a3ce80272d6b2de3b4a1"
+                  },
+                  {
+                      "path":  "fe/src/components/notebook/NotePageEditor.tsx",
+                      "bytes":  15857,
+                      "sha256":  "24255d8a93d876d8dcd9c8604baef844b6635e465d03234ee56819d0ed16f8ec"
+                  },
+                  {
+                      "path":  "fe/src/components/notebook/NoteStudyTasks.tsx",
+                      "bytes":  15094,
+                      "sha256":  "a2426ff3ce220f7e0f2bdfebadbe4c27ddf080604afe5df7e06df8210d965261"
+                  },
+                  {
+                      "path":  "fe/src/components/notebook/upstreamAdapter.tsx",
+                      "bytes":  946,
+                      "sha256":  "242e47b8affc39593b6de5d4e822212e8559a8ba9577522bac6ae99c5b8feb5b"
+                  },
+                  {
+                      "path":  "fe/src/components/search/ProgressiveSearchUI.tsx",
+                      "bytes":  21177,
+                      "sha256":  "a79b969c2c25eb5f0dbbc9eba2f6daafe6e416bf9885a69ae9ff87dbba9f35b6"
+                  },
+                  {
+                      "path":  "fe/src/components/settings/AccountSettings.tsx",
+                      "bytes":  26581,
+                      "sha256":  "0c81707cc568e35da8146dee7c74d063900286863fcb1d374b82f9824bd83730"
+                  },
+                  {
+                      "path":  "fe/src/components/settings/AppearanceSettings.tsx",
+                      "bytes":  5456,
+                      "sha256":  "3dd103195512e83a2f3c1b328b59168089a86d814525c35d519ec0e7102961b3"
+                  },
+                  {
+                      "path":  "fe/src/components/settings/NotificationBell.tsx",
+                      "bytes":  8853,
+                      "sha256":  "0d0ba7751e8fee6278b50778a085736cdb2d817e330a4f6a07f043744bf9efd4"
+                  },
+                  {
+                      "path":  "fe/src/components/settings/NotificationSettings.tsx",
+                      "bytes":  4386,
+                      "sha256":  "41ae54ca5457daf9aaa2d48caec55accb898012becad49bc5231e0aabce01422"
+                  },
+                  {
+                      "path":  "fe/src/components/settings/PersonalDisplay.tsx",
+                      "bytes":  715,
+                      "sha256":  "15d97625e66746def7dcdaca72ddf20bcd62e4f150311d82aee471a3393823db"
+                  },
+                  {
+                      "path":  "fe/src/components/settings/settings.css",
+                      "bytes":  14441,
+                      "sha256":  "e71a830af482004a151f2a6158ced47ad8ffbd37a84164457a4f48bf49efdba0"
+                  },
+                  {
+                      "path":  "fe/src/components/settings/WebResearchStatus.tsx",
+                      "bytes":  2254,
+                      "sha256":  "02721ab0d46dc4f95d2b10dd5cd0e3f90f0068061830dd05809fbb10abc22272"
+                  },
+                  {
+                      "path":  "fe/src/components/settings/WorkspaceSettings.tsx",
+                      "bytes":  9262,
+                      "sha256":  "a92909f027b42ac0ee9b92017b9feefb6639a82f7161cb25fe182756d314a11e"
+                  },
+                  {
+                      "path":  "fe/src/components/study/artifactViewer.css",
+                      "bytes":  4875,
+                      "sha256":  "8d372867ca415e7feecce1023a258c1628b69b9cf9065890100baf215b9a3920"
+                  },
+                  {
+                      "path":  "fe/src/components/study/ArtifactViewer.tsx",
+                      "bytes":  186064,
+                      "sha256":  "ea9e0d2fb1ea6094be5b60108065fe754a36939fc5df41f47a2b4191cbb5ffc8"
+                  },
+                  {
+                      "path":  "fe/src/components/study/LearningArtifactPractice.tsx",
+                      "bytes":  4731,
+                      "sha256":  "9131c57b311f98e0666a1b0921153361f07cd5465a901f8fa274dfb57b035b2a"
+                  },
+                  {
+                      "path":  "fe/src/components/study/LearningReviewPanel.tsx",
+                      "bytes":  19818,
+                      "sha256":  "e5877801f6692d2622b604b8e915f2e62f25c39d8f2e6cf7438f5f173f9eb0d3"
+                  },
+                  {
+                      "path":  "fe/src/components/study/StudyResultTabs.tsx",
+                      "bytes":  4972,
+                      "sha256":  "7c499c2b11cccf4d3dca4d4a743264eb43f592a61271a284ef302118336a1f1b"
+                  },
+                  {
+                      "path":  "fe/src/components/study/StudyRunStatusCard.tsx",
+                      "bytes":  5800,
+                      "sha256":  "a240a40df07b662322f8d25b2fccebeadc7986879ff412e60cf1242bc4c79c74"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/accordion.tsx",
+                      "bytes":  1976,
+                      "sha256":  "9587b5ca80cf0aa68bc2a4e6baacebbe07eab14e1c66c6b6420033aeca9219d1"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/alert.tsx",
+                      "bytes":  1546,
+                      "sha256":  "6352c232d36b2aeb20cce9692fecd98a472c8bb0b8c3f8a45446c433382e2da7"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/alert-dialog.tsx",
+                      "bytes":  4313,
+                      "sha256":  "c8b01137c7552e63c9ccf2c38ef92e5417bd6616b6980d56d3015db027465283"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/aspect-ratio.tsx",
+                      "bytes":  143,
+                      "sha256":  "d72c73d629e37995a0a71647d851d68d6fdcd7ec120797f36ab83a8ee89f2cab"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/avatar.tsx",
+                      "bytes":  1365,
+                      "sha256":  "4a8bc00e5514912c54d414e207266fa100906aec2754d590adcc8ccc46d4c5c9"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/badge.tsx",
+                      "bytes":  1089,
+                      "sha256":  "aa99de6ee69e44d10cbccd3e99db6e7bbe50e3588156556adea73de4f76825c9"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/breadcrumb.tsx",
+                      "bytes":  2687,
+                      "sha256":  "e5589a54c1ed42101bb24cd67bbc72469fbfbe6b694c46e006424375ad77183e"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/button.tsx",
+                      "bytes":  1840,
+                      "sha256":  "e749fc616d622469fdc2e16f33a50a11dee8941e3694c3ff2969391668d00869"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/calendar.tsx",
+                      "bytes":  2563,
+                      "sha256":  "845a0b0fdec33d8d49ab8ed05dd29a12c10b5bbcf60f24d0b9fc0a731ab18621"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/card.tsx",
+                      "bytes":  1785,
+                      "sha256":  "bdfb74248321c52e89c2129d9d8088a56a3e33dd7850a7c9b0563a7b5ac937a0"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/carousel.tsx",
+                      "bytes":  6249,
+                      "sha256":  "561cab7fcb619deed3532d027cbf18ef8e3ebae9def4206b0d36bd22b8474c3a"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/chart.tsx",
+                      "bytes":  9987,
+                      "sha256":  "a759d32aa240fa6e929f204b04252e45d6ae458558eebd37dccf4ae9e05ab5e2"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/checkbox.tsx",
+                      "bytes":  1053,
+                      "sha256":  "5ed801afb667098020397b41bab4b9573ba6d74886d159ef8635300bb6faa0e2"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/collapsible.tsx",
+                      "bytes":  320,
+                      "sha256":  "fbe07841b794e0d7d08e87ddaaafadf1dc0c63ecc8389cd2c5b4a0a3f5500df1"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/command.tsx",
+                      "bytes":  4808,
+                      "sha256":  "4be2c759bafbc3b962837c39d1aeb12070008113965cb801f3ca5a6344f22582"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/context-menu.tsx",
+                      "bytes":  7191,
+                      "sha256":  "2d294c5e421c41b817f1644f2d54bfdde628cffae2682e69ca504ae754739ad6"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/dialog.tsx",
+                      "bytes":  3761,
+                      "sha256":  "37868607ea197436847d5865ea047dc860146daebcc183fae4c1e0fea3c7b50e"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/drawer.tsx",
+                      "bytes":  2941,
+                      "sha256":  "3739cdfc80503412db604efb3ac0149db5f7cd5fec18508839d18dec195720e1"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/dropdown-menu.tsx",
+                      "bytes":  7260,
+                      "sha256":  "b1ede0a4144b64853dc7ba62d184c09df479482eada86f936ce5b3d0b67a9a19"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/form.tsx",
+                      "bytes":  4014,
+                      "sha256":  "7f6f3b157f0c08880937ae41d5e61647703c7163c3d8444656de711fb0576faf"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/hover-card.tsx",
+                      "bytes":  1274,
+                      "sha256":  "c11b3fdfb187bbdd9fa8f567b63aedde89fdf35e489d8f0ced49895239636263"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/input.tsx",
+                      "bytes":  799,
+                      "sha256":  "670a106659c4cfbcee6e5db549f5869c024b8115519357cba4566a62a75f843b"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/input-otp.tsx",
+                      "bytes":  2166,
+                      "sha256":  "260cd2387c8e652c55f02cb4715260560206b0f7d60dc12be722db3386c97c85"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/label.tsx",
+                      "bytes":  696,
+                      "sha256":  "d5dc9497cbb28a5401b864bd44a15f010c302584fbe8e07e015dbe443f103753"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/menubar.tsx",
+                      "bytes":  7863,
+                      "sha256":  "9a44756ba91e4c486b30574910b72f58c136c7a9281ccf0c13bf366962c7cdaf"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/navigation-menu.tsx",
+                      "bytes":  5030,
+                      "sha256":  "92736fbbe66e31d1b981d10436f9048c76f4b91d8b89e93b679ef2eb54204770"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/pagination.tsx",
+                      "bytes":  2683,
+                      "sha256":  "ac9da1e191c3485524c1e8d8cdbe0b9fa4ea2729c9554f796e2516485c839260"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/popover.tsx",
+                      "bytes":  1301,
+                      "sha256":  "11bed1f661ab55c5fcf52054fca5f5c71e02b12300441caf642ae744cd3cba59"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/progress.tsx",
+                      "bytes":  765,
+                      "sha256":  "bdc4847f05de3aea1276966e0df9b4a293297f0ca7d7b430a1cb16cf5626728f"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/radio-group.tsx",
+                      "bytes":  1447,
+                      "sha256":  "d70a14cb05bc6da9544543a7499e2ca1e013b80d58f5baeef1ac040243e38a29"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/resizable.tsx",
+                      "bytes":  1696,
+                      "sha256":  "a31af34c14c7c86612d1c2e51c90da59e0edae37dab5210bc1dd2c91dc2f3edd"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/scroll-area.tsx",
+                      "bytes":  1608,
+                      "sha256":  "998181a10164aa6e508210064ba61b2f772a92958d7bb2141867007f0ebd9783"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/select.tsx",
+                      "bytes":  5575,
+                      "sha256":  "42deaa40858c3865250b4ed9a909eda70588de7b7acf538fd015eb59c7279b36"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/separator.tsx",
+                      "bytes":  698,
+                      "sha256":  "6c271e740c3d7b54947bb727383e5355788f0176b7b683c3bb970cad9883dded"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/sheet.tsx",
+                      "bytes":  4197,
+                      "sha256":  "15e435da232d3ce2ccd34a29b4833482d07c498b718a8897c7a2bb4d4d33c632"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/sidebar.tsx",
+                      "bytes":  22837,
+                      "sha256":  "6542b086e5675e4138cc6a774563a250e21331408ed299e926785f624a41738f"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/skeleton.tsx",
+                      "bytes":  234,
+                      "sha256":  "a229c310b9cbcb01ddd5e580865a6f14a19061aff7f6a97ef82a40b6a83583a4"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/slider.tsx",
+                      "bytes":  1065,
+                      "sha256":  "98a3c9479d391c65545ec8d94f13e5664a90a6b990fe5d6f3b8bd16d43b1cec5"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/sonner.tsx",
+                      "bytes":  877,
+                      "sha256":  "720fa5658777a469a3096e2fbb59b8f3453c744aab53a35d9ad47c873177b4ca"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/switch.tsx",
+                      "bytes":  1147,
+                      "sha256":  "8021cd0f91f89d8309e3a34fb5ecb9b60c9e99449616367f216d6adb5b892d5b"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/table.tsx",
+                      "bytes":  2694,
+                      "sha256":  "fab18d9eeb84781f534330ff4b2c2cbe3a93f9bdf5c449debff2f682a83a4876"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/tabs.tsx",
+                      "bytes":  1897,
+                      "sha256":  "ffa3a46f81b213efe36ec9cc3e0fb6a08a9e7a0cea85a8852e6890cf6f93ecab"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/textarea.tsx",
+                      "bytes":  738,
+                      "sha256":  "4e9c1644b2ad8123c39d4f38c5bf05bc606d1604c1807c250b117c271b6f7edf"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/toast.tsx",
+                      "bytes":  4798,
+                      "sha256":  "e4bde3a07fe9edc078d7d8dd75669a34259eb424c10292605aa2eb03e351c290"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/toaster.tsx",
+                      "bytes":  730,
+                      "sha256":  "600d661340ddc3ee7b5f9088684e1b3072cf60c9275b2f84bf4860dc29fe0fba"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/toggle.tsx",
+                      "bytes":  1416,
+                      "sha256":  "19c8f63d536b0d8bff1872aaf9338af64d540dddc431a2e53e035b06e794f25d"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/toggle-group.tsx",
+                      "bytes":  1714,
+                      "sha256":  "a3ea231230c8fff22ff6e0b457e71addf961fe1f80deaba0c80d17e649d34bf3"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/tooltip.tsx",
+                      "bytes":  1155,
+                      "sha256":  "bd9361649477cf9496f4b48415a2eafb9ae1ebca81af58a29b61b1516adc88c1"
+                  },
+                  {
+                      "path":  "fe/src/components/ui/use-toast.ts",
+                      "bytes":  82,
+                      "sha256":  "d48c4c490e5101aa42ceed9b8ca49642d66152ba11daf7ee6c29bee0f5172c37"
+                  },
+                  {
+                      "path":  "fe/src/components/workspace/EmptyWorkspace.tsx",
+                      "bytes":  2036,
+                      "sha256":  "343894a89338b7ab0f9df94acedae0d1eeb57485bdb14715f838695c4531ddd6"
+                  },
+                  {
+                      "path":  "fe/src/components/workspace/JumpToDialog.tsx",
+                      "bytes":  6885,
+                      "sha256":  "c51a2e844e95108af9f34fa7f14d1e8bb7ed88011b965f09e37ebb0ee7953d1e"
+                  },
+                  {
+                      "path":  "fe/src/components/workspace/ReaderPane.tsx",
+                      "bytes":  7234,
+                      "sha256":  "8e8391e4f2944daf1fd7f075bc09ef1b0a4d21c3ecfbf81e0ddc9791007b2138"
+                  },
+                  {
+                      "path":  "fe/src/components/workspace/SourceExplorer.tsx",
+                      "bytes":  4671,
+                      "sha256":  "9422e22fc186c730dc59d35f0a3ef8e2b3c240f1e33f2977814ec555dacaffe0"
+                  },
+                  {
+                      "path":  "fe/src/components/workspace/SourceLibrary.tsx",
+                      "bytes":  42668,
+                      "sha256":  "f90d4a69e873f94294a00361aa34d64ea4b7e4f242a13f95237e1ae6d4c1d8e1"
+                  },
+                  {
+                      "path":  "fe/src/components/workspace/StudyDock.tsx",
+                      "bytes":  4125,
+                      "sha256":  "8c5f86df90f6f480769a1f35aa9117a76a45f2827d5c622d02ded9e50b3fccf5"
+                  },
+                  {
+                      "path":  "fe/src/components/workspace/WorkspaceContext.tsx",
+                      "bytes":  8094,
+                      "sha256":  "a528eeefef07ecb40d87f17f0acf6795c1ea931ccbd5f97f4bdf58f8aff6aba5"
+                  },
+                  {
+                      "path":  "fe/src/components/workspace/WorkspaceShell.tsx",
+                      "bytes":  11236,
+                      "sha256":  "f5c88d4d8cfb1d880adad64246e7382f7a33d5d22a725759c65ca137f39d7eca"
+                  },
+                  {
+                      "path":  "fe/src/hooks/use-mobile.tsx",
+                      "bytes":  595,
+                      "sha256":  "57318bccf004b6c1e14aabb0b98b65ebb8d9ae3f418ea6368829e99ba16a8302"
+                  },
+                  {
+                      "path":  "fe/src/hooks/use-toast.ts",
+                      "bytes":  3935,
+                      "sha256":  "0602ac84d95719f2a27075ce60333db73128e09c0b07365dce7f9c77441c9d7c"
+                  },
+                  {
+                      "path":  "fe/src/hooks/useToastQueue.ts",
+                      "bytes":  705,
+                      "sha256":  "8f235ee4910b36fa8c8780cfa61245687e9f9bf32481d0fb5bc14e2c824b8e45"
+                  },
+                  {
+                      "path":  "fe/src/hooks/useVoiceRecorder.ts",
+                      "bytes":  15785,
+                      "sha256":  "aab427084ee8d6f4d21b1dd14e974cb6b65c77a3faf0ae428d83421bc5ad9f64"
+                  },
+                  {
+                      "path":  "fe/src/index.css",
+                      "bytes":  9688,
+                      "sha256":  "872ef13689b061ceec74ddecb22401bc4508e315905b7d494188823c024b441e"
+                  },
+                  {
+                      "path":  "fe/src/lib/agentActivity.test.ts",
+                      "bytes":  1806,
+                      "sha256":  "90cf9913c630d6f0c4e75db8d83d24623225e51c69cdd73439ea3b15a111787e"
+                  },
+                  {
+                      "path":  "fe/src/lib/agentActivity.ts",
+                      "bytes":  1409,
+                      "sha256":  "84e588c60ee749e53b76b57a998f098911ebfa5a5ade8498f4082405b5e7105d"
+                  },
+                  {
+                      "path":  "fe/src/lib/agentFiles.test.ts",
+                      "bytes":  1385,
+                      "sha256":  "3536b854eb796480d59c11d31880b016fc67d6a198aade39530e98b68943655d"
+                  },
+                  {
+                      "path":  "fe/src/lib/agentFiles.ts",
+                      "bytes":  696,
+                      "sha256":  "1df7b6cd734f0950286f8cf3db5dc99ea13eb29670120c2e7e16c231a08710be"
+                  },
+                  {
+                      "path":  "fe/src/lib/agentIdentity.test.ts",
+                      "bytes":  897,
+                      "sha256":  "2b51e3ba14106f4ebcdea75a64d80e9ed2f5215474383ff87f09db3ab505efe4"
+                  },
+                  {
+                      "path":  "fe/src/lib/agentIdentity.ts",
+                      "bytes":  773,
+                      "sha256":  "6fc588759e487d893b037dc5ba48ff80954cf5d311f7ff32a4dbbbf27aa983d6"
+                  },
+                  {
+                      "path":  "fe/src/lib/agentsApi.ts",
+                      "bytes":  12371,
+                      "sha256":  "b2474fe4a11379280d7e4ade07be21c96dfbab39472a48af5d020c38b3b0cae7"
+                  },
+                  {
+                      "path":  "fe/src/lib/agentTargetStorage.test.ts",
+                      "bytes":  1597,
+                      "sha256":  "a85a977dce215b39f4ebb617cdbdc342397ef90e17c03ef0e33b13d5bdcb4793"
+                  },
+                  {
+                      "path":  "fe/src/lib/agentTargetStorage.ts",
+                      "bytes":  1172,
+                      "sha256":  "191ac527d00803ed938b88f98551245f91c352d0454f5bbcece7b570b4a9b297"
+                  },
+                  {
+                      "path":  "fe/src/lib/answerActions.test.ts",
+                      "bytes":  2051,
+                      "sha256":  "a8bf456b59bc9e5d84bc9475743e0b7b82f5a5c2024d74f45e654ce220596e0d"
+                  },
+                  {
+                      "path":  "fe/src/lib/answerActions.ts",
+                      "bytes":  1405,
+                      "sha256":  "8b20ec64997817899cc3e7afdacf9887accb99e35c690454a69c940743aafda4"
+                  },
+                  {
+                      "path":  "fe/src/lib/api.ts",
+                      "bytes":  149527,
+                      "sha256":  "22a5bcb66c5deee396f9ce68edec5fb862d469302a19a32cd352d78679858495"
+                  },
+                  {
+                      "path":  "fe/src/lib/auth.tsx",
+                      "bytes":  2715,
+                      "sha256":  "d70b7bd54edc4bd63c3145f6b1fa654a8780d67412bb43d567ed841a349eaae2"
+                  },
+                  {
+                      "path":  "fe/src/lib/authSessionStorage.test.ts",
+                      "bytes":  2901,
+                      "sha256":  "321e42a95e7aa03653c5876375a44e895ca04e27a2bc81cac7e58b312fcbf76b"
+                  },
+                  {
+                      "path":  "fe/src/lib/authSessionStorage.ts",
+                      "bytes":  1961,
+                      "sha256":  "05a7d49ca2d7ece05210d5babceda547d916c58ed6aba48a2b5f3f7804b133c0"
+                  },
+                  {
+                      "path":  "fe/src/lib/authStore.ts",
+                      "bytes":  11837,
+                      "sha256":  "3b178e5d26d092f271f07560cf6f8cc859ca9797ced355d269b3ff14de9c896b"
+                  },
+                  {
+                      "path":  "fe/src/lib/focusStyles.test.ts",
+                      "bytes":  1489,
+                      "sha256":  "11e791893e4e37324285bbdd72f2708e2adfe86c8824cb1d7686b8385c6f04e7"
+                  },
+                  {
+                      "path":  "fe/src/lib/hooks/useConversationActions.ts",
+                      "bytes":  3284,
+                      "sha256":  "cef0c228bd759fae49137be27ab83e5fdbc38a400b5bdf3460cd89c5310c6d5a"
+                  },
+                  {
+                      "path":  "fe/src/lib/hooks/useConversations.ts",
+                      "bytes":  6410,
+                      "sha256":  "577b5944a7deb627a555c354319dfbf1c29f71122c96715ccebd776ccf789851"
+                  },
+                  {
+                      "path":  "fe/src/lib/hooks/useMessages.ts",
+                      "bytes":  10292,
+                      "sha256":  "c4d4c7a30a896dff94ff7ec36e383cfe675558693add1ceebbdfd46f53704bef"
+                  },
+                  {
+                      "path":  "fe/src/lib/i18n/index.tsx",
+                      "bytes":  1583,
+                      "sha256":  "a4da11a56413ed0185ec238844ff848de6a16108666beea7296284bc61d81212"
+                  },
+                  {
+                      "path":  "fe/src/lib/i18n/translations/en.ts",
+                      "bytes":  104621,
+                      "sha256":  "67a1d304d71416ac32624b94a88a38df803df6d8976e9555d6e4d3fef5014676"
+                  },
+                  {
+                      "path":  "fe/src/lib/i18n/translations/vi.ts",
+                      "bytes":  115089,
+                      "sha256":  "7af8a8a242904ec3cf4038e55612a9505e1d5f0ecd07b15c07c50be7a3ff891e"
+                  },
+                  {
+                      "path":  "fe/src/lib/installSessionBoundary.ts",
+                      "bytes":  3247,
+                      "sha256":  "4a5dfa01bb8083d36020810ce4ab98c9d4cdc3336a9efb9aad9c14a847f42f03"
+                  },
+                  {
+                      "path":  "fe/src/lib/learnerProfileAnalysis.ts",
+                      "bytes":  1157,
+                      "sha256":  "9150f2e9dec572a8ad4d8b6ee12724367a248dfe29c169ef326b817322905466"
+                  },
+                  {
+                      "path":  "fe/src/lib/learningLibrary.ts",
+                      "bytes":  425,
+                      "sha256":  "11abc97a2cf45f2a6414aba5488dcb2ffd7946bcbbca5fb165daba9071c89b91"
+                  },
+                  {
+                      "path":  "fe/src/lib/learningPlanner.ts",
+                      "bytes":  5081,
+                      "sha256":  "a77e6b68656e62e87313473258f024ba09e248c42b4db51518027e5cf6ec1102"
+                  },
+                  {
+                      "path":  "fe/src/lib/learningProgress.test.ts",
+                      "bytes":  10176,
+                      "sha256":  "ba56869db79f84d86a19099bd571f0c5f8ea06ba7aa8c7296dd2e560d7940c93"
+                  },
+                  {
+                      "path":  "fe/src/lib/learningProgress.ts",
+                      "bytes":  4123,
+                      "sha256":  "2ddd48094902363edf83c5c15ecc6a6f8d317381f1074d91d73dfdafdf9c56aa"
+                  },
+                  {
+                      "path":  "fe/src/lib/learningTabs.ts",
+                      "bytes":  1518,
+                      "sha256":  "7da2fa7078ebb6337f9e0b4c4812e068e842a93cb9ba442b33a338e93f256319"
+                  },
+                  {
+                      "path":  "fe/src/lib/mathSecurity.test.ts",
+                      "bytes":  1135,
+                      "sha256":  "a0c7c65d204131982733ce80fbbb290accc959bba6109a682a3907fa7f1336b1"
+                  },
+                  {
+                      "path":  "fe/src/lib/memoryGraph.test.ts",
+                      "bytes":  2232,
+                      "sha256":  "868c916e140af0aa9d90a37fd5e703efb5a61979fc77a248a104ea2991432d7b"
+                  },
+                  {
+                      "path":  "fe/src/lib/memoryGraph.ts",
+                      "bytes":  2620,
+                      "sha256":  "e7aa9dd7d891e23f2e26cf54d45d936677fb164e168d11044cabbb55864c70c7"
+                  },
+                  {
+                      "path":  "fe/src/lib/modelDisplay.test.ts",
+                      "bytes":  3451,
+                      "sha256":  "5aa2a492f0db432bf291a86b4ebe11be579ad867d8100f9e1470a5047a776dc3"
+                  },
+                  {
+                      "path":  "fe/src/lib/modelDisplay.ts",
+                      "bytes":  2332,
+                      "sha256":  "482d3a153edb2becfaf89a7a5530a853f041d2e192ba91b8f2e951a81a76454c"
+                  },
+                  {
+                      "path":  "fe/src/lib/multilingualSpeech.ts",
+                      "bytes":  11394,
+                      "sha256":  "617dd28e61afbbe9b549078635fc66393beb0771651c5fc6e40a202acd127b0c"
+                  },
+                  {
+                      "path":  "fe/src/lib/noteAppearance.test.ts",
+                      "bytes":  1670,
+                      "sha256":  "be287f53bac4ac55454762c6741f823a8b4d4994a5cb2470188fbc9438c8508f"
+                  },
+                  {
+                      "path":  "fe/src/lib/noteAppearance.ts",
+                      "bytes":  1766,
+                      "sha256":  "3add0c3edaca3e0117d68df68b4f52e45b59dcd3ab8265e52030651359408864"
+                  },
+                  {
+                      "path":  "fe/src/lib/notebookAssistant.test.ts",
+                      "bytes":  6603,
+                      "sha256":  "683f6f107dcf0d2a553253e0d3aba133ad51e474ddccff36f1c8d93aaca72667"
+                  },
+                  {
+                      "path":  "fe/src/lib/notebookAssistant.ts",
+                      "bytes":  5149,
+                      "sha256":  "03e6ace6fc09c03d28e46816334f57d480854002ffa39883a7a8f7a99f0e673e"
+                  },
+                  {
+                      "path":  "fe/src/lib/notebookChatDraft.test.ts",
+                      "bytes":  1148,
+                      "sha256":  "b935de92ea63cdd6138eba6e9c4a225e172affd54b1f5d7415b5dbf256968045"
+                  },
+                  {
+                      "path":  "fe/src/lib/notebookChatDraft.ts",
+                      "bytes":  515,
+                      "sha256":  "da21c245d4abf08d11eb2a540eff1d6a85cd574dd7acd45e3da2e6f430768fde"
+                  },
+                  {
+                      "path":  "fe/src/lib/notebookFileImport.ts",
+                      "bytes":  2121,
+                      "sha256":  "77441f6c04b59f9ece7cae833e3867e359a37a9c0bbd96cf99c41c33ead9aac0"
+                  },
+                  {
+                      "path":  "fe/src/lib/notebookImport.test.ts",
+                      "bytes":  1846,
+                      "sha256":  "96f96d35857b79100a9aca33444cd7d653005c4c0c6f94b23d899fb8a8b49c51"
+                  },
+                  {
+                      "path":  "fe/src/lib/notebookImport.ts",
+                      "bytes":  1691,
+                      "sha256":  "a749c3480f94f2452afc9f5144797a91ebdfafd979a149770cfa08c1f7c78805"
+                  },
+                  {
+                      "path":  "fe/src/lib/notebookMarkdown.test.ts",
+                      "bytes":  1571,
+                      "sha256":  "b343d37149483da5df83b7698a623f3b8d8f4ecf5edcba1654338d898ea83b3a"
+                  },
+                  {
+                      "path":  "fe/src/lib/notebookMarkdown.ts",
+                      "bytes":  953,
+                      "sha256":  "a6f707f2279932261af0b19f8c2b333532a6192b3f9e1477ce8da12146ea81aa"
+                  },
+                  {
+                      "path":  "fe/src/lib/notebookStudy.ts",
+                      "bytes":  1265,
+                      "sha256":  "4d01d820aab7ae621f07780c05e53f5d9d29c89ce239b126438499ebdce38449"
+                  },
+                  {
+                      "path":  "fe/src/lib/notebookWord.worker.ts",
+                      "bytes":  781,
+                      "sha256":  "70e0643ffc22927464d6a4b1e994f22506c2ec16d879c6825c0a6bcf8c870dd0"
+                  },
+                  {
+                      "path":  "fe/src/lib/personalPreferences.ts",
+                      "bytes":  1296,
+                      "sha256":  "4c382bfc504478737ab29a11553e7de78f8f99087a2e31f745ef7c8e85a2cf36"
+                  },
+                  {
+                      "path":  "fe/src/lib/providerStatus.test.ts",
+                      "bytes":  1899,
+                      "sha256":  "d2867a20aa3921313466f9f4e8405d87d299e6019ceadad860717e2b5972bce2"
+                  },
+                  {
+                      "path":  "fe/src/lib/providerStatus.ts",
+                      "bytes":  1291,
+                      "sha256":  "94eb74f7143d448e9aa3b2c9ee6f2f310a264026d2f20ed362e1a0afbbe38c4f"
+                  },
+                  {
+                      "path":  "fe/src/lib/queryClient.ts",
+                      "bytes":  3842,
+                      "sha256":  "23b36191f90c564c07cdd9ad0c051c00e95a46c9b3630f8e515a7fbb06e2cd3d"
+                  },
+                  {
+                      "path":  "fe/src/lib/resourceAccess.test.ts",
+                      "bytes":  575,
+                      "sha256":  "f9abd64a5d712b5976b631a3a950702244b5df13b14656651036148e68758c9d"
+                  },
+                  {
+                      "path":  "fe/src/lib/resourceAccess.ts",
+                      "bytes":  210,
+                      "sha256":  "3087db288cd7c6d812fcc473462a7bff7d5a02ba88590db21565746d7d8f07c4"
+                  },
+                  {
+                      "path":  "fe/src/lib/sessionScope.ts",
+                      "bytes":  360,
+                      "sha256":  "b11d05c4036c39bcc66bfebf73b0bccc8f12d9447f4531c8baa0485ef07d2135"
+                  },
+                  {
+                      "path":  "fe/src/lib/sourceLibrary.test.ts",
+                      "bytes":  2643,
+                      "sha256":  "33c95d218d8f50616751b74c5f3918c8047b81e05283eab11c531868afe389e7"
+                  },
+                  {
+                      "path":  "fe/src/lib/sourceLibrary.ts",
+                      "bytes":  2601,
+                      "sha256":  "526c19157dd1038c9d9e9744f485958cf566d42ce1be0776e7cbc2f27b2b4f09"
+                  },
+                  {
+                      "path":  "fe/src/lib/sourcePolicy.test.ts",
+                      "bytes":  1089,
+                      "sha256":  "bdbc0c1bd1e1782cd2c830fed16f99aecd9e499fb470c09c7d9fbcf885e9110e"
+                  },
+                  {
+                      "path":  "fe/src/lib/sourcePolicy.ts",
+                      "bytes":  1015,
+                      "sha256":  "508eb2f9b54e4a082ea18d917587d13292e53b7b21b91298418cd7c24f0b86f9"
+                  },
+                  {
+                      "path":  "fe/src/lib/studyTaskCatalog.ts",
+                      "bytes":  16509,
+                      "sha256":  "d265a1e3895a7234d5af8dd82ded79cd7e548eeb59fa63d799d86b509384ce37"
+                  },
+                  {
+                      "path":  "fe/src/lib/surfaceCapabilities.test.ts",
+                      "bytes":  3779,
+                      "sha256":  "cc4dae8a9c1040179929ff562cb5f7ef32067ba7f184765c251e598a51b746bc"
+                  },
+                  {
+                      "path":  "fe/src/lib/surfaceCapabilities.ts",
+                      "bytes":  1767,
+                      "sha256":  "2892a76fb480a1828d5cc4924c08d13a90667823494fae01a69f03720a58c6ae"
+                  },
+                  {
+                      "path":  "fe/src/lib/utils.ts",
+                      "bytes":  169,
+                      "sha256":  "d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27"
+                  },
+                  {
+                      "path":  "fe/src/lib/workspaceModel.test.ts",
+                      "bytes":  3253,
+                      "sha256":  "2312f17af6486839e9f5131e4978ce4db5e2f58cbcea0fd6e4c3509cea76ea0e"
+                  },
+                  {
+                      "path":  "fe/src/lib/workspaceModel.ts",
+                      "bytes":  1446,
+                      "sha256":  "01b6287f1a4dda9bd9f50ec3064a23bfe0363088b2b7980dc53558837aaeb797"
+                  },
+                  {
+                      "path":  "fe/src/lib/workspaceStudy.ts",
+                      "bytes":  518,
+                      "sha256":  "82510784430c2eae3fcbbc7f48e1301ed4d4f19cf1aa2362a734a1877304f3fb"
+                  },
+                  {
+                      "path":  "fe/src/main.tsx",
+                      "bytes":  459,
+                      "sha256":  "10adb4b5d505b404fbb281164411fd206ba12643e38a189a6790fb312d40b92a"
+                  },
+                  {
+                      "path":  "fe/src/pages/NotFound.tsx",
+                      "bytes":  816,
+                      "sha256":  "81b2f9667a3af04e899e66baf42c0f704a09141cdc71c790ae23035a107d90bc"
+                  },
+                  {
+                      "path":  "fe/src/routes/AgentDetail.tsx",
+                      "bytes":  16192,
+                      "sha256":  "8a58ff7f424ec145fe85da4f7a7371429df2e15b64cfc433ce4a7aae571543ea"
+                  },
+                  {
+                      "path":  "fe/src/routes/agents.css",
+                      "bytes":  3143,
+                      "sha256":  "d3a456899781556a5bf85c5ae4db2121cfdef89b4a64fedb5805a4c4c2669022"
+                  },
+                  {
+                      "path":  "fe/src/routes/Agents.tsx",
+                      "bytes":  25210,
+                      "sha256":  "d77e258ad7fe6b871e6db221d594c37ea452f25a5e4c5d917dd637c80552effe"
+                  },
+                  {
+                      "path":  "fe/src/routes/AIConfig.tsx",
+                      "bytes":  67857,
+                      "sha256":  "f03472db917b89d739cf05e93518c2334cb6976909e001ab69ce7c609f0f8cf4"
+                  },
+                  {
+                      "path":  "fe/src/routes/Analytics.tsx",
+                      "bytes":  205,
+                      "sha256":  "5aaf5ee373811a2cf8032978c77d2feca208db768a7fbe2ca1037454fc9c6a07"
+                  },
+                  {
+                      "path":  "fe/src/routes/AuthCallback.tsx",
+                      "bytes":  2389,
+                      "sha256":  "f703c7ad7a1789fd850307edb3c893907f88d3a9c71c60d7a2db58ba44e41d3d"
+                  },
+                  {
+                      "path":  "fe/src/routes/Chat.tsx",
+                      "bytes":  139520,
+                      "sha256":  "06245de44e173dbd027f129e3bb54d6bcfa1d1e3dbe4f5e393b11d6d5d5dc31b"
+                  },
+                  {
+                      "path":  "fe/src/routes/KnowledgeBase.tsx",
+                      "bytes":  347,
+                      "sha256":  "0640d452b0106bcea9304057268278259273ecbcaf9c9ca774767505c5895285"
+                  },
+                  {
+                      "path":  "fe/src/routes/learning.css",
+                      "bytes":  26271,
+                      "sha256":  "686a1664cc5de435c9720f5d13caca7c614c2539df2292f8fa8375947efea7a4"
+                  },
+                  {
+                      "path":  "fe/src/routes/Learning.tsx",
+                      "bytes":  24806,
+                      "sha256":  "7058b53ff518479d6bd7a328826bb24a8161598a397eb563e6988ea1a1a5ba99"
+                  },
+                  {
+                      "path":  "fe/src/routes/Login.tsx",
+                      "bytes":  16246,
+                      "sha256":  "fb7542fbc9b61a88b5ceed484980c261d574a3bd4831c28a1793aa640c85c108"
+                  },
+                  {
+                      "path":  "fe/src/routes/Notebook.tsx",
+                      "bytes":  821,
+                      "sha256":  "8c92d97d35998a26261ec020efc0707997d2fcaa00381a55fd129514a3b476e9"
+                  },
+                  {
+                      "path":  "fe/src/routes/Settings.tsx",
+                      "bytes":  3832,
+                      "sha256":  "6963b82c8bc429fa9660ef7964d205db8e0f10e95fa8f09a67b6bf94aee89eb8"
+                  },
+                  {
+                      "path":  "fe/src/routes/Transformations.tsx",
+                      "bytes":  91692,
+                      "sha256":  "0285ccaadb7911cd3662f3599887ea03e492570403a5273da0c2dd7d3d17ca53"
+                  },
+                  {
+                      "path":  "fe/src/routes/Users.tsx",
+                      "bytes":  47833,
+                      "sha256":  "843f4e9b1a77115ce980090b8a637d4aef182b6dda50f0090f4ffc6edb8137cc"
+                  },
+                  {
+                      "path":  "fe/src/stores/bubbleStore.ts",
+                      "bytes":  1256,
+                      "sha256":  "f7a5651a3e5f776b9485760599b349f3e7b162c1d756cea4b8b5e228bf0a6544"
+                  },
+                  {
+                      "path":  "fe/src/stores/chatStore.ts",
+                      "bytes":  3531,
+                      "sha256":  "235ac9813076c5cf9083864c7fb20d2024fa0a220a719929e28dc432fa5def1a"
+                  },
+                  {
+                      "path":  "fe/src/stores/transformationsStore.ts",
+                      "bytes":  1148,
+                      "sha256":  "c6a5fa020f59074b7c39cdd9682376e9b4cb4c8e0c4a1594252147266fd1c5a2"
+                  },
+                  {
+                      "path":  "fe/src/types.ts",
+                      "bytes":  5436,
+                      "sha256":  "62ae153f1760111f55f803ccde89c97b70767cd9d300799836e8f846eacbe43b"
+                  },
+                  {
+                      "path":  "fe/src/types/memori.ts",
+                      "bytes":  1639,
+                      "sha256":  "ebad4ce59b227fee8619940888592469c5f8c3a349102a491d676a73d4780965"
+                  },
+                  {
+                      "path":  "fe/src/utils/citationParser.test.ts",
+                      "bytes":  5213,
+                      "sha256":  "66a7ccb343b2373736020449130e6b969cae13341e684ab528930774f8db45e9"
+                  },
+                  {
+                      "path":  "fe/src/utils/citationParser.ts",
+                      "bytes":  15813,
+                      "sha256":  "b870abf34b6cb04bdc9ff46e648b4dd4d6fce59e8de1ed3ea14ab8a630c9f6ec"
+                  },
+                  {
+                      "path":  "fe/src/utils/error.ts",
+                      "bytes":  2355,
+                      "sha256":  "af77fa3557648a6f6b8cfe984824490da104ff37f16e446e90cea206e7ae9d77"
+                  },
+                  {
+                      "path":  "fe/src/utils/file.ts",
+                      "bytes":  2891,
+                      "sha256":  "f608ef0cada57f465a2ab2070ed003a4cf896785208ea39d91eca0ecdf779a54"
+                  },
+                  {
+                      "path":  "fe/src/utils/sourceUrls.test.ts",
+                      "bytes":  1266,
+                      "sha256":  "3523943ac06e15fe2aa91da799372b6e8cc35f3da1c6ad40d5811fe3be4474b2"
+                  },
+                  {
+                      "path":  "fe/src/utils/sourceUrls.ts",
+                      "bytes":  355,
+                      "sha256":  "997e3f2b870de274684ec01d76ee08179b2a0ae7d495bb30786580fc5be890e9"
+                  },
+                  {
+                      "path":  "fe/src/vite-env.d.ts",
+                      "bytes":  38,
+                      "sha256":  "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5"
+                  },
+                  {
+                      "path":  "fe/src/workspace.css",
+                      "bytes":  40686,
+                      "sha256":  "b711ab95b2dc100a814114a103a6dcf454d495dab965b65c18f9981b2ed87aff"
+                  },
+                  {
+                      "path":  "scripts/package_local_fe_bundle.mjs",
+                      "bytes":  5376,
+                      "sha256":  "7a3663e59ecc311fb153b6fcafb1e022fccbadc09cf70e2c78958a3bd169d7a0"
+                  },
+                  {
+                      "path":  "server/app/__init__.py",
+                      "bytes":  21,
+                      "sha256":  "438e7c7a45ca0df421ddefcea92a909aff9afe58453d17f20a26cfe9efda6a97"
+                  },
+                  {
+                      "path":  "server/app/api/__init__.py",
+                      "bytes":  19,
+                      "sha256":  "a6bde7661eecef2c03bf44ed5506359d32a28087d5ab300f3b86cdc34ee54ba9"
+                  },
+                  {
+                      "path":  "server/app/api/deps.py",
+                      "bytes":  6523,
+                      "sha256":  "2fac7b410ddb2a6c28b12f76740ad9594863b0d01cb88dca669987cc159ee330"
+                  },
+                  {
+                      "path":  "server/app/api/v1/__init__.py",
+                      "bytes":  2953,
+                      "sha256":  "198f0bc95a31b66fc89e73ab7fa3bef4505c5eaa45e81835d352f58db38ed3d4"
+                  },
+                  {
+                      "path":  "server/app/api/v1/admin.py",
+                      "bytes":  16298,
+                      "sha256":  "8f5907979d7bced3e2b96b3444ec2cc8b443a934afa18ffbe70b2fcfd9c14cab"
+                  },
+                  {
+                      "path":  "server/app/api/v1/agent_runs.py",
+                      "bytes":  12732,
+                      "sha256":  "bf66ec4e811ae84e5052b24acf78861c0588c88b9cc178d6391bef004a18a329"
+                  },
+                  {
+                      "path":  "server/app/api/v1/agents.py",
+                      "bytes":  13639,
+                      "sha256":  "0acbf2bc7158dfef4d618061f1386c26c2278d992c1e1313c5f2f06eb497c6ef"
+                  },
+                  {
+                      "path":  "server/app/api/v1/analytics.py",
+                      "bytes":  5314,
+                      "sha256":  "86e01a7f423eed516f813d725c28e0b4633c524d1554c8dd7e1fe37275e4e0b9"
+                  },
+                  {
+                      "path":  "server/app/api/v1/apikeys.py",
+                      "bytes":  3836,
+                      "sha256":  "c0d2b9eaaaba2488fe98a5b5fc3f768d5234e779f358bd12c35db4b26e74b95e"
+                  },
+                  {
+                      "path":  "server/app/api/v1/auth.py",
+                      "bytes":  21956,
+                      "sha256":  "a93d89157ac5c5676008ef27aff93cd2de2c9825e09b9790354ca5621ffb6ca2"
+                  },
+                  {
+                      "path":  "server/app/api/v1/categories.py",
+                      "bytes":  13957,
+                      "sha256":  "84c64f2de8d295332aed793b07d4e2646cde3193935ea25dc4c16f14ac280814"
+                  },
+                  {
+                      "path":  "server/app/api/v1/chat.py",
+                      "bytes":  76771,
+                      "sha256":  "4cc72083d1c897cc1bdd359c8e5b7becb313c38cbcd519d3518074fb9a46ac05"
+                  },
+                  {
+                      "path":  "server/app/api/v1/cloudcode.py",
+                      "bytes":  38161,
+                      "sha256":  "2f120fcd7385787596d2d67c0c4fc035c7a37fede9c6cc204c635f4642c8fc60"
+                  },
+                  {
+                      "path":  "server/app/api/v1/dashboard.py",
+                      "bytes":  13582,
+                      "sha256":  "792579979f48b6731bed4f07df0e7c7c383777be0ac8e82cb3d45c0bf7a9ad1b"
+                  },
+                  {
+                      "path":  "server/app/api/v1/documents.py",
+                      "bytes":  21746,
+                      "sha256":  "8771a018822152e44ccc116f92d04c56235ade4b2f63c72da346fcdb443290b9"
+                  },
+                  {
+                      "path":  "server/app/api/v1/feedback.py",
+                      "bytes":  12649,
+                      "sha256":  "10b021803a71182be6d2613e075ad512f67cacda5e7ae03d793dcf846f0675d5"
+                  },
+                  {
+                      "path":  "server/app/api/v1/health.py",
+                      "bytes":  19869,
+                      "sha256":  "0bcd530c38c6a2326aa441a86fa691e05ead8412e3a43bbe82f968589c455b16"
+                  },
+                  {
+                      "path":  "server/app/api/v1/images.py",
+                      "bytes":  4872,
+                      "sha256":  "4a4ce966e24c586ef066f6c71d0526c79c5672f859f759709f270faf89b3a3d7"
+                  },
+                  {
+                      "path":  "server/app/api/v1/learning_planner.py",
+                      "bytes":  18407,
+                      "sha256":  "e659e221717d789448d01399aafc3f08c8a9483263b7ed303cf2acddff278244"
+                  },
+                  {
+                      "path":  "server/app/api/v1/memori.py",
+                      "bytes":  57730,
+                      "sha256":  "553c3b4ae64abdb8b9f0d7df30bf8ac3f216885c02e690c73b677d60244106c8"
+                  },
+                  {
+                      "path":  "server/app/api/v1/models.py",
+                      "bytes":  22861,
+                      "sha256":  "8e840e96e54568d868bd02c2cc35fbc9a568578a9a2e22bf8b56f5b3ec8ac777"
+                  },
+                  {
+                      "path":  "server/app/api/v1/notebook_assistant.py",
+                      "bytes":  7003,
+                      "sha256":  "801b692acf81bda7fc38b0ab5d0d51356bdb227d1f9e2087c8ae3cb9c93c50b3"
+                  },
+                  {
+                      "path":  "server/app/api/v1/notifications.py",
+                      "bytes":  6558,
+                      "sha256":  "79f2b91b836e4426f9fd6d87169030aca2708d0b35f69e71860515656e4e9288"
+                  },
+                  {
+                      "path":  "server/app/api/v1/oauth.py",
+                      "bytes":  7712,
+                      "sha256":  "64eb47beeb26750f6c00101afb4bf88ec8a3656a6880369704ac1e5afc25cb77"
+                  },
+                  {
+                      "path":  "server/app/api/v1/preferences.py",
+                      "bytes":  1969,
+                      "sha256":  "cfc50832fe6c4bf50b685f3d148da7843f1c326e1875899ca705e20a0b5013a6"
+                  },
+                  {
+                      "path":  "server/app/api/v1/providers.py",
+                      "bytes":  7323,
+                      "sha256":  "5bd33bc55106f0f00fd59f7383d7da0606487c00a4bd86a6280bc88585e378b0"
+                  },
+                  {
+                      "path":  "server/app/api/v1/rag.py",
+                      "bytes":  3399,
+                      "sha256":  "72a5801d75a0b30aa483992341d0d367f09b527787441f1d49783f8dc2498c30"
+                  },
+                  {
+                      "path":  "server/app/api/v1/search.py",
+                      "bytes":  12149,
+                      "sha256":  "3835b8084fcf39ce74cef7e8e21b1c6a5fb0bf96742ebe28c6aa658ec3911af4"
+                  },
+                  {
+                      "path":  "server/app/api/v1/study.py",
+                      "bytes":  59644,
+                      "sha256":  "773c0ad1177670c590247834609e7950e08c987ca95dcf275f237739e9ad657c"
+                  },
+                  {
+                      "path":  "server/app/api/v1/tools.py",
+                      "bytes":  7281,
+                      "sha256":  "4264d18e21ea82269c300be22192b9b7dc1345c4493acf9e91f5c6cc077a6ef6"
+                  },
+                  {
+                      "path":  "server/app/api/v1/voice.py",
+                      "bytes":  6334,
+                      "sha256":  "f64df1c2ad26895f6ab1d5191a63c770088f6b711221e82b89b31fc89a2c2b38"
+                  },
+                  {
+                      "path":  "server/app/api/v1/web_research.py",
+                      "bytes":  3102,
+                      "sha256":  "025d5beb7b4c4f3ff9562fc231a6cd19e754c461232d69e5a26f4468c5d26bce"
+                  },
+                  {
+                      "path":  "server/app/api/v1/workspaces.py",
+                      "bytes":  17219,
+                      "sha256":  "a9cd5506c6842d37394d7ea7373a272b07e8e62bb7da0db8faa5de45e98cf4e4"
+                  },
+                  {
+                      "path":  "server/app/core/__init__.py",
+                      "bytes":  14,
+                      "sha256":  "3bfea8113f58714abcdfe1d2135b2fd40fddb8e47e179c3915dd12cc457b0368"
+                  },
+                  {
+                      "path":  "server/app/core/config.py",
+                      "bytes":  28533,
+                      "sha256":  "a0c0a29006672b2214e919196c6871646fffa5d0fe825b20071f6176aa5b238c"
+                  },
+                  {
+                      "path":  "server/app/core/email.py",
+                      "bytes":  8054,
+                      "sha256":  "78c94a7101bca1858049c0a990716d37c4d71f91e543defcbf292c0d263da6ec"
+                  },
+                  {
+                      "path":  "server/app/core/engines/__init__.py",
+                      "bytes":  30,
+                      "sha256":  "c75f4c628375fb0f7520de227e042adaf830981e356f9558eba07451e9acd5de"
+                  },
+                  {
+                      "path":  "server/app/core/engines/ocr.py",
+                      "bytes":  46391,
+                      "sha256":  "1495b8ef723c5eae742324bb3ecc97118ef6cfff5e450d39847921efd9a1317e"
+                  },
+                  {
+                      "path":  "server/app/core/engines/paddleocr_engine.py",
+                      "bytes":  33006,
+                      "sha256":  "ad3bb6403f9fbf996d8c2ec674ca07c18c5b72b9365f12dd4867d199cd8c93a1"
+                  },
+                  {
+                      "path":  "server/app/core/engines/pdf_routing.py",
+                      "bytes":  3172,
+                      "sha256":  "8088ae685dca089c5aa131a39a3be290c779bdf57b634134c11005a0e22c24ee"
+                  },
+                  {
+                      "path":  "server/app/core/engines/surya_engine.py",
+                      "bytes":  40705,
+                      "sha256":  "c945ac66204fea2c67f6270c9180666cee9821d106cc89d368d154db9340506b"
+                  },
+                  {
+                      "path":  "server/app/core/jobs.py",
+                      "bytes":  5064,
+                      "sha256":  "fd1b3ac3888804b660319d6a55740414b3d643374012986d3f2a8d37dbc0d17c"
+                  },
+                  {
+                      "path":  "server/app/core/processors/__init__.py",
+                      "bytes":  30,
+                      "sha256":  "c75f4c628375fb0f7520de227e042adaf830981e356f9558eba07451e9acd5de"
+                  },
+                  {
+                      "path":  "server/app/core/processors/vietnamese.py",
+                      "bytes":  6243,
+                      "sha256":  "ed8be65bde1e2c51e31cb5bf12f2a30f489bcbbc344b969f709571932ce4117c"
+                  },
+                  {
+                      "path":  "server/app/core/security.py",
+                      "bytes":  7190,
+                      "sha256":  "023c914fc88dfa847f9a901251e62796815b01ba3c9bcd5ef2acfc994dbc8d88"
+                  },
+                  {
+                      "path":  "server/app/db/__init__.py",
+                      "bytes":  154,
+                      "sha256":  "bcd891307fa62a6462e05db1f1d7ce4be66fd8b69676ca13f37d755c13dbe3c3"
+                  },
+                  {
+                      "path":  "server/app/db/models.py",
+                      "bytes":  118127,
+                      "sha256":  "8c5fc9c046c5daa400d712e70911afced99741a446755419c403643217a4d215"
+                  },
+                  {
+                      "path":  "server/app/db/notebook_assistant_models.py",
+                      "bytes":  3403,
+                      "sha256":  "e198c4910b90c39921999c679987cb052b2e56e62242876c5c767501db203b86"
+                  },
+                  {
+                      "path":  "server/app/db/repos/__init__.py",
+                      "bytes":  104,
+                      "sha256":  "2700bc145a4801a378c4fce8889e2a352d7ce74882a8101a3902d7958d57b334"
+                  },
+                  {
+                      "path":  "server/app/db/repos/base.py",
+                      "bytes":  3972,
+                      "sha256":  "a04f75f634087570fe9a35b2a6a48e1dea59319878bc3138ff9ed86b2a3c5bde"
+                  },
+                  {
+                      "path":  "server/app/db/session.py",
+                      "bytes":  2802,
+                      "sha256":  "1edfc924690a4d3aa3cc20550ae3996c12f3e96a18bfd7ffe3312fb196bad2b0"
+                  },
+                  {
+                      "path":  "server/app/main.py",
+                      "bytes":  16767,
+                      "sha256":  "059609d95bf16c5954d5fa4f7612226f4642034d333f6562e2574c91a6291aa9"
+                  },
+                  {
+                      "path":  "server/app/middleware/__init__.py",
+                      "bytes":  237,
+                      "sha256":  "034c567366348a88349b205105d8801c53fc297d009b9e96c43bccabcf986169"
+                  },
+                  {
+                      "path":  "server/app/middleware/error_handler.py",
+                      "bytes":  8224,
+                      "sha256":  "4960c69f60e9e4af0e360418190b6997b65b4f67478b9f1f2c65995fecebd61d"
+                  },
+                  {
+                      "path":  "server/app/middleware/logging.py",
+                      "bytes":  5165,
+                      "sha256":  "f1312acd74f2a4882916a9fcd95e891a0d42920e22be9bd21c421a73d0046559"
+                  },
+                  {
+                      "path":  "server/app/middleware/rate_limit.py",
+                      "bytes":  10587,
+                      "sha256":  "593c7012c9daea5126e859d69156dccf6d1b1b9a95ed4d244e900e46ba0ea2de"
+                  },
+                  {
+                      "path":  "server/app/models/__init__.py",
+                      "bytes":  13,
+                      "sha256":  "19992828bb5d625f2a8c361aeb3a71021267f2dd35917cd4994360f8cda67209"
+                  },
+                  {
+                      "path":  "server/app/models/enums.py",
+                      "bytes":  2167,
+                      "sha256":  "15b381e3a2af2dfea9b0a4328c7973b984e2f2dacd64874650013890fcb1818a"
+                  },
+                  {
+                      "path":  "server/app/models/schemas.py",
+                      "bytes":  4585,
+                      "sha256":  "07b63b8a342612d4bf936f69f24352957efe23d4d29dcc9b1456ba09aa05e445"
+                  },
+                  {
+                      "path":  "server/app/queue/__init__.py",
+                      "bytes":  103,
+                      "sha256":  "94e2a268a4150f5f3bda4726dd202f540fde908c0003472726ce1dcdf9dffd04"
+                  },
+                  {
+                      "path":  "server/app/queue/celery_app.py",
+                      "bytes":  2753,
+                      "sha256":  "a92e987e18c018d3af4a34fdb3edfc0386186adc86099e9bfc6f421c1ae4bae5"
+                  },
+                  {
+                      "path":  "server/app/queue/tasks/__init__.py",
+                      "bytes":  1775,
+                      "sha256":  "1be87d34c1a894d774e68ba969cb04c5baf80102811a323ed837cf16e437b7a5"
+                  },
+                  {
+                      "path":  "server/app/queue/tasks/agentic.py",
+                      "bytes":  8764,
+                      "sha256":  "c68e9ac2a0fee7e7d739422a6b5aae1d0586eb89a0ecc34bd9b4b47d814e32a5"
+                  },
+                  {
+                      "path":  "server/app/queue/tasks/enrichment.py",
+                      "bytes":  42898,
+                      "sha256":  "0409f4a0da8ae083b0e39d043a540d8647132579a0e1e201851df9aa5f2aa8a9"
+                  },
+                  {
+                      "path":  "server/app/queue/tasks/index.py",
+                      "bytes":  28550,
+                      "sha256":  "1a48bfecdf662a9386c23863aacd81faf70f25be952c2f90e358786bd5ede612"
+                  },
+                  {
+                      "path":  "server/app/queue/tasks/memori_tasks.py",
+                      "bytes":  25625,
+                      "sha256":  "2b5d60dc2a5fca062d2740845a0c961426a14f4f0b96a1aecca3622e7e3d1542"
+                  },
+                  {
+                      "path":  "server/app/queue/tasks/normalize.py",
+                      "bytes":  28982,
+                      "sha256":  "7d92048c63177022abb51d77e21add2e67f54a1cdc99ce4aa48c105cbd5eb5aa"
+                  },
+                  {
+                      "path":  "server/app/queue/tasks/ocr.py",
+                      "bytes":  119174,
+                      "sha256":  "8993ae4cca560a60b7a14bca7705ed09927561076bfef4cfef375ae3bb09b903"
+                  },
+                  {
+                      "path":  "server/app/queue/tasks/study.py",
+                      "bytes":  11660,
+                      "sha256":  "a728efc6899f43d03ceea152e51d09b67b48956173b0aefea133c88d2074f9ea"
+                  },
+                  {
+                      "path":  "server/app/schemas/__init__.py",
+                      "bytes":  90,
+                      "sha256":  "3a7de83aa6b87b3db2e7cd6e7c568e2e5e44a572182c66b90cfdf81c6d5e90f9"
+                  },
+                  {
+                      "path":  "server/app/schemas/admin.py",
+                      "bytes":  3264,
+                      "sha256":  "604867b63b9efb0e2d57f8118aefad87317eb4d54cae8bc6f08e1a9b00f9ecaa"
+                  },
+                  {
+                      "path":  "server/app/schemas/agentic.py",
+                      "bytes":  3863,
+                      "sha256":  "39e3de3a45fc66ab7a4b6b39e5a59073cfe3c3466a2d2cca030993565cf0296f"
+                  },
+                  {
+                      "path":  "server/app/schemas/agents.py",
+                      "bytes":  9811,
+                      "sha256":  "cab86a661a1addaa909a42f374bf8041f8ea39d1dfb71c977e4b5855cebb4c9c"
+                  },
+                  {
+                      "path":  "server/app/schemas/analytics.py",
+                      "bytes":  3211,
+                      "sha256":  "edaf44eaf032bc3d226eec11640853145304ef50c947db7106e79a4b8d693f89"
+                  },
+                  {
+                      "path":  "server/app/schemas/auth.py",
+                      "bytes":  4000,
+                      "sha256":  "1655eff5b97bcc167049a299efc6b7391f8383ba312866931c60273d5d332a42"
+                  },
+                  {
+                      "path":  "server/app/schemas/chat.py",
+                      "bytes":  12191,
+                      "sha256":  "e1d23c5a64aeab5b45c8fdf5a7224e1b1f68240100a45c3e98cec0492069e9da"
+                  },
+                  {
+                      "path":  "server/app/schemas/common.py",
+                      "bytes":  453,
+                      "sha256":  "994933cbf019c695313bc019e72fa7bb5a6a7e15cd585abd53e9a5807e78bea4"
+                  },
+                  {
+                      "path":  "server/app/schemas/document.py",
+                      "bytes":  4359,
+                      "sha256":  "030e82e6d09be848886413230912d5432966d11e5ad52d4013448ad310065ca5"
+                  },
+                  {
+                      "path":  "server/app/schemas/job.py",
+                      "bytes":  847,
+                      "sha256":  "5656564294cfe2d98fce351a0ae7cfd976a7562565f2289847d173d72d9caf32"
+                  },
+                  {
+                      "path":  "server/app/schemas/learning_planner.py",
+                      "bytes":  4251,
+                      "sha256":  "18d7a57bfa093b85ad53abf03aac19dde62b3c830e47bacc07eb86af594f94e9"
+                  },
+                  {
+                      "path":  "server/app/schemas/notebook_assistant.py",
+                      "bytes":  2396,
+                      "sha256":  "a21bad26b8b27ef61c8f6ee457bf6ca14da4e7d8bdc93a184e1912975b69cc32"
+                  },
+                  {
+                      "path":  "server/app/schemas/notifications.py",
+                      "bytes":  1070,
+                      "sha256":  "0ffc2b94e38f3b9877c3808161f0f71f32868493ae2c63e9e020108ecaf7cee2"
+                  },
+                  {
+                      "path":  "server/app/schemas/preferences.py",
+                      "bytes":  1484,
+                      "sha256":  "639346a3591d33ef224cf3c6ca6d1bc0e13e75818f3a1d31d8a11b3519f1cb58"
+                  },
+                  {
+                      "path":  "server/app/schemas/study.py",
+                      "bytes":  9674,
+                      "sha256":  "6d6e59072646f6d5534db74c8013f7dde2553310d36b214ea980fb90678e9a69"
+                  },
+                  {
+                      "path":  "server/app/schemas/workspace.py",
+                      "bytes":  3569,
+                      "sha256":  "8c6cef1b8fbb498ad65fb9d4e4b2d6f841c4076e29f8bc230c0977286af03a77"
+                  },
+                  {
+                      "path":  "server/app/services/__init__.py",
+                      "bytes":  3550,
+                      "sha256":  "551aa17d4d1f116515db27f65864cdceee8d97bee130ed888603b5b6f3d64f8f"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/__init__.py",
+                      "bytes":  474,
+                      "sha256":  "0a8b7dd88ddf2f6d75278e7629b5807abbfe7213089b13f0a175575320ed18e9"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/actor_execution.py",
+                      "bytes":  71138,
+                      "sha256":  "6755c9f27873b8f2e300923c36423316e7bf17a984ee703fbf4d6143f80ae6e3"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/adapters/__init__.py",
+                      "bytes":  71,
+                      "sha256":  "047b4f4f301add56ec898c63d06998fb3ef0ddd389b03c09cc9ced39aa0e0ccd"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/adapters/actor_files.py",
+                      "bytes":  4317,
+                      "sha256":  "5fdc208b11a78d2f5acdb459e26e1de84921e533273a2884d622c4ef420ad845"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/adapters/actor_image_generation.py",
+                      "bytes":  7845,
+                      "sha256":  "3e4e4cf19ee163d4ddb3d27db1f8ef8ad0d5cc1291a4d10305ee1e2cedfac007"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/adapters/actor_memory.py",
+                      "bytes":  4923,
+                      "sha256":  "5c037fa53871b97bb03c33f3e7f94312837f8f3c09b9d22c2a18719710b34149"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/adapters/actor_study.py",
+                      "bytes":  7682,
+                      "sha256":  "2c561f9407bf1f47b63a05633588ca97df0b879128a87dbe522bcd9fa47c56b3"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/adapters/actor_vision.py",
+                      "bytes":  6267,
+                      "sha256":  "259fec86e3de30af31bec6e46a35d7c0a923a00fbfa530ca713bb4ddb7e16286"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/adapters/actor_workspace.py",
+                      "bytes":  16947,
+                      "sha256":  "d408a20e55483e68d6a0320d420dc7113a7f9620aabec73c52ff40d91c0e3db8"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/adapters/learner_tools.py",
+                      "bytes":  2524,
+                      "sha256":  "b0c29b7d9b4060dcfa6e2eeb243471f56680c329852299c48700f48e2f151c36"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/adapters/personal_memori.py",
+                      "bytes":  3907,
+                      "sha256":  "854f2dcae77765c239e4cb75bc33e32f7a4e49ef827635ad4297cd5dd3243a6c"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/adapters/retrieval_tools.py",
+                      "bytes":  15653,
+                      "sha256":  "b3c10fb734ff2d016e88787ba38d429217133a9196e713200fc234840f0889cf"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/adapters/web_research.py",
+                      "bytes":  1258,
+                      "sha256":  "b3c5ae146100f40d3e922b55c3bc6bf868c496efe655e9e80b2e042556398043"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/agent_registry.py",
+                      "bytes":  4355,
+                      "sha256":  "9ff1a5f3c5b82fbbb5f02c6bf42036f9da2f730cef60237c44327b8fc8006f6d"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/avatar.py",
+                      "bytes":  1347,
+                      "sha256":  "0b42262305707abe1d3de0ca8a15641a849bf0b113bab05a752dded49e6e0ef9"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/budget.py",
+                      "bytes":  5050,
+                      "sha256":  "df9f34cca5b166b3a37f1e1aa4aaf07435b13a7d00af4b7980e49e6e68a5fb15"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/chat_context.py",
+                      "bytes":  5143,
+                      "sha256":  "c94200a8cc153a5d6abc064835e8a81340fded4d7e84b32c2734ff130d870040"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/citation_markers.py",
+                      "bytes":  4139,
+                      "sha256":  "1760f13a75c4161178a9323de8d76fda6101084d8071e15cb241c743a7f56ac1"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/contracts.py",
+                      "bytes":  17968,
+                      "sha256":  "47d2274d56672b13e390164056cb7a96154855fbb13f7e69f843a11043b69723"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/definitions.py",
+                      "bytes":  24823,
+                      "sha256":  "3b66fa6a21ff11a6da7efef7bc0d0cf393953ca18f4e444529303ce1d980c405"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/dispatch.py",
+                      "bytes":  9466,
+                      "sha256":  "98eddc3c3ab020d950dc8344b4f9d5c1cae27eb2d65c61f8cf3471a37666f0d4"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/finalizer.py",
+                      "bytes":  26474,
+                      "sha256":  "365833bedde2236860d4b42de81080ec84e0614dff07c954088cb1ed55ff03c7"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/group_context.py",
+                      "bytes":  2098,
+                      "sha256":  "ba61b70b8689a5954cdcf46366a491842a7a92b8a4faddb373fd0ded636e7122"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/group_execution.py",
+                      "bytes":  30653,
+                      "sha256":  "7a0c242255a4f8f3ebe0c7a4df31a9d67ee69a20446918a35d3afa8f9ea170ba"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/group_whiteboard.py",
+                      "bytes":  6365,
+                      "sha256":  "551bcf322b1dd417d6eb77721cd3ed85da921c8e074d40e7ba055b60075f099e"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/groups.py",
+                      "bytes":  13077,
+                      "sha256":  "07ef8bb973b6fe811599819cfb41bafe24e916256e9cdf17be413e18804c24f5"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/lifecycle.py",
+                      "bytes":  4050,
+                      "sha256":  "cea3672c6adf536ec563c8dae7c6a42f94adabe2e90ec84c2af6abb293c6a08e"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/memory_context.py",
+                      "bytes":  1669,
+                      "sha256":  "28a398bc6ab4dd2f4c7184b2fb816edd0ea1b2c7e4b655a8c91f4a8d5b1ef010"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/memory_lineage.py",
+                      "bytes":  1330,
+                      "sha256":  "001da2b54f37f6285a08247bdbaa586f34fc9d5083766f3e95fc678e400f7673"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/memory_proposals.py",
+                      "bytes":  3522,
+                      "sha256":  "5ab09b59a86c4e7e0d910cb0197822243b6f9d538a4c1b63e0e04ade2c270016"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/memory_repository.py",
+                      "bytes":  11411,
+                      "sha256":  "5eedae2e113021a83e2de5aaa3559c1bf1a410e75d8318a001badd66f8e4ec0c"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/outbox_dispatcher.py",
+                      "bytes":  4364,
+                      "sha256":  "a5c680aa4b0b66b419379cee2da4fc3c8272273f8bcaf38d6f4827c52a632ad6"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/persistence.py",
+                      "bytes":  43010,
+                      "sha256":  "61003c1e37da0d21879890a3643f75054beb995c7e785447a012c6cc6a9463a1"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/plan_validator.py",
+                      "bytes":  6583,
+                      "sha256":  "5d2529e18a7907cf3384c147bf73938f023462c1b1d92500de44a5d7f78b578e"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/prompts.py",
+                      "bytes":  6322,
+                      "sha256":  "e99f86276c6200196605a4b9d70170eeebf261544718ee1d49cb882be49b8635"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/request_router.py",
+                      "bytes":  3538,
+                      "sha256":  "c63aabfeb50e4ab056f59a5efda5a855c7651105d0414949921cefec64af0b21"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/response_preferences.py",
+                      "bytes":  1089,
+                      "sha256":  "79cc198bae8812b5e87aeb922e9427dbc63a64a265120330a9110722f08ab301"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/skill_repository.py",
+                      "bytes":  3796,
+                      "sha256":  "4eedae37093deed551eff3408392668fb82b6b8cb0ce9a5b04b7ed6be9a11212"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/skills.py",
+                      "bytes":  5847,
+                      "sha256":  "5f0398c27c6f483606f5a12424774b81569071d67ec9cef70e393fe113a29ead"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/token_usage.py",
+                      "bytes":  1718,
+                      "sha256":  "eee2d46396fa8192d63036aa4cfd5a79777c6bf08548f32d8adcbd08b294c461"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/tool_registry.py",
+                      "bytes":  7479,
+                      "sha256":  "f58e1edccd35a5985be65c4a05d2353bb7cd4442cc1c187c1aea50624cc96c51"
+                  },
+                  {
+                      "path":  "server/app/services/agentic/workflow_engine.py",
+                      "bytes":  127164,
+                      "sha256":  "3bd0296a15c326039047ae5d7601e90900bc058407e79003fab6721cf581a971"
+                  },
+                  {
+                      "path":  "server/app/services/agents/__init__.py",
+                      "bytes":  65,
+                      "sha256":  "b2df32ae3485a3dbe3c1205e34aa35e1592388a41090398467f9c06459dc3594"
+                  },
+                  {
+                      "path":  "server/app/services/agents/coordinator_agent.py",
+                      "bytes":  7569,
+                      "sha256":  "1d4335b539111b0335cd8f8ca2161b0044a6ef7f1b8b99faddb79afe414a0a78"
+                  },
+                  {
+                      "path":  "server/app/services/agents/critic_agent.py",
+                      "bytes":  35131,
+                      "sha256":  "0375ce9ed2b16a1632ff702deb6b904b38c2e5a9da1e16a200bd846738cd5ea3"
+                  },
+                  {
+                      "path":  "server/app/services/agents/evidence_agent.py",
+                      "bytes":  9944,
+                      "sha256":  "12539fcda37180e4da98937a2978fdd7d441d7cf341c0d2f6bcf78f33c67e830"
+                  },
+                  {
+                      "path":  "server/app/services/agents/learning_decision_agent.py",
+                      "bytes":  8051,
+                      "sha256":  "e5db32259cf4fff57259d9ec55fe0c08163b313b417da545c66a9a28538f651d"
+                  },
+                  {
+                      "path":  "server/app/services/analytics/__init__.py",
+                      "bytes":  576,
+                      "sha256":  "6c14b4188ce17b9da3c8cb103e8362f64e5a2648a607fcdd657a71383c6a2c5d"
+                  },
+                  {
+                      "path":  "server/app/services/analytics/analytics_service.py",
+                      "bytes":  14992,
+                      "sha256":  "f11366f29f9600a1914e5382c59e131eb6caaa54faac929b2e8c143750cb6484"
+                  },
+                  {
+                      "path":  "server/app/services/analytics/job_service.py",
+                      "bytes":  8662,
+                      "sha256":  "63d1403b5685f19f46ffecdc0866c3f4906f971e4ec17b1323edc37b8eb2a8c5"
+                  },
+                  {
+                      "path":  "server/app/services/analytics/learning_pipeline_service.py",
+                      "bytes":  17304,
+                      "sha256":  "bbc6f8785fabdc3974f8e704102804a56bff0e39cff669555c738f8a9a2bbbd1"
+                  },
+                  {
+                      "path":  "server/app/services/analytics/metrics_collector_service.py",
+                      "bytes":  14665,
+                      "sha256":  "bf334a8aaed3bcf39aec1583e0ce90bf5ff5be29e457a75d99d2a4bc8670ea95"
+                  },
+                  {
+                      "path":  "server/app/services/analytics/workspace_service.py",
+                      "bytes":  18143,
+                      "sha256":  "6b4f0439639ab0e663bf0bd52a13587b569417a0915b0918e97b84e7467705a6"
+                  },
+                  {
+                      "path":  "server/app/services/auth/__init__.py",
+                      "bytes":  335,
+                      "sha256":  "516ea0300570f64c20442d16cdd5676bb5f57859b3ca6c57bf022aeec18fb3e2"
+                  },
+                  {
+                      "path":  "server/app/services/auth/account_activity_service.py",
+                      "bytes":  4984,
+                      "sha256":  "555bccac9c36ba4cf5c7f5bba7dcf44016df1f7b678b28a54404dbe8878a9631"
+                  },
+                  {
+                      "path":  "server/app/services/auth/admin_avatar_service.py",
+                      "bytes":  3259,
+                      "sha256":  "3dc0edd99b7aae7227165f6d40b109841dd237aba3a1d5f5411a008628e8e734"
+                  },
+                  {
+                      "path":  "server/app/services/auth/admin_workspace_service.py",
+                      "bytes":  9288,
+                      "sha256":  "33464862023b408012a447852cbe0bcd04740d3e20947fac4c8a2f4233887c85"
+                  },
+                  {
+                      "path":  "server/app/services/auth/api_key_service.py",
+                      "bytes":  15896,
+                      "sha256":  "3093d569e83384c867a844aea1928d2b0081e6da8c676f495d53b7381af72935"
+                  },
+                  {
+                      "path":  "server/app/services/auth/auth_service.py",
+                      "bytes":  26288,
+                      "sha256":  "718e9d6df661eb442f64997d911f213735bee295919f7ee09606a085177bc6e6"
+                  },
+                  {
+                      "path":  "server/app/services/auth/credential_crypto.py",
+                      "bytes":  6026,
+                      "sha256":  "4f17ce15a7647cf995f8ec52d3197b7d3c042874d4252a9a79f7c40a638fc1e4"
+                  },
+                  {
+                      "path":  "server/app/services/auth/oauth_callback_server.py",
+                      "bytes":  14630,
+                      "sha256":  "fcc7d2b70c9416beb3e0ae06aced6ca32d5b1c8834968a55f27ea49c3a8b0f2d"
+                  },
+                  {
+                      "path":  "server/app/services/auth/user_api_key_store.py",
+                      "bytes":  8574,
+                      "sha256":  "5694348f5da8a571ab1b49bae7e210b0a8bde32fbe80f0cb4dea82fb269af0d8"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/__init__.py",
+                      "bytes":  1162,
+                      "sha256":  "f118b5011dd592802529319f013f1b3379a9916d4fd06ee952d3442e817c5ff7"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/action_policy.py",
+                      "bytes":  1049,
+                      "sha256":  "83da7385241d7158854656aa2a7bd03d35ec8a797089ab6d6920f648ee7e3066"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/answer_assistance.py",
+                      "bytes":  12676,
+                      "sha256":  "8434fcf5a5ec737dcf8b3b9079bbdb7314aa7cda644823959b4d6c084b010f37"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/chat_pipeline.py",
+                      "bytes":  298192,
+                      "sha256":  "575cc5e119287eab7c7ac5fab0e5f2285d2330140bff84b2b34de68d4a87c8d4"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/context_ranking.py",
+                      "bytes":  3874,
+                      "sha256":  "31f76d493691c7f57b11ae251b337fdd6b8c385ca7a1ece4cb65afecc889c6f6"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/context_service.py",
+                      "bytes":  12507,
+                      "sha256":  "e8bfaaf57106e8fc67bb50b0765bc103ab288f7636a38fce2ccdf2453bfdeffa"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/conversation_service.py",
+                      "bytes":  29039,
+                      "sha256":  "27329e5db55c7dffe8975938dbb303453deb60512a0cd078877583eb46982e5b"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/dedup_cache.py",
+                      "bytes":  5536,
+                      "sha256":  "8c630046c2577b5ea34c973d8f155b2b1fe899711425581eb5a7e024f28843ed"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/evidence_access.py",
+                      "bytes":  1798,
+                      "sha256":  "1cf3af36cdf0b27a0e96f7c724a5d7acc22dcbcc6162c5e7f7dd31c7da517c73"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/evidence_policy.py",
+                      "bytes":  17203,
+                      "sha256":  "d729dc8de55e3f5bb3e2e9c92e219164dd6dc4ec3543c3720ac193754eb1e8d1"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/evidence_review.py",
+                      "bytes":  5189,
+                      "sha256":  "edd7066d8d117cf9ee8ca2e96ec67e101dddbb872aef306d2fbe608777eefe87"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/intent_cache.py",
+                      "bytes":  5407,
+                      "sha256":  "8a5cc167ee53e1427cbf3e8d9ec444716dc039894ebbc034a9b0425fb54a443d"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/intent_detector.py",
+                      "bytes":  36289,
+                      "sha256":  "9db14e6d51f210e2f10ad22974767aeff9b02785f531657aa8d384a906cbc1e7"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/memory_cache.py",
+                      "bytes":  8690,
+                      "sha256":  "cfc908e466cd450201aed4b0173ed17e8357ca9e2e0fdb9e7eed8f3b7980c00e"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/memory_service.py",
+                      "bytes":  32122,
+                      "sha256":  "6960167d104bc3448b33257d7f3f84dcc34dacb4e8a4959d0410e84ff22580ed"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/parallel_executor.py",
+                      "bytes":  9858,
+                      "sha256":  "28c64364fbf1901c0dec339b8a5df4f307a812bdaf5f843f34e2d6f125315d4a"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/quality_contract.py",
+                      "bytes":  1766,
+                      "sha256":  "e19592adca4fac70f3b902febe507587e319c122917fbfe2eec3c189d73f49be"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/rolling_summary_service.py",
+                      "bytes":  14458,
+                      "sha256":  "90508cef74b747c5db592ab2731c1d8f2a940582edc8b1c0c48fb74c8838cfea"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/semantic_router.py",
+                      "bytes":  13307,
+                      "sha256":  "f7e954ba0182609066d1cf372d79456cccfafefba09df52c738952e8347df724"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/surface_capabilities.py",
+                      "bytes":  2538,
+                      "sha256":  "f8fb74a52747adb7181ec7b655ba8879ca67f6599e61b5a10ca439cf64013e1d"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/turn_runtime.py",
+                      "bytes":  9284,
+                      "sha256":  "bb802ba8323d32161507e1db73885167daa486c958f3b7b9e4d5f3d8675d35a6"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/web_fetch.py",
+                      "bytes":  6038,
+                      "sha256":  "9486500fcf54186f6f0c95e533803f17fe7fc0211d1ee46dbc6a8f270ac5a4e4"
+                  },
+                  {
+                      "path":  "server/app/services/conversation/web_research.py",
+                      "bytes":  9786,
+                      "sha256":  "1385db1e74a9962f519930df3e69ee5bfd2ef1c2af006373fe2ab5e4f13e767d"
+                  },
+                  {
+                      "path":  "server/app/services/core/__init__.py",
+                      "bytes":  1538,
+                      "sha256":  "6ed7fc8fd120e9835ba4d8dc0fd3266b76675ad75cdbee3b685da8bf71fe4696"
+                  },
+                  {
+                      "path":  "server/app/services/core/base_service.py",
+                      "bytes":  5057,
+                      "sha256":  "acea6fe1fd090a40954e72b38246cbbe2c61c356adc93f2bd7c1b293d36db0d8"
+                  },
+                  {
+                      "path":  "server/app/services/core/context_budget.py",
+                      "bytes":  6299,
+                      "sha256":  "553fe70061078dd262b1fc4c03ca89e64df05108da6d3e5db1ba752e1700461e"
+                  },
+                  {
+                      "path":  "server/app/services/core/embedding_service.py",
+                      "bytes":  16589,
+                      "sha256":  "dc873b2157114529e80e67782fa91eff1a71d4b93af086059ec48a0a174f1347"
+                  },
+                  {
+                      "path":  "server/app/services/core/latency_budget_service.py",
+                      "bytes":  11116,
+                      "sha256":  "86badab42beb13f25aed8a91acbff763ee5a79484f3810964786bf7283e69a81"
+                  },
+                  {
+                      "path":  "server/app/services/core/rag/__init__.py",
+                      "bytes":  82,
+                      "sha256":  "8485fd84c8e651740c5329b768db1dce9c36f1f3ba8daca811a6c3b8401fbbad"
+                  },
+                  {
+                      "path":  "server/app/services/core/rag/factory.py",
+                      "bytes":  12227,
+                      "sha256":  "dd4c743a60a512a7cbf9633b0a6a211908edfaa970e98a7670efe3aeb6e4d77f"
+                  },
+                  {
+                      "path":  "server/app/services/core/rag/response_validation.py",
+                      "bytes":  1903,
+                      "sha256":  "b8612f1a796892467307aadfe7c0462cfc4b6ea8f637aef8302e3ba36140d423"
+                  },
+                  {
+                      "path":  "server/app/services/core/rag/service.py",
+                      "bytes":  24359,
+                      "sha256":  "3a606b04ba4bd5ab3cf4cae6168ed35502bac27a0bd3694055871220e6779ceb"
+                  },
+                  {
+                      "path":  "server/app/services/core/rag/status.py",
+                      "bytes":  2145,
+                      "sha256":  "a855c826722362fe92f5f07b4490522c1eb290337f6df0384523fcc7e86a758a"
+                  },
+                  {
+                      "path":  "server/app/services/core/rag/types.py",
+                      "bytes":  1068,
+                      "sha256":  "dc7fc3dbf0a9d68e61f3bac3a57e143f5debc85e955b9eb877241ff9e5db5500"
+                  },
+                  {
+                      "path":  "server/app/services/core/rag/utils.py",
+                      "bytes":  11358,
+                      "sha256":  "50731fd867f64741d658f55c6349aa542a9b4bc4229b3c50a84a33f80e63293c"
+                  },
+                  {
+                      "path":  "server/app/services/core/rag/wrappers.py",
+                      "bytes":  11302,
+                      "sha256":  "d62e48dc65cdb653f54e27779004766e600e9c5a581ccc9ce2d76129ab2c60de"
+                  },
+                  {
+                      "path":  "server/app/services/core/reranker_service.py",
+                      "bytes":  5503,
+                      "sha256":  "45ea5dc6a1e4031064b43e7616284f85fe1bbafb375feb93b85856d1639753be"
+                  },
+                  {
+                      "path":  "server/app/services/core/retriever_service.py",
+                      "bytes":  12667,
+                      "sha256":  "f183f3ab1a3bd6c514f0a84fae147d47a6cd17fd0ca3131f3d6392a9c4e55474"
+                  },
+                  {
+                      "path":  "server/app/services/core/service_registry.py",
+                      "bytes":  7582,
+                      "sha256":  "41a8798bd17c9b0a128367d7cab21a52a3e57d58b0cf1b3d079130fead8ff3a7"
+                  },
+                  {
+                      "path":  "server/app/services/core/tokenizer_cache.py",
+                      "bytes":  1847,
+                      "sha256":  "f756e58fda252f7b5748f9dbf2cf5e3d4091587096a4bf5213f2d81cc5f55151"
+                  },
+                  {
+                      "path":  "server/app/services/documents/__init__.py",
+                      "bytes":  337,
+                      "sha256":  "90c7f35bb280093b2ed0e567b419c7865e59f422116297cb3432b162ca84bc14"
+                  },
+                  {
+                      "path":  "server/app/services/documents/category_service.py",
+                      "bytes":  19297,
+                      "sha256":  "42468d4f38b58820ec579ef06d6e131d18737e7b7081d422793798f7792c1c53"
+                  },
+                  {
+                      "path":  "server/app/services/documents/chunking_service.py",
+                      "bytes":  44366,
+                      "sha256":  "7037f1c4a3e747e4060ca6e7f12b7869aaec65ae63777519dd5c94fd8fe7858c"
+                  },
+                  {
+                      "path":  "server/app/services/documents/document_cleaner.py",
+                      "bytes":  18905,
+                      "sha256":  "5c274d078651e88809cfe996597ea8951a69fc7ad75a7f8f2b74a397d4afddbf"
+                  },
+                  {
+                      "path":  "server/app/services/documents/document_service.py",
+                      "bytes":  48284,
+                      "sha256":  "01649598f871d6c52e8bb3b46a9e5e0f029395e25af969ba1121d40f13aaf27b"
+                  },
+                  {
+                      "path":  "server/app/services/documents/ingestion_dispatcher.py",
+                      "bytes":  4254,
+                      "sha256":  "28fbe4b24bda956bc89fa68883d288ea922eb4c509ee35cab947792a708c958e"
+                  },
+                  {
+                      "path":  "server/app/services/documents/malware_scanner.py",
+                      "bytes":  3217,
+                      "sha256":  "7c6b6bbde9787a34c82bf7e4a6af836e84cae4f191f885c60cf6f668cb071f8e"
+                  },
+                  {
+                      "path":  "server/app/services/documents/media_transcription.py",
+                      "bytes":  2930,
+                      "sha256":  "9573a6d9f7703389b082601c95003adbd384d8e3d72d1522f1212e89cbf8d773"
+                  },
+                  {
+                      "path":  "server/app/services/documents/multimodal_index_service.py",
+                      "bytes":  16257,
+                      "sha256":  "459a91a4247ecb6071b1998f8dbe21d131cc87ecc2defdb51e62c7c0834f0b38"
+                  },
+                  {
+                      "path":  "server/app/services/documents/source_extraction_service.py",
+                      "bytes":  28776,
+                      "sha256":  "11c5cec8c956f68211eb84f7f80c25258e78ad9e8fb9e330ebbbec8a354b61f0"
+                  },
+                  {
+                      "path":  "server/app/services/generation/__init__.py",
+                      "bytes":  353,
+                      "sha256":  "be69d554bc88e24604f172dcc5592024fc7765c7f7a184d477a6eb79ac7c59a4"
+                  },
+                  {
+                      "path":  "server/app/services/generation/cloudflare_image_provider.py",
+                      "bytes":  5169,
+                      "sha256":  "5c0fd298b88f73ad34776b68d896906c5aa60ed08d06554c16560a5c20eb692c"
+                  },
+                  {
+                      "path":  "server/app/services/generation/image_generation_service.py",
+                      "bytes":  20833,
+                      "sha256":  "b4880ae12f937abc73a318dd5b5f6bbd13f983885e4de64e7c9ea6d27b46affb"
+                  },
+                  {
+                      "path":  "server/app/services/generation/prompt_builder.py",
+                      "bytes":  24787,
+                      "sha256":  "c714cfb713352db33d91da63947aadfdd797529d098f4358f2c320099e6424d3"
+                  },
+                  {
+                      "path":  "server/app/services/generation/response_formatter.py",
+                      "bytes":  32999,
+                      "sha256":  "0168ca1623499ce0f110fdd0ca97b2fa19575792851f0b19b9b05941387db93b"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/__init__.py",
+                      "bytes":  603,
+                      "sha256":  "f7413065cabc9e0a4eb61196205cb43389d9e891d90bd311d861c82f5570b655"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/ai_providers/__init__.py",
+                      "bytes":  30,
+                      "sha256":  "c75f4c628375fb0f7520de227e042adaf830981e356f9558eba07451e9acd5de"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/ai_providers/base_provider.py",
+                      "bytes":  4395,
+                      "sha256":  "40f33856baf5e3009391694059c63663dabb561cd2723d95b1021262c4f74797"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/ai_providers/cloudcode.py",
+                      "bytes":  10395,
+                      "sha256":  "3fa2bde49bda2c95cc0da74e6fc993b60afa61d7e715c27978ff8265570556c1"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/ai_providers/cloudcode_provider_service.py",
+                      "bytes":  167543,
+                      "sha256":  "113f37475ed61610c9cdee166b7ac4c46ccb96620bd4b4e1eb5ab7b21158eb33"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/ai_providers/cloudflare.py",
+                      "bytes":  8910,
+                      "sha256":  "41ecfdcd09d54272fcd8dc7c2351a8156f85ed85890a169189fe3b17c5dc886c"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/ai_providers/config_loader.py",
+                      "bytes":  4786,
+                      "sha256":  "4ad7ba00889759209a74225cdc4657035949c51eb92c6edd34f6a2de5f2764db"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/ai_providers/gemini.py",
+                      "bytes":  14957,
+                      "sha256":  "998e23d49f74f3ead43377af6b9e69db593c3576eda9d1002f723d8808ef16c8"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/ai_providers/groq.py",
+                      "bytes":  12137,
+                      "sha256":  "3fccf28d9f85f37401b6a8237e07385ef2e2a10639de0c50f2a17e50e4072add"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/ai_providers/manager.py",
+                      "bytes":  53206,
+                      "sha256":  "98f521d929dd9fce38f6e2495653d12ae118fa79117dd721ee07bdcb912e3a2d"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/ai_providers/openrouter.py",
+                      "bytes":  6601,
+                      "sha256":  "2caf5b3d1049575655f55a802503bee1985f338ab6136284e22eff6bf0eb04c7"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/ai_providers/provider_availability.py",
+                      "bytes":  20342,
+                      "sha256":  "289b7d0241f83fca182a37ac17946f85799163872d16ced56a863050af812c8e"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/ai_providers/user_scope.py",
+                      "bytes":  3849,
+                      "sha256":  "f704876cc70dbbcd93a7484a5a94abb009805d687677572d3df7a2e69f48edcd"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/config_loader.py",
+                      "bytes":  17741,
+                      "sha256":  "e5d66305d13d692cafac26cbe1d573e37547c43ba9e6cbcf808666116ac12e1f"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/health_monitor.py",
+                      "bytes":  5477,
+                      "sha256":  "3e54b531116c066803181cb073405162cb3983276d327117f08560eb6a95c3de"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/logging_service.py",
+                      "bytes":  17777,
+                      "sha256":  "8f6a941aad88b98e0b1cf367be586c585f777169ee2059b81e52675b5f7b712d"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/phoenix_tracer.py",
+                      "bytes":  14812,
+                      "sha256":  "7e5fabb58f4b91d76940f8be4b1b4d7b40369a56036c716b17ac8a2527d60089"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/redis_manager.py",
+                      "bytes":  2780,
+                      "sha256":  "b6cdf75357b6741809da71b775bd2c10f75a851d0228af21060e6216ad2951a8"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/retry_handler.py",
+                      "bytes":  7502,
+                      "sha256":  "ab785d49a6209aab30a20b044479e41e2af0e37411313b3761441dce700deb59"
+                  },
+                  {
+                      "path":  "server/app/services/infrastructure/trace_collector.py",
+                      "bytes":  20913,
+                      "sha256":  "fc88616cf353b7b68e70d60f090e7032ceb6b63f772ac0d611c39d522402a0df"
+                  },
+                  {
+                      "path":  "server/app/services/learner/__init__.py",
+                      "bytes":  67,
+                      "sha256":  "4dee7e0e877b0ccbdb482585805e268ee8e50a18f4efafb6f0c775a8097790c2"
+                  },
+                  {
+                      "path":  "server/app/services/learner/calendar_recurrence.py",
+                      "bytes":  16789,
+                      "sha256":  "755bcbdb57ee2944bb391797e83b4a11dc257c3cb463c86ee130ddec6320e9da"
+                  },
+                  {
+                      "path":  "server/app/services/learner/context_service.py",
+                      "bytes":  7485,
+                      "sha256":  "538dd3214169f569c309c69faf1a168203bdfcdde77399e7459ec7c5876bc37f"
+                  },
+                  {
+                      "path":  "server/app/services/learner/decision_engine.py",
+                      "bytes":  13668,
+                      "sha256":  "9db985e51a4f0e6a3c5880b00a02dbd378936046e114d99f6e56c97b7f6ce2dc"
+                  },
+                  {
+                      "path":  "server/app/services/learner/policy.py",
+                      "bytes":  1756,
+                      "sha256":  "477158b139dd145f38cbe4695894dbcb572de0527447480d5de5f709feae446b"
+                  },
+                  {
+                      "path":  "server/app/services/learner/profile_service.py",
+                      "bytes":  13439,
+                      "sha256":  "681b97d3905330ebdb55f553e9e9ca4478a9a9cde6e7dc9964e32de4829a2fea"
+                  },
+                  {
+                      "path":  "server/app/services/memori/__init__.py",
+                      "bytes":  2800,
+                      "sha256":  "23f946e1d82b64bea0f50cf20129557a8a6bc36c2a85609d7d999b1ab2e2a05c"
+                  },
+                  {
+                      "path":  "server/app/services/memori/analytics_service.py",
+                      "bytes":  19296,
+                      "sha256":  "02a28f74dbfc42a81f1aaac99cfe560231ac7cb8357e3933c27d1dc149a87988"
+                  },
+                  {
+                      "path":  "server/app/services/memori/augmentation_processors_service.py",
+                      "bytes":  10683,
+                      "sha256":  "80a81e4e2250c6c6fa0323068e1b594374df841f56324d552ab219fb9bcc17e3"
+                  },
+                  {
+                      "path":  "server/app/services/memori/augmentation_service.py",
+                      "bytes":  14022,
+                      "sha256":  "d1c9075d25cc98eb9a7977d145c32a3e875a30a96b9c800868e85044f801267a"
+                  },
+                  {
+                      "path":  "server/app/services/memori/auto_cognify_service.py",
+                      "bytes":  10531,
+                      "sha256":  "f488dd51ffa4a7c481cd5245402e5446eeaeee01bf7268eeb19dbf93cdf6da31"
+                  },
+                  {
+                      "path":  "server/app/services/memori/entity_resolver_service.py",
+                      "bytes":  11141,
+                      "sha256":  "5d0fc6f2e88b765d64a3ea31f9e5c4b791c975e528f8d043f8fbfc78e1bbd5da"
+                  },
+                  {
+                      "path":  "server/app/services/memori/extraction.py",
+                      "bytes":  8134,
+                      "sha256":  "b95d6b0891b2da5ffd302ee37477b102ee8014958609b26e74540800c292fe4f"
+                  },
+                  {
+                      "path":  "server/app/services/memori/graph_search_service.py",
+                      "bytes":  17773,
+                      "sha256":  "879049ceff0897c93e37633e8707495a906e73950c129d3b67ba0ea92d3666a1"
+                  },
+                  {
+                      "path":  "server/app/services/memori/manager_service.py",
+                      "bytes":  61835,
+                      "sha256":  "1fc65f2f5d141f4f6b7221a08abc6e12abfff9141e4ac48c83cf5ec38b9e35c0"
+                  },
+                  {
+                      "path":  "server/app/services/memori/memify_service.py",
+                      "bytes":  16559,
+                      "sha256":  "38b13e51c227cb4b59f468da8e5943d88b299f6aeaefc42c5a5861a08ba0d1dc"
+                  },
+                  {
+                      "path":  "server/app/services/memori/models.py",
+                      "bytes":  14894,
+                      "sha256":  "a75af5f2149a34ecc382ecff4520eac51eb2a27134c6e2af8c28a49506da3fda"
+                  },
+                  {
+                      "path":  "server/app/services/memori/pending_fact_service.py",
+                      "bytes":  8657,
+                      "sha256":  "d7e06a83f5ca7876d85904d8457741e1cb0f4a4df01d32dc7c6dc8faa173d1b2"
+                  },
+                  {
+                      "path":  "server/app/services/memori/recall_service.py",
+                      "bytes":  27566,
+                      "sha256":  "965498e754d06a9f056be2d823e4e4500a5506b47cb2712bd931305e975e0b31"
+                  },
+                  {
+                      "path":  "server/app/services/memori/search.py",
+                      "bytes":  11615,
+                      "sha256":  "a115e00f601904a426042ee31011fa9e020fce02801d22f9f8ab78687019cfc2"
+                  },
+                  {
+                      "path":  "server/app/services/memori/temporal_operations.py",
+                      "bytes":  12450,
+                      "sha256":  "f63c28a874cf47a202e8662a2597f70ff8ab029d2de42756a423c46f7af0418e"
+                  },
+                  {
+                      "path":  "server/app/services/memori/triple_validator_service.py",
+                      "bytes":  13522,
+                      "sha256":  "05b31e0e458bde54c18a8258ff4356acddf43571076eca11206b5dd69b1ef888"
+                  },
+                  {
+                      "path":  "server/app/services/notifications/__init__.py",
+                      "bytes":  49,
+                      "sha256":  "e8107348bc7af4a37df8b43870cb60d6de3b0b5b4f04e8ade5a296c404a765c6"
+                  },
+                  {
+                      "path":  "server/app/services/notifications/notification_service.py",
+                      "bytes":  18292,
+                      "sha256":  "cf1a3aee57a7fd72973249b0faf1e524e2f5b03b889ab15e7729b302b6fd0788"
+                  },
+                  {
+                      "path":  "server/app/services/quality/__init__.py",
+                      "bytes":  1389,
+                      "sha256":  "a148c087de484c2fd2f43c0b0a2afc743d08e80212f5841a745ec189ef3bab2e"
+                  },
+                  {
+                      "path":  "server/app/services/quality/citation_alignment.py",
+                      "bytes":  10919,
+                      "sha256":  "cbf132e04b39c8dde71d39e68e664972e1a950109bd7b647a9db0a0890efa32b"
+                  },
+                  {
+                      "path":  "server/app/services/quality/confidence_scorer.py",
+                      "bytes":  10407,
+                      "sha256":  "24812837c4013d96076c15316a9a1b810c5e9b4f9fc7cc72ce1409bb9271da6d"
+                  },
+                  {
+                      "path":  "server/app/services/quality/deepeval_tester.py",
+                      "bytes":  13302,
+                      "sha256":  "97ff95a00653c2f849995315bde280b50b6762c4dd4d994b49f3c5af21cd8929"
+                  },
+                  {
+                      "path":  "server/app/services/quality/evaluation_service.py",
+                      "bytes":  16688,
+                      "sha256":  "034bd22ffdd082dfe8a1c2559aa0f135d72e263401c49b1bbb9a535d719fdde7"
+                  },
+                  {
+                      "path":  "server/app/services/quality/fact_checker.py",
+                      "bytes":  10912,
+                      "sha256":  "59288fc79bcec1186a15ec8c8963f326009d4c2f60574359f61d9075d8ef5488"
+                  },
+                  {
+                      "path":  "server/app/services/quality/feedback_collector.py",
+                      "bytes":  17789,
+                      "sha256":  "e0c7234364fc1606f25b66da9f94e6f86f2ec61505fbcadaff9fac5ac67a1ba0"
+                  },
+                  {
+                      "path":  "server/app/services/quality/grounding_verifier_service.py",
+                      "bytes":  12581,
+                      "sha256":  "be15a8e7762448ba978d71e1b4e4f81eecd7ec52084b7228c0a858656271e9d0"
+                  },
+                  {
+                      "path":  "server/app/services/quality/guardrails_service.py",
+                      "bytes":  27386,
+                      "sha256":  "a2554ff674aafef4c050c825bd29cb2c3c63facd95ab5136665287663d9fa505"
+                  },
+                  {
+                      "path":  "server/app/services/quality/hallucination_checker.py",
+                      "bytes":  10540,
+                      "sha256":  "6fd98fabb0b3eacd8f8a53fc78ad44a87385442e66a8ff67ccaed4d0aa934f93"
+                  },
+                  {
+                      "path":  "server/app/services/quality/output_safety.py",
+                      "bytes":  1530,
+                      "sha256":  "7cc3fa01bcfebeaf303213c2a19ca38eeea2d89fb9c47e89833aba04490d5a46"
+                  },
+                  {
+                      "path":  "server/app/services/quality/policy_service.py",
+                      "bytes":  27794,
+                      "sha256":  "6265d01dcb643b2658e7bc702e8f01d073b0598715d3fdc7a98ae6e88715cc7f"
+                  },
+                  {
+                      "path":  "server/app/services/quality/ragas_evaluator.py",
+                      "bytes":  14948,
+                      "sha256":  "3eec852cd34944f783b42ea72593829205cf132c5e246db2247aa3aa421f3d5e"
+                  },
+                  {
+                      "path":  "server/app/services/quality/result_validator.py",
+                      "bytes":  22676,
+                      "sha256":  "b85ef28f7199920e74a34725edb8bab4d2d49fcad690eaec0c5a7ab76e3944f3"
+                  },
+                  {
+                      "path":  "server/app/services/quality/safety_checker.py",
+                      "bytes":  13940,
+                      "sha256":  "6e3ad3de3837b59e13acdc3cab5d840a25f4e04bb7e496dac37dcfc35a751874"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/__init__.py",
+                      "bytes":  580,
+                      "sha256":  "1e046c8330e956fe89876077353f479ca496e03bbbe9c21dd558686706812ceb"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/contracts.py",
+                      "bytes":  4954,
+                      "sha256":  "23163bbcbf43ec452d36bd88e9dafb3020a534c60dce640ff4e70940e68dc075"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/monitoring.py",
+                      "bytes":  10807,
+                      "sha256":  "8154cd52e727ef68a03de4a405312cdce49f9061053236482b3fbc71551b0901"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/orchestration/__init__.py",
+                      "bytes":  2410,
+                      "sha256":  "c9bc98798d71c593f224bee659553e7334c0f05dd4d1233ee50e81bf0f72de78"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/orchestration/analyzer.py",
+                      "bytes":  29253,
+                      "sha256":  "fb2ab34b4e67494ec37185ad77a7953f19112f0b3e4ee0258ebf0677560baa7c"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/orchestration/combinations.py",
+                      "bytes":  8799,
+                      "sha256":  "0e401c4b0df0d865a1b6a99c2565c87a3ec59a3faf954791f59021f2ec7edf6e"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/orchestration/evidence_first.py",
+                      "bytes":  10798,
+                      "sha256":  "30a75b83ef5cd234a8285ec6284f0ebce20b8588ed58d77d0fe0337da713a213"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/orchestration/orchestrator.py",
+                      "bytes":  29935,
+                      "sha256":  "95c70e57ff86a8449938c0c1cb70b1e37eb6235028edf09035426e1ecd00e86f"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/orchestration/planner.py",
+                      "bytes":  18268,
+                      "sha256":  "5cc1b2e4625c5dd2bf944ad60a219c6afab92a8c8d5217d838eb9d0fa792ab73"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/orchestration/registry.py",
+                      "bytes":  22499,
+                      "sha256":  "dcc72234bcbd879bc6e1228d7e224f60d03bb93fab155b41b5b29b2054ed3147"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/orchestration/router.py",
+                      "bytes":  13520,
+                      "sha256":  "5dbde145588000a61778e1e02196d4cecea9313c3451b3568da29e3e4ec03a98"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/__init__.py",
+                      "bytes":  2947,
+                      "sha256":  "37dd350718c51953fd4ef0e84cd4ce855f5a20c84f31dad23b94fa6107bba0ce"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/accuracy/__init__.py",
+                      "bytes":  1237,
+                      "sha256":  "1ab6e39faf79e955d043cb882ae4ad62e70d5d9588851626e40770894ab03abb"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/accuracy/corrective.py",
+                      "bytes":  11013,
+                      "sha256":  "c2d138ec587f6551c6db68d7cd20a36ecdeb0e627bb0840ee066a9f19f3848b2"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/accuracy/models.py",
+                      "bytes":  4031,
+                      "sha256":  "5c8099afd9f26e31ab02fea8e1dba22bcfa93591afa3687cee68fc25a3d6698d"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/accuracy/self_rag.py",
+                      "bytes":  13619,
+                      "sha256":  "848ccc4c6fd70e686b42d1c670c361d9ff891d2816e5f539929c72f14aa217ff"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/hybrid.py",
+                      "bytes":  11645,
+                      "sha256":  "9b67b1f5a9627d78fd2084b13439197007673ab878d86ad20d85bccf8302dabf"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/optimization/__init__.py",
+                      "bytes":  2334,
+                      "sha256":  "d3bfed868ea457013682ec66942f65ca5e8e2176beeb1effe271587644beabcd"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/optimization/adaptive.py",
+                      "bytes":  13822,
+                      "sha256":  "25826286bd842f42711af60dc811a65241ecdbcd11a5aca9d0ffd081764abf23"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/optimization/corag.py",
+                      "bytes":  15283,
+                      "sha256":  "85d2affbab9e5ed6bd006deb6772269982c3931ec4c9941b415b25d7c5e537ca"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/optimization/models.py",
+                      "bytes":  7317,
+                      "sha256":  "3fc7fd944a8faf67687c0b3aa5ea7c8660c2c551fc7b3168b9f03f51d2caa094"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/optimization/semantic.py",
+                      "bytes":  15766,
+                      "sha256":  "7f9f51eed9968a907ec0f107cfe7b0c5519df9fe1f1187ffbeefa79e752508d5"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/optimization/speculative.py",
+                      "bytes":  15290,
+                      "sha256":  "d2b80756d35eedec54868fec3999178e568a89323bf781cbef6793189ff48883"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/specialized/__init__.py",
+                      "bytes":  1950,
+                      "sha256":  "608b9d2ffb41053530bcaf5fe37552c47db9265ce23b83f1d6eb05641bd22962"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/specialized/code_rag.py",
+                      "bytes":  11876,
+                      "sha256":  "429213a10f8745940919917d278b21f5da4f9ff1935588a7bdbab77aa296fa86"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/specialized/coral.py",
+                      "bytes":  10881,
+                      "sha256":  "3da3a6d6e267defa2224bde683548bbd4a00b04a8ac66adf27ac2ecbc8e0d221"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/specialized/models.py",
+                      "bytes":  6949,
+                      "sha256":  "7646b876f8eaffd45892033b515c24a89b4b66ad5a38a782b771c46aeba94bb7"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/patterns/specialized/reveal.py",
+                      "bytes":  11166,
+                      "sha256":  "faa6ab4e3a3e77d310f71f35b7aa5200a4f0b7154b85a269f89ed03ebc3268a7"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/pipeline/__init__.py",
+                      "bytes":  3891,
+                      "sha256":  "e7730fd0f4160b92cf56456fd836fb02d40b55c6eb2ddeb749e2bdf23563e882"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/pipeline/batch.py",
+                      "bytes":  27163,
+                      "sha256":  "638d5110e07135a3905ce745dc620946f533056d7910bef006272efff016f544"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/pipeline/callbacks.py",
+                      "bytes":  13254,
+                      "sha256":  "817f59e6cdcd0e68006aa2b8dfa728701dfea2327d3db692ce1d90b874cac300"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/pipeline/config.py",
+                      "bytes":  8585,
+                      "sha256":  "cb60090c3e8904a2187536d07505e92aeed2e1128b2dcfff1218c9ba234e5495"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/pipeline/parsers.py",
+                      "bytes":  40386,
+                      "sha256":  "b2eebd146c558efadcc69537ec4d20a7cc65a19739bf82e1d6d17b4da8e326be"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/pipeline/pipeline.py",
+                      "bytes":  68251,
+                      "sha256":  "7efab7972e8e3a5046576faa8bc604a2681fd1d955354ad65cc5145e0395b818"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/pipeline/processors.py",
+                      "bytes":  36631,
+                      "sha256":  "18a8321b3e6a83f3330dc8b39b85d9d0edd037e3488ecd6dedc93e257a217b9a"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/pipeline/prompt_manager.py",
+                      "bytes":  2112,
+                      "sha256":  "7c0ac19ba4570191afc1b3745e54e5107aac34ddd7f449ced3aafa2b57b073fb"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/pipeline/prompts.py",
+                      "bytes":  15454,
+                      "sha256":  "8916e2abc26b200fb8b27118369b3939f55f7bdfaac6bbcf366bbfd306c12a49"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/pipeline/resilience.py",
+                      "bytes":  13255,
+                      "sha256":  "88583e80eac8f10b1b2682b7dc2ed84c6322e6149d6aa6e9fd6d4347e40137aa"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/pipeline/types.py",
+                      "bytes":  6950,
+                      "sha256":  "9894b8900ad5efcffc061b558fe6013373dbb4bed43db59dd9fd48e33daf539a"
+                  },
+                  {
+                      "path":  "server/app/services/rag_patterns/pipeline/utils.py",
+                      "bytes":  20719,
+                      "sha256":  "c6e362d8ac0aff9ecd5f8e423cb7f0a49cae3aa64f3b685e1541bdee4223dd32"
+                  },
+                  {
+                      "path":  "server/app/services/search/__init__.py",
+                      "bytes":  347,
+                      "sha256":  "0dafd5e2ab2730a4ee1e5d298514ed4301912d75aa6352cdd9f5ee4867e7f7b2"
+                  },
+                  {
+                      "path":  "server/app/services/search/graph_evidence_service.py",
+                      "bytes":  10324,
+                      "sha256":  "7f5a35374afc7ba0dbfb781b6785d91d22719238cc616e179ad05f047c432087"
+                  },
+                  {
+                      "path":  "server/app/services/search/hybrid_retriever_service.py",
+                      "bytes":  59430,
+                      "sha256":  "d7483d1a24cba8b52abecaba9b64dcf72aedc21dc2541e8ff9ca4121a04e92ea"
+                  },
+                  {
+                      "path":  "server/app/services/search/multimodal_retriever_service.py",
+                      "bytes":  11415,
+                      "sha256":  "83df8b0c390ec4a80956f83156780482c880afa5ca5963b96454c1aecc91f496"
+                  },
+                  {
+                      "path":  "server/app/services/search/query_rewriter_service.py",
+                      "bytes":  14870,
+                      "sha256":  "69048425c60bb7e91eb167345296552e32d46c338ee5b5ffc0dda0af61f5fb2d"
+                  },
+                  {
+                      "path":  "server/app/services/search/rag_cache_service.py",
+                      "bytes":  6693,
+                      "sha256":  "8d955f7148b083cf31d2e858f97638b98af98567b8d83cff191e9c0f7bf027b0"
+                  },
+                  {
+                      "path":  "server/app/services/search/search_cache_service.py",
+                      "bytes":  6965,
+                      "sha256":  "6fee336d32962c9b3f54cfa592d7eb3f4283175a7b15d2695059936a59476637"
+                  },
+                  {
+                      "path":  "server/app/services/search/timeline_service.py",
+                      "bytes":  5850,
+                      "sha256":  "e012f9a773cf465f73cda183d140a4ed0d3213fbb22f905af3ede9227aa58047"
+                  },
+                  {
+                      "path":  "server/app/services/study/__init__.py",
+                      "bytes":  1040,
+                      "sha256":  "bb10de0fbdc2b82dc80618f191743c77897601d9998e6445dc317857818ee512"
+                  },
+                  {
+                      "path":  "server/app/services/study/notebook_assistant_service.py",
+                      "bytes":  24686,
+                      "sha256":  "400547b47c7ce94b721c29623ac040e5e5c5e539a707ce880d15973cf720a012"
+                  },
+                  {
+                      "path":  "server/app/services/study/notebook_evidence.py",
+                      "bytes":  4723,
+                      "sha256":  "604ede6c2d4e5a118c1e0e615057ec129ced2db9a9a4a9efc4f01872297bf866"
+                  },
+                  {
+                      "path":  "server/app/services/study/study_ai_scope.py",
+                      "bytes":  516,
+                      "sha256":  "78283a0537c578ce82ed82212d9d6a82a8e0a5ffb1ac9b5811bc38b5ef68edbb"
+                  },
+                  {
+                      "path":  "server/app/services/study/study_artifact_export_service.py",
+                      "bytes":  21071,
+                      "sha256":  "8ad8a1e40020183da8d9c9074e3ec3b7a9ff5e72a4b30344a51244bc1f17a40f"
+                  },
+                  {
+                      "path":  "server/app/services/study/study_asset_policy.py",
+                      "bytes":  701,
+                      "sha256":  "c9072262ce033bbcd4060525897fdc420480d6325928e46cebac1e35928a24e9"
+                  },
+                  {
+                      "path":  "server/app/services/study/study_lesson_frames.py",
+                      "bytes":  4632,
+                      "sha256":  "6debe61f1ea6bc11ead2961272908fd520b2940704b9f227c1be0fc6f0e04b24"
+                  },
+                  {
+                      "path":  "server/app/services/study/study_lesson_shots.py",
+                      "bytes":  2303,
+                      "sha256":  "acf6b692d8e23e11a508e717da140e2ad987c4f1f724e13ba7debf00a98fce53"
+                  },
+                  {
+                      "path":  "server/app/services/study/study_lesson_slide.py",
+                      "bytes":  11242,
+                      "sha256":  "d8b70d4826a567838aa1e8b8d8a8b3f349287745eba67a4ebc9d6ca2b1db780c"
+                  },
+                  {
+                      "path":  "server/app/services/study/study_practice_service.py",
+                      "bytes":  114478,
+                      "sha256":  "ddeafc412f1b96788af5c8b98fe60ca7701b7939d964deede60ea20c46e92caf"
+                  },
+                  {
+                      "path":  "server/app/services/study/study_quality_service.py",
+                      "bytes":  22556,
+                      "sha256":  "b169f47d14be79f3dc75132281ebb2cca4c89ca96f4b7846c37eceebed298361"
+                  },
+                  {
+                      "path":  "server/app/services/study/study_transformation_service.py",
+                      "bytes":  71887,
+                      "sha256":  "dd2576b4defdf3776e7146c52fe2399403ee9b309cff7e210ed8f30a855e3683"
+                  },
+                  {
+                      "path":  "server/app/services/study/study_visual_service.py",
+                      "bytes":  49856,
+                      "sha256":  "5995314a7957c053ab9d69ff71ed48541c4bbd400d75926c83cb903d970a0850"
+                  },
+                  {
+                      "path":  "server/app/services/tools/__init__.py",
+                      "bytes":  1156,
+                      "sha256":  "9bb79cc73413d2e3c649d59ca648d2bfe6aae1805340dbe9ed1d49f4041f925c"
+                  },
+                  {
+                      "path":  "server/app/services/tools/function_calling_service.py",
+                      "bytes":  13801,
+                      "sha256":  "8e03f736745c09c8f1b36ab8f584f0f53595894bd9ebb1c068ff515bd69b358b"
+                  },
+                  {
+                      "path":  "server/app/services/tools/function_registry.py",
+                      "bytes":  22907,
+                      "sha256":  "6bf80de25ea500031f333d5226b59729bc16374d4f769c2f303715afc7853507"
+                  },
+                  {
+                      "path":  "server/app/services/tools/study_tool_routes.py",
+                      "bytes":  5919,
+                      "sha256":  "1865afc210fb39d807a08da3c30728d7b97e15ec9e9cebb9742e52088da731bd"
+                  },
+                  {
+                      "path":  "server/app/services/tools/tool_presentation.py",
+                      "bytes":  13123,
+                      "sha256":  "e8bbaf65f650f76d935837c6ce932d9a49b96d20111d2ba18942578b458c6306"
+                  },
+                  {
+                      "path":  "server/app/services/tools/tools_service_v2.py",
+                      "bytes":  41385,
+                      "sha256":  "154abbef0d872db8e354c56ed37c589e54ae2b6c463c91ee2dcad9113a7fff8f"
+                  },
+                  {
+                      "path":  "server/app/storage/__init__.py",
+                      "bytes":  86,
+                      "sha256":  "264e059b3b3476a016761968ac024afca87e848e3ff9aedf5141ac921653d66b"
+                  },
+                  {
+                      "path":  "server/app/storage/object_store.py",
+                      "bytes":  13577,
+                      "sha256":  "bb74736847e1cf9735e15764f7c5fcb424e8abfd7a152b6a3bb6454919e51f89"
+                  },
+                  {
+                      "path":  "server/app/utils/__init__.py",
+                      "bytes":  17,
+                      "sha256":  "ab26dda552391a835731c47c40c3d21df8de5fb4a61ae66679553d5f6c00be86"
+                  },
+                  {
+                      "path":  "server/app/utils/time.py",
+                      "bytes":  494,
+                      "sha256":  "dcf8d0352dd05745a31bba749dc1881399ca261b8cc70b764aafbd6d9b9ab50c"
+                  },
+                  {
+                      "path":  "server/app/utils/validation.py",
+                      "bytes":  20022,
+                      "sha256":  "b5b036269dbc15c074e764a4a018d5fc87ad42ef10f4541d5a1a31db60c25671"
+                  },
+                  {
+                      "path":  "server/tests/agentic/__init__.py",
+                      "bytes":  45,
+                      "sha256":  "02021d6cab366eb1a297ab99aad4c5e143ac2c338cff80f42b3ab6fea1429d78"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_action_policy.py",
+                      "bytes":  2285,
+                      "sha256":  "c5fcfeb7d01f93f72b0086ad74914f50c12d4931ebd7afad1e47b4d3f7556d4b"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_actor_actions_http.py",
+                      "bytes":  4508,
+                      "sha256":  "6100c6fcdc92cc7e1a7035abb7e0e0b8fe4215de3badda5441b592f91537ea35"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_actor_image_generation.py",
+                      "bytes":  11119,
+                      "sha256":  "bb517416220a2d4fee64843c52dd3baa170108c54f30c410e01867e4ea2d0fc4"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_actor_lifecycle.py",
+                      "bytes":  21256,
+                      "sha256":  "1836832fd3f42c7dca68c941cb17ba00795378bc9d32bed55d707272cf2c0040"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_actor_study.py",
+                      "bytes":  10594,
+                      "sha256":  "444be9c72567ee39bad8644dc894aa77ddb0b2eabd3ec472a3f2cabcdd106293"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_actor_vision.py",
+                      "bytes":  19671,
+                      "sha256":  "06affd94969833bd57554f65ec16b868c579513dc0e2ac5d121e7bb9d72118db"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_actor_workspace.py",
+                      "bytes":  22081,
+                      "sha256":  "d694ee5f1f5628b375aa6ed1ba07922060dcea9da01057efc0dff80d2945592b"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_agent_definitions.py",
+                      "bytes":  19547,
+                      "sha256":  "eb24151752c150624019df2a2def12f92236418f7038b3dba77627118bcf61e1"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_agent_directory_skills.py",
+                      "bytes":  8756,
+                      "sha256":  "d2a4e66a8c4851123e8011a541077e367a60430caed04cc5b555e901c3fb908b"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_agent_groups.py",
+                      "bytes":  26210,
+                      "sha256":  "e336d7240d13f2f951ef4b67ecb652530ca4ab5a0bfaa9db46c497e74cd708a8"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_agent_identity_skills_v3.py",
+                      "bytes":  6741,
+                      "sha256":  "6e4001674feb090cbf5d65cbb654cd152ea8fe5dce452a4a058ca7c562af7c15"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_agent_response_preferences.py",
+                      "bytes":  4256,
+                      "sha256":  "0b476fcdce2e239dd826f52704ac4e9897716a11b293ef524021a1e8effc2d91"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_agent_runs_api.py",
+                      "bytes":  11136,
+                      "sha256":  "5b7630a52f4b4563198809401b0c3ed028e483c754965e91fead2926dac2a96c"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_answer_assistance.py",
+                      "bytes":  11580,
+                      "sha256":  "16a1e9f4b260fb02e066590ec435d39b118457cba10c37c751c7cb6f57749b18"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_automatic_memory_proposals.py",
+                      "bytes":  9366,
+                      "sha256":  "34b3031c8f94362c273e01c822286a5d978b28e36fcc708556812f1a924e8936"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_budget_continuation.py",
+                      "bytes":  10221,
+                      "sha256":  "e94351f60defd99c268be78416c7d3956f877dee69a193fe81810eedf7cb65e9"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_chat_actor_context.py",
+                      "bytes":  8247,
+                      "sha256":  "05e22374696d2abf6a2021c9032b94da6c561d67d7480b1fcb1af3d71180e545"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_chat_citation_metadata.py",
+                      "bytes":  1892,
+                      "sha256":  "c2cc0372eb1fcf42cd127da6b18358be09cf4705cec6cead212de262a562aae3"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_citation_markdown.py",
+                      "bytes":  1350,
+                      "sha256":  "8e4260386065137a44613652d54bda021f4d94f6b2248fbf2deac5fec5f2891c"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_contracts_router_budget.py",
+                      "bytes":  13703,
+                      "sha256":  "5ba8dcbe357327128de32399d390b40227b7c88bfc01d1f13df1780647c561e7"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_direct_agent_dispatch.py",
+                      "bytes":  14015,
+                      "sha256":  "75fcb0532bcf0d47a6d9737bc4ac66e8c56bc7b3aee3ae5c3773d85853b1d666"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_evaluation_metrics.py",
+                      "bytes":  14398,
+                      "sha256":  "5b20181c926f752d9c29cebd7266186600d0b6171119fc167570e74d4dd5630f"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_evidence_and_critic.py",
+                      "bytes":  64831,
+                      "sha256":  "93a79ca7b7e8ef222b2dc87fc46ae05076634709d240084c2b2ad24733ae8dec"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_evidence_policy.py",
+                      "bytes":  18937,
+                      "sha256":  "46cac5ea048b250278fbe33900c76033e4a2c9a4866ff4050c21e947d2547fb5"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_group_context_whiteboard.py",
+                      "bytes":  16172,
+                      "sha256":  "1d6adf79e69e1757abe52b33c324d6331dbb5d857c722cabe8a990b5a9a5133f"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_independent_actors.py",
+                      "bytes":  35979,
+                      "sha256":  "e96aca9eba54746d1dd2e77b147a6dccd6d8985c46e95bdcbe76c3efc9829920"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_learning_decision.py",
+                      "bytes":  29853,
+                      "sha256":  "9275457c635f741f430bd4f79a436c2c5dc367e9c57c20b23f030cf35ad4a905"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_outbox_dispatcher.py",
+                      "bytes":  8114,
+                      "sha256":  "dcef7baeb3c01fe64b4ae81e8c87a0b15c2c39bfb404d9665ae2604f5be68729"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_peer_feedback.py",
+                      "bytes":  10601,
+                      "sha256":  "fe81e8fb8ed9c2f1f5d1a96920942cb66ea9e720c006b2de1a255d0648dae16b"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_persistence.py",
+                      "bytes":  11749,
+                      "sha256":  "8057a45842dce6482f621a52aeac1358e8a7d9a9be323ca394ff4cbbf828e885"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_personal_memori_adapter.py",
+                      "bytes":  9489,
+                      "sha256":  "68d5911a43720ef50c70fd01dd09b526aaa103066786a88dd648291da6e64e84"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_reviewed_agent_memory.py",
+                      "bytes":  16207,
+                      "sha256":  "d520f8bbadb396c2684333092c75a4e737248b482a361be30b63c74296b5f457"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_scoped_context_service.py",
+                      "bytes":  14967,
+                      "sha256":  "70cef5a543079bf7f923372ffeaa825cd8f5afd994d19edcb022a78994979440"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_structured_source_anchors.py",
+                      "bytes":  7152,
+                      "sha256":  "a675782f0f3bd87f8697c9b2704d5b19f17bf6855fcd95fb822040c84a4aefb3"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_team_context_activity.py",
+                      "bytes":  7277,
+                      "sha256":  "5e1e9bc1e06757db10ad91dbbb46e1ae175f8a1a56596c693fbe4db2e1eedd0d"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_team_continuation.py",
+                      "bytes":  17851,
+                      "sha256":  "2e9f8114678b6e683ae299056cc9834a95b559698d8df0170fd5c8bd8611e2ed"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_tool_registry_boundaries.py",
+                      "bytes":  6045,
+                      "sha256":  "64ba2068e810ead2554a8a82caa9d38c83a9cb50c80174e57786721f8cd3a176"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_user_scenario_matrix.py",
+                      "bytes":  1949,
+                      "sha256":  "1c33598844bcb9b9834d9ed8835767e1cc41e7822136a8cd46e4a7561074d083"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_web_research.py",
+                      "bytes":  16068,
+                      "sha256":  "8f4b952c8862ef2157cab51deebd9f26b8623d458d9349fb5c35977f0df7a7b6"
+                  },
+                  {
+                      "path":  "server/tests/agentic/test_workflow_integration.py",
+                      "bytes":  84197,
+                      "sha256":  "6e8a16891d1d31ea4b79ee72ea355ebb59ed6354973bbdfe3a26aadc7ee920ac"
+                  },
+                  {
+                      "path":  "server/tests/notebook_assistant/conftest.py",
+                      "bytes":  6209,
+                      "sha256":  "768ac3530957af6578dadde06734f71bdbec8f07fed73fd2bfe7583662e5757a"
+                  },
+                  {
+                      "path":  "server/tests/notebook_assistant/test_context.py",
+                      "bytes":  6281,
+                      "sha256":  "0e2c30e6f2600f7e9c2868679421f7e4fe5943a4b64affdc534f018e98c0e734"
+                  },
+                  {
+                      "path":  "server/tests/notebook_assistant/test_contract.py",
+                      "bytes":  14864,
+                      "sha256":  "a60bf7869463d95aeaf05d689902a2ff830d99fb7fe578a0b7455c289391c065"
+                  },
+                  {
+                      "path":  "server/tests/notebook_assistant/test_migration.py",
+                      "bytes":  4928,
+                      "sha256":  "8c7ddda56077e07d89d34b699d0981d716864ba943249d9be689d9e0e37470fc"
+                  },
+                  {
+                      "path":  "server/tests/notebook_assistant/test_postgres.py",
+                      "bytes":  15312,
+                      "sha256":  "646a54517bf582d1d99c08515cd8f62df59fe03da7d0decaaa86feb63869c4e3"
+                  },
+                  {
+                      "path":  "server/tests/notebook_assistant/test_reviewed_safety.py",
+                      "bytes":  1898,
+                      "sha256":  "d728c058751d8a498263c3de98820c7324011413155d516f35bee1e1b0fdbb2e"
+                  },
+                  {
+                      "path":  "server/tests/notebook_assistant/test_sources.py",
+                      "bytes":  7009,
+                      "sha256":  "fa600e06e7212822cf63ee20cbe58b962eb9fa470535197f93eb3515177948d5"
+                  },
+                  {
+                      "path":  "server/tests/test_06_rag_stream.py",
+                      "bytes":  6353,
+                      "sha256":  "3afb45113a781a5b7bef5563413ccb14ee884c52777f73c8e52a47ef5e145f16"
+                  },
+                  {
+                      "path":  "server/tests/test_source_constraint.py",
+                      "bytes":  24473,
+                      "sha256":  "5f3a71f5293551dd26dae99579fabdf79cf840a34be1e220308ce67c44221b6f"
+                  },
+                  {
+                      "path":  "server/tests/test_surface_capabilities.py",
+                      "bytes":  3282,
+                      "sha256":  "7fd25e07b929975faf52def63736928fe91203163bf59b51b3504d94732e57fb"
+                  },
+                  {
+                      "path":  "server/tests/test_turn_runtime.py",
+                      "bytes":  8649,
+                      "sha256":  "95c5b93b8f59c748b3c082a4e8cf6aec2480736a541be1b239ea2a0ffd973f25"
+                  }
+              ]
+}

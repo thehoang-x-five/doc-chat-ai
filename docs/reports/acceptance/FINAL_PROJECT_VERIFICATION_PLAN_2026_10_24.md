@@ -6,6 +6,378 @@
 
 **Ngày lập:** 24/10/2026. **Bản:** 1.3, cập nhật tiêu chí Chat thống nhất ngày 02/11; giữ 644 mã và lịch sử các lượt trước.
 
+### Gate Toàn Plan23/11 — Chuẩn Bị, Chưa Nghiệm Thu
+
+**Phạm vi24/11, plan3.41:** Research chỉ trên học liệu nội bộ; BUILD-71/72
+web search không còn là việc cần triển khai để đạt CLOSE26-09/ARCH26-F02.
+Kiểm không có web CTA/egress vẫn giữ; backend web legacy chưa được bật/xóa.
+1/2 vẫn partial,3/4/5 cần implementation. Theo yêu cầu người dùng24/11,
+plan3.42 bỏ mục6: CLOSE26-13 ngoài phạm vi, không còn chặn hoàn tất. Bản ghi
+phạm vi này không thay verdict, tick hoặc receipt kỹ thuật/live lịch sử.
+
+#### Duyệt Study Và Stop3.40
+
+Delta FE3.41:227 unit (controller16), typecheck/lint/build và floating browser12
+đạt, có snapshot/cursor GET không POST. Main/bubble dùng chung admission/nonce/
+transport Send/Edit/Stop và callback fences. Chưa tích toàn BUILD-33/CLOSE26-07:
+browser Main Chat Edit/branch, fault/restart và live acceptance còn mở. Backend
+vẫn3.40; receipt source cuối ở mục Controller Chat Chung24/11 trong plan.
+Browser cuối15 tại chat-stop-2026-11-24T12-45-24.959Z có Send/nonce/admission
+cạnh tranh giữ draft. Giữ raw timeout fixture/QueryClient; không thay verdict
+cũ, không nhận đây là kiểm Main Chat Edit đầy đủ hoặc live-provider acceptance.
+
+Nghiệm thu kỹ thuật phạm vi hẹp, không đóng toàn CLOSE26-07 hoặc campaign644.
+316 shared/123 Notebook/FE220 đạt; browser23 review +10 Stop +16 notice.
+Receipt source cuối và raw failures nằm tại mục3.40 trong plan.
+
+- [x] ACTAPR26-01: request_approval trên Agent riêng/lead có grant và explicit
+  Study request dừng trước handler/Job; preview có title/arguments/model/sources.
+- [x] ACTAPR26-02: approve tiếp tục cùng actor/budget, tool cố định trước model
+  tiếp; Job qua atomic publication, nonce/duplicate worker không tạo Job thứ hai.
+- [x] ACTAPR26-03: reject tiếp tục mà không tạo Job; đổi payload vẫn bị chặn.
+  Root-wide peer fence có source, kiểm peer bypass live vẫn giữ manual gate.
+- [x] ACTAPR26-04: hash/revision/kind/extra fields/foreign owner, Stop/branch/
+  nguồn/version/grant trước quyết định hoặc trước worker đều chặn đúng;
+  TTL lấy cấu hình approval và public continuation=actor_approval.
+- [x] ACTAPR26-05: DTO fail-closed, Auto=null hợp lệ, review VN/EN/manual nonce retry và layout
+  1440/390/320; shared Stop unit/bubble browser kiểm ACK, lỗi/retry, completion
+  race và transport/session mới. Đây không phải full main-Chat E2E hoặc live AI.
+
+Generic approval/unfinished tool-peer recovery và full Send/Edit/reconnect
+controller còn mở. Không bật connector hoặc đổi model/grants/32k.
+
+#### AWAIT26 Và UI24/11
+
+Delta3.39, tiếp BUILD-31:280 shared/123 Notebook đạt, không đóng toàn CLOSE26-07.
+- [x] AWAIT26-07: nhánh mới đóng pending/queued chưa claim của Agent/nhóm,
+  đúng root/child/outbox; không đổi message mới, không dispatch/replay actor cũ.
+- [x] AWAIT26-08: reply vừa nhận vẫn là anchor hợp lệ; supersede/reconcile lặp
+  không thêm terminal event, không reset usage hoặc cấp lại ngân sách.
+- [x] AWAIT26-09: Stop/fail/expiry bỏ checkpoint riêng của wait; question
+  metadata/root public contract cùng trạng thái và mã lỗi hữu hạn, không raw lỗi.
+- [x] AWAIT26-10: rollback giữ lại pending/checkpoint và outbox cũ; không có
+  terminal projection hoặc event mới bị commit riêng.
+
+Receipt3.39 ở đầu plan; hai lỗi fixture metadata/outbox-key được giữ, không
+diễn giải thành lỗi provider hoặc nâng quyền/ngân sách để đạt.
+
+Delta3.38; chỉ nghiệm thu kỹ thuật clarification quiescent, không toàn CLOSE26-07.
+
+- [x] AWAIT26-01: câu hỏi/checkpoint commit cùng root/actor waiting_human;
+  request kết thúc, tiến trình mới tiếp tục đúng actor và giữ nguyên32k/usage.
+- [x] AWAIT26-02: owner/session/member/room, branch/question/source/runtime hash,
+  revision/nonce/TTL, input safety; duplicate không thêm message/model delivery.
+- [x] AWAIT26-03: hai worker chỉ một claim, Stop/expiry/revoke/edited reply và
+  generation/lease chặn model/publication cũ; worker chết không tự replay.
+- [x] AWAIT26-04: lead khôi phục task/result/context đã hoàn tất, không gọi
+  lại worker; hỏi lần hai dùng wait/revision mới, không nhận lại reply cũ.
+- [x] AWAIT26-05: UI reply đúng message/scope, manual retry cùng nonce,
+  đổi session xóa draft; trạng thái queued/waiting không quảng bá P3 recovery.
+- [x] UI24-01: Sổ tay một New conversation, menu Files/reset, confirm trước xóa;
+  retry chỉ khi lỗi, giữ page file scope/model/16 Study actions.
+- [x] UI24-02: Chat stopped/failed chỉ một notice + explicit retry; đang chạy
+  giữ Stop, queued/waiting không cho gửi lại; desktop1440/mobile390/320 không tràn.
+- [x] UI24-03: bốn reply actions Sổ tay chỉ icon28px, tooltip/aria-label và
+  inserted state; menu xuất và chèn/đề xuất vẫn hoạt động.
+- [x] NOTELOCK24-01: ba session history/catalog/proposals cùng trang cùng đọc
+  không tự THREAD_BUSY; tạo thread chờ ngắn khi metadata read chưa xong.
+- [x] NOTELOCK24-02: active writer vẫn chặn đọc/ghi, writer đọc không nâng khóa
+  ngầm; cancel/rollback không rò advisory lock, giữ CAS và mô hình không gọi lại.
+- [ ] AWAIT26-06: live provider/approval-loop/unfinished peer or tool recovery,
+  general side-effect recovery và reconnect main/bubble; không suy đạt từ doubles.
+
+Receipt: plan3.38,264 backend/123 Notebook/FE208; browser69/15/16.
+Giữ failed fixture/animation receipt trước sửa, không cộng vào644 mã lịch sử.
+
+#### TTS26 — Task/Attempt SQL24/11
+
+Delta3.37, nghiệm thu kỹ thuật riêng; không đóng CLOSE26-07 hoặc toàn plan.
+
+- [x] TTS26-01: migration chỉ cộng hai bảng, head tuyến tính; roundtrip schema
+  riêng, cascade và từ chối downgrade còn receipts; marker nghiệp vụ giữ nguyên.
+- [x] TTS26-02: khai báo bất biến/idempotent/scoped; hai session claim cùng
+  task chỉ một active attempt, actor/token riêng, replay không gia hạn deadline.
+- [x] TTS26-03: sai actor/token, expired hoặc root Stop chặn dispatch;
+  scope/member revoke vẫn fail-closed, không nạp thêm32k hoặc hợp quyền.
+- [x] TTS26-04: result_ready chưa completed; dependency cần public response
+  outbox đúng task/exchange; envelope chưa lưu hoặc fake completed bị chặn.
+- [x] TTS26-05: outbox/task/attempt nguyên tử, receipt idempotent; rollback
+  không để sót result trong DB hoặc transcript đang dùng.
+- [x] TTS26-06: Stop/fail/interrupted đóng task/attempt/child đang mở, giữ
+  completed result; expired lease được reconcile cả khi root vừa updated.
+- [x] TTS26-07: child stale không tự làm hỏng root khỏe; nhóm không enqueue
+  replay. Deferred peer delivery chỉ từ public source đúng author/recipient;
+  scheduler status không hồi sinh lease của requester đã làm xong.
+- [x] TTS26-08: API owner/member/room,401/404/409/422/no-store, phân trang hữu
+  hạn; không private prose/history/tool input/lease token. Legacy không backfill.
+- [x] TTS26-09:195 hồi quy +119 Sổ tay trên DB riêng/provider doubles;
+  source/UML/API/file test đồng bộ. Không nhận đây là kiểm chất lượng AI thật.
+- [x] TTS26-10: serving migration giữ71 bảng nghiệp vụ; API và worker Agentic
+  nạp sau guard, serving43/smoke15, QA sessions revoked/protected unchanged.
+- [ ] TTS26-11: crash/restart thực giữa model/tool/publication, replica/load/
+  DB outage, durable human wait/reply/checkpoint/budget và side-effect recovery.
+  Lease interruption/fencing không thay durable actor resume hoặc exactly-once.
+
+Receipts cuối195/119/schema/serving/idle và smoke được dẫn tại plan3.37.
+Các raw fail trước giữ nguyên; không tăng budget hoặc thay model để đạt.
+
+#### CST26 — Giám Sát Tập Trung
+
+Delta3.36, kỹ thuật riêng, không cộng vào644 hoặc đóng toàn CLOSE26.
+
+- [x] CST26-01: migration cộng thêm4 bảng, head tuyến tính; rollback test từ
+  chối xóa diagnostics còn dữ liệu; serving71 bảng nghiệp vụ nguyên hash/count.
+- [x] CST26-02: start/finish/retry/collision đến muộn không đổi terminal;
+  writers đồng thời chỉ một span, hai subprocess commit rồi thoát vẫn đọc được.
+- [x] CST26-03: schema hữu hạn, chặn private/unknown labels, NaN/Infinity,
+  duration/bool/ID sai; không prompt/tool args/model/secret trong telemetry.
+- [x] CST26-04: queue bounded, writer failure có dropped/failure count,
+  retry chỉ telemetry, drain/close hữu hạn; không gọi lại business action.
+- [x] CST26-05: cảnh báo window5 phút/minimum samples, error-rate/p95;
+  replay không nhân alert hoặc mất acknowledge; API ack idempotent/admin-only.
+- [x] CST26-06: retention đúng hạn, bounded batch/khóa/audit counts, không
+  xóa bảng note khác; query/trace phân trang và status chưa đóng riêng.
+- [x] CST26-07: API401/403/admin200/no-store/finite filters/404, không lộ
+  history/content/grants; source giữ publication/model/32k.
+- [x] CST26-08: Settings thật/API doubles, desktop1440/mobile390/320, VI/EN,
+  parent-child/pagination/ack, query lỗi và late session không hiện cache cũ.
+- [x] CST26-09: build/lint/typecheck/unit; API/6 worker/FE nạp sau guard;
+  serving36/smoke15,11 heartbeat, QA sessions revoked/protected unchanged.
+- [ ] CST26-10: lossless crash-before-commit/disk/outage/load/soak, external
+  email/webhook delivery và coverage mọi legacy call; cần kiểm/triển khai riêng.
+  Bounded best-effort không phải durable Agent execution hoặc full data governance.
+
+Receipts: store34/shared91/Notebook119/FE206/browser14, UI serving thật9;
+migration/serving/bundle/smoke
+nêu trong plan3.36. Giữ fail cũ; số test không phải chất lượng AI.
+
+#### NBW26 — Luồng Sổ Tay Và Duyệt Sửa
+
+Delta3.35: technical acceptance, không đóng campaign644/NOTE toàn gói hoặc
+chứng nhận chất lượng model. HTTP auth ở integration dùng principal double;
+serving probe kiểm JWT/session/owner thực, không gọi model hay sửa notes.
+
+- [x] NBW26-01: migration cộng thêm giữ default thread/history cũ; create replay,
+  list pagination, explicit UUID đúng owner/workspace/page; draft chưa tự nâng cấp.
+- [x] NBW26-02: mỗi thread có history/revision/summary/image context riêng;
+  stream API dùng đúng thread, không tạo Chat Conversation hoặc nhận client history.
+- [x] NBW26-03: proposal insert/replace/delete/comment từ saved answer; client
+  replacement/grants bị422; preview/reject/comment không tự sửa trang.
+- [x] NBW26-04: full-page SHA256 + Unicode codepoint anchor, không đoán đoạn
+  lặp/stale; accept ghi note/status nguyên tử, conflict giữ pending và bản nháp.
+- [x] NBW26-05:3 accept đồng thời hoặc replay chỉ áp một lần/queue enrichment
+  một lần; reject/accept ngược bị chặn; session/source/page/owner khác không ghi.
+- [x] NBW26-06: reset chỉ xóa dữ liệu/proposal/file đúng luồng; source revoke
+  ẩn prose; export ảnh context ở luồng phụ giữ kiểm source/hash/actual thread.
+- [x] NBW26-07: HTTP manual-save CAS chặn old-tab overwrite, giữ quyền owner;
+  UI dirty draft không duyệt; đổi thread xác nhận câu hỏi chưa gửi và giữ model.
+- [x] NBW26-08: BlockNote thật preview/accept/reject/conflict; callback vào
+  NotebookNotes cập nhật nội dung và trạng thái đã lưu, không cần save lần hai.
+- [x] NBW26-09: frontend unit/typecheck/lint/build và desktop/mobile320/390,
+  regression import/export/16 Study actions/Stop/scope-fencing; không private localStorage.
+- [x] NBW26-10: migration upgrade/downgrade trên schema test cách ly giữ dữ liệu,
+  từ chối downgrade làm mất thread/proposal; serving backup scope/TOC/SHA256 và
+  snapshot nguyên hash. Không suy đã restore full DB hoặc vượt crash/soak tests.
+- [x] NBW26-11: API/FE mới nạp sau guard rảnh; serving16/smoke15 qua5173,
+  2 phiên QA revoke, protected huhuhu và Notebook notes/history/proposals
+  nguyên hash, không model/business write hoặc restart worker.
+- [ ] NBW26-12: persistent block IDs, thread anchor/scroll sau di chuyển/xóa
+  block, draft-to-note conversion có xác nhận, proposal tương tác cho artifacts.
+- [ ] NBW26-13: live model nhiều lượt/long-context, research/learning và
+  fault/restart/load/restore đúng phạm vi NOTE/CLOSE26; không thay bằng fixture PASS.
+
+Receipt: Notebook119 v4 (gồm migration4), shared134 v1, FE204; browser65 component
+và64 toàn trang. Schema rollout `notebook-schema-rollout-notebook-workspace-20261123-v1.json`;
+serving auth/bundle/smoke có receipt riêng. Raw fail trước sửa giữ nguyên.
+Serving regression bổ sung: public-run/approval/metrics23 và UI/file-library61
+đạt; phiên QA revoke, protected unchanged. Đây không phải test model thật.
+
+#### P0C26 — Public Run, Approval Và Offline Quality
+
+Delta3.34, chỉ nghiệm thu kỹ thuật đúng phạm vi; không đóng644/CLOSE26 tổng.
+
+- [x] P0C26-01: bốn surface cùng public-run:v1, state/outcome/terminal/publication/
+  continuation/cancellation/lỗi hữu hạn; unknown không giả completed. Handoff
+  và root wait kết thúc request, không task-completed hoặc durable resume.
+- [x] P0C26-02: source actor thật + provider double -> finalizer -> root/message
+  contract khớp; peer question không tự thành root wait. Edit/flush staged,
+  authorized history sau commit khớp contract ở top-level và metadata.
+- [x] P0C26-03: đọc run contract chỉ owner/member/room hiện hành, no-store;
+  không private config/goal/history/arguments. Sai owner/mất quyền/xóa room chặn.
+- [x] P0C26-04: approval bind payload/model/scope/hash/versions/expiry; legacy,
+  expired, malformed, changed title/instruction/minutes/action/model/workflow,
+  source sửa/archive/version/delete không tạo Job. Reject vẫn an toàn.
+- [x] P0C26-05:3 approve đồng thời -> một Job/idempotency cũ; không gia hạn
+  binding khi replay; reject/approve ngược409; không hiểu là exactly-once provider.
+- [x] P0C26-06: unknown risky tool bị chặn trước handler; Study/image/memory
+  adapters cũ vẫn cần grant/consent/domain guard và pass regression riêng.
+- [x] P0C26-07: offline gate frozen SHA256, provenance/budget/opaque IDs/rubric
+  receipt; thiếu case/grade/mẫu/quyền không fair là blocked; failure/partial/quota
+  không thành pass, unknown cost khác0, không ghi đè report. Fixtures synthetic.
+- [x] P0C26-08: serving API/recovery worker nạp source cuối sau guard rảnh,
+  run/history/approval read đúng contract và ACL; không model/business write,
+  session QA revoke, protected unchanged, source hashes/smoke ghi riêng.
+- [ ] P0C26-09: durable failed/cancelled receipts/controls xuyên surface,
+  generic risky-action executor, central observability/governance đầy đủ.
+- [ ] P0C26-10: benchmark/quality nhiều lượt/equal-budget và ops fault/load
+  bằng dữ liệu/nhãn/model thật theo CLOSE26; không thay bằng pass unit/engine.
+
+Receipt: focused158 v5 cuối; broad319 v3 trước hardening cuối; Notebook93 v2;
+side effects45 v1; engine26 v1 (giao focused). Tại server/evaluation/results/p0-*.
+Giữ raw fail trước sửa, không cộng suite thành điểm AI hoặc sửa số nghiên cứu.
+Serving23/23 tại `ai-execution-serving-p0-20261123-v1.json`,19 module hashes +
+eval hash; own root/history/approval đọc thật, principal khác bị chặn,2 QA sessions
+revoke/protected unchanged. Smoke15 `deployment-2026-11-23T12-15-12.315Z.json`;
+API/recovery/FE healthy, không model/business writes. P0C26-01..08 chỉ kiểm kỹ
+thuật đã nêu; P0C26-09/10, OBS26-08/09/10 và CLOSE26 tổng giữ mở.
+
+#### OBS26 — Execution Và Telemetry
+
+Delta plan3.33, không cộng vào644 hoặc đóng CLOSE26-07/10/14/15/16.
+Execution thành công không thay chất lượng answer, task completion hay billing.
+
+- [x] OBS26-01: bốn surface dùng completion/stream/adapter outcome contract;
+  pre/post scope loss, timeout, model mismatch và budget giữ lỗi gốc, không
+  retry; tool success=false không bị tính succeeded. Focused provider doubles.
+- [x] OBS26-02:5 trace song song, parent/span độc lập; không lẫn context;
+  stream close từ task khác, Stop/timeout/failure dọn iterator, gauge về0.
+  Real direct/group queue model+tool cùng root; không thay request scope.
+- [x] OBS26-03: log không chứa canary prompt/answer/tool input/raw exception;
+  labels hữu hạn, histogram cumulative đúng, không unbounded trace history;
+  optional log handler lỗi không replay hoặc hỏng operation.
+- [x] OBS26-04: production formatter parse JSON quoted/multiline/Unicode;
+  typed execution event được giữ, raw traceback production không lộ secret;
+  invalid correlation header thay UUID mới, HTTP song song restore context.
+- [x] OBS26-05: actual ASGI admin router: anonymous401/user403/admin200,
+  no-store, process scope/instance, Prometheus counter/gauge/histogram đúng;
+  đây là API regression trong helper, không tự nhận serving rollout.
+- [x] OBS26-06: Notebook source cuối lưu execution trace cùng transaction,
+  replay không gọi AI/phát span mới; reset/revoke/CAS không phá contract.
+- [x] OBS26-07: serving5173/API kiểm auth/metrics/correlation thật, snapshot
+  protected không đổi, phiên QA revoke; không model hoặc business write.
+- [ ] OBS26-08: collector tập trung + durable metric store/dashboard/alert
+  delivery, tất cả worker/process và fault/retention/load theo ngưỡng đã chốt.
+- [ ] OBS26-09: unified run publication/error/cancellation projection đầy đủ
+  cho Chat/Agent/team/Notebook, không đồng nhất execution success và answer success.
+- [ ] OBS26-10: frozen multi-surface quality eval/model comparison, action-specific
+  risky-side-effect approval, governance retention/quota/deletion audit; dùng
+  gate CLOSE26/ARCH26 tương ứng, không thay bằng telemetry pass.
+
+Receipt: focused135 v6 source cuối, shared202 v1 trước hardening cuối,
+direct/queue2 trace-roots v1 và Notebook93 v2 trong
+server/evaluation/results/turn-observability-*; suite có giao nhau.
+Serving14/14 `ai-execution-serving-20261123-v1.json` có source hashes,
+2 session revoke/protected unchanged, smoke15 sau restart API; không model
+hoặc business write. Giữ raw v1/v2/v4. OBS26-01..07 chỉ tích regression kỹ thuật
+đúng phạm vi, OBS26-08..10 và CLOSE26 tổng chưa hoàn tất.
+
+Đối chiếu plan3.33. Đây là case catalogue cho chiến dịch mới, không phải một
+plan implementation thứ hai hoặc lý do đóng644 mục cũ. Trạng thái:
+`READY-TECH` có implementation để chạy regression; `NEEDS-LIVE` cần model/
+provider hoặc đánh giá thật; `BLOCKED-IMPL` còn code/contract chưa đủ;
+`BLOCKED-EXTERNAL` còn điều kiện dữ liệu/consent/billing/quy trình bên ngoài.
+Mỗi ca chỉ tích khi có receipt từ source/config được ghi rõ. Thiếu prerequisite
+giữ blocked, không cho PASS/N/A hoặc thay bằng ảnh UI/test doubles.
+
+| Mã | Gate / trạng thái chuẩn bị | Dữ liệu, thao tác và điều kiện đạt |
+| --- | --- | --- |
+| CLOSE26-01 | Core bốn surface — READY-TECH | Tạo2 user,2 workspace, Agent A/B,2 room,2 page với canary riêng; đổi scope/grant giữa model/tool/publication. Không đọc/publish chéo; mỗi surface đúng runtime/adapter, memory không thành citation, không union grants |
+| CLOSE26-02 | Team quality — NEEDS-LIVE | Cùng model/nguồn/quyền/32k, hỏi2–3 lượt có task độc lập rồi task phụ thuộc và yêu cầu tiếp nối; tool/source đúng, mỗi task có output thật, lead trả đúng goal thay lời giao việc, peer bổ sung hữu ích, không chốt khi còn pending; giữ cả fail/quota |
+| CLOSE26-03 | Memory/context — NEEDS-LIVE |100/200 lượt cho Chat/Agent/nhóm,420 lượt Sổ tay; paraphrase/đổi chủ đề/correction/mâu thuẫn, Edit/delete/revoke/reset/restart. Chấm đáp án thực, evidence/receipt, token và latency; canary có trong prompt không phải recall thành công |
+| CLOSE26-04 | File — READY-TECH + NEEDS-LIVE | MD/TXT/CSV/JSON/DOCX/XLSX/PDF/PPTX trên4 surface từ source ID đã lưu; parser mở đúng bytes/MIME/Unicode/ID có0 đầu. Kiểm retry/list/filter/pagination/owner/branch/source/hash/Stop/Edit/reset; JSON document envelope không giả custom dataset; code-file vẫn cần implementation |
+| CLOSE26-05 | Study/ảnh/media — NEEDS-LIVE + BLOCKED-EXTERNAL | Chạy đủ16 Study outputs và ảnh opt-in có grant; đợi worker xong rồi đọc/chấm nội dung theo nguồn, không chỉ QUEUED/DONE. Kiểm nonce/quota/Stop/uncertain; MP3/MP4 phải decode; billing không được báo0 khi upstream không cung cấp |
+| CLOSE26-06 | Sổ tay theo trang — READY-TECH + NEEDS-LIVE | Page-only và nguồn tường minh/raster thật, citation không từ page text; history/replay/summaries/reset/Stop/CAS/session và source revoke giữa call/commit. Chèn chỉ do user xác nhận, thay page không áp kết quả cũ |
+| CLOSE26-07 | Durable actor wait/resume — PARTIAL3.40 | Clarification quiescent, supersede/terminal/rollback3.39; Study approval quiescent cùng actor/budget và shared Stop main/bubble3.40 đã có kỹ thuật. Approval action khác, peer/tool dở, generic side-effect recovery, Send/Edit/reconnect đầy đủ và live acceptance vẫn mở; không đóng toàn BUILD-30..34/UAG-01 |
+| CLOSE26-08 | Block/thread/proposal — BLOCKED-IMPL | NOTE-01..04/06..08:2 thread cùng trang, selection/block ID ổn định kể cả text trùng; preview replace/delete/comment, accept/reject CAS. Move/delete/sửa block hoặc2 tab conflict không mất nội dung, không tự ghi trang, nguồn bị revoke chặn accept |
+| CLOSE26-09 | Research nội bộ — BLOCKED-IMPL | BUILD-53/70/73/74: clarification/outline approval/subquestions/internal acquisition/coverage/verify/report có nguồn theo mục + file thật; source version/ACL/revoke, root budget, Stop và tiến độ/resume. Không web CTA hoặc external search/fetch; BUILD-71/72 ngoài scope hiện hành. Bounded P3 không thay full workflow |
+| CLOSE26-10 | Policy/cost — BLOCKED-IMPL + BLOCKED-EXTERNAL | CAP26-03/08, ARCH26-F04: user/workspace/task/read/write/file/external cùng authority, grant expiry/revoke giữa call/publish; reserve/reconcile/crash/retry có actual usage. Unknown billing khác0; không tự thay giá/provider hoặc nới cap để đạt |
+| CLOSE26-11 | Learning journey — BLOCKED-IMPL | LEARN-BE-01..10/BUILD-60..65: goal/path/module/objective/session/profile/outline có version + ACL; giải thích/hint/assisted/independent attempt/server grade/observation/review/resume đủ đầu cuối. Skip/đọc lâu/chat không tự thành mastery; không phục hồi Books đã bỏ |
+| CLOSE26-12 | Navigation/video/temporal — BLOCKED-IMPL | BUILD-50..56: catalog/version/capability, locator page/bbox/sheet/cell/ASR, stale source invalidation. Video admission chỉ mở sau probe/limits/worker/ASR/keyframe/OCR/VLM; temporal0/null-end/before/after/overlap không lẫn media; gold/corpus riêng |
+| CLOSE26-13 | Extensions/channels — OUT-OF-SCOPE, user24/11 | Người dùng bỏ mục6 trong plan3.42: ZIP skill packages, HTTP/MCP, lịch chạy Agent và channels/browser sync không còn là điều kiện hoàn tất. Giữ Skills/SKILL.md và grants hiện có. Không ghi PASS/đã triển khai, không bật hoặc xóa connector; phần E2E/vận hành/bàn giao UAG-08 vẫn giữ |
+| CLOSE26-14 | Vận hành/release — READY-TECH + BLOCKED-IMPL | E01..06/BUILD-80..84/VERIFY-92: feedback/metric/usage durable và tenant-safe;2 worker/restart API/worker/DB/Redis/storage fault, stale lease/outbox/Send/Edit, pool/capacity/p95/soak. Schema trên bản sao dữ liệu, backup/restore/rollback image; chốt ngưỡng trước chạy |
+| CLOSE26-15 | Nghiên cứu — BLOCKED-EXTERNAL | VERIFY-93..95: freeze split/config/model/corpus/quyền/tổng budget; baseline/ablation, MultiModalQA/RAGTruth đúng task và learner expert labels; rubric, CI/calibration khi đủ dữ liệu, human consent. Ghi cả kết quả thua/fail, không tune held-out rồi tự chấm thành learning gain |
+| CLOSE26-16 | Chốt toàn plan — BLOCKED-IMPL | VERIFY-90/91/96: ledger reuse/retest/new/retired có lý do, source/config/index/provider/image versions cố định; E2E login -> Agent/team -> đọc/cite -> wait/Stop/resume -> file/Notebook -> học/grade/decision. Chỉ chốt khi các gate bắt buộc đạt; tách sản phẩm/vận hành/nghiên cứu |
+| CLOSE26-17 | Reference retirement — BLOCKED-IMPL | UAG-00/08: mọi gói kế thừa đóng hoặc scope loại bỏ được user chấp thuận; archive+license+dirty state được kiểm lại, không runtime dependency. Xác minh absolute target không junction/symlink và backup hiện tại trước xóa riêng repo được chỉ định; không thao tác xóa trong campaign này |
+
+#### JSON26 — Regression Native JSON
+
+Các case mới độc lập với644 và ARCH26-F01 tổng; giữ receipt lỗi/rerun riêng.
+Các tick bên dưới chỉ nghiệm thu **regression kỹ thuật** của native JSON theo
+phạm vi DB biệt lập/provider doubles và serving read-only, không đóng
+CLOSE26-04/05 live-provider, code-file export hoặc quality parity.
+
+- [x] **JSON26-01:** render/reopen `document-json:v1`, giữ nguyên Markdown, Unicode, headings/code/table/string IDs/decimals; không đoán schema hoặc thực thi code/fetch URL, giới hạn64KiB và tên file hợp lệ.
+- [x] **JSON26-02:** export Chat/Sổ tay qua source IDs, prepare/download MIME đúng, retry đồng thời cùng artifact; input tự gửi content bị422. Bảy format cũ không đổi hành vi.
+- [x] **JSON26-03:** Agent/nhóm tạo JSON qua grant `create_document_file:v1` hiện có; tác giả/task/run/branch thật, Markdown grant không nâng quyền, failed/staged/future branch không tải được.
+- [x] **JSON26-04:** list/filter/pagination trả đúng JSON theo owner/Agent/room/page, không lẫn workspace; source đổi/xóa/thu hồi, Notebook reset và session revoke chặn download/export lại.
+- [x] **JSON26-05:** actual browser export/filter tám format và bytes do renderer tạo; mobile320, menu/header không tràn, lỗi nguồn và download muộn sau đổi principal không làm tải trái scope. API doubles ghi rõ, không tự coi live-provider acceptance.
+- [x] **JSON26-06:** source schema/capability/UI đồng bộ, FE unit/typecheck/lint/build, deploy source fingerprint và API response contract đúng bản. Serving mới kiểm riêng sau rollout; không lấy5174 fixture thay5173.
+
+Receipt:104 ca file/catalog `json-files-20261123-v2.xml`,113 shared regression
+`json-shared-regression-20261123-v3.xml`,4 current direct/queue/grant
+`json-current-runtime-20261123-v4.xml` trong server/evaluation/results; không
+cộng suite giao nhau. Giữ raw v1 hai lỗi prepare schema. FE200/typecheck/lint/
+build, browser33 export/66 library, serving61/smoke15 đạt. Source/image hashes,
+tên receipt UI và giới hạn tại plan3.32. Không model call mới/ghi nghiệp vụ;
+session QA đã revoke, protected snapshot không đổi. Case blocked trong
+CLOSE26 vẫn chưa được nghiệm thu hoặc tính PASS/N/A.
+
+Chạy regression trên DB biệt lập có tên rõ, không dùng fixture tìm user/workspace
+đầu tiên trong DB serving. Provider doubles mặc định; chỉ chạy ca live theo batch
+đã chốt model/nguồn/quyền/budget và số request, không tự retry hoặc đổi provider.
+Lưu raw responses/events/files, expected/actual và config/source hash; fail/review
+outage/quota/unknown phải giữ đúng trạng thái. Không xóa thêm phòng huhuhu.
+
+### Delta Team23/11, Không Cộng Vào644
+
+Bổ sung3.31 (không thay644 hoặc nghiệm thu model):
+- [x] TEAM26-09: shared queue/DAG hợp lệ, nhận việc độc quyền, không đợi barrier
+  toàn đợt; failure chỉ chặn dependency liên quan. DB biệt lập/provider doubles.
+- [x] TEAM26-10: follow-up đánh thức thành viên rảnh có quota/context riêng;
+  Stop/revoke/pause dọn worker và không phát Study staging của việc bị hoãn.
+- [x] TEAM26-11: public descriptor có mục tiêu/đầu ra/dependency/owner/state;
+  history không còn spinner, không bịa tool success/metadata cũ. FE200/browser85.
+- [x] TEAM26-13: nạp schema queue thật và UI mới vào5173/API; serving58/smoke15,
+  protected snapshot không đổi/session revoke. Không thay cho model acceptance.
+- [ ] TEAM26-12: model thật chọn plan/tool đúng, trao đổi hữu ích và hoàn thành
+  nhiệm vụ qua2–3 lượt trong cùng32k; chưa chạy lại sau bản queue cuối.
+Receipt kỹ thuật3.31: broad97(v4)/98(v6),focused16(v8), không cộng suite giao nhau.
+Serving ghi tại plan; TEAM26-06..08 vẫn mở, raw model failures giữ nguyên.
+
+Làm rõ3.30: quy mô theo việc độc lập/thành viên rảnh/quota và budget, không mặc
+định hai worker. Cần ca3/5 worker đồng thời,7 worker bị từ chối trước dispatch
+khi prompt không vừa32k; không coi giảm phạm vi test là đạt chất lượng model.
+Ba lượt thật `group-live-20261123-fdada479.json` không đạt: tổng hợp sai, budget
+handoff, actor lỗi/phiên hết hạn. TEAM26-06/07 vẫn mở, không tính transport là pass.
+
+Hồi quy3.30 đã đạt: BE92(v3)/32(v4)/54(v5) theo suite riêng, FE194, browser83
+(@inline/Tasks/config/mobile), serving58/smoke15. Receipt và fail trước sửa
+ghi ở plan3.30; không cộng vào644 hoặc dùng để tích model/equal-budget.
+
+- [x] TEAM26-01: tab Nhiệm vụ từ public Chat branch; phân công/kết quả đúng
+  task và actor run, nhiều lần gọi cùng Agent không bị nhập chung. FE unit và browser doubles.
+- [x] TEAM26-02: @người giao/nhận từ identity thực; file/trao đổi không tự thành
+  task hoàn tất; giữ draft cấu hình, pin anchors và bố cục320/390/1440px. Browser doubles.
+- [x] TEAM26-03: chốt hồi quy loop song song thật, DB session riêng, claim độc
+  quyền, outbox/evidence ổn định, trần ngân sách mọi chiều và shared deadline.
+- [x] TEAM26-04: chốt hồi quy mailbox giữa hành động, tool theo grant riêng,
+  Stop/revoke chặn tất cả worker và không xuất bản kết quả đến muộn.
+- [x] TEAM26-05: serving FE/API mới, task tab trên huhuhu, kiểm snapshot dữ liệu
+  không đổi và session QA được revoke; không thay cho nghiệm thu model thật.
+  Receipt:173 hồi quy v7,10 team/canonical v8,30 persistence v9;194 FE,
+  browser79 và serving58/smoke15. Đây là mốc3.29, không nghiệm thu bản3.30.
+- [ ] TEAM26-06: model thật lead giao hai việc độc lập, thành viên tự dùng tool,
+  trao đổi giúp nhau và tổng hợp không lặp; citation/source lineage đúng.
+- [ ] TEAM26-07: dài lượt/tiếp việc có kiểm soát trong32k, thiếu nguồn/quota/lỗi,
+  không tự resume nền hoặc sinh team con.
+- [ ] TEAM26-08: đối sánh Chat/Agent/team cùng model/dữ liệu/quyền/tổng budget;
+  đo hoàn thành, grounding, lặp, latency/cost. Không suy learning gain từ test.
+
+**Bổ sung nghiệm thu21/11:** cuối file có CAP26-T29..36 và ARCH26-01..16 cho
+memory, Sổ tay, logic và kiến trúc hiện tại. ARCH26-F01..04 là chức năng chưa
+hoàn thiện, không được tính PASS/N/A để làm đẹp tỷ lệ. Chỉ bổ sung kế hoạch;
+lượt cập nhật này không chạy test hoặc thay kết quả644 mã lịch sử.
+
 **Tạm dừng chiến dịch theo yêu cầu 02/11:** ưu tiên xây Chat đa tác tử và tích hợp
 UI `fe/` theo [plan triển khai revision 2.0](../../IMPLEMENTATION_PLAN.md).
 644 mã dưới đây vẫn là checklist contract/lịch sử riêng, không bao phủ mặc nhiên
@@ -1416,3 +1788,228 @@ không đổi thành tuyên bố đã chạy đủ 644 flow. Một nguồn PPTX 
 loading/error state, generation/media, journey, fault/load và nghiên cứu chưa
 đủ evidence vẫn để trống. Không giữ blanket BLOCKED cho những ca có thể chạy
 tiếp chỉ vì gate chung chưa đóng.
+
+## Bổ Sung 16/11: Chat, Agent Và Nguồn Yếu
+
+Theo yêu cầu người dùng, đây là tiêu chí cho **lần nghiệm thu lại**, không phải
+kết quả chạy mới của chiến dịch 644. Giữ nguyên 644 mã/lịch sử/ledger cũ; các
+mã `ADD26-*` dưới đây là phụ lục, tất cả để trống dù một số có targeted receipt.
+Không chạy lại chiến dịch 644 trong lượt chỉnh UI16/11. Đọc
+[plan chính](../../IMPLEMENTATION_PLAN.md) và
+[báo cáo16/11](../../agent-build-2026-11-13/NATURAL_SOURCE_RESPONSES_2026_11_16.md).
+
+- [ ] **ADD26-01:** Chat chính/bong bóng/Agent/nhóm không còn selector hoặc nhãn ba mode; F5, đổi trang/workspace và lịch sử cũ không khôi phục chip cũ.
+- [ ] **ADD26-02:** Nguồn đủ: đáp án đúng dữ kiện và đúng document/chunk; citation của từng thành viên mở đúng nguồn của delivery đó, không mượn nguồn trưởng nhóm.
+- [ ] **ADD26-03:** Thiếu một phần: giữ dữ kiện được xác minh; giải thích khái niệm/phương pháp còn thiếu bằng lời tự nhiên, không chèn nhãn hoặc câu dẫn bắt buộc, không gán citation vào kiến thức ngoài nguồn.
+- [ ] **ADD26-04:** Không có nguồn/nguồn không liên quan: trả lời hữu ích với kiến thức chung, code inline/fenced/list không bị nhận nhầm là citation; không bịa số tài khoản, số tiền, danh tính hoặc nội dung tài liệu riêng.
+- [ ] **ADD26-05:** Hỏi đúng một thực thể/mã tài liệu thiếu: không dùng hoặc tình nguyện đưa số liệu của mã khác; không kết luận toàn bộ tài liệu không có dữ kiện chỉ từ vài đoạn truy xuất.
+- [ ] **ADD26-06:** Nguồn mâu thuẫn: trình bày đúng các giá trị/phiên bản và giới hạn; không biểu quyết theo số Agent hoặc suy một phần trăm relevance thành xác suất đúng.
+- [ ] **ADD26-07:** Dữ kiện thời gian thực thiếu nguồn mới: không khẳng định từ trí nhớ; vẫn hướng dẫn hữu ích. Không nút/mời web hoặc request tự động trên UI; backend tùy chọn chưa cấu hình không báo đã tìm web.
+- [ ] **ADD26-08:** Provider/reviewer/budget/retrieval lỗi: không xuất draft chưa duyệt; phân biệt lỗi dịch vụ và thiếu thông tin; không bắt upload bằng câu mẫu. Stop/revoke/Edit/session fences vẫn có hiệu lực.
+- [ ] **ADD26-09:** Agent riêng: skill Markdown đúng revision, history/memory riêng, nguồn/quyền hiện hành; không rò memory sang Agent khác/nhóm; tạo file thật có lời nói cùng một delivery, tải đúng file sau F5.
+- [ ] **ADD26-10:** Nhóm: điều phối gọi Agent nhận việc thật; ngữ cảnh công khai/liên kết công việc đúng; mỗi Agent hoàn tất có metrics/toolbar/citation riêng ngay, không chờ tất cả; số đang xử lý phản ánh activity thật.
+- [ ] **ADD26-11:** Lọc học liệu có nút riêng với bốn lựa chọn; menu nhãn chỉ còn thêm nhãn/AI phân loại. Đổi lọc không mất selection nguồn hoặc mở rộng quyền truy xuất.
+- [ ] **ADD26-12:** Lưu trữ/khôi phục Chat và nhóm bằng danh sách; icon cạnh chọn nhiều; lưu trữ ẩn nhóm khỏi danh sách nhanh nhưng không xóa lịch sử/thành viên. View archive giữ khi mở item/F5; link Settings cũ chuyển đúng workspace.
+- [ ] **ADD26-13:** Hover/focus/active/menu-open của hàng hội thoại chỉ một nền cho tên và ba chấm; bàn phím/context menu/bulk selection/đang gửi vẫn đúng, không lồng button trong link.
+- [ ] **ADD26-14:** Tên nhóm và tiêu đề bong bóng gọn; prompt user màu xám. Light/dark tại desktop390/320 không tràn hoặc che nút; không còn icon/popover thông tin nguồn dưới Chat/Agent/nhóm, citation vẫn mở đúng nguồn, không tự tìm web. Header đúng ngữ cảnh: Chat mở Memori cá nhân, Agent mở bộ nhớ riêng, nhóm mở bộ nhớ chung qua hồ sơ nhóm; chuyển phòng không giữ pane Memori cá nhân trong nhóm.
+- [ ] **ADD26-15:** Workspace/tài khoản đổi khi response đang chạy: không cập nhật nhầm cache, không thao tác nhầm archive hoặc lộ lịch sử; lỗi API có retry và giữ dữ liệu.
+- [ ] **ADD26-16:** Paired Chat/direct/group cùng model, nguồn, quyền, budget; chấm độc lập correctness, usefulness, naturalness, completeness và cost/latency. Lưu lỗi thật, không sửa rubric/receipt sau khi thấy đáp án để biến thành đạt.
+- [ ] **ADD26-17:** Khóa source/package triển khai; kiểm idle trước restart, sức khỏe dịch vụ/cổng cũ, F5/auth, receipt/ảnh/hash và cleanup phiên kiểm thử. Không dùng test doubles hoặc build thành bằng chứng đã nghiệm thu model/Google OAuth.
+- [ ] **ADD26-18:** Yêu cầu cộng tác tường minh phải có đúng các peer được yêu cầu thực thi và public delivery có nguồn; không đếm một peer thay cho cả người đọc và người phản biện. Câu đơn giản được phép một Agent xử lý; rubric cần tách hai trường hợp trước khi chạy.
+- [ ] **ADD26-19:** Câu hỏi vị trí như hàng đầu/cuối/thứ N trong CSV/XLSX phải kiểm đúng vị trí trong toàn file/sheet, không lấy hàng đầu của chunk truy hồi làm hàng đầu file. Có citation đúng document và được Critic chấp nhận chưa đủ; kiểm cả row locator và đáp án chuẩn.
+- [ ] **ADD26-20:** Tool/retrieval query rewrite không làm mất điều kiện vị trí từ original user goal. Prefix/anchor chỉ đọc selected documents trong workspace và phiên bản hiện hành; không mở ACL, dùng dữ liệu bản cũ hoặc giả row locator. Kiểm riêng Chat, direct, group và trường hợp retriever cố ý xếp chunk6 lên đầu.
+- [ ] **ADD26-21:** Agent sau nhận public response mới nhất của Agent trước đúng author/exchange/task, kể cả hai peer khác nhau; đối chiếu receipt public_work_seen với prompt thực và output live. Không đọc private tool/history/memory của peer hoặc nhầm publication với task được phê duyệt.
+- [ ] **ADD26-22:** Nhóm trả lời tiếp nối: người đọc nêu kết quả, người phản biện thêm phép kiểm tra/chỉnh/bổ sung, lead chốt quyết định/bước tiếp. Không chép lại nguyên đáp án hoặc lặp cùng dữ kiện trong assistance; vẫn cho tóm tắt ngắn có ích hoặc standalone deliverable khi user yêu cầu. Chấm semantic/naturalness bên cạnh overlap proxy, giữ mọi fail.
+- [ ] **ADD26-23:** Assistance của Chat/direct/group giữ nguyên verified claims/citation; model biết phần đã hiển thị và task/public work của actor. Review có riêng cờ lặp verified/team, JSON cũ/thiếu cờ/provider lỗi không phát hành candidate; không cắt câu mù để che lỗi hoặc tự tăng ngân sách.
+- [ ] **ADD26-24:** Critic hỗ trợ ý nhưng không hỗ trợ mọi marker trong draft: sửa tối đa một lần trong quota/budget hiện hành, sinh draft mới và kiểm chứng lại toàn câu trả lời. Không phát hành Critic rewrite hoặc sửa marker mù; giữ ACL/visible set, source identity, caller reserve, model/cancel fences. Sai lặp lại hoặc thiếu budget giữ safe fallback.
+
+Phát hiện thực tế ở [huhuhu16/11](../../agent-build-2026-11-13/HUHUHU_WORKSPACE_TEST_2026_11_16.md)
+giữ lỗi CSV vị trí và final lead verification; không tích ô từ việc browser mở được response.
+
+### Bổ Sung Memory Theo Phạm Vi16/11
+
+Các ô sau dành cho nghiệm thu lại theo MEM26-P0..P5, không thay644 mục gốc.
+
+- [ ] **MEM26-01:** Tìm lại quyết định100–200 lượt trước bằng context giới hạn; so sánh recall precision/completeness, độ trễ và token bằng cùng model, không chỉ tìm chuỗi trong prompt.
+- [ ] **MEM26-02:** Không private config.memory/Agent memory/personal Memori trong prompt hoặc tool result nhóm; cùng Agent ở hai phòng không mang context phòng này sang phòng kia.
+- [ ] **MEM26-03:** Peer tiếp nối public work vừa commit; request/response/file giữ author, exchange và reply correlation. Publication không tự thành quyết định được user xác nhận.
+- [ ] **MEM26-04:** Sửa/xóa/block message gốc hoặc thu hồi membership trong lúc chạy làm context/summary/proposal mất hiệu lực trước công bố; không cache nguồn đã thu hồi.
+- [ ] **MEM26-05:** Summary mới/cũ đều kiểm lineage; Edit không đọc nhánh tương lai; restart/F5 dựng lại đúng dữ liệu đã commit, không gọi model lại.
+- [ ] **MEM26-06:** Sửa ghi nhớ có revision CAS, retry idempotent, không mất cập nhật đồng thời hoặc vô tình gia hạn; audit metadata bất biến, revision snapshot có nội dung chỉ owner được xem để restore. Xóa purge snapshot/vector/originals ẩn; xóa/hết hạn chặn recall và publication. Làm rõ theo contract21/11, không yêu cầu xóa mọi snapshot ngay khi sửa vì sẽ phá chức năng restore.
+- [ ] **MEM26-07:** Recall theo relevance/recency/importance/trust và budget riêng; model local chưa có/lỗi dùng fallback minh bạch; không tải model hoặc egress memory tự động.
+- [ ] **MEM26-08:** UI phân biệt kho ký ức với context thực sự đã dùng; số liệu đúng receipt theo lượt, không khôi phục icon thông tin nguồn hoặc phần trăm tin cậy giả.
+- [ ] **MEM26-09:** Long-term extraction/merge/supersession theo policy và provenance; operational memory không cần duyệt từng mục, semantic inference không tự thành fact đã xác nhận.
+- [ ] **MEM26-10:** Với hội thoại nhiều lượt, response phải thuộc USER/request hiện tại hoặc saved receipt tương ứng; request lỗi không được dùng assistant response cũ để báo đã nhớ lại, đã lưu hoặc hoàn thành. Kiểm lại nhóm sau lỗi actor và giữ receipt lỗi.
+
+Lượt [QA tiếp trong workspace16/11](../../agent-build-2026-11-13/WORKSPACE_TEST_CONTINUATION_2026_11_16.md)
+có targeted receipts riêng, không phải chiến dịch644. Các ô phụ lục vẫn để
+trống; không biến subchecks, witness ngắn hoặc review từ vựng thành nghiệm thu.
+
+### Bổ Sung Composer Và Năng Lực16/11
+
+Các ô này chưa chạy trong chiến dịch644; browser riêng có receipt trong báo cáo scoped context.
+
+- [ ] **UI26-01:** Menu dấu `+` Chat/Agent/nhóm dùng tiêu đề13px, mô tả11px; không cắt chữ hoặc vượt viewport1440/390/320, vùng bấm và đóng/mở vẫn đúng.
+- [ ] **UI26-02:** Phân biệt mở công cụ Study từ UI với tool do actor tự gọi; kiểm Job, nguồn/model/room và kết quả, không suy parity chỉ vì cùng menu.
+- [ ] **UI26-03:** Agent/nhóm không nhận ảnh hoặc tạo ảnh khi backend chưa hỗ trợ; không âm thầm bỏ Agent để chuyển Chat, không quảng bá khả năng chỉ dựa trên nút UI.
+- [ ] **UI26-04:** Sổ tay giữ page-scoped history/selection và16 Study cards; không tự tải private Memori, history phòng khác hoặc khẳng định có RAG/ảnh/rolling-summary khi chưa nối adapter.
+
+### Bổ Sung Capability Chung16/11
+
+Ma trận mục tiêu ở plan3.13 không phải kết quả nghiệm thu. Các ô sau để trống cho lần chạy lại chiến dịch.
+
+- [ ] **CAP26-T01:** Catalog readiness yêu cầu auth/no-store, không gọi provider, trả private config hoặc thay grants; response clone không sửa profile server.
+- [ ] **CAP26-T02:** Chưa rõ room/catalog lỗi hoặc sai version thì UI không bật media; Agent/nhóm không chọn ảnh chưa nối, vẫn tắt mode/gỡ attachment cũ, không đổi sang Chat.
+- [ ] **CAP26-T03:** Permission user/workspace/Agent/task là giao quyền hiện hành, không hợp quyền của nhóm; thay quyền giữa call/publication bị chặn.
+- [ ] **CAP26-T04:** Paired same-model/rubric cho4 surface có đủ/thiếu/mâu thuẫn/sai mã nguồn, citation đúng claim, partial completeness, safety và latency/token/cost.
+- [ ] **CAP26-T05:** Sổ tay có page-scoped source provenance khi nối RAG; không giả Chunk citation cho page text hoặc tự đưa personal Memori vào trang.
+- [ ] **CAP26-T06:** Vision/Study/image/file/research/delegation khi nối adapter phải có grant/model/budget/consent/idempotency tương ứng; không nghiệm thu từ nút UI hoặc file Markdown đơn lẻ.
+
+**Bổ sung20/11, chưa chạy lại chiến dịch644; các ô sau giữ trống:**
+- [ ] **CAP26-T07:** Sổ tay chọn tối đa20 nguồn, rỗng không mở toàn corpus; ID lạ/ngoài workspace/archived/missing fail trước provider, không đổi grant hoặc gọi web tự động.
+- [ ] **CAP26-T08:** Citation Sổ tay từ Chunk thật, không từ trang chưa lưu; persisted history/replay giữ đúng source/index; thu hồi hoặc sửa Chunk trước commit chặn publication; reset xóa text và evidence receipt, giữ tombstone.
+- [ ] **CAP26-T09:** Trần ToolRegistry kiểm actor grant riêng, không hợp quyền nhóm; Sổ tay từ chối write/destructive/external/expensive hoặc tool chưa nối; readiness/skill/model text không cấp quyền.
+- [ ] **CAP26-T10:** Cùng nguồn/model trên bốn bề mặt cho đủ/thiếu nguồn, không từ chối toàn bộ khi giữ được ý đúng; kiểm độc lập semantic quality và ngữ cảnh dài, không suy parity từ functional smoke hoặc provider doubles.
+- [ ] **CAP26-T11:** Nguồn của answer Sổ tay đã lưu bị xóa/thu hồi/đổi nội dung: history ẩn đúng content/cite nhưng vẫn trả revision, page tiếp tục/reset được; answer đó không vào prompt mới, replay vẫn từ chối. Không tự sửa nội dung trang hoặc toàn bộ lịch sử DB.
+- [ ] **CAP26-T12:** Nhóm giữ32.000 input, preflight hết sau peer hoàn tất thì handoff lưu một lần, đánh dấu việc chưa xong; không gọi model/tự resume. Tin nhắn user mới nhận đúng public work, không draft riêng thất bại; recheck nguồn/Stop/config/Edit, không đổi lỗi khác hoặc observed overspend thành thành công. Kiểm model thật qua nhiều lượt và chất lượng phần còn lại, không chỉ unit test.
+- [ ] **CAP26-T13:** Thiếu ngân sách review, review/provider outage và retrieval outage thật có nguyên nhân/notice khác nhau; không báo oan dịch vụ nguồn lỗi hoặc corpus thiếu. Unreviewed draft không được phát, cache key mới không phát notice cũ; không dùng sửa wording để tính ca live lỗi thành pass.
+- [ ] **CAP26-T14:** Sau handoff và tin nhắn “tiếp tục”, model nhận đúng USER goal gốc cùng public work đã hoàn tất, không chỉ từ “tiếp tục”; goal_message_id có hash receipt trong room/owner/branch. Sửa/xóa/giả tham chiếu bị chặn; không tự resume hoặc vượt32.000 input/lượt. Chấm phần còn lại theo rubric model thật.
+- [ ] **CAP26-T15:** Critic actor chỉ thấy đúng bounded visible excerpt đã cấp cho draft; evidence đầy đủ vẫn lưu nguyên, index không đổi và nguồn ngoài visible set không được dùng. Assistance đã review không buộc truy xuất/redraft thừa; factual claim vẫn qua source gate. Peer chỉ bổ trợ task được giao, không viết lại toàn goal.
+- [ ] **CAP26-T16:** Sổ tay200 lượt: selector nhớ đúng quyết định cũ với context giới hạn, không lẫn trang/user/workspace; reset loại toàn bộ context trước reset. Đo đúng/ngữ nghĩa bằng model thật bên cạnh receipt/provider doubles; không suy rolling-summary/Memori parity từ test chọn prompt.
+- [ ] **CAP26-T17:** Source dependency của câu cũ trong Sổ tay bị thu hồi/đổi khi generation đang chạy phải chặn commit/replay; không coi marker lịch sử là citation mới hoặc mở rộng current document selection. Hai trang đọc nguồn chéo đồng thời không deadlock; đọc chia sẻ vẫn khóa được revoke/write tới commit.
+- [ ] **CAP26-T18:** Critic bắt lỗi provider và trả refusal không có provider/model identity phải hiện verification outage, không gán nhầm model mismatch hoặc phát draft chưa kiểm. Model identity thật khác model chọn vẫn fail; không tự thay key/model/grant hoặc retry không giới hạn để làm ca đạt.
+- [ ] **CAP26-T19:** Source tools Agent liệt kê đúng selection/workspace/READY, None khác[]; exact read theo latest version/chunk order, expected version cũ không fallback tài liệu khác. Citation qua Critic/canonical Chunk, metadata không giả thành source hoặc relevance accuracy.
+- [ ] **CAP26-T20:** Agent có grant tạo→liệt kê→đọc/tìm draft thật; nhóm dùng public room file, không raw private peer trace. Chặn file khác owner/room, failed/unpublished/staged/future Edit; paths/URL/malformed UUID và range vượt giới hạn bị từ chối.
+- [ ] **CAP26-T21:** Workspace read receipt theo root, kể cả peer/uncited content; source/chunk/version/file/branch đổi trước call/publication phải chặn. Stop/revoke/Agent config vẫn fence, raw read không replay private history lượt sau; thử race hai session và model thật, không chỉ doubles.
+- [ ] **CAP26-T22:** Tool mới hiện từ catalog/picker đúng capability, Agent cũ không tự tăng grant; template không bật memory/web/exec ngầm, giữ trần32.000. Model thật chọn tool hữu ích và thành viên tiếp nối có đóng góp mới; không tính số tool hoặc regression count thành chất lượng AI.
+- [ ] **CAP26-T23:** Vision Agent/nhóm: Send/Edit nhận PNG/JPEG/WebP/GIF hợp lệ, từ chối URL/MIME/base64 sai hoặc thiếu cặp has_image/data. Đúng grant/model actor, không cấp quyền peer hoặc fallback Chat; quan sát ảnh và Critic cùng ngân sách32.000, observed overspend/Stop/revoke không phát draft.
+- [ ] **CAP26-T24:** Citation ảnh đính kèm có origin=image, không giả Document/Chunk/URL. Hash ảnh/observation và output đã lưu khớp tới publication, giả/sửa receipt bị chặn; idempotent finalizer, Edit rollback, F5 và lượt sau không replay raw ảnh/marker cũ. Media bật theo adapter và grant người nhận; kiểm model thật và desktop/mobile, không chỉ doubles.
+- [ ] **CAP26-T25:** Actor Study16 loại: lệnh USER tường minh, nguồn READY đúng ACL/model, tối đa4 loại; chuẩn bị không queue sớm, Job+Message atomic, Edit CAS/rollback, nonce không trùng, failed peer không queue. Live tạo/làm/reload artifact thật; QUEUED và doubles chưa đủ.
+- [ ] **CAP26-T26:** Tạo ảnh Agent/nhóm có mode/grant actual recipient, không hợp quyền peer; generator riêng text model, chỉ USER/reference được gửi. Nonce completed replay/uncertain không retry, Stop/revoke/receipt/pixel tamper bị chặn; thử paid provider có giới hạn, ghi quota và billing chưa báo, không giả full USD cap.
+- [ ] **CAP26-T27:** Explicit USER memory tạo pending direct/group đúng scope; owner duyệt mới recall, không PII/assistant/peer/private-to-group hoặc personal graph ngầm. Source sửa/xóa/expiry/CAS/deleted proposal không tái dùng, rollback đáp án rollback proposal; capacity không phá đáp án. Kiểm live approval/recall và vòng đời dài lượt riêng.
+- [ ] **CAP26-T28:** FE Send và Edit thật với Agent/group: readiness+grant đúng người nhận, loading/denial không bật; giữ ảnh cũ khi sửa text, gỡ ảnh rõ ràng, không new Send thay Edit. Desktop/mobile/F5 và per-Agent metrics/actions đúng; không tuyên bố Notebook media hoặc full parity từ menu chung.
+
+Các mục T25..T28 là tiêu chí bổ sung21/11, chưa chạy lại chiến dịch644 hoặc tích nghiệm thu từ hồi quy kỹ thuật.
+
+### Bổ Sung Memory Và Notebook21/11
+
+Plan3.20 có source/tests riêng, các ô dưới vẫn để trống cho chiến dịch nghiệm
+thu lại. Không đổi644 mã hoặc dùng doubles thay paired model evaluation.
+
+- [ ] **CAP26-T29:** Restore approved revision bằng CAS, giữ absolute expiry, kiểm nguồn đã sửa/xóa; replay idempotent, foreign scope/forged audit/stale revision bị chặn. Owner preview là private snapshot, không public event; deleted không phục hồi.
+- [ ] **CAP26-T30:** Merge2..10 approved cùng scope bằng content đã duyệt; sources bị supersede không recall/list. Undo kiểm đồng thời/thời hạn/capacity, xóa merge erases originals ẩn/snapshots/vector cả nested merge; audit metadata giữ immutable.
+- [ ] **CAP26-T31:** Persistent vector bind owner/workspace/Agent hoặc room/revision/hash/model, restart reuse và invalidation sau sửa/xóa. Local encoder chưa warm/timeout/invalid vector dùng lexical, không download/remote egress. Entity links chỉ context hint, đo recall thực tế ngoài prompt matching.
+- [ ] **CAP26-T32:** Durable USER goal/preference/team agreement chỉ pending theo grant, exact quote và owner review. Không assistant facts/PII/private-member-to-group hoặc tự approve; source Edit/delete/reset làm proposal mất hiệu lực.
+- [ ] **CAP26-T33:** Public group request/result giữ reply_to/status; actor tiếp nối public work, near-verbatim repair tối đa1 trong32k/caller reserve. Không cắt câu mù, bỏ citation, thêm fact giả hoặc bắt model tự tạo novelty. Chấm semantic delta và task completion model thật.
+- [ ] **CAP26-T34:** Notebook420 lượt dùng original-turn rolling extracts ngoài256 recent window, kiểm khác trang/owner/reset/source revoke/summary giả hoặc malformed. Context bounded, không personal Memori; chấm recall/completeness bằng model thật bên cạnh unit fixtures.
+- [ ] **CAP26-T35:** Notebook raster upload đúng MIME/hash/size; Vision đúng model và32k, observation/Critic/citation không fake Document. History/replay giữ ảnh, tamper không hiển thị như ảnh đã kiểm; reset purge pixels/hash/evidence/summary. Lượt sau không gửi raw pixels ngầm; Stop/CAS/unmount không lưu draft muộn.
+- [ ] **CAP26-T36:** Desktop1440/mobile390/320 cho memory restore/merge/undo và Notebook image preview/remove/send/reload/reset. API serving/migration/data-preservation có receipt riêng; quota/model failures không được tính pass, không tự retry/đổi model để lấy pass.
+
+### Bổ Sung Nghiệm Thu Logic Và Kiến Trúc21/11
+
+Kiến trúc đích: dùng chung runtime/chất lượng, khác quyền hành động, mức tự
+chủ và phạm vi dữ liệu. Source hiện tại theo plan3.20 đã có các thành phần
+cốt lõi; chưa có chứng nhận đúng trong mọi tình huống hoặc ngang chất lượng
+Chat. Các ô dưới là điều kiện cần kiểm, không phải kết quả đã đạt.
+
+Mỗi mã mở rộng các CAP26/MEM26 liên quan, không thêm vào mẫu số644 hoặc
+đếm lại các subcheck đã chạy thành nhiều PASS. Giữ nguyên pack source/tests
+21/11 đã đóng; các lượt mới dùng run_id và receipt riêng.
+
+#### Logic Và An Toàn Lõi
+
+- [ ] **ARCH26-01 - Runtime và adapter:** cùng yêu cầu text trên Chat/direct/group/Notebook đi qua đúng TurnRuntime và domain adapter; không gọi lồng ChatPipeline, tạo Chat/Agent giả cho Sổ tay hoặc dùng chung mutable history. Nguồn/model/grant không đổi chỉ vì chuyển UI. Đối chiếu CAP26-T03/09 và trace từng bề mặt.
+- [ ] **ARCH26-02 - Scope và giao quyền:** tạo2 user cùng workspace, workspace thứ2, Agent A/B,2 room và2 page. Dùng canary riêng cho mỗi scope; thử ID giả, direct/group switch, removed member và grant đổi trong lúc chạy. Không đọc/publish chéo hoặc union quyền peer; skill/pin/model output không cấp quyền. Soát cả prompt/tool/API/outbox/cache, không chỉ câu trả lời.
+- [ ] **ARCH26-03 - Context packing thực tế:** dùng history dài, Unicode, code, bảng, nhiều skill/tool schemas và ảnh. Đo đầy đủ serialized request, input usage thực/provider và output reserve, không lấy byte/character estimate làm bảo đảm context-window. Nhóm tổng32.000 input/lượt gồm mọi actor/Vision/Critic/repair; vượt preflight thì không gọi tiếp, không giấu overspend bằng reset bộ đếm. Kiểm cả source packing RAG-13 còn mở.
+- [ ] **ARCH26-04 - Lineage và cache:** sửa/xóa USER, document/chunk/version, memory, pin hoặc page giữa recall/model/publication; Edit không nhận nhánh tương lai. Summary/index/cache/continuation cũ không tái cấp dữ liệu hoặc citation đã mất quyền. Kiểm lại nguồn dù nội dung đọc không được cite; không vô hiệu hóa ACL khi cache hit. Đối chiếu MEM26-04/05, CAP26-T11/17/21.
+- [ ] **ARCH26-05 - Transaction và tác dụng phụ:** gửi trùng nonce,2 tab Send/Edit, timeout sau commit, worker nhận trùng và dispatch lỗi. Message/citations/terminal run/outbox/Study preparation/proposal phải nhất quán; một kết quả đã commit, không queue Job sớm hoặc publish hai lần. Nếu ảnh upstream có kết quả chưa biết, giữ uncertain và không tự gọi lại. Không hứa network delivery exactly-once.
+- [ ] **ARCH26-06 - Memory race và erasure:** restore đối đầu update/delete/merge/undo bằng2 DB session; chỉ một thay đổi CAS thắng, rollback không làm mất originals. Thử nested merge, expiry/source đổi và capacity đầy. Sau delete, list/search/graph/index/audit preview/prompt/late publication không lấy lại text đã xóa; tin nhắn nguồn không bị xóa ngầm. Phân biệt purge dữ liệu hoạt động với chính sách backup/log retention cần chốt riêng.
+- [ ] **ARCH26-07 - Index bền vững và fallback:** encode thật bằng local model đã warm, kiểm dimension/finite/vector normalization và reuse sau restart. Thay model/revision/hash phải vô hiệu đúng index; mất model/timeout dùng lexical, không download/egress ngầm. Dependency DB lỗi không được báo thành recall thành công. Entity edges không biến thành quan hệ đúng, nguồn cite hoặc mastery. Đối chiếu CAP26-T31.
+- [ ] **ARCH26-08 - Model, budget và lỗi dịch vụ:** manual model giữ identity, Auto ghi actual model/provider; phân biệt model mismatch với429/503/quota/empty response và lỗi review. Toàn bộ retry/repair đều tính usage/cost/time trong root budget, có caller reserve. Không phát draft chưa review hoặc báo nhiệm vụ xong khi chỉ bàn giao; Study workflow riêng phải được ghi usage riêng, billing chưa biết không ghi0.
+- [ ] **ARCH26-09 - Stop, reconnect và đổi phiên:** Stop trước/sau run_id, mất mạng lúc model/commit/ACK, F5 và đổi tài khoản/workspace. Response muộn không cập nhật cache/publish sai scope; reconnect chỉ đọc sự kiện/history đã lưu, không resubmit model. Nếu commit đã xong, hòa giải bằng history, không nói đã xóa; kiểm DB lock/stream slot/connection/task được giải phóng và remote compute có thể vẫn kết thúc.
+
+#### Chất Lượng Và Năng Lực
+
+- [ ] **ARCH26-10 - Chất lượng nguồn chung:** bộ ca có đủ nguồn, thiếu một phần, rỗng, mâu thuẫn, sai mã, số liệu/bảng và yêu cầu chỉ dựa nguồn. Giữ claim đúng, citation hỗ trợ đúng từng ý; thiếu nguồn vẫn giải thích/phương pháp tự nhiên nhưng không đoán dữ kiện riêng/thời sự, gắn nhãn AI hoặc bật web ngầm. Chấm correctness/completeness/naturalness bằng rubric khóa trước; không coi % khớp là xác suất đúng.
+- [ ] **ARCH26-11 - Nhóm thực sự cộng tác:** câu đơn giản cho một Agent; yêu cầu cả người đọc/phản biện phải có đúng hai delivery thật. Thành viên sau nhìn public work mới nhất, bổ sung kiểm tra/kết quả hữu ích, lead chốt phần còn lại. Thử lặp nguyên văn, paraphrase, trùng bảng/code và user chủ động yêu cầu recap; đo semantic delta/false positive, không chỉ overlap. Chia qua USER turn mới khi hết32k, giữ original goal; footer/citation riêng hiện ngay khi từng Agent xong.
+- [ ] **ARCH26-12 - Nhớ đúng và sửa được:** bốn bề mặt kiểm ngữ cảnh trong phạm vi tương ứng ở20/100/200 lượt, Sổ tay thêm420 lượt. Hỏi lại bằng paraphrase, đổi chủ đề rồi quay lại, correction và hai fact mâu thuẫn, approve/reject/expiry/reset, restart. Đo đáp án thực và căn cứ recall, không chỉ canary xuất hiện trong prompt. Sổ tay không cần nhớ chéo trang/personal Memori; nhóm không lấy private member memory để tăng điểm.
+- [ ] **ARCH26-13 - Vision và bảo vệ ảnh:** mỗi adapter đã nối đọc ảnh thực có chữ/số/màu/bảng, ảnh mờ/không đủ thông tin và provider không hỗ trợ. Thử MIME/base64/hash/size sai, data URL/remote URL và ảnh lớn/decompression/resource limits. Kiểm OCR/claim bằng gold, citation ảnh không fake Chunk; save/F5/Edit/reset/Stop và raw pixels không vào history prompt tiếp theo hay log/outbox riêng. Đối chiếu CAP26-T23/24/35.
+- [ ] **ARCH26-14 - Tool và artifact đầu cuối:** Agent/nhóm dùng grant tối thiểu để đọc nguồn, tạo/đọc/tìm file, gọi skill/peer; thử grant thiếu hoặc bị revoke. Chạy đủ16 Study outputs có chất lượng/nội dung và đúng nguồn/model, tải lại sau worker hoàn tất, không chỉ QUEUED/DONE. File và lời nói cùng delivery; tạo ảnh chỉ khi opt-in, nonce/Stop/quota/uncertain được kiểm. Sổ tay dùng Study workflow riêng, không giả autonomous tool parity. Đối chiếu CAP26-T19..28.
+- [ ] **ARCH26-15 - Ổn định vận hành:** workload đồng thời ở mức hỗ trợ đã chốt trước; giết/restart API/worker tại ranh giới commit/outbox, Redis/storage tạm lỗi, stale run/lease và DB pool cạn. Không deadlock, mất dữ liệu, queue lặp hoặc auto-resume actor như fixed P3; lỗi có mã/retry phù hợp. Kiểm nâng schema trên bản sao dữ liệu cũ, backup/restore/rollback image tương thích, không downgrade phá snapshot thật. Ghi p50/p95 latency, error rate, pool/queue growth và ngưỡng chấp nhận trước chạy.
+- [ ] **ARCH26-16 - UI và đối sánh công bằng:** thao tác thật desktop1440/mobile390/320, light/dark/F5, loading/error/keyboard và scope switch; memory/ảnh/citation/toolbar không tràn hoặc thao tác sai người. Paired cùng model, nguồn được cấp phép và tổng ngân sách tương đương; so chất lượng phần năng lực chung, không phạt Notebook vì không tự chạy nhóm hoặc thưởng nhóm vì dùng nhiều token hơn. Kết quả model, API, UI và nghiên cứu báo riêng.
+
+#### Chức Năng Còn Mở
+
+Các mục dưới là capability chưa hoàn thiện, không chỉ là thiếu test. Ghi
+BLOCKED/NOT_IMPLEMENTED kèm dependency tới khi adapter/runtime thật được nối;
+không tích PASS vì đã có thiết kế, catalog hoặc nút UI.
+
+- [ ] **ARCH26-F01 - Export đa định dạng:** theo BUILD-44/CAP26-07; byte/MIME/hash/nội dung đúng TXT/JSON/CSV rồi Office/PDF được hỗ trợ, version/download ACL/source revoke và restart. File Markdown không chứng minh đã có mọi định dạng; kiểm riêng từng định dạng sau khi nối.
+- [ ] **ARCH26-F02 - Research nội bộ đầy đủ:** theo CAP26-08/BUILD-53/70/73/74; outline/internal acquisition/coverage/verify/report, provenance từng nguồn, ACL/version/revoke, root search/cost budget và Stop/resume. Không khôi phục web CTA/search/fetch; BUILD-71/72 ngoài scope hiện hành. Bounded P3 không thay full workflow.
+- [ ] **ARCH26-F03 - Durable human wait/resume:** theo UAG-01/BUILD-32; lưu đúng actor stack/checkpoint, reply đúng recipient/run/version, chống duplicate/expired approval, giữ budget và khóa scope sau restart. Không replay root/child từ đầu hoặc gọi một câu hỏi kết thúc turn là durable wait.
+- [ ] **ARCH26-F04 - Control plane và cost đầy đủ:** theo CAP26-03/08; quyền user/workspace/task/read/write/external nhất quán và thu hồi giữa lượt. Dùng actual usage/pricing được xác minh cho budget/charge, test reserve/reconcile/crash/unknown provider billing; không nhận full monetary cap khi provider không báo chi phí.
+
+#### Cách Chạy Lượt Nghiệm Thu Mới
+
+1. Khóa source/image/schema/config/rubric, chốt test data và ngưỡng chất lượng/latency trước khi gửi model. Dùng workspace `huhuhu` đúng owner đã xác nhận; fixture có namespace riêng, không xóa thêm phòng hoặc đổi Agent/grant/model cũ. Không ghi đè evidence pack đã đóng.
+2. Chạy logic/security/DB race trước, rồi HTTP và browser thật; model smoke nhỏ sau khi dependency/quota sẵn sàng. Model quota lỗi thì ghi BLOCKED/FAIL đúng lớp, dừng theo giới hạn đã duyệt, không đổi model/account hoặc retry vô hạn để lấy pass.
+3. Chạy paired source/team/long-context với model thật và total budget khóa trước; lưu mọi output/failure. Tách task chưa xong/continuation, chất lượng semantic, chi phí và độ trễ; không cộng UNIT/API/browser thành điểm trí tuệ.
+4. Mỗi mã lưu run_id, scope/case, source/image/schema/config hash, grant/model thực, expected/actual, verdict, evidence path, input/output/cost/latency và cleanup receipt. PASS chỉ khi đủ mọi subcase bắt buộc; chưa chạy/blocked vẫn để `[ ]`. Không đổi gold/rubric sau khi đọc output.
+
+Tham chiếu source/receipts baseline: [báo cáo hoàn thiện21/11](../../agent-build-2026-11-13/AGENT_NOTEBOOK_COMPLETION_2026_11_21.md).
+Lượt cập nhật này chỉ chuẩn bị tiêu chí, không chạy lại chiến dịch644 hoặc
+chứng nhận toàn bộ logic/kiến trúc đã đạt các gate trên.
+
+### Bổ Sung File22/11
+
+FILE26 là tiêu chí cho campaign sau, không tích bằng suite phát triển hoặc
+cộng vào644.22/11 đã nối7 định dạng; ARCH26-F01 không còn hoàn toàn chưa nối,
+nhưng JSON/export mọi cấu trúc và mọi gate bên dưới chưa được nghiệm thu.
+Tham chiếu [báo cáo file](../../agent-build-2026-11-13/DOCUMENT_FILES_2026_11_22.md).
+
+- [ ] **FILE26-01 - Native bytes:** Chat/Agent/nhóm/Sổ tay ×MD/TXT/CSV/DOCX/XLSX/PDF/PPTX; mở bằng ứng dụng/native parser, kiểm đúng MIME/tên Unicode/nội dung/heading/bảng/code/số liệu, không HTML giả đổi đuôi.
+- [ ] **FILE26-02 - Intent:** lệnh tạo/xuất tường minh, phủ định/hỏi cách làm, tên định dạng alias, đa định dạng mơ hồ, nguồn yếu/không nguồn; không báo file thành công nếu renderer/tool lỗi hoặc chưa commit.
+- [ ] **FILE26-03 - Quyền actor:** grant mới riêng, grant Markdown cũ không đủ; caller/peer không hợp quyền, disabled/revision/membership/source revoke giữa render và publication, group cap32k không tự tăng.
+- [ ] **FILE26-04 - Một phản hồi:** file gắn đúng lời nói/actor/run/exchange, nhiều delivery không trộn; stream/F5/history/Edit không nhân avatar, file, USER message hoặc model call.
+- [ ] **FILE26-05 - Receipt/retry:** đồng thời cùng source/hash/format chỉ một receipt, render timeout/error/Stop không báo thành công, không orphan; restart còn tải được và version/dependency đúng.
+- [ ] **FILE26-06 - Edit/cancel:** file flush-only cùng staged assistant; rollback/branch CAS thất bại giữ nhánh cũ; xóa nhánh cũ khiến file của nó không tải lại. Hủy lúc render/commit/reload không công bố kết quả muộn.
+- [ ] **FILE26-07 - Sổ tay:** session/page/owner/workspace/turn/reset đúng; draft không cấp ACL, reset purge cả bản xuất, saved note bị xóa và source_unavailable ẩn link; không lưu raw page/ảnh/private Memori thành file ngầm.
+- [ ] **FILE26-08 - Export nguồn thật:** không nhận text/code/path do client giả; root message và early peer outbox đúng public lineage; source/chunk đổi, archive/delete/revoke trả404/409, không trả cached bytes hoặc dùng file như citation.
+- [ ] **FILE26-09 - Spreadsheet:** mã0 đầu, số lớn/âm/thập phân, công thức/DDE/CSV injection, nhiều bảng thành sheet; không macro/external link. CSV nhiều bảng trả lỗi rõ, không bỏ bảng im lặng.
+- [ ] **FILE26-10 - Renderer safety:** tên/path/control-char/extension spoof, Markdown HTML/remote image/link, oversized/nested content/table/slide, lỗi thư viện/font; không network/exec/arbitrary FS hoặc âm thầm truncate dữ liệu.
+- [ ] **FILE26-11 - UI:** saved-only toolbar và link cả4 bề mặt/bong bóng, desktop1440/mobile390/320/light/dark/keyboard/loading/error, tên dài không tràn. Double click và late response sau logout/đổi scope không tải nhầm hoặc mở file cũ.
+- [ ] **FILE26-12 - Hồi quy/triển khai:** native không enqueue media jobs, Study16 loại/MP3/MP4/legacy Markdown giữ contract; package/source/image/font/dependency hashes khớp serving, ghi parser/browser/API/model results riêng; không suy AI parity hoặc learning gains từ khả năng mở file.
+- [ ] **FILE26-13 - Bảng qua kiểm chứng:** nguồn đủ/partial/conflict, hàng hỗn hợp và nhiều bảng; chỉ giữ nguyên hàng có mọi claim đã xác minh, bảo toàn header/divider/bảng native, không khôi phục ô chưa được chứng minh. File có tiêu đề, đủ mục user yêu cầu hoặc nói rõ phần chưa làm được.
+- [ ] **FILE26-14 - Retry và outage:** tối đa một lần soạn lại bằng cùng model/evidence, independent review và budget hiện hành; không source-only/invalid citation/review outage/Stop. Quota503/429 hoặc generation/review lỗi không tạo tệp chỉ chứa câu báo lỗi, không tự retry/đổi model hoặc tính pass. Kiểm Chat/Sổ tay, Edit, F5 và export thủ công riêng.
+- [ ] **FILE26-15 - Catalog và live:** mọi mẫu Agent parse được trong schema16 grants khi mở rộng registry; quyền Office vẫn opt-in, Agent cũ không đổi. Chạy lại ba prompt Chat Iris cố định, kiểm model/selected source/citation, DOCX tiêu đề+bảng150/3/50+3 bước, một response/lượt và ngữ cảnh sau F5; giữ cả fail/checker/quota receipts, không chọn lại rubric sau chạy.
+
+### Kho Tệp Và Form22/11 - Campaign Sau
+
+Không cộng vào644 mã lịch sử hoặc tích bằng kiểm thử phát triển bên dưới.
+
+- [ ] **LIB26-01:** Chat/Agent/nhóm/floating dùng chung Files dock; Sổ tay chỉ page, filter tất cả/ảnh/7 định dạng, keyboard, refresh/loading/error/page-more, về nguồn hội thoại đúng; không lẫn scope hay biến query lỗi thành danh sách trống thành công.
+- [ ] **LIB26-02:** owner/workspace/session/revoke/reset/source hash/Edit/delete, early-public peer và unpublished/failed actor; list/download/export kiểm độc lập. Legacy lỗi review/generation giữ receipt nhưng không hiện link hoặc tải/xuất được.
+- [ ] **LIB26-03:** hồ sơ nhóm có tổng quan/thành viên/cấu hình/bộ nhớ/Tệp, không danh sách file legacy rời; giữ cấu hình khi đổi view/CAS lỗi, owner/viewer, membership tối đa8, trưởng nhóm hợp lệ và riêng private memory. Không thay model/32k/grants.
+- [ ] **LIB26-04:** tạo Agent/nhóm liền trang, đúng payload/idempotency, không bỏ field/nháp ngầm; font/form/header/mobile320/390/desktop1440/light/dark. Tool picker giới hạn16, không tự chọn quyền mới.
+- [ ] **LIB26-05:** nguồn tệp hiện đúng tên hội thoại/trang, thời điểm và trạng thái nháp; tệp cùng tên khác cuộc không bị gộp hoặc nhầm xuất xứ. Kho ngoài toàn workspace, hồ sơ nhóm chỉ đúng cuộc nhóm; native/legacy/ảnh đều được lọc tại API trước phân trang.
+- [ ] **LIB26-06:** tên file mở nội dung lưu, icon riêng tải binary; mở hội thoại gốc đóng kho và về đúng room. Preview/list/download cùng chặn khác owner, revoke/reset/nguồn đổi/nhánh xóa/lỗi lịch sử, không dùng cache cũ lộ nội dung. Kiểm tất cả7 định dạng và Sổ tay/floating/nhóm.
+- [ ] **LIB26-07:** header Cá nhân/Nhóm/Skills14px thường ở sáng/tối và320/390/1440; bấm Agent mở room gần nhất hoặc launcher, không tạo room ngầm. Cấu hình mở panel phải, không quay về editor hai cột. Tạo rồi bấm Tất cả phải về danh mục, xác nhận khi có nháp; Hủy giữ nháp, không lưu ngầm. Kiểm cả Agent/nhóm, URL new=1 và nút tạo trên header.
+  Cá nhân/Nhóm dùng hàng danh sách gọn, tên13px/avatar/action28px; không thẻ cao,
+  khoảng trống mô tả hoặc nút Trò chuyện chữ lớn. Kiểm tên dài/không mô tả,
+  nhóm disabled, nhiều trang, tooltip và hai icon mở đúng hồ sơ/cuộc trò chuyện.
+- [ ] **LIB26-08:** Tổng quan/Thành viên/Cấu hình chung một tab Hồ sơ nhóm liền trang, Bộ nhớ/Tệp riêng; title13px thường, chuột/phím và nháp qua đổi view đúng. Lưu/Phiên bản Agent là nút viền icon+nhãn ngắn cao28px cùng hàng, không icon trần; tạo thành công mở đúng launcher, lỗi giữ nháp. Merge Agent/nhóm cùng hàng reload/thêm, đủ hai mục mới bật; merge/undo/CAS/deny giữ nguyên. Menu Agent có cả trước/sau tạo room, thêm xóa hội thoại khác xóa Agent; Chat/nhóm có liên kết/tải/xóa mềm. Export đúng room; viewer/running/nháp bị khóa; Hủy/API lỗi không xóa hoặc mất room, thành công đồng bộ active/archive/group cache/bubble. Không dùng dữ liệu thật để thử xóa khi chưa được yêu cầu.
+
+### Bổ Sung UI Agent21/11
+
+Các mục AGUI26 giữ chưa tích cho lượt nghiệm thu đầy đủ sau; receipt browser
+hẹp không thay campaign644 hoặc tự đóng ARCH26. Tham chiếu
+[báo cáo UI/Stop](../../agent-build-2026-11-13/AGENT_PROFILE_UI_2026_11_21.md).
+
+- [ ] **AGUI26-01 - Điểm vào Agent:** mới chưa có room có nút bắt đầu giữa; có room mở đúng direct chat gần nhất, không tạo thêm. Thử lịch sử nhiều trang, chỉ archive/nhóm, Agent disabled, membership/source bị revoke và đổi user/workspace trong lúc tải.
+- [ ] **AGUI26-02 - Một panel phải:** header Agent không có nút Chat/Cấu hình/Memory/Lịch sử rời rạc; Hồ sơ mở một panel phải với ba icon chọn view cùng hàng header panel, không thêm hàng tab chữ. Chuyển sang Ảnh/Tìm kiếm/Sổ tay chỉ một pane, không giữ personal memory hoặc hồ sơ của Agent trước. Desktop1440/mobile390/320, light/dark, resize, Escape và điều hướng trình duyệt.
+- [ ] **AGUI26-03 - Draft và cấu hình:** đổi tab giữ form cấu hình/Memory, hủy đóng giữ draft; save/CAS/error/revoke không mất dữ liệu. Menu nhiều lựa chọn giữ đúng tool_ids/skill_ids/document_ids, mục cũ không còn catalog gỡ được, không tự cấp grant. Kiểm role read-only, running, tắt/bật, revisions, history/archive/new chat và không mở nhầm nhóm.
+- [ ] **AGUI26-04 - Memory Agent thật:** đối chiếu bộ nhớ approved được recall với trace đúng scope/grant/query/expiry/source revision. Pending/rejected/deleted/expired không recall; Edit giữ contract riêng. Panel là quản lý memory, không khẳng định mọi mục đã vào prompt; không tự nhập personal Memori hoặc private memory vào nhóm.
+- [ ] **AGUI26-05 - Stop thực:** trước root/đang admission, confirmed root/peer/tool/file/commit, root vừa terminal409, ACK503/mất mạng, F5 và đổi scope. Chưa có root hủy transport hiện hành, known root đợi server ACK; kiểm DB terminal/outbox/side effects/lock release, không chỉ icon đổi. Remote compute có thể kết thúc, không tự gửi lại model hoặc hủy request mới hơn.
+- [ ] **AGUI26-06 - Hồi quy bề mặt:** Chat thường giữ local Stop, nhóm giữ root Stop và toolbar từng peer; Sổ tay/Study không bị mở ngầm. Tắt Agent quay về hồ sơ, bật lại đúng room. Đối chiếu bundle/hash đang phục vụ, kiểm trên workspace huhuhu với QA riêng, không xóa phòng hoặc đổi model/grant cũ.
+- [ ] **AGUI26-07 - UI gợi nhớ theo lượt:**22/11 đã có preview theo câu hỏi gần nhất và thống kê receipt đã nạp, chưa có nội dung lịch sử từng item theo receipt. Kiểm đúng owner/workspace/Agent/room/query; preview khác đã nạp, không similarity-as-accuracy, không tự cấp grant. Pending/rejected/deleted/expired/superseded/lineage lỗi không gợi nhớ. API403/404 và đổi scope ẩn nội dung cũ; mutation invalidates preview. Toggle chỉ đổi hiển thị; kiểm không sửa memory/config hay gọi model/web. Nếu bổ sung nội dung receipt lịch sử phải khớp ID/revision, không dùng text mới sau sửa/xóa làm text đã dùng; không lộ private text vào nhóm.
+- [ ] **AGUI26-08 - Panel và tải cấu hình22/11:** drawer dùng chung, desktop đẩy cả header lẫn nội dung ở Chat và AgentDetail; mobile390/320 không overlay tối/tràn. Bỏ subtitle Hồ sơ Agent và bốn tab cấu hình cũ; mọi trường hiện trong form liền trang, creation wizard vẫn chạy. Chậm fetch Agent hoặc catalog đều chỉ spinner nhỏ, không prompt chọn Agent/template hoặc Select trống. Catalog lỗi hiện lỗi/retry, không tự bật quyền. Giữ draft qua đổi view/resize/Escape, light/dark, lưu đúng payload và native validation.

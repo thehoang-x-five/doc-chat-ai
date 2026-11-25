@@ -17,6 +17,29 @@ from tests.agentic.test_independent_actors import actors, provider, run
 
 
 @pytest.mark.asyncio
+async def test_tool_progress_reports_only_granted_identifier_and_task_link(agent_scope, db_session, monkeypatch):
+    from app.services.agentic.contracts import ToolResult
+    from tests.test_source_constraint import _register_result
+    definitions, context = await actors(agent_scope, db_session, ["search_multimodal_evidence:v2"])
+    monkeypatch.setattr("app.services.agentic.actor_execution.register_retrieval_tools",
+        _register_result(ToolResult(success=True, data={"private": "PRIVATE-TOOL-RESULT"}), []))
+    provider(monkeypatch, [
+        {"action": "call_agent", "agent_id": definitions[1]["id"], "task": "Suggest a practice step"},
+        {"action": "tool", "tool": "search_multimodal_evidence:v2", "arguments": {"query": "PRIVATE-QUERY"}},
+        {"action": "finish", "content": "Practice with a short example."},
+        {"action": "finish", "content": "Start with the practice example."}])
+    execution, events = await run(db_session, context)
+    assert execution.result.status == "completed", execution.result
+    progress = [event.payload for event in events if event.event_type == "agent_activity"]
+    tools = [row for row in progress if row["state"] == "tool"]
+    request = next(row for row in execution.result.collaboration if row["kind"] == "request")
+    assert len(tools) == 1 and tools[0]["tool"] == "search_multimodal_evidence:v2"
+    assert tools[0]["task_id"] == request["id"]
+    assert all(marker not in json.dumps(progress) for marker in
+        ["PRIVATE-QUERY", "PRIVATE-TOOL-RESULT", "ONLY-Alpha", "MEMORY-Beta", "arguments"])
+
+
+@pytest.mark.asyncio
 async def test_next_peer_builds_on_actual_completed_public_work(agent_scope, db_session, monkeypatch):
     definitions, context = await actors(agent_scope, db_session)
     mock = provider(monkeypatch, [
@@ -27,8 +50,9 @@ async def test_next_peer_builds_on_actual_completed_public_work(agent_scope, db_
         {"action": "finish", "content": "Team synthesis"}])
     execution, events = await run(db_session, context)
     assert execution.result.status == "completed", execution.result
-    inbox = json.loads(mock.generate_completion.await_args_list[3].args[0][1]["content"])
-    assert "PUBLIC PEER FINDING" in json.dumps(inbox["team"]["completed_public_work"])
+    prompt = mock.generate_completion.await_args_list[3].args[0]
+    inbox = json.loads(prompt[1]["content"])
+    assert "PUBLIC PEER FINDING" in json.dumps(json.loads(prompt[-1]["content"])["team_reply"]["completed_public_work"])
     assert all(value not in json.dumps(inbox) for value in ["ONLY-Alpha", "MEMORY-Alpha"])
     activity = [event for event in events if event.event_type == "agent_activity"]
     assert activity and all(event.run_id == context.run_id for event in activity)
@@ -37,6 +61,15 @@ async def test_next_peer_builds_on_actual_completed_public_work(agent_scope, db_
     persisted = list(await db_session.scalars(select(WorkflowOutbox).where(WorkflowOutbox.run_id == context.run_id,
         WorkflowOutbox.event_type == "agent_activity")))
     assert len(persisted) == len(activity)
+    requests = [row for row in execution.result.collaboration if row["kind"] == "request"]
+    replies = [row for row in execution.result.collaboration if row["kind"] == "response"]
+    assert len(requests) == len(replies) and requests
+    for request, reply in zip(requests, replies):
+        assert reply["reply_to"] == request["id"]
+        assert reply["recipient_id"] == request["author"]["id"]
+        child_events = [event for event in activity if event.payload["actor_run_id"] == reply["actor_run_id"]]
+        assert child_events and all(event.payload["task_id"] == request["id"] for event in child_events)
+        assert all("task" not in event.payload and "arguments" not in event.payload for event in child_events)
 
 
 @pytest.mark.asyncio

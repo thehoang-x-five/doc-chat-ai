@@ -1,0 +1,185 @@
+{
+  "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b",
+  "expected_case": "files",
+  "scope": "Serving5173/backend8000 native exports in huhuhu. Existing real Chat/Agent/group replies plus one explicit disposable Notebook storage fixture; zero model POSTs, not AI-quality acceptance.",
+  "checks": [
+    {
+      "name": "chat_serving_saved_answer_has_export_action",
+      "passed": true
+    },
+    {
+      "name": "chat_serving_menu_has_seven_formats",
+      "passed": true
+    },
+    {
+      "name": "chat_serving_menu_fits_320",
+      "passed": true
+    },
+    {
+      "name": "chat_md_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "chat_txt_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "chat_csv_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "chat_docx_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "chat_xlsx_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "chat_pdf_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "chat_pptx_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "agent_serving_saved_answer_has_export_action",
+      "passed": true
+    },
+    {
+      "name": "agent_serving_menu_has_seven_formats",
+      "passed": true
+    },
+    {
+      "name": "agent_serving_menu_fits_320",
+      "passed": true
+    },
+    {
+      "name": "agent_md_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "agent_txt_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "agent_csv_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "agent_docx_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "agent_xlsx_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "agent_pdf_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "agent_pptx_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "group_serving_saved_answer_has_export_action",
+      "passed": true
+    },
+    {
+      "name": "group_serving_menu_has_seven_formats",
+      "passed": true
+    },
+    {
+      "name": "group_serving_menu_fits_320",
+      "passed": true
+    },
+    {
+      "name": "group_md_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "group_txt_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "group_csv_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "group_docx_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "group_xlsx_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "group_pdf_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "group_pptx_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "notebook_md_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "notebook_txt_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "notebook_csv_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "notebook_docx_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "notebook_xlsx_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "notebook_pdf_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "notebook_pptx_native_create_prepare_download",
+      "passed": true
+    },
+    {
+      "name": "files_no_model_or_web_requests",
+      "passed": true
+    },
+    {
+      "name": "old_soft_deleted_room_ids_not_in_visible_listing",
+      "passed": true
+    },
+    {
+      "name": "inspection_does_not_resubmit_model",
+      "passed": true
+    },
+    {
+      "name": "no_automatic_web_request",
+      "passed": true
+    },
+    {
+      "name": "no_browser_page_errors",
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "chat-export-desktop.png",
+    "chat-export-mobile.png",
+    "agent-export-desktop.png",
+    "agent-export-mobile.png",
+    "group-export-desktop.png",
+    "group-export-mobile.png"
+  ],
+  "errors": [],
+  "evaluation_session_revoked": true
+}

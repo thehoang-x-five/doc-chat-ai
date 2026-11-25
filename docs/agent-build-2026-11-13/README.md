@@ -1,5 +1,75 @@
 # Tiếp nhận commit và tiếp tục vòng đời Agent — 13/11/2026
 
+**Kho tệp/UI nhóm22/11:** [panel Files và form liền trang](FILE_LIBRARY_UI_2026_11_22.md).
+Tách rõ kiểm UI/ACL khỏi model quota; file lỗi lịch sử không còn tải như thành công.
+
+**Chat thật22/11:** [kiểm Word, sửa partial table và file-error admission](CHAT_FILE_LIVE_2026_11_22.md).
+307 hồi quy, Sổ tay94/2 migration skip, serving8/smoke15; model thật còn quota,
+chưa nghiệm thu đầy đủ Word sau sửa. Giữ raw lỗi, không thay pack trước đó.
+
+**Tạo file22/11:** [MD/TXT/CSV/DOCX/XLSX/PDF/PPTX](DOCUMENT_FILES_2026_11_22.md),
+renderer chung không exec, grant actor riêng, branch/source-bound download.
+
+**Tiếp22/11:** [Panel, cấu hình liền trang và UI gợi nhớ](AGENT_PANEL_RECALL_2026_11_22.md).
+Drawer đẩy cả header; preview owner-only dùng selector runtime, không grant
+hoặc receipt model đã dùng. Các số nghiên cứu/quality gates giữ nguyên.
+
+**UI mới21/11:** [panel hồ sơ Agent và sửa Stop](AGENT_PROFILE_UI_2026_11_21.md).
+Launcher mở chat gần nhất hoặc nút bắt đầu; cấu hình/memory/history ở một
+panel phải. Không đổi runtime memory hoặc các gate chất lượng đã ghi.
+
+**Mới nhất21/11:** [memory lifecycle, context nhóm và Sổ tay summary/Vision](AGENT_NOTEBOOK_COMPLETION_2026_11_21.md).
+Đọc receipt mới, không dùng report actions trước đó để nghiệm thu source mới.
+
+**Tiếp21/11 hành động actor:** [Study, pending memory, tạo ảnh và FE](AGENT_ACTIONS_2026_11_21.md).
+Quyền từng người nhận, Job sau commit, durable image nonce không retry uncertain
+result; source/test/serving và model quality vẫn phải đối chiếu riêng.
+
+**Tiếp21/11 Vision:** [Nâng khoảng thiếu và đối chiếu Chat](AGENT_VISION_2026_11_21.md).
+Agent riêng/nhóm đọc ảnh request theo grant/model/budget; không tự bật tạo ảnh,
+Study hoặc nhận đã hoàn tất memory/quality parity.
+
+**Tiếp21/11:** [Đối chiếu DeepTutor và5 tool đọc nguồn/tệp](AGENT_TOOLS_2026_11_21.md).
+Grant riêng, canonical chunks và public room drafts, hash/branch fencing;
+không vendor runtime, bật exec/web hoặc nhận model parity từ tool count.
+
+**Tiếp20/11:** [chuẩn chất lượng chung, trần quyền và nguồn Sổ tay](UNIFIED_QUALITY_2026_11_20.md).
+Đọc source/test/serving riêng; các mục tiêu CAP26-03..08 chưa được nghiệm thu
+toàn phần. Không xóa thêm phòng huhuhu hoặc gán số kỹ thuật thành model parity.
+
+**Tiếp19/11:** [Agent tiếp nối public work và sửa citation có kiểm lại](TEAM_CONTINUATION_2026_11_17.md).
+Giữ kết quả live lỗi17/11, phân biệt ASGI thử source với API đang phục vụ;
+[báo cáo tuần10](../reports/weekly/WEEK_10_RESEARCH_PROGRESS_REPORT.md) tách
+hồi quy phát triển khỏi phép đo nghiên cứu23/10, không nhận parity cả hệ thống.
+
+**Tiếp tục17/11:** [Sửa source anchors và kiểm lại huhuhu](HUHUHU_FIXES_2026_11_17.md).
+Giữ câu hỏi gốc qua query rewrite, bounded actor context, không tăng quyền/budget
+và không nhận ngang Chat từ regression; live receipts có phạm vi riêng.
+
+**Phạm vi user đổi sang huhuhu:** [Cleanup92 phòng cũ và test học liệu hiện có](HUHUHU_WORKSPACE_TEST_2026_11_16.md).
+Không nhầm workspace regression/QA tổng hợp; giữ lỗi ordinal CSV và final lead
+verification, không diễn giải browser đạt thành model quality đạt.
+
+**Kiểm thử workspace mới nhất16/11:** [Live nguồn yếu, context và cộng tác](WORKSPACE_TEST_CONTINUATION_2026_11_16.md)
+ghi kết quả kỹ thuật, receipt model thật và các lỗi chưa đạt; giữ lịch sử,
+không suy nghiệm thu toàn bộ Agent từ regression hoặc phép chờ browser.
+
+**Mục tiêu mới16/11:** [Năng lực AI chung](UNIFIED_AI_CAPABILITIES_2026_11_16.md)
+và plan3.13: tương đương chất lượng, khác quyền/tự chủ. Readiness catalog/guard
+là foundation nhỏ, không full Notebook/actor media hoặc Deep Research parity.
+
+**Memory16/11 mới nhất:** [Context theo phạm vi](SCOPED_CONTEXT_2026_11_16.md)
+ghi shared history/summary/episode engine, approved Agent/group recall,
+room-bound group state, private-memory isolation, owner correction CAS và test.
+[Ma trận năng lực](../chat_modes_matrix.md) phân biệt Chat, Agent/nhóm và Sổ tay;
+chung runtime/menu không phải đầy đủ tool parity.
+
+**Hiện hành16/11:** [Câu trả lời tự nhiên, nguồn yếu và UI sidebar](NATURAL_SOURCE_RESPONSES_2026_11_16.md)
+ghi workspace model thật, so sánh Chat/Agent, lỗi còn mở và receipts. Không
+chèn nhãn AI/câu dẫn hoặc web CTA. Plan3.12 có phụ lục ADD26-01..17 để trống
+trong checklist644, chưa chạy lại chiến dịch. Các snapshot15/11 dưới đây giữ
+lịch sử, không thay thế báo cáo16/11.
+
 **Tiếp nối mới15/11:** [Hoàn tất riêng từng Agent](PER_AGENT_COMPLETION_2026_11_15.md)
 thay parent-save gate: toolbar/footer riêng ngay khi peer xong, bằng public outbox.
 Nguồn yếu/web đã được duyệt triển khai:

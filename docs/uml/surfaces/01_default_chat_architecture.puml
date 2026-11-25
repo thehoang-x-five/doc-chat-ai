@@ -1,0 +1,113 @@
+@startuml default_chat_architecture
+!theme plain
+title TheDocAI - Kiến trúc Chat mặc định\nMã nguồn hiện hành 23/11/2026 | shared-turn:v1 / scoped-context:v2
+top to bottom direction
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 13
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam backgroundColor #FFFFFF
+skinparam ArrowColor #506474
+skinparam noteBackgroundColor #FFF8DC
+skinparam noteBorderColor #C5A451
+
+actor "Người dùng" as User
+package "1. Giao diện và biên API" as L1 #E9F2FB {
+  component "Chat.tsx\nCâu hỏi, model, học liệu, ảnh\nLịch sử, citation, tệp đã tạo" as UI
+  component "Controller FE dùng chung với chat nổi\nchatTurnControl: admission / nonce / Send / Edit / Stop\nuseChatRunControl: snapshot + GET event cursor\nSession / room / callback fences, không tự POST lại" as Controller
+  component "chat.py / ChatService\nPOST /api/v1/chat/stream\nEdit/reprocess và CRUD hội thoại" as API
+  component "Admission\nAuth/session, workspace/room ACL\nRate limit, input safety, request identity" as Admission
+}
+package "2. Điều phối một lượt Chat" as L2 #E8F5ED {
+  component "ChatPipeline\nChọn capability theo yêu cầu\nKhông có selector ba mode nguồn" as Pipeline
+  component "ContextService\nHistory đúng owner/room/branch\nRecent + summary đã kiểm + episode" as Context
+  component "Memory cá nhân của Chat\nMemori / cấu hình quyền hiện hành\nNgữ cảnh liên quan, không phải evidence" as Memory
+  component "Standard capability\nText/RAG, Vision, tạo ảnh tường minh\nIntent + FunctionCallingService\nToolsServiceV2 / Study theo tác vụ" as Standard
+  component "Research capability\nAgenticWorkflowExecution\nP0/P1/P2/P3, typed plan / DAG\nPlanValidator + DagScheduler" as Research
+}
+package "3. Năng lực dùng chung, không dùng chung mọi quyền" as L3 #EFF2F5 {
+  component "TurnRuntime + TurnScope\nUser/workspace/conversation/surface\nModel binding, deadline, cancel\nANSWER_STANDARD + output safety" as Runtime
+  component "AIProviderManager\nText / multimodal / image adapters\nAuto routing hoặc model đã chọn" as Models
+  component "Retrieval / RAG\nRAGService, hybrid/vector/lexical\nRerank / patterns, Chunk có nguồn\nSelected documents + ACL" as RAG
+  component "Workflow Study / media\nQuiz, flashcard, học liệu\nLifecycle riêng, không phải Agent Team" as Study
+  component "Web API legacy, ngoài phạm vi UI\nBackend tùy chọn còn trong source\nKhông khôi phục tìm web để đóng Research" as Web
+}
+package "4. Kiểm chứng và công bố" as L4 #FCEFF0 {
+  component "Hợp đồng chất lượng theo nhánh\nText RAG: shared EvidencePolicy\nResearch: Critic + citation gate\nVision/media/Study: kiểm tra riêng" as Review
+  component "Publication adapter\nStandard: ChatPipeline lưu Message\nResearch: AgenticResultFinalizer\nRecheck scope/context/source khi lưu" as Publish
+  component "Edit / reprocess boundary\nFlush-only, branch CAS\nCommit do API sở hữu\nKhông công bố nhánh đã lỗi thời" as Edit
+  component "Tệp từ câu trả lời an toàn\nNative MD/TXT/CSV/JSON/DOCX/XLSX/PDF/PPTX\nstage_answer_document / export_source\nList/preview/download kiểm lại lineage" as Files
+}
+package "5. Dữ liệu và hạ tầng" as L5 #F4F4F4 {
+  database "PostgreSQL + pgvector\nConversation / Message / summary\nDocuments / Chunks / Memori\nAgentRun Research / events / artifacts" as DB
+  database "Redis\nRate/concurrency, scoped caches\nWeb packs có thời hạn" as Redis
+  queue "Celery / broker\nSummary, memory, Study/media\nP3 recovery theo hợp đồng riêng" as Queue
+  storage "Storage\nTài liệu, ảnh, artifact" as Storage
+}
+User --> UI
+UI -down-> Controller
+Controller -right-> API
+API -right-> Admission
+Admission -down-> Pipeline
+Pipeline --> Context : lấy bundle giới hạn
+Pipeline --> Memory : chỉ theo scope/quyền
+Pipeline --> Standard : capability = standard
+Pipeline --> Research : capability = research
+Standard -down-> Runtime
+Research -down-> Runtime
+Runtime -right-> Models
+Models -[hidden]right-> RAG
+RAG -[hidden]right-> Study
+Study -[hidden]right-> Web
+Runtime -down-> Review
+Review -right-> Publish
+Publish -right-> Edit
+Edit -[hidden]right-> Files
+Publish -down-> DB
+Files -[hidden]down-> Storage
+DB -[hidden]right-> Redis
+Redis -[hidden]right-> Queue
+Queue -[hidden]right-> Storage
+legend bottom
+  **Điều phối**
+  Chat mặc định không cần AgentDefinition hoặc nhóm giả.
+  Chọn research khi router/yêu cầu nguồn cần workflow đó;
+  đây là capability nội bộ, không phải ba mode giao diện.
+  Có Agent được chọn thì chuyển sang kiến trúc 02/03,
+  không gọi lồng một ChatPipeline để giả Agent.
+  **Ngữ cảnh và nguồn**
+  Ngữ cảnh dùng để hiểu lượt trao đổi, không tái sử dụng
+  citation số cũ làm bằng chứng mới. Bundle có receipt;
+  kiểm owner, branch, revision/hash trước publication.
+  document_ids=[] không cho tự đọc nguồn khác.
+  **Research không phải Agent Team**
+  Research DAG cố định khác shared-task-team:v2.
+  Recovery/approval/checkpoint của P3 không đồng nghĩa
+  Agent riêng/nhóm cũng có durable background recovery.
+  Luồng chi tiết: ../07_agent_full_flow.puml.
+  **Publication và dừng**
+  Stop/disconnect đóng iterator và ngăn publication muộn;
+  không hứa dừng được compute tại provider bên ngoài.
+  Lỗi model/quota/review được giữ là lỗi, không tạo tệp
+  từ thông báo lỗi hoặc tự đổi model để che thất bại.
+  Một chuẩn chất lượng, không phải một publication contract duy nhất.
+  SSE metadata/token/saved/done trở về UI theo hợp đồng từng nhánh.
+  Mũi tên chỉ các giao tiếp chính; phụ thuộc hạ tầng được gom trong tầng dữ liệu.
+  Đây là kiến trúc logic hiện hành, không phải sơ đồ thứ tự thời gian hoặc chứng nhận chất lượng AI.
+  **Quan sát thực thi3.33**
+  turn-execution:v1: span riêng cho completion/stream/adapter/tool đã nối.
+  JSON logs không chứa nội dung; admin metrics theo process, không đo chất lượng answer.
+  public-run:v1 phân biệt outcome/terminal, staged/committed và cancellation capability.
+  Study approval có scope/payload/source/TTL binding; tool rủi ro chưa có contract bị chặn.
+  Offline surface-quality:v1 không tự chấm hoặc thay model acceptance.
+  execution-store:v1: exporter queue bounded -> PostgreSQL chung API/worker.
+  Admin-only summary/trace/ack + Settings; cảnh báo error-rate/p95 nội bộ.
+  Retention telemetry có audit; dropped/stale/unclosed không được xem là success.
+  Export best-effort, không log nội dung và không replay AI; legacy coverage còn mở.
+  Durable failure/cancel receipts tổng vẫn chưa hoàn tất.
+endlegend
+@enduml

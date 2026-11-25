@@ -41,7 +41,7 @@ logger = logging.getLogger(__name__)
 
 
 class CriticVerificationAgent:
-    version = "critic-verification:v9"
+    version = "critic-verification:v12"
 
     def __init__(self, budget: BudgetTracker):
         self.budget = budget
@@ -332,9 +332,12 @@ class CriticVerificationAgent:
             line = re.sub(r"^(?:[-*+]\s+|\d+[.)]\s+)", "", line)
             split_pattern = (
                 r"(?<=[.!?])\s+"
-                if is_table_row
+                if is_table_row or "(" in line or ")" in line
                 else r"(?<=[.!?])\s+|(?<=[,;])\s+(?=(?:and|but|however|và|nhưng|tuy nhiên)\b)"
             )
+            # Parenthetical calculations share a sentence-final citation.
+            # Splitting their comma clauses loses the amount's citation and
+            # can publish only an orphaned tax fragment in a partial answer.
             claim_parts = re.split(split_pattern, line, flags=re.IGNORECASE)
             if (
                 is_table_row
@@ -445,6 +448,7 @@ class CriticVerificationAgent:
                     ),
                     evidence_ids=indices,
                     reason_summary=str(raw_claim.get("reason_summary") or "")[:500],
+                    source_quote=str(raw_claim.get("source_quote") or "")[:500],
                 )
             )
             seen_claim_ids.add(claim_id)
@@ -580,7 +584,7 @@ Return this JSON shape:
   "summary": "...",
   "revised_answer": null,
   "follow_up_queries": [],
-  "claims": [{{"claim_id": "exact-id-from-catalog", "claim": "...", "claim_type": "factual|recommendation|limitation|procedural", "status": "supported|contradicted|insufficient|unverifiable", "confidence": 0.0, "evidence_indices": [1], "reason_summary": "..."}}]
+  "claims": [{{"claim_id": "exact-id-from-catalog", "claim": "...", "claim_type": "factual|recommendation|limitation|procedural", "status": "supported|contradicted|insufficient|unverifiable", "confidence": 0.0, "evidence_indices": [1], "reason_summary": "...", "source_quote": "exact source span for explicit absence, otherwise empty"}}]
 }}"""
         visual_parts = list(visual_parts or [])
         visual_count = sum(

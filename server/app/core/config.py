@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     
     # Debug mode
     debug: bool = Field(default=False, description="Debug mode")
+
+    AI_EXECUTION_STORE_ENABLED: bool = Field(default=True, description="Persist content-free execution diagnostics asynchronously")
+    AI_EXECUTION_RETENTION_DAYS: int = Field(default=30, ge=1, le=90)
+    AI_EXECUTION_ALERT_MIN_SAMPLES: int = Field(default=10, ge=2, le=10000)
+    AI_EXECUTION_ERROR_RATE: float = Field(default=0.25, gt=0, le=1)
+    AI_EXECUTION_SLOW_MS: float = Field(default=90000, ge=1000, le=3600000)
     
     # Database settings
     database_url: str = Field(
@@ -198,6 +204,7 @@ class Settings(BaseSettings):
         description="Interval for reconciling interrupted agent workflows",
     )
     AGENTIC_MAX_RESUME_ATTEMPTS: int = Field(default=3, ge=1, le=10)
+    AGENTIC_APPROVAL_TTL_SECONDS: int = Field(default=1800, ge=60, le=86400)
     AGENTIC_OUTBOX_DISPATCH_INTERVAL_SECONDS: float = Field(
         default=1.0,
         ge=0.2,

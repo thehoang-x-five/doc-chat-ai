@@ -7,7 +7,7 @@ from enum import Enum
 from typing import Any, Literal
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.schemas.agents import AgentAppearance, AgentConfig, AgentGroupConfig
 
 
@@ -232,6 +232,7 @@ class ClaimVerification(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0)
     evidence_ids: list[UUID] = Field(default_factory=list)
     reason_summary: str = ""
+    source_quote: str = Field(default="", max_length=500)
 
 
 class VerificationResult(BaseModel):
@@ -329,10 +330,25 @@ class GroupExecutionSnapshot(BaseModel):
     skills: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class WorkspaceReadReceipt(BaseModel):
+    """Server-produced dependencies of an actor workspace read, without text."""
+
+    model_config = {"extra": "forbid"}
+    kind: Literal["source", "chunk", "file", "image"]
+    id: UUID
+    digest: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
 class ExecutionContext(BaseModel):
+    surface: Literal["chat", "agent", "group", "notebook", "study"] = "chat"
     run_id: UUID = Field(default_factory=uuid4)
     # Actor deliveries share the root's durable cancellation fence.
     parent_run_id: UUID | None = None
+    team_task_id: UUID | None = None
+    team_lease_token: UUID | None = None
+    actor_generation: int = Field(default=0, ge=0, le=3)
+    actor_resume_token: UUID | None = None
+    actor_reply_message_id: UUID | None = None
     user_id: UUID
     workspace_id: UUID
     conversation_id: UUID | None = None
@@ -346,6 +362,8 @@ class ExecutionContext(BaseModel):
     group_snapshot: GroupExecutionSnapshot | None = None
     memory_read_revisions: dict[UUID, int] = Field(default_factory=dict)
     personal_memori_read_hashes: dict[int, str] = Field(default_factory=dict)
+    context_reads: list[dict[str, Any]] = Field(default_factory=list)
+    workspace_reads: list[WorkspaceReadReceipt] = Field(default_factory=list, max_length=256)
     # None means every accessible workspace document; an empty list is reserved
     # for an explicit learner-only run. Do not collapse these states.
     document_ids: list[UUID] | None = None
@@ -356,15 +374,19 @@ class ExecutionContext(BaseModel):
     workflow_variant: WorkflowVariant = WorkflowVariant.P1
     approval_mode: Literal["auto", "manual"] = "manual"
     has_image: bool = False
+    attachment_hash: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    image_generation_mode: bool = False
+    image_model_requested: str | None = Field(default=None, max_length=200)
+    request_idempotency_key: str | None = Field(default=None, max_length=200)
     request_source: Literal["new_message", "edit_reprocess", "recovery"] = "new_message"
     edit_target_message_id: UUID | None = None
 
     @model_validator(mode="after")
     def validate_source_constraint(self):
-        if self.web_research_id and (self.source_constraint or self.has_image or self.request_source == "edit_reprocess"):
+        if self.web_research_id and (self.source_constraint or self.has_image or self.image_generation_mode or self.request_source == "edit_reprocess"):
             raise ValueError("Research consent cannot override source-only, image or Edit constraints")
         if self.source_constraint == "source_only":
-            if self.workflow_variant != WorkflowVariant.P3 or self.has_image:
+            if self.workflow_variant != WorkflowVariant.P3 or self.has_image or self.image_generation_mode:
                 raise ValueError("source_only requires verified P3 execution without attached images")
             if self.evidence_scope == "learner_only":
                 raise ValueError("source_only requires repository-document evidence")
@@ -417,7 +439,23 @@ class AgentEventEnvelope(BaseModel):
     payload: dict[str, Any] = Field(default_factory=dict)
 
 
+BUDGET_HANDOFF_NOTICE = ("Nhóm đã lưu phần các thành viên vừa hoàn tất. Lượt này đã chạm giới hạn xử lý; "
+    "phần việc còn lại chưa xong. Bạn nhắn tiếp tục để nhóm làm tiếp từ các kết quả trên.")
+
+
+class BudgetContinuation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: Literal["user-turn-continuation:v1"] = "user-turn-continuation:v1"
+    reason: Literal["input_budget"] = "input_budget"
+    requires_user_turn: Literal[True] = True
+    source_user_message_id: UUID | None = None
+    goal_message_id: UUID | None = None
+    completed_exchange_ids: list[UUID] = Field(min_length=1, max_length=100)
+
+
 class WorkflowResult(BaseModel):
+    waiting_for_input: bool = False
     run_id: UUID
     route: str
     variant: WorkflowVariant
@@ -437,5 +475,10 @@ class WorkflowResult(BaseModel):
     error_code: str | None = None
     latency_ms: int = 0
     collaboration: list[dict[str, Any]] = Field(default_factory=list)
+    context_usage: dict[str, Any] = Field(default_factory=dict)
     responding_agent_metrics: dict[str, Any] = Field(default_factory=dict)
     source_policy: dict[str, Any] = Field(default_factory=dict)
+    continuation: BudgetContinuation | None = None
+    study_requests: list[dict[str, Any]] = Field(default_factory=list, max_length=4)
+    generated_images: list[str] = Field(default_factory=list, max_length=1)
+    image_generation: dict[str, Any] = Field(default_factory=dict)

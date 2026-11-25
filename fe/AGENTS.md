@@ -1,5 +1,235 @@
 # TheDocAI Learning Workspace
 
+24/11 plan3.41: main/bubble share beginChatTurn/executeChatTurn admission,
+nonce/transport and Send/Edit callback fences, besides Stop ACK. Acquire once
+before optimistic writes; refused admission keeps the draft. Per-request text
+buffers cannot cross rooms. Session/Stop/replacement fences cover every callback
+and post-stream history confirmation; old cleanup must not remove new work.
+useChatRunControl shares snapshot and bounded GET event cursor replay, deduped
+by root/event/sequence, reconnect never submits POST/model. Same authorized
+query is reused by both surfaces, idle/hidden polling is disabled. Preserve
+Edit rollback and server authority. Browser main-Chat Edit/fault and full plan
+acceptance are not implied by helper units or floating Stop tests.
+
+24/11 plan3.40: ActorWaitReply reviews only frozen, owner-visible Study
+arguments/model/sources and sends decision/hash/revision/nonce, never replacement
+arguments. Pending approval has Approve/Reject, not a text-reply form. Keep
+model=null valid as Auto; do not hide approvals for default-model Agents.
+compact controls, source wrapping, VN/EN and session-scoped manual retries.
+Main/bubble share chatTurnControl Stop: server ACK before abort, one in-flight
+Stop per ownership, terminal409 verified against the exact root, no cleanup of
+a replacement request. Failed ACK preserves transport and explicit retry.
+Bubble renders eligible actor waits and fences late Stop UI by room/session.
+This is shared Stop, not completed Send/Edit/reconnect or arbitrary recovery.
+
+24/11 plan3.39 continues BUILD-31: retire only pending/unclaimed queued actor
+waits when the latest branch anchor changes. Root -> room lock and fresh recheck
+keep a just-accepted reply valid; never modify or replay the new turn. Cancel/
+fail/expiry remove the wait checkpoint and atomically sync question metadata,
+public contract and root/child/outbox. Public errors are finite, not raw failure
+text. Query candidates before limit and redispatch only remaining queued roots.
+280 shared regressions/123 Notebook passed on isolated DB/provider doubles;
+keep two raw fixture failures. No model/grant/32k change, migration, FE rebuild
+or backfill. Approval/unfinished tool-peer recovery and whole-plan gates remain
+open. Source/API/PUML and acceptance AWAIT26 document this bounded lifecycle.
+API + only Agentic worker loaded after0 active/pending-wait/job guard; FE stays
+3.38. Serving49/smoke15 passed, QA sessions revoked/protected unchanged. Helper
+stopped; final actor-wait-terminal-final-20261124-v1 guard0 run/job/6 idle workers.
+
+24/11 plan3.38: actor-wait:v1 resumes only committed quiescent clarification
+checkpoints on the same root/actor. Owner/member/room, revision/nonce/TTL,
+runtime/checkpoint/source/branch hashes and generation/lease fence every reply.
+One exclusive Celery claim; retry delivery only before claim, never replay a
+claimed actor/tool. Restore usage and remaining32k/steps/tools/cost/active time;
+human wait is excluded from active time, fixed24h TTL is not renewed. Max3
+continuations/256KiB. Edit/media/web/Study/files/unfinished peers remain fallback.
+No new migration, no full crash/approval recovery or all-plan acceptance.
+264 regression/123 Notebook/FE208/browser69+15+16 passed with doubles.
+Notebook header keeps one New action, More and Close; files/reset live in menu,
+confirmed reset and error-only retry. Chat uses ChatTurnNotice for one stopped/
+unfinished notice+Retry, not stacked warning bars. Stop ACK errors stay separate.
+Notebook history/catalog/proposals share advisory read locks; writers remain
+exclusive with bounded brief acquisition waits, no POST/model retry. Reply
+actions are28px icon-only with accessible labels/tooltips and inserted state.
+
+23/11 plan3.36: Settings AI Diagnostics is admin-only. Query keys bind principal,
+session generation, filters and trace; failed refresh/session change hide cached
+rows. Unknown duration/quality/billing is not zero. Preserve compact controls,
+VI/EN and320/390 layout; internal tables may scroll, not the document. Trace
+content is finite execution metadata, never private conversation/tool state.
+
+
+23/11 plan3.35 Notebook: one page can select/create independent saved-page
+threads; missing ID retains legacy default. Scope history/proposals/query keys
+by principal/session/workspace/page/thread; switching confirms unsent question
+and keeps manual model. Preview never applies edits. Only explicit accept with
+current saved draft and server hash receipt updates NotebookNotes/BlockNote
+and saved state. Dirty/error/conflict/late responses never replace another draft.
+Reject/comment do not silently edit. Keep exact codepoint anchors for emoji;
+these are not stable BlockNote IDs. Reset purges only its thread and proposals.
+Keep compact controls, sixteen Study actions and explicit image/source behavior.
+
+23/11 native formats add JSON document export/filter. DocumentExportMenu uses
+generatedFileFormats as the single FE list. Payload remains saved source IDs,
+not client text; keep session/branch/download fencing. JSON is a versioned
+document envelope, not an inferred arbitrary data schema. No new grant/UI mode.
+
+23/11 shared task board: task metadata arrives only through authorized public
+agent_message/agent_activity and saved collaboration. Show open/claimed task,
+expected output, dependency status and blockers; no private run-state endpoint.
+Only the current live activity may spin. Completed/failed/paused turns freeze
+historical steps and tool labels mean invocation, not proven tool success.
+Missing old expected-output/timing metadata stays unknown. Keep @prose in Chat.
+
+Latest23/11: AgentReplies shows @recipient inline with prose, without separate
+Assignment/Discussion labels. Keep typed identity and Markdown/citation renderer,
+task classification/progress in Tasks, and actions only on response/question.
+
+23/11 assignment limits: max_rounds is total assignments per turn (1..12),
+not simultaneous workers. New group forms default7; never overwrite an existing
+group's2 or any other saved value on open/save. Runtime admits available members
+against the same shared32k and all other budgets. Keep current compact layout.
+
+23/11 Profile/Memory/Tasks use compact group header icons. Tasks projects the
+authorized current Chat branch's public metadata/SSE only; no new polling or
+private run/step fetch. Bind progress/results to task UUID/actor run, not just
+author. @mentions use typed recipients, not parsed text or delegation. Public
+requests/discussion have no completed-answer actions. task-answer anchors
+remain separate from existing agent-answer pin/navigation anchors. Preserve
+config drafts/Profile-only save footer and Files below bound documents.
+
+Files section has a separate Generated files heading and View files trigger.
+Only AgentFilesPopover is borderless, square and unpadded (rounded-none,
+border-0, p-0); do not change the shared Popover or file-type combobox styling.
+
+23/11 newest: Agent/group Files is a popover below bound documents, not a profile
+header tab. Read-only file access must not inherit the config fieldset disabled
+state. Notebook composer controls share one bottom row below textarea. Remove
+healthy reload buttons from Agent picker, recall subpanel, group config header
+and notifications; keep retry errors. One main memory reload refreshes list and
+scoped recall. Keep file/resource/manual-list refresh; no new polling/model calls.
+
+23/11 latest: workspace Files header action is ordinary-Chat-only. Agent profile
+adds files beside memory (agentId in API/query key); group uses its own Files
+view. Keep dirty configuration across these view changes. ReaderPane portals
+DocumentViewer actions into its upper toolbar, without a duplicate name header.
+Standalone viewer behavior stays unchanged. Excerpt shows retrieval relevance
+and a nonmodal Popover; no centered details modal or fabricated missing scores.
+
+23/11: prefer the Agent launcher on directory name/Chat clicks, and the
+right profile for explicit configuration. All navigation must close Create
+with draft confirmation, never silently discard or leave the form stuck.
+Breadcrumb h1 is14px regular despite the workspace heading rule. Group Files
+uses the shared panel with conversationId in both API filters and query keys.
+File name opens validated source-content preview, a separate icon downloads,
+and origin identifies the real conversation/page. Close the dock on source
+navigation. Do not relabel test files as user outputs or delete old evidence.
+Latest23/11: combine overview/members/config in one continuous Profile tab;
+Memory and Files remain separate, title13px regular. Not a five-view dropdown.
+Existing config save/revisions are28px-high outlined icon+short-label buttons
+on one row (not bare icons), creation opens
+the saved Agent launcher. Shared AgentActionsMenu also serves ordinary/group
+Chat without Agent-only actions; confirm conversation soft-delete separately
+from Agent deletion and block running/dirty actions. Reuse useConversationActions.
+Memory merge belongs beside reload/add; keep its two-selection requirement.
+Personal/Group directories share compact rows:28px avatars/actions,13px names,
+optional single-line descriptions, no tall cards or large Chat text buttons.
+Keep existing room/launcher entry and explicit profile behavior unchanged.
+Keep the1040px centered content bound and24px desktop/12px mobile side gutters.
+Group dirty/save footer is Profile-only; Memory/Files have no group-config
+footer. Keep unsaved config on view changes and show the footer again on return.
+Group directory Configure uses existing Chat profile deep-link (agent_group=1),
+not a second configuration page. Name/Chat do not open the pane automatically.
+
+22/11 shared GeneratedFilesPanel replaces image-only header; combobox filters
+seven formats/images, refresh, page-more, safe download and source navigation.
+Notebook passes page_key, never workspace images. Group profile uses compact
+overview/member/config/memory icons and no separate AgentFiles list. Creation
+is a continuous form, not a wizard; preserve payload/CAS/dirty protections.
+fileAnswerAvailable hides links/export on failed historical answers, matching
+server denial; never delete old receipts or claim successful AI generation.
+
+Latest22/11 DocumentExportMenu is shared by completed answers and Notebook;
+never send client answer text as export authority. DocumentFileLinks uses saved
+server receipts; hide Notebook links on source_unavailable. No extra Agent
+bubble for a file. Keep principal/scope fencing on asynchronous downloads and
+seven native formats separate from durable MP3/MP4 Study jobs.
+
+Latest22/11: ChatSidePanel is shared by Chat and AgentDetail, desktop pushes
+the complete header/body, mobile stays nonmodal. Existing configuration has
+all four sections in one form; only creation uses step navigation. Remove the
+profile subtitle and never flash choose-Agent/template UI while focused config
+loads. AgentMemoryRecall previews related approved memory for the current
+room's latest USER text, owner/workspace/Agent-or-group scoped, no personal
+Memori. Its toggle controls display only, not runtime grants or recall policy.
+Do not label preview as used; context_usage is ID/revision counts, not proof
+of attention or truth. Errors hide old preview and CRUD invalidates it.
+
+Latest21/11 Agent profile UI: one header profile control, one right panel
+with configure/memory/history. AgentDetail opens the latest direct active
+room or a central Start button; groups/archives are not direct-room resumes.
+Compact configuration sections and multi-select menus use existing schemas,
+never auto-select grants. Keep both configuration and memory drafts on tab
+changes. Supersedes the pre-root Stop retry rule below: no visible independent
+root means cancel the local request; a known root still awaits server ACK.
+503 keeps retry, confirmed terminal409 reconciles history, and ordinary
+research Chat keeps its local Stop. No remote-provider-kill claim.
+
+Latest21/11: AgentMemoryPanel supports owner-approved explicit multi-entry
+merge, revision preview/restore and undo merge using current CAS. Preserve
+drafts on conflict; don't optimistically display or recall superseded entries.
+Deleted memory snapshots cannot be restored. Notebook accepts only explicit
+bounded raster uploads; show/remove preview, preserve on error/Stop and fence
+file-reader callbacks by page/session. Reload authoritative history after
+saved/done. Image citations are not Document links. No auto web/Agent calls,
+personal memory transfer or page writes. See completion report for receipts.
+
+21/11 actor Vision adapter is connected in the existing readiness catalog. The
+composer may enable image input for Agent/group; server still requires the actual
+recipient's analyze_attached_image grant and its own compatible model. Existing
+Agent configs are not upgraded implicitly. Actor image generation is connected
+but requires explicit mode and generate_image:v1 on the actual recipient. Fetch
+the configured coordinator definition only when media/menu needs its grants;
+never union peers. Unknown/loading/denied keeps media disabled. Text model stays
+actor-owned; the image model picker does not edit its text config. Text edits
+retain the bounded stored raster attachment unless explicitly removed. SourcePolicy origin=image distinguishes an attachment
+observation from Document evidence. No source-info icon or new source mode.
+
+20/11 Notebook references: explicit page-session selection, max20 READY sources;
+empty selection never means all workspace documents. Send document_ids through
+the existing Notebook request, then reload authoritative history after saved/done
+to render its persisted citations. Keep scope/unmount/Stop/CAS/insertion fences.
+Do not copy Chat personal memory, auto-enable web, or fabricate page citations.
+
+16/11 capability readiness: GET /chat/capabilities on composer + or media draft.
+It is adapter readiness, not effective grants or provider health. Unknown room,
+request failure or incompatible contract must not enable media. Keep 13px/11px
+menu typography; disable unsupported actor/group images with tooltip, but allow
+turning off a persisted image mode/removing attachments. Never silently reroute
+an Agent/group request to ordinary Chat. Product target is not deployed parity.
+
+16/11 scoped context: approved Agent/group memory has owner-only revisioned edit
+with a keep-current-expiry option; a CAS error must retain the correction draft.
+ContextUsageSummary in group profile uses the saved answer's context_usage,
+not approved-store counts or invented confidence. It reports context supplied,
+not model attention/factual proof. No new footer source-info icon or old modes.
+
+16/11 latest: remove the source-info icon/popover from Chat and all Agent
+answers, including historical replies. Keep source_policy metadata, evidence
+verification and each answer's inline citations; no automatic web/capability
+calls or stock AI label. This supersedes the source-notice UI notes below.
+Header memory is contextual: ordinary Chat opens personal Memori; direct Agent
+opens its own reviewed memory in AgentDetail; group memory lives in group
+profile, not a personal Brain button. Never render/carry personal Memori into
+Agent/group rooms or while the room kind is unresolved. This is UI scoping,
+not automatic semantic recall or new grants. Workspace images/search and
+personal notebook keep their existing scopes, named in the tooltips.
+Do not restore web CTA or old mode names in FloatingChatBubble. Normal Chat
+keeps scoped Stop/error controls but not AgentTracePanel in the composer.
+AgentReplies uses each delivery's cited_content/citations, not a root source
+list. Root files join its spoken response using actor_run_id; preserve separate
+deliveries by the same Agent. Never attach fake citations to file creation.
+
 15/11 source policy: SourcePolicyNotice renders typed state/basis, never a
 fabricated percentage. Open consent does GET only; POST sends the exact manual
 query, not history/page/memory. Checkbox starts unchecked and resets on query

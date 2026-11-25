@@ -188,6 +188,50 @@ async def _resume_agent_run(run_id: UUID, *, delivery_id: str) -> dict:
         await engine.dispose()
 
 
+@shared_task(bind=True, name="app.queue.tasks.agentic.resume_independent_wait", queue="agentic",
+    acks_late=True, reject_on_worker_lost=False, max_retries=0)
+def resume_independent_wait(self, run_id: str) -> dict:
+    return asyncio.run(_resume_independent_wait(UUID(run_id), delivery_id=str(self.request.id)))
+
+
+async def _resume_independent_wait(run_id: UUID, *, delivery_id: str, sessions=None) -> dict:
+    from app.services.agentic.actor_execution import IndependentAgentExecution
+    from app.services.agentic.actor_wait import claim
+    engine = None
+    if sessions is None:
+        engine, sessions = _session_factory()
+    try:
+        async with sessions() as session:
+            token = await claim(session, run_id, f"actor-reply:{delivery_id}")
+            if token is None:
+                return {"run_id": str(run_id), "claimed": False}
+            root = await session.get(AgentRun, run_id)
+            try:
+                user = await session.get(User, root.user_id)
+                if user is None or not user.is_active:
+                    raise ValueError("AGENT_ACTOR_OWNER_UNAVAILABLE")
+                context = ExecutionContext.model_validate(root.state_json["execution_context"])
+                execution = IndependentAgentExecution(session, context=context, question=root.goal,
+                    budget=RunBudget.model_validate(root.budget_json), trace_id=root.trace_id, session_factory=sessions)
+                execution.resume_token = token
+                async with user_ai_provider_scope(session, user):
+                    async for _ in execution.stream():
+                        pass
+                result = execution.result
+                if result is None or result.status not in {"completed", "refused"}:
+                    return {"run_id": str(run_id), "status": result.status if result else "failed"}
+                finalized = await AgenticResultFinalizer(session).finalize(result=result, context=context,
+                    conversation_id=root.conversation_id, requested_model=context.model_requested)
+                return {"run_id": str(run_id), "status": result.status, "message_id": str(finalized.message.id)}
+            except Exception:
+                await session.rollback()
+                await AgentRunRepository(session).fail_run(run_id, "AGENT_ACTOR_CONTINUATION_FAILED")
+                raise
+    finally:
+        if engine is not None:
+            await engine.dispose()
+
+
 async def _fail_exhausted_run(run_id: UUID, reason: str) -> None:
     engine, sessions = _session_factory()
     try:

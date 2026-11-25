@@ -5,18 +5,23 @@
  * Uses the same streaming API and message hooks as the main Chat page.
  */
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { X, Minus, Send, Loader2, Square, MessageSquare } from 'lucide-react';
+import { X, Minus, Send, Loader2, Square, MessageSquare, FolderOpen } from 'lucide-react';
 import { useBubbleStore } from '@/stores/bubbleStore';
 import { useChatStore, globalAbortControllers } from '@/stores/chatStore';
-import { useMessages, type Message } from '@/lib/hooks/useMessages';
+import { useChatRunControl, useMessages, type Message } from '@/lib/hooks/useMessages';
 import { apiClient, type ChatStreamOptions, type Conversation } from '@/lib/api';
 import { invalidateToolSideEffects, queryClient, QUERY_KEYS } from '@/lib/queryClient';
 import { MessageContent } from '@/components/chat/MessageContent';
+import { DocumentFileLinks, DocumentExportMenu } from '@/components/chat/DocumentExportMenu';
+import { fileAnswerAvailable } from '@/lib/generatedFiles';
+import { GeneratedFilesPanel } from './GeneratedFilesPanel';
 import { StudyRunStatusCard } from '@/components/study/StudyRunStatusCard';
 import { ToolEvidencePopover } from '@/components/chat/ToolEvidencePopover';
 import { VoiceMicButton } from '@/components/chat/VoiceMicButton';
 import { useTranslation } from '@/lib/i18n';
 import { isCurrentSession, sessionGeneration } from '@/lib/sessionScope';
+import { beginChatTurn, executeChatTurn, stopChatTurn } from '@/lib/chatTurnControl';
+import { ActorWaitReply } from '@/components/agents/ActorWaitReply';
 
 export function FloatingChatBubble() {
   const t = useTranslation();
@@ -46,6 +51,14 @@ export function FloatingChatBubble() {
   } = useChatStore();
 
   const [input, setInput] = useState('');
+  const [filesOpen, setFilesOpen] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const [stopError, setStopError] = useState(false);
+  const bubbleScope = [workspaceId, conversationId, sessionGeneration()].join(':');
+  const activeBubbleScope = useRef(bubbleScope);
+  activeBubbleScope.current = bubbleScope;
+  useEffect(() => { setStopError(false); setStopping(false); }, [conversationId, workspaceId]);
+  useEffect(() => { setFilesOpen(false); }, [workspaceId, conversationId]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const streamedContentRef = useRef('');
@@ -58,7 +71,9 @@ export function FloatingChatBubble() {
   } = useMessages(conversationId);
 
   const messages = rawMessages;
-  const isStreaming = conversationId ? Boolean(sendingMap[conversationId]) : false;
+  const runControl = useChatRunControl(conversationId, workspaceId, isOpen);
+  const isStreaming = conversationId ? Boolean(sendingMap[conversationId])
+    || Boolean(runControl.data?.some(run => ['running', 'queued', 'resume_queued'].includes(run.status))) : false;
   const streamProgress = conversationId ? progressMap[conversationId] || null : null;
 
   // Auto-scroll when messages change
@@ -73,44 +88,56 @@ export function FloatingChatBubble() {
     }
   }, [isOpen, isMinimized]);
 
-  const stopGeneration = useCallback(() => {
-    if (!conversationId) return;
-    globalAbortControllers.get(conversationId)?.abort();
-    globalAbortControllers.delete(conversationId);
+  const stopGeneration = useCallback(async () => {
+    if (!conversationId || stopping) return;
+    const generation = sessionGeneration();
+    const startedScope = bubbleScope;
+    const visible = () => isCurrentSession(generation) && activeBubbleScope.current === startedScope;
+    const transport = globalAbortControllers.get(conversationId);
+    setStopping(true); setStopError(false);
+    try {
+      const outcome = await stopChatTurn({ scope: `${generation}:${conversationId}`,
+        conversationId, transport, transports: globalAbortControllers, current: () => isCurrentSession(generation),
+        discover: true, listRuns: id => apiClient.listConversationAgentRuns(id), stopRun: id => apiClient.stopAgentRun(id) });
+      if (outcome === 'stale') return;
+      if (outcome === 'completed') void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.messages(conversationId) });
+    } catch { if (visible()) setStopError(true); return; }
+    finally { if (visible()) setStopping(false); }
     clearSending(conversationId);
     clearProgress(conversationId);
     clearStream(conversationId);
     clearElapsed(conversationId);
 
     // Update pending placeholder message — show partial content or "Đã dừng"
-    const stoppedContent = streamedContentRef.current || (t.chat?.stoppedGenerating || '⏹ Đã dừng tạo phản hồi.');
+    const stoppedContent = (visible() ? streamedContentRef.current : '') || (t.chat?.stoppedGenerating || '⏹ Đã dừng tạo phản hồi.');
     queryClient.setQueryData(
       QUERY_KEYS.messages(conversationId),
       (old: Message[] | undefined) =>
         old?.map(m =>
           m.status === 'pending'
-            ? { ...m, content: stoppedContent, status: 'saved' }
+            ? { ...m, content: m.content || stoppedContent, status: 'cancelled', isLocalStreaming: false }
             : m
         ) || []
     );
-    streamedContentRef.current = '';
-  }, [conversationId, clearSending, clearProgress, clearStream, clearElapsed, t]);
+    if (visible()) streamedContentRef.current = '';
+  }, [conversationId, bubbleScope, stopping, clearSending, clearProgress, clearStream, clearElapsed, t]);
 
   const handleSend = useCallback(async () => {
     const requestGeneration = sessionGeneration();
     const text = input.trim();
-    if (!text || !conversationId || !workspaceId || isStreaming) return;
-
-    setInput('');
-
+    if (!text || !conversationId || !workspaceId || isStreaming || stopping) return;
     // Optimistic user message
     const userMsg: Message = {
-      id: Date.now().toString(),
+      id: `temp-${crypto.randomUUID()}`,
       role: 'user',
       content: text,
     };
 
     await queryClient.cancelQueries({ queryKey: QUERY_KEYS.messages(conversationId) });
+    const turn = beginChatTurn({ conversationId, workspaceId,
+      current: () => isCurrentSession(requestGeneration), transports: globalAbortControllers });
+    if (!turn) return;
+    if (activeBubbleScope.current === bubbleScope) { setInput(''); setStopError(false); }
     queryClient.setQueryData(
       QUERY_KEYS.messages(conversationId),
       (old: Message[] | undefined) => [...(old || []), userMsg]
@@ -118,15 +145,14 @@ export function FloatingChatBubble() {
 
     // Start streaming
     streamedContentRef.current = '';
-    const streamController = new AbortController();
-    globalAbortControllers.set(conversationId, streamController);
+    const streamController = turn.controller;
     setSending(conversationId, true);
     setStream(conversationId, '');
     setProgress(conversationId, { step: 'starting', progress: 0, message: t.chat?.thinking || 'Đang suy nghĩ...' });
     startElapsed(conversationId);
 
     // Placeholder assistant message
-    const assistantMsgId = (Date.now() + 1).toString();
+    const assistantMsgId = `streaming-${crypto.randomUUID()}`;
     queryClient.setQueryData(
       QUERY_KEYS.messages(conversationId),
       (old: Message[] | undefined) => [...(old || []), {
@@ -138,6 +164,7 @@ export function FloatingChatBubble() {
     );
 
     let savedConfirmed = false;
+    let streamedContent = '';
     try {
       const streamOptions: ChatStreamOptions & { workspaceId: string } = {
         workspaceId,
@@ -150,12 +177,13 @@ export function FloatingChatBubble() {
         },
         onToken: (token) => {
           clearProgress(conversationId);
-          streamedContentRef.current += token;
-          setStream(conversationId, streamedContentRef.current);
+          streamedContent += token;
+          if (activeBubbleScope.current === bubbleScope) streamedContentRef.current = streamedContent;
+          setStream(conversationId, streamedContent);
           queryClient.setQueryData(
             QUERY_KEYS.messages(conversationId),
             (old: Message[] | undefined) =>
-              old?.map(m => m.id === assistantMsgId ? { ...m, content: streamedContentRef.current } : m) || []
+              old?.map(m => m.id === assistantMsgId ? { ...m, content: streamedContent } : m) || []
           );
         },
         onMetadata: (metadata) => {
@@ -180,7 +208,7 @@ export function FloatingChatBubble() {
               old?.map(m => m.id === assistantMsgId ? { ...m, id: messageId, status: 'saved' } : m) || []
           );
           if (savedConversationTitle) {
-            useBubbleStore.setState({ conversationTitle: savedConversationTitle });
+            if (activeBubbleScope.current === bubbleScope) useBubbleStore.setState({ conversationTitle: savedConversationTitle });
             for (const includeArchived of [false, true]) {
               queryClient.setQueryData(
                 QUERY_KEYS.conversations(workspaceId, includeArchived),
@@ -206,9 +234,9 @@ export function FloatingChatBubble() {
         signal: streamController.signal,
       };
 
-      await apiClient.sendMessageStream(conversationId, text, streamOptions);
+      await executeChatTurn(turn, apiClient, text, streamOptions);
     } catch (err: unknown) {
-      if (!isCurrentSession(requestGeneration)) return;
+      if (!turn.canFinalize()) return;
       const errorName = err instanceof Error ? err.name : '';
       const errorMessage = err instanceof Error ? err.message : String(err);
       if (errorName !== 'AbortError') {
@@ -220,8 +248,7 @@ export function FloatingChatBubble() {
         );
       }
     } finally {
-      if (isCurrentSession(requestGeneration)) {
-      globalAbortControllers.delete(conversationId);
+      if (turn.canFinalize()) {
       clearSending(conversationId);
       clearStream(conversationId);
       clearProgress(conversationId);
@@ -231,8 +258,9 @@ export function FloatingChatBubble() {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.messages(conversationId) });
       }
       }
+      turn.finish();
     }
-  }, [input, conversationId, workspaceId, isStreaming, model, setSending, clearSending, setStream, clearStream, setProgress, clearProgress, startElapsed, clearElapsed, t]);
+  }, [input, conversationId, workspaceId, bubbleScope, isStreaming, stopping, model, setSending, clearSending, setStream, clearStream, setProgress, clearProgress, startElapsed, clearElapsed, t]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -282,21 +310,20 @@ export function FloatingChatBubble() {
       }}
     >
       {/* ===== Header ===== */}
+      <div className={filesOpen ? 'hidden' : 'contents'}>
       <div className="flex items-center justify-between px-4 py-2.5 border-b border-border flex-shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <MessageSquare className="h-4 w-4 shrink-0 text-muted-foreground" />
           <div className="min-w-0">
-            <p className="text-sm font-semibold truncate text-foreground leading-tight">
+            <p className="text-xs font-normal truncate text-foreground leading-tight" data-floating-chat-title>
               {conversationTitle}
             </p>
-            <p className="text-xs text-muted-foreground/80">
-              {t.chat?.modeHybrid || 'Materials + AI'}
-              {model !== 'auto' && ` · ${model}`}
-            </p>
+            {model !== 'auto' && <p className="text-xs text-muted-foreground/80">{model}</p>}
           </div>
         </div>
 
         <div className="flex items-center gap-0.5">
+          <button type="button" className="p-1.5 text-muted-foreground hover:text-foreground" data-floating-files disabled={!workspaceId} title="Tệp" aria-label="Tệp" onClick={() => setFilesOpen(true)}><FolderOpen size={15} /></button>
           <button
             onClick={toggleMinimize}
             className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg transition hover:bg-muted"
@@ -335,9 +362,10 @@ export function FloatingChatBubble() {
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             <div
+              data-floating-message-role={msg.role}
               className={`max-w-[85%] min-w-0 rounded-2xl px-3 py-2 text-sm leading-relaxed ${
                 msg.role === 'user'
-                  ? 'bg-primary text-primary-foreground rounded-br-md'
+                  ? 'bg-muted text-foreground rounded-br-md'
                   : 'bg-muted/60 text-foreground rounded-bl-md'
               }`}
             >
@@ -357,8 +385,11 @@ export function FloatingChatBubble() {
               ) : (
                 <div className="prose prose-sm dark:prose-invert max-w-none [&_p]:m-0 [&_ul]:m-0 [&_ol]:m-0 [&_li]:m-0 text-sm">
                   <MessageContent content={msg.content} />
+                  {msg.role === 'assistant' && msg.status === 'saved' && workspaceId && conversationId && fileAnswerAvailable(msg.messageMetadata) && <><DocumentFileLinks files={msg.messageMetadata?.document_files} error={msg.messageMetadata?.document_file_error} vi /><DocumentExportMenu workspaceId={workspaceId} conversationId={conversationId} messageId={msg.id} vi /></>}
                   <StudyRunStatusCard toolCalls={msg.toolCalls || msg.messageMetadata?.tool_calls} compact />
                   <ToolEvidencePopover toolCalls={msg.toolCalls || msg.messageMetadata?.tool_calls} compact />
+                  {msg.role === 'assistant' && <ActorWaitReply value={msg.messageMetadata?.actor_wait} messageId={msg.id} vi
+                    onComplete={() => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.messages(conversationId) })} />}
                 </div>
               )}
             </div>
@@ -370,6 +401,7 @@ export function FloatingChatBubble() {
 
       {/* ===== Input Area ===== */}
       <div className="flex-shrink-0 border-t border-border bg-card/80 p-2.5">
+        {stopError && <p role="alert" className="mb-2 text-xs text-destructive">Chưa xác nhận được lệnh dừng. Hãy thử lại.</p>}
         <div className="flex items-end gap-1.5">
           <VoiceMicButton
             onTranscript={(text) => {
@@ -400,10 +432,12 @@ export function FloatingChatBubble() {
           {isStreaming ? (
             <button
               onClick={stopGeneration}
+              data-floating-stop
+              disabled={stopping}
               className="flex-shrink-0 p-2 rounded-xl bg-destructive/10 text-destructive hover:bg-destructive/20 transition"
               title={t.chat?.stop || 'Dừng'}
             >
-              <Square className="w-4 h-4" />
+              {stopping ? <Loader2 className="w-4 h-4 animate-spin" /> : <Square className="w-4 h-4" />}
             </button>
           ) : (
             <button
@@ -417,6 +451,8 @@ export function FloatingChatBubble() {
           )}
         </div>
       </div>
+      </div>
+      {filesOpen && workspaceId && <div className="absolute inset-0 z-20 flex bg-background"><GeneratedFilesPanel key={workspaceId} workspaceId={workspaceId} vi onClose={() => setFilesOpen(false)} /></div>}
     </div>
   );
 }

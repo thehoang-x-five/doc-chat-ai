@@ -1,0 +1,98 @@
+{
+  "started_at": "2026-11-22T07:16:08.761Z",
+  "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b",
+  "document_id": "6572b09d-7672-43d1-805f-4da139164479",
+  "model": "gemini-3.1-flash-lite",
+  "scope": "Three explicit real Chat UI prompts in huhuhu, actual selected owner model/source, native DOCX download. Functional smoke, not scientific parity.",
+  "checks": [
+    {
+      "name": "documents_agents_skills_memory_unchanged",
+      "passed": true
+    }
+  ],
+  "turns": [
+    {
+      "name": "source-answer",
+      "question": "Theo học liệu 04_iris_metadata.json đã chọn, Iris có bao nhiêu mẫu, bao nhiêu lớp và mỗi lớp bao nhiêu mẫu? Trả lời ngắn, trích dẫn đúng nguồn.",
+      "started_at": "2026-11-22T07:16:29.957Z"
+    }
+  ],
+  "screenshots": [],
+  "browser_errors": [],
+  "model_requests": [
+    {
+      "question": "Theo học liệu 04_iris_metadata.json đã chọn, Iris có bao nhiêu mẫu, bao nhiêu lớp và mỗi lớp bao nhiêu mẫu? Trả lời ngắn, trích dẫn đúng nguồn.",
+      "workspace_id": "322ee8a9-ddc2-445d-9f71-af0b9f91829b",
+      "conversation_id": "d74a796c-c394-4878-9c51-1a720e9f9507",
+      "model": "gemini-3.1-flash-lite",
+      "document_ids": [
+        "6572b09d-7672-43d1-805f-4da139164479"
+      ],
+      "has_image": false,
+      "image_mime_type": "image/jpeg",
+      "image_generation_mode": false,
+      "execution_mode": "auto",
+      "agent_variant": "p3",
+      "approval_mode": "auto",
+      "idempotency_key": "973a06a1-ab2a-4721-873e-6f8259946ca7"
+    }
+  ],
+  "web_requests": 0,
+  "protected_before": {
+    "documents": {
+      "count": 10,
+      "sha256": "0ecf97dbacd386467051b4b9bbef878aa57d5734e899e8617b1b72eec2f89de2"
+    },
+    "versions": {
+      "count": 10,
+      "sha256": "7cecdc933d50a63a02e5b3abb52b32ede24ca49d3443509d7e1ce2c46c544695"
+    },
+    "agents": {
+      "count": 12,
+      "sha256": "36d4942799014e6a1b7f14f46d8025ccbc99cf5e5c615e2be1cb9e1ac18d3c36"
+    },
+    "skills": {
+      "count": 1,
+      "sha256": "71c9b336061fa51c45753842e6a27d6af0c9924e74eec2c20a44cbd76916d19a"
+    },
+    "memory": {
+      "count": 18,
+      "sha256": "6e1296b601f67e56854ca2f13d59a80df10e615f002d595ada8f3c324508c21a"
+    }
+  },
+  "source_excerpt": "{\n\n\"status\": 200,\n\n\"statusText\": \"OK\",\n\n\"data\": {\n\n\"uci_id\": 53,\n\n\"name\": \"Iris\",\n\n\"repository_url\": \"https://archive.ics.uci.edu/dataset/53/iris\",\n\n\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\"data_url\": \"https://archive.ics.uci.edu/static/public/53/data.csv\",\n\n\"abstract\": \"A small classic dataset from Fisher, 1936. One of the earliest known datasets used for evaluating classification methods.\\n\",\n\n\"area\": \"Biology\",\n\n\"tasks\": [\n\n\"Classification\"\n\n],\n\n\"characteristics\": [\n\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,\n\"Tabular\"\n\n],\n\n\"num_instances\": 150,\n\n\"num_features\": 4,\n\n\"feature_types\": [\n\n\"Real\"\n\n],\n\n\"demographics\": [],\n\n\"target_col\": [\n\n\"class\"\n\n],\n\n\"index_col\": null,\n\n\"has_missing_values\": \"no\",\n\n\"missing_values_symbol\": null,\n\n\"year_of_dataset_creation\": 1936,\n\n\"last_updated\": \"Tue Sep 12 2023\",\n\"year_of_dataset_creation\": 1936,\n\n\"last_updated\": \"Tue Sep 12 2023\",\n\n\"dataset_doi\": \"10.24432/C56C76\",\n\n\"creators\": [\n\n\"R. A. Fisher\"\n\n],\n\n\"intro_paper\": {\n\n\"ID\": 191,\n\n\"type\": \"NATIVE\",\n\n\"title\": \"The Iris data set: In search of the source of virginica\",\n\n\"authors\": \"A. Unwin, K. Kleinman\",\n\"authors\": \"A. Unwin, K. Kleinman\",\n\n\"venue\": \"Significance, 2021\",\n\n\"year\": 2021,\n\n\"journal\": \"Significance, 2021\",\n\n\"DOI\": \"1740-9713.01589\",\n\n\"URL\": \"https://www.semanticscholar.org/paper/4599862ea877863669a6a8e63a3c707a787d5d7e\",\n\n\"sha\": null,\n\n\"corpus\": null,\n\"sha\": null,\n\n\"corpus\": null,\n\n\"arxiv\": null,\n\n\"mag\": null,\n\n\"acl\": null,\n\n\"pmid\": null,\n\n\"pmcid\": null\n\n},\n\n\"variables\": [\n\n{\n\n\"name\": \"sepal length\",\n\n\"role\": \"Feature\",\n\n\"type\": \"Continuous\",\n\n\"demographic\": null,\n\n\"description\": null,\n\n\"units\": \"cm\",\n\n\"missing_values\": \"no\"\n\n},\n\n{\n\"description\": null,\n\n\"units\": \"cm\",\n\n\"missing_values\": \"no\"\n\n},\n\n{\n\n\"name\": \"sepal width\",\n\n\"role\": \"Feature\",\n\n\"type\": \"Continuous\",\n\n\"demographic\": null,\n\n\"description\": null,\n\n\"units\": \"cm\",\n\n\"missing_values\": \"no\"\n\n},\n\n{\n\n\"name\": \"petal length\",\n\n\"role\": \"Feature\",\n\n\"type\": \"Continuous\",\n},\n\n{\n\n\"name\": \"petal length\",\n\n\"role\": \"Feature\",\n\n\"type\": \"Continuous\",\n\n\"demographic\": null,\n\n\"description\": null,\n\n\"units\": \"cm\",\n\n\"missing_values\": \"no\"\n\n},\n\n{\n\n\"name\": \"petal width\",\n\n\"role\": \"Feature\",\n\n\"type\": \"Continuous\",\n\n\"demographic\": null,\n\n\"description\": null,\n\n\"units\": \"cm\",\n\"type\": \"Continuous\",\n\n\"demographic\": null,\n\n\"description\": null,\n\n\"units\": \"cm\",\n\n\"missing_values\": \"no\"\n\n},\n\n{\n\n\"name\": \"class\",\n\n\"role\": \"Target\",\n\n\"type\": \"Categorical\",\n\n\"demographic\": null,\n\n\"description\": \"class of iris plant: Iris Setosa, Iris Versicolour, or Iris Virginica\",\n\n\"units\": null,\n\n\"missing_values\": \"no\"\n\n}\n\n],\n\"units\": null,\n\n\"missing_values\": \"no\"\n\n}\n\n],\n\n\"additional_info\": {\n\n\"summary\": \"This is one of the earliest datasets used in the literature on classification methods and widely used in statistics and machine learning. The data set contains 3 classes of 50 instances each, where each class refers to a type of iris plant.\nThe data set contains 3 classes of 50 instances each, where each class refers to a type of iris plant. One class is linearly separable from the other 2; the latter are not linearly separable from each other.\\n\\nPredicted attribute: class of iris plant.\\n\\nThis is an exceedingly simple domain.\\n\\nThis data differs from the data presented in Fishers article (identified by Steve Chadwick, spchadwick@espeedaz.net ).\nThe 35th sample should be: 4.9,3.1,1.5,0.2,\\\"Iris-setosa\\\" where the error is in the fourth feature. The 38th sample: 4.9,3.6,1.4,0.1,\\\"Iris-setosa\\\" where the errors are in the second and third features. \",\n\n\"purpose\": \"N/A\",\n\n\"funded_by\": null,\n\n\"instances_represent\": \"Each instance is a plant\",\n\n\"recommended_data_splits\": null,\n\"recommended_data_splits\": null,\n\n\"sensitive_data\": null,\n\n\"preprocessing_description\": null,\n\n\"variable_info\": null,\n\n\"citation\": null\n\n}\n\n}\n\n}",
+  "conversation_id": "d74a796c-c394-4878-9c51-1a720e9f9507",
+  "error": "ProtocolError: Protocol error (Network.getResponseBody): No data found for resource with given identifier\n    at <instance_members_initializer> (file:///C:/Users/THINKPAD/AppData/Local/npm-cache/_npx/15c61037b1978c83/node_modules/chrome-devtools-mcp/build/src/third_party/index.js:54698:14)\n    at new Callback (file:///C:/Users/THINKPAD/AppData/Local/npm-cache/_npx/15c61037b1978c83/node_modules/chrome-devtools-mcp/build/src/third_party/index.js:54702:16)\n    at CallbackRegistry.create (file:///C:/Users/THINKPAD/AppData/Local/npm-cache/_npx/15c61037b1978c83/node_modules/chrome-devtools-mcp/build/src/third_party/index.js:54627:26)\n    at Connection._rawSend (file:///C:/Users/THINKPAD/AppData/Local/npm-cache/_npx/15c61037b1978c83/node_modules/chrome-devtools-mcp/build/src/third_party/index.js:54914:26)\n    at CdpCDPSession.send (file:///C:/Users/THINKPAD/AppData/Local/npm-cache/_npx/15c61037b1978c83/node_modules/chrome-devtools-mcp/build/src/third_party/index.js:54781:14)\n    at file:///C:/Users/THINKPAD/AppData/Local/npm-cache/_npx/15c61037b1978c83/node_modules/chrome-devtools-mcp/build/src/third_party/index.js:58065:65\n    at async CdpHTTPResponse.text (file:///C:/Users/THINKPAD/AppData/Local/npm-cache/_npx/15c61037b1978c83/node_modules/chrome-devtools-mcp/build/src/third_party/index.js:52733:25)\n    at async submit (file:///C:/Users/THINKPAD/Documents/GitHub/doc-chat-ai/fe/scripts/chat-file-live-browser.mjs:74:18)\n    at async file:///C:/Users/THINKPAD/Documents/GitHub/doc-chat-ai/fe/scripts/chat-file-live-browser.mjs:132:17",
+  "rendered_failure": "Theo học liệu 04_iris_metadata.json đã chọn, Iris có bao nhiêu mẫu, bao nhiêu lớp và mỗi lớp bao nhiêu mẫu? Trả lời ngắn, trích dẫn đúng nguồn.\n\nXin lỗi, dịch vụ AI hiện chưa thể hoàn tất câu trả lời. Vui lòng thử lại sau hoặc chọn một mô hình khác.\n\nMô hình: gemini-3.1-flash-lite · Tokens: 33 · Thời gian: 11.1s",
+  "composer_failure": {
+    "value": "",
+    "inputDisabled": false,
+    "sendDisabled": true,
+    "alerts": [],
+    "context": "chat"
+  },
+  "protected_after": {
+    "documents": {
+      "count": 10,
+      "sha256": "0ecf97dbacd386467051b4b9bbef878aa57d5734e899e8617b1b72eec2f89de2"
+    },
+    "versions": {
+      "count": 10,
+      "sha256": "7cecdc933d50a63a02e5b3abb52b32ede24ca49d3443509d7e1ce2c46c544695"
+    },
+    "agents": {
+      "count": 12,
+      "sha256": "36d4942799014e6a1b7f14f46d8025ccbc99cf5e5c615e2be1cb9e1ac18d3c36"
+    },
+    "skills": {
+      "count": 1,
+      "sha256": "71c9b336061fa51c45753842e6a27d6af0c9924e74eec2c20a44cbd76916d19a"
+    },
+    "memory": {
+      "count": 18,
+      "sha256": "6e1296b601f67e56854ca2f13d59a80df10e615f002d595ada8f3c324508c21a"
+    }
+  },
+  "evaluation_session_revoked": true,
+  "completed_at": "2026-11-22T07:16:55.414Z"
+}

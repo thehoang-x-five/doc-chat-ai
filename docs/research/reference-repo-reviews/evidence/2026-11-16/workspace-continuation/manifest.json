@@ -1,0 +1,65 @@
+﻿{
+    "scope":  "Historical synthetic-workspace continuation, prior to user switch to huhuhu",
+    "artifacts":  [
+                      {
+                          "name":  "backend-344.xml",
+                          "bytes":  52594,
+                          "sha256":  "d3cfd3cbe516f1fe973ac8010479861ecb6ffba8b4ea1667327d83682bcac94f"
+                      },
+                      {
+                          "name":  "browser-first-failure.json",
+                          "bytes":  7704,
+                          "sha256":  "1a6c86324d495e44ab1038bbaa4af767c36b5277b1127733a6891b04d0a1b94f"
+                      },
+                      {
+                          "name":  "browser-first-failure.png",
+                          "bytes":  128081,
+                          "sha256":  "0340e023c0a83deafc86049c81ebc9a4280893e797d219470bc19406d14eac16"
+                      },
+                      {
+                          "name":  "chat-answer-320.png",
+                          "bytes":  63409,
+                          "sha256":  "bd275fd98399eac4da8a469f6865eb381e39ccae8c954c3bb429dc701882b4d5"
+                      },
+                      {
+                          "name":  "composer-group-1440.png",
+                          "bytes":  169071,
+                          "sha256":  "a51f3f1a60a680e2b866372d56299540b4b942f6a4a35b14021c21dfe53522c9"
+                      },
+                      {
+                          "name":  "deployment-smoke-15.json",
+                          "bytes":  1697,
+                          "sha256":  "97d16c0e7ab58d5fb539908364ba5ced4d8461e5b10d163e85f41bab560d82e4"
+                      },
+                      {
+                          "name":  "floating-chat.png",
+                          "bytes":  166982,
+                          "sha256":  "aa36c6b23235e6ee67c14e0ec8125c9d4aeb6291a1c0b3e3e361fcf1371b3940"
+                      },
+                      {
+                          "name":  "followup-v1.json",
+                          "bytes":  95245,
+                          "sha256":  "4aac2bd0771c7e47302fb1d6568c5b5aad7beef29127dbb0e50a281c2fa4a7a9"
+                      },
+                      {
+                          "name":  "followup-v2.json",
+                          "bytes":  38795,
+                          "sha256":  "cda242c8043ae491bd31d53222295a155867555a7c16774a2cf5844b78d585c5"
+                      },
+                      {
+                          "name":  "frontend-unit-166.tap",
+                          "bytes":  72716,
+                          "sha256":  "3cb491352c3ae32d995d26c8ae84439086f8a0bec8aae9fb6dda4b62238b2f91"
+                      },
+                      {
+                          "name":  "serving-browser-76.json",
+                          "bytes":  7974,
+                          "sha256":  "49d33d6e1ffff5360bf6b7af682419188710c20cc6425c13650bbaa5fcfe2b90"
+                      },
+                      {
+                          "name":  "source-live-v12.json",
+                          "bytes":  482009,
+                          "sha256":  "eb0f2af6c86f7b288c55b703d25b6e916118dbf72871a4f5a74aec42050fefcd"
+                      }
+                  ]
+}

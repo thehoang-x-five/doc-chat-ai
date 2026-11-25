@@ -8,14 +8,14 @@ from app.db.session import AsyncSessionLocal
 from app.services.agentic.definitions import DIRECT_DISPATCH_CAPABILITIES
 
 
-async def ensure_dispatch_valid(context, session=None, *, lock=False):
+async def ensure_dispatch_valid(context, session=None, *, lock=False, allow_wait=False):
     snapshot = context.agent_snapshot
     group = context.group_snapshot
     if snapshot is None and group is None:
         return
     if session is None:
         async with AsyncSessionLocal() as db:
-            await ensure_dispatch_valid(context, db, lock=lock)
+            await ensure_dispatch_valid(context, db, lock=lock, allow_wait=allow_wait)
         return
     if context.web_research_id:
         from app.services.conversation.web_research import load_pack
@@ -24,7 +24,9 @@ async def ensure_dispatch_valid(context, session=None, *, lock=False):
             agent=context.agent_snapshot,
             group=context.group_snapshot, lock=lock)
     from app.services.agentic.lifecycle import check_run_active
-    await check_run_active(context, session, lock=lock)
+    await check_run_active(context, session, lock=lock, allow_wait=allow_wait)
+    from app.services.agentic.team_task_store import validate_task_lease
+    await validate_task_lease(session, context, lock=lock)
     if group is not None:
         from app.schemas.agents import AgentGroupConfig
         from app.services.agentic.skills import check_skill_snapshot
@@ -53,11 +55,19 @@ async def ensure_dispatch_valid(context, session=None, *, lock=False):
         for member in sorted(group.members, key=lambda item: str(item.agent_id)):
             member_context = context.model_copy(update={"group_snapshot": None, "agent_snapshot": member,
                                                         "model_requested": member.config.model, "memory_read_revisions": {},
-                                                        "web_research_id": None})
-            await ensure_dispatch_valid(member_context, session, lock=lock)
+                                                        "workspace_reads": [],
+                                                        "web_research_id": None, "context_reads": [],
+                                                        "team_task_id": None, "team_lease_token": None})
+            await ensure_dispatch_valid(member_context, session, lock=lock, allow_wait=allow_wait)
         await validate_documents(session, context.workspace_id, group.config.document_ids, lock=lock)
         await check_skill_snapshot(session, context, group.config.skill_ids, group.skills, lock=lock)
         await validate_memory_reads(context, session, lock=lock)
+        from app.services.conversation.context_service import validate_context_receipt
+        await validate_context_receipt(session, context, lock=lock)
+        from app.services.agentic.adapters.actor_workspace import validate_workspace_reads
+        await validate_workspace_reads(session, context, lock=lock)
+        if lock:
+            await check_run_active(context, session, lock=True, allow_wait=allow_wait)
         return
     if (snapshot.config.capability not in DIRECT_DISPATCH_CAPABILITIES
             or context.model_requested != snapshot.config.model):
@@ -101,6 +111,12 @@ async def ensure_dispatch_valid(context, session=None, *, lock=False):
     from app.services.agentic.skills import check_skill_snapshot
     await check_skill_snapshot(session, context, snapshot.config.skill_ids, snapshot.skills, lock=lock)
     await validate_memory_reads(context, session, lock=lock)
+    from app.services.conversation.context_service import validate_context_receipt
+    await validate_context_receipt(session, context, lock=lock)
+    from app.services.agentic.adapters.actor_workspace import validate_workspace_reads
+    await validate_workspace_reads(session, context, lock=lock)
+    if lock:
+        await check_run_active(context, session, lock=True, allow_wait=allow_wait)
 
 
 async def validate_memory_reads(context, session, *, lock=False):
@@ -109,7 +125,7 @@ async def validate_memory_reads(context, session, *, lock=False):
     from app.services.agentic.adapters.personal_memori import validate_personal_memori_reads
     await validate_personal_memori_reads(context, session, lock=lock)
     group, snapshot = context.group_snapshot, context.agent_snapshot
-    allowed_agents = {item.agent_id for item in group.members} if group else {snapshot.agent_id}
+    allowed_agents = set() if group else {snapshot.agent_id}
     for entry_id, revision in sorted(context.memory_read_revisions.items(), key=lambda item: str(item[0])):
         query = select(AgentMemoryEntry).where(AgentMemoryEntry.id == entry_id,
             AgentMemoryEntry.owner_id == context.user_id, AgentMemoryEntry.workspace_id == context.workspace_id)
@@ -121,3 +137,7 @@ async def validate_memory_reads(context, session, *, lock=False):
                 or entry.agent_id and entry.agent_id not in allowed_agents
                 or entry.conversation_id and (group is None or entry.conversation_id != context.conversation_id)):
             raise HTTPException(409, "Agent memory changed or expired during execution")
+        if entry.provenance_json.get("source_message_id"):
+            from app.services.agentic.memory_lineage import memory_source_valid
+            if not await memory_source_valid(session, context.user_id, context.workspace_id, entry):
+                raise HTTPException(409, "Memory source changed during execution")

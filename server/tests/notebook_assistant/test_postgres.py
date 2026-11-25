@@ -37,14 +37,26 @@ async def assert_no_turn(scope):
 
 
 @pytest.mark.asyncio
-async def test_history_saved_ids_replay_and_no_chat_or_memory_writes(isolated_scope, provider):
+async def test_history_saved_ids_replay_and_no_chat_or_memory_writes(isolated_scope, provider, caplog):
+    import json
+    import logging
+    caplog.set_level(logging.INFO, logger="app.services.conversation.turn_observability")
     scope, request = isolated_scope, data(isolated_scope)
     async with scope.sessions() as db:
         initial = await service(scope, db, provider).history()
         assert initial.revision == 0 and initial.messages == []
         await db.rollback()
         first = await service(scope, db, provider).send(request)
+        row = await db.get(NotebookAssistantTurn, first.messages[1].id)
+        completed = [json.loads(record.message) for record in caplog.records
+            if record.name == "app.services.conversation.turn_observability"
+            and json.loads(record.message)["event"] == "execution_finished"]
+        assert completed and {item["surface"] for item in completed} == {"notebook"}
+        assert {item["trace_id"] for item in completed} == {row.evidence_json["execution_trace_id"]}
+        event_count = len(caplog.records)
         replay = await service(scope, db, provider).send(request)
+        assert not any(record.name == "app.services.conversation.turn_observability"
+            for record in caplog.records[event_count:])
         assert replay.replayed and first.messages == replay.messages and first.saved_event() == replay.saved_event()
         history = await service(scope, db, provider).history()
         assert history.revision == 1 and history.messages == list(first.messages)
@@ -278,12 +290,14 @@ async def test_history_snapshot_serializes_with_send_and_reset(isolated_scope, p
         try:
             await asyncio.wait_for(entered.wait(), 5)
             for operation in [lambda: service(scope, second, provider).send(data(scope, expected_revision=1)),
-                              lambda: service(scope, second, provider).reset(1),
-                              lambda: service(scope, second, provider).history()]:
+                              lambda: service(scope, second, provider).reset(1)]:
                 with pytest.raises(NotebookAssistantError) as caught:
                     await operation()
                 assert caught.value.code == "THREAD_BUSY"
                 await second.rollback()
+            concurrent = await service(scope, second, provider).history()
+            assert concurrent.revision == 1 and len(concurrent.messages) == 2
+            await second.rollback()
         finally:
             release.set()
             history = await asyncio.wait_for(task, 5)

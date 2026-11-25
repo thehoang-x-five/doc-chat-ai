@@ -1,0 +1,15 @@
+{
+    "captured_at_utc":  "2026-11-20T16:11:39.0709339Z",
+    "scope":  "Filtered provider capacity/quota lines only; not full logs or prompts",
+    "lines":  [
+                  "    \"message\": \"No capacity available for model gemini-3.1-flash-lite on the server\",",
+                  "    \"message\": \"No capacity available for model gemini-3.1-flash-lite on the server\",",
+                  "    \"message\": \"Resource has been exhausted (e.g. check quota).\",",
+                  "    \"message\": \"Resource has been exhausted (e.g. check quota).\",",
+                  "    \"message\": \"No capacity available for model gemini-3.1-flash-lite on the server\",",
+                  "    \"message\": \"No capacity available for model gemini-3.1-flash-lite on the server\",",
+                  "    \"message\": \"Resource has been exhausted (e.g. check quota).\",",
+                  "    \"message\": \"Resource has been exhausted (e.g. check quota).\",",
+                  "2026-11-20 16:00:47,762 - ERROR - [90c1a856] - app.services.agentic.actor_execution - actor_execution_failed type=QuotaExceededException frames=[(\u0027run\u0027, 438), (\u0027generate\u0027, 334), (\u0027completion\u0027, 180), (\u0027invoke\u0027, 163), (\u0027wait_for\u0027, 445), (\u0027generate_completion\u0027, 675), (\u0027generate_completion\u0027, 640), (\u0027chat_completion\u0027, 128)]"
+              ]
+}

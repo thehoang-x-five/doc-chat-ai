@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Archive, ArrowDownUp, Check, ChevronRight, Download, FileImage, FileSpreadsheet, FileText, Loader2, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Smile, Sparkles, Tag, Trash2, Upload, X } from 'lucide-react';
+import { Archive, ArrowDownUp, Check, ChevronRight, Download, FileImage, FileSpreadsheet, FileText, ListFilter, Loader2, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Smile, Sparkles, Tag, Trash2, Upload, X } from 'lucide-react';
 import { apiClient, type Category, type Document } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -13,7 +13,7 @@ import { toggleSource } from '@/lib/workspaceModel';
 import { validateFile, formatBytes } from '@/utils/file';
 import { isYoutubeUrl } from '@/utils/sourceUrls';
 import { FILE_INPUT_ACCEPT } from '@/components/common/DocumentViewer';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuCheckboxItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import ReactMarkdown from 'react-markdown';
@@ -270,10 +270,15 @@ export function SourceLibrary({ onOpen }: { onOpen?: () => void }) {
       <DropdownMenu modal={false}><DropdownMenuTrigger asChild><button type="button" className="workspace-icon-button" data-source-organize aria-label={tr('Sắp xếp học liệu', 'Organize sources')} title={tr('Sắp xếp học liệu', 'Organize sources')}><Tag size={16} /></button></DropdownMenuTrigger><DropdownMenuContent align="start" className="w-56" data-source-organize-menu onCloseAutoFocus={menuCloseFocus}>
         <DropdownMenuItem disabled={!canWrite || busy} onSelect={() => { pendingMenuOverlay.current = { modal: { kind: 'create' } }; }}><Plus size={15} className="mr-2" />{tr('Thêm nhãn mới', 'New label')}</DropdownMenuItem>
         <DropdownMenuItem disabled={!canWrite || busy || !allDocs.some(isSourceReady)} onSelect={() => void perform(() => classify(allDocs.filter(isSourceReady)))}><Sparkles size={15} className="mr-2" />{tr('AI phân loại nguồn', 'Organize with AI')}</DropdownMenuItem>
-        <DropdownMenuSeparator /><DropdownMenuItem onSelect={() => { setUnlabelledOnly(false); setGrouped(true); }}>{tr('Tất cả các nguồn', 'All sources')}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => { setUnlabelledOnly(true); setGrouped(true); }}>{tr('Nguồn chưa gắn nhãn', 'Unlabelled sources')}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setGrouped(previous => !previous)}>{grouped ? tr('Chế độ xem danh sách', 'List view') : tr('Nhóm theo nhãn', 'Group by label')}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => { setArchived(previous => !previous); setBatch(false); setSelected(new Set()); }}>{archived ? tr('Nguồn đang dùng', 'Active sources') : tr('Nguồn lưu trữ', 'Archived sources')}</DropdownMenuItem>
+      </DropdownMenuContent></DropdownMenu>
+      <DropdownMenu modal={false}><DropdownMenuTrigger asChild><button type="button" className="workspace-icon-button" data-source-filter aria-label={tr('Lọc học liệu', 'Filter sources')} title={tr('Lọc học liệu', 'Filter sources')} data-active={unlabelledOnly || archived || !grouped}><ListFilter size={16} /></button></DropdownMenuTrigger><DropdownMenuContent align="start" className="w-56" data-source-filter-menu>
+        <DropdownMenuRadioGroup value={unlabelledOnly ? 'unlabelled' : 'all'} onValueChange={value => setUnlabelledOnly(value === 'unlabelled')}>
+          <DropdownMenuRadioItem value="all">{tr('Tất cả các nguồn', 'All sources')}</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="unlabelled">{tr('Nguồn chưa gắn nhãn', 'Unlabelled sources')}</DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuCheckboxItem checked={!grouped} onCheckedChange={value => setGrouped(!value)}>{tr('Chế độ xem danh sách', 'List view')}</DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem checked={archived} onCheckedChange={value => { setArchived(value); setBatch(false); setSelected(new Set()); }}>{tr('Nguồn lưu trữ', 'Archived sources')}</DropdownMenuCheckboxItem>
       </DropdownMenuContent></DropdownMenu>
       <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="workspace-icon-button" aria-label={tr('Thứ tự nguồn', 'Source order')} title={tr('Thứ tự nguồn', 'Source order')}><ArrowDownUp size={16} /></button></DropdownMenuTrigger><DropdownMenuContent align="start"><DropdownMenuRadioGroup value={sort} onValueChange={value => { if (value === 'date' || value === 'name' || value === 'status' || value === 'size') setSort(value); }}>{[['date', tr('Mới nhất', 'Newest')], ['name', tr('Tên', 'Name')], ['status', tr('Trạng thái', 'Status')], ['size', tr('Kích thước lớn nhất', 'Largest first')]].map(([id, label]) => <DropdownMenuRadioItem key={id} value={id}>{label}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup></DropdownMenuContent></DropdownMenu>
       <button type="button" data-source-batch-toggle className="workspace-icon-button" disabled={!canWrite || busy} aria-pressed={batch} onClick={() => { setBatch(previous => !previous); setSelected(new Set()); }} title={tr('Chọn xóa hàng loạt', 'Bulk delete selection')} aria-label={tr('Chọn xóa hàng loạt', 'Bulk delete selection')}><Trash2 size={15} /></button>
