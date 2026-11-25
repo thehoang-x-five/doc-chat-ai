@@ -809,6 +809,16 @@ Chi tiết nằm ở review mục 13, không cộng các tổng test thành acce
 Không còn suite/helper/browser/Vite tạm đang chạy. Bản5173 giữ hoạt động,
 memory/summary/Vision đã nạp. Không commit/push/revert thay đổi đang có.
 
+**Phiên tài liệu CV15/11 trên máy thuyv:** đã cập nhật hai bản AI Engineer và
+Software Engineer trong `docs/research/reference/`, mô tả Agent độc lập/nhóm
+đúng implementation mới và đổi trạng thái TheDocAI thành `Completed` theo yêu
+cầu chủ CV. Theo yêu cầu tiếp theo, cả hai PDF cùng tên cũng đã được thay bằng
+bản xuất Word tương ứng. Đã kiểm2 trang mỗi bản; backup và receipt ở
+[nhật ký CV](agent-build-2026-11-13/CV_AGENT_UPDATE_2026_11_15.md).
+Phiên này không sửa source hoặc deployment; các mốc kỹ thuật bên dưới giữ
+nguyên nguồn gốc. Không có Word/render/test của phiên CV đang chạy cần chờ.
+Trạng thái trong CV không thay thế kết quả nghiệm thu kỹ thuật.
+
 **Lịch sử tiếp nhận THINKPAD14/11:** người dùng báo bạn vừa push
 và yêu cầu pull rồi làm tiếp. Checkout
 `C:/Users/THINKPAD/Documents/GitHub/doc-chat-ai`, HEAD/origin `bbd6809`;
@@ -966,6 +976,10 @@ Không tự xóa room hoặc resume run cũ. CAP26-03..08 vẫn còn policy đ�
 page summary, memory lifecycle/index/graph, media/Study/file và Research adapters,
 benchmark/human acceptance; user-turn handoff không đóng durable wait/resume.
 Không nhận hoàn tất toàn plan từ các lát cắt đã có source hoặc test kỹ thuật.
+
+**CV đã chốt15/11:** hai DOCX và hai PDF gốc đã được cập nhật và kiểm bố cục, không còn
+việc sửa CV đang treo. Người tiếp tục kỹ thuật đọc các mục dưới đây; không
+cần chạy lại FE/BE hoặc rollout vì thay đổi tài liệu CV.
 
 **Mốc bàn giao14/11 (lịch sử):**
 
