@@ -1,0 +1,54 @@
+{
+  "label": "public-qa-v17-boundary-recovery",
+  "model": "gemini-3.8-flash-low",
+  "endpoint": "daily",
+  "planned_rows": 156,
+  "observed_rows": 7,
+  "not_attempted_rows": 149,
+  "outcome_counts": {
+    "protocol_error": 4,
+    "transport_error": 3
+  },
+  "failure_codes": {
+    "PROTOCOL_METHOD_FINAL_CITATIONS": 3,
+    "PROTOCOL_METHOD_TASK_ID": 1,
+    "HTTP_503": 3
+  },
+  "generation_calls": 20,
+  "collection_complete": false,
+  "original_scores_not_modified": true,
+  "model_pooling": false,
+  "retries": 0,
+  "plan_sha256": "2d0ff5607c8f76dc8e8bb3ad4df6cb4f3ebdfd21b8c00e7124352018328d7a0a",
+  "raw_rows_sha256": {
+    "results\\results.jsonl": "ebcd4cfee69eecfbb0226bcc4fdf2d98c9c910d31252b1e6376a41e26b9b75a0"
+  },
+  "shard_receipts": [
+    {
+      "schema": "controlled-qa-boundary-recovery:v17",
+      "status": "three_consecutive_transport_rows",
+      "finished_at": "2026-11-27T17:06:57.176993+00:00",
+      "model": "gemini-3.8-flash-low",
+      "endpoint": "daily",
+      "plan_sha256": "2d0ff5607c8f76dc8e8bb3ad4df6cb4f3ebdfd21b8c00e7124352018328d7a0a",
+      "planned_rows": 156,
+      "observed_rows": 7,
+      "not_attempted_rows": 149,
+      "source_unchanged": true,
+      "collection_complete": false,
+      "provider_calls": 20,
+      "maximum_calls": 733,
+      "sent_generation_http_attempts": 20,
+      "calls_without_completed_rows": 0,
+      "unaccounted_http_calls": 0,
+      "outcome_counts": {
+        "protocol_error": 4,
+        "transport_error": 3
+      },
+      "automatic_retry": false,
+      "model_fallback": false,
+      "endpoint_fallback": false,
+      "originals_modified": false
+    }
+  ]
+}

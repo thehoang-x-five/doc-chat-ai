@@ -1,0 +1,48 @@
+{
+  "label": "public-qa-v18-sonnet-paired",
+  "model": "claude-sonnet-4-6",
+  "endpoint": "production",
+  "planned_rows": 49,
+  "observed_rows": 1,
+  "not_attempted_rows": 48,
+  "outcome_counts": {
+    "error": 1
+  },
+  "failure_codes": {
+    "quota": 1
+  },
+  "generation_calls": 1,
+  "collection_complete": false,
+  "original_scores_not_modified": true,
+  "model_pooling": false,
+  "retries": 0,
+  "plan_sha256": "a16d9e65da10d2047fee370aaa2ec0c9f3550348ec1f71e35ab0d2c84bd72e0e",
+  "raw_rows_sha256": {
+    "results\\results.jsonl": "0b2c53c456d1d6311aa945801ba347ee74351539a6a99ed43f88fda34dc09aea"
+  },
+  "shard_receipts": [
+    {
+      "schema": "cloud-paired-citation-boundary:v18",
+      "model": "claude-sonnet-4-6",
+      "endpoint": "production",
+      "status": "quota_auth_or_integrity_stopped",
+      "planned_rows": 49,
+      "observed_rows": 1,
+      "not_attempted_rows": 48,
+      "collection_complete": false,
+      "source_unchanged": true,
+      "provider_calls": 1,
+      "maximum_calls": 203,
+      "sent_generation_http_attempts": 1,
+      "calls_without_completed_rows": 0,
+      "unaccounted_http_calls": 0,
+      "outcome_counts": {
+        "error": 1
+      },
+      "retries": 0,
+      "originals_modified": false,
+      "not_pooled_with_prior_model": true,
+      "finished_at": "2026-11-27T17:10:51.652033+00:00"
+    }
+  ]
+}

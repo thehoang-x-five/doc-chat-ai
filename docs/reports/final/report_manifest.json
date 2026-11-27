@@ -1,8 +1,8 @@
 {
-  "schema": "full-report-revision:v1",
+  "schema": "full-report-revision:v2",
   "generated_at_utc": "2026-11-26T12:37:02.502834+00:00",
   "docx": "docs/reports/final/BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx",
-  "docx_sha256": "4d602c2bc3481effe64df543febe0c54ed4a44ed8089b5af703b64a9557ee040",
+  "docx_sha256": "e8828ddf5e57bc22c25a62757236ca1fd0022bc5ce32b6c0662fc9adf935f7be",
   "original": "docs/reports/midterm/BAO_CAO_GIUA_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065_BIEN_TAP_V6.docx",
   "original_sha256": "8a5cacb5605370486c661d50ff42f6cd994a54271e77d7c5dae9c60b182a2a3d",
   "source_stats": {
@@ -18,7 +18,7 @@
     "figures": 99,
     "use_cases": 70
   },
-  "tables": 241,
+  "tables": 244,
   "inline_shapes": 105,
   "current_database_tables": 78,
   "current_database_columns": 871,
@@ -345,24 +345,27 @@
     "Bảng 5.29": "API nhập giọng nói",
     "Bảng 5.30": "API workspace và thành viên",
     "Hình 5.18": "Kiến trúc và ranh giới API",
-    "Bảng 6.1": "Dữ liệu và mục tiêu đánh giá",
-    "Bảng 6.2": "Thiết lập và phạm vi các phép đo đã thực hiện",
-    "Bảng 6.3": "Phạm vi đối sánh và giới hạn kết luận",
-    "Bảng 6.4": "MultiModalQA development: truy hồi trong candidate set",
-    "Hình 6.1": "Kết quả truy hồi MultiModalQA trên 140 câu dev; biểu đồ từ artifact lưu ngày 23/10",
-    "Bảng 6.5": "RAGTruth: phép kiểm Critic mức response",
-    "Hình 6.2": "Ma trận nhầm lẫn của Critic trên 30 response test đã khóa",
-    "Bảng 6.6": "Smoke đối sánh cục bộ cùng ba câu",
-    "Hình 6.3": "Đối sánh smoke chất lượng proxy và latency; cỡ mẫu ba câu mỗi cấu hình",
-    "Bảng 6.7": "Dự đoán kết quả tiếp theo trên 3.200 tương tác test",
-    "Bảng 6.8": "Đối sánh trên 32 tình huống ràng buộc development",
-    "Hình 6.4": "Hai loại đánh giá: dự đoán trạng thái và tuân thủ quyết định; kết quả lịch sử có phạm vi riêng",
-    "Bảng 6.9": "Kết quả kiểm thử kỹ thuật ngày 26/11/2026",
-    "Bảng 6.10": "Bất biến kỹ thuật theo bốn bề mặt tương tác",
-    "Bảng 6.11": "Mức bằng chứng của các câu hỏi nghiên cứu",
-    "Bảng 6.12": "Đợt đánh giá đầu: 36 tình huống với bốn lần gọi công cụ",
-    "Bảng 6.13": "Các đợt nhóm bổ sung với tám lần gọi công cụ",
-    "Bảng 7.1": "Kết quả theo ba trọng tâm và giới hạn đánh giá"
+    "Bảng 6.1": "Câu hỏi nghiên cứu và thiết kế đánh giá",
+    "Bảng 6.2": "Dữ liệu sử dụng trong đánh giá",
+    "Bảng 6.3": "Thiết lập của từng nhóm phép đo",
+    "Bảng 6.4": "Truy hồi trên 420 câu MultiModalQA",
+    "Hình 6.1": "Recall@5 và Hit@5 trên 420 câu MultiModalQA",
+    "Bảng 6.5": "Loại bỏ kênh trong native hybrid",
+    "Bảng 6.6": "Cấu hình trả lời và sự khác biệt phương pháp",
+    "Bảng 6.7": "QA lượt đo chính trên cùng 140 câu",
+    "Hình 6.2": "EM và F1 vận hành của bảy cấu hình QA",
+    "Bảng 6.8": "Chênh lệch F1 ghép cặp theo cụm nguồn",
+    "Bảng 6.9": "Kết quả bổ sung trên cùng tập 140 ID",
+    "Bảng 6.10": "Quan sát tác tử riêng trong sản phẩm",
+    "Bảng 6.11": "Phân công và kết quả tình huống nhóm",
+    "Bảng 6.12": "Tài nguyên và mức hoàn tất của tình huống nhóm",
+    "Bảng 6.13": "Chất lượng phát hiện phản hồi không được nguồn hỗ trợ",
+    "Hình 6.3": "Ma trận đánh giá Critic trên 150 phản hồi RAGTruth",
+    "Bảng 6.14": "Dự đoán trên 3.334 tương tác test",
+    "Hình 6.4": "AUC và Brier của SAKT, logistic lịch sử và Beta sản phẩm",
+    "Bảng 6.15": "Chênh lệch Brier của SAKT theo bootstrap người học",
+    "Bảng 6.16": "Tuân thủ đồng thời các ràng buộc hành động",
+    "Bảng 6.17": "Tổng hợp theo ba trọng tâm đề tài"
   },
   "new_figures": [
     {
@@ -792,8 +795,8 @@
   "publication_target_pdf_before_sha256": "84fcb2c07a8ed6c9a78c55fb6863ac0c7aded999c5627c6707e9336060f1ba06",
   "scope": "Full Word midterm retained and revised; no product or business-data changes",
   "word_version": "16.0",
-  "pages": 375,
-  "pdf_sha256": "1ba710d66901e5576f2a80830124ee0ba1cb3577479065bfe846f93f9d7d6d64",
+  "pages": 364,
+  "pdf_sha256": "b44b1651878a0b05cf73c27e64f0627bd31e6ba5e11da7f8a7423bc6158c3be9",
   "publication": {
     "target": "docs/reports/midterm/BAO_CAO_GIUA_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx",
     "sha256": "4d602c2bc3481effe64df543febe0c54ed4a44ed8089b5af703b64a9557ee040",
@@ -826,5 +829,21 @@
         "sha256": "6afed28fe353cb9e8b0452233cb92ae28a3a2848f406736c8d4467b67e32dc95"
       }
     ]
+  },
+  "updated_at_utc": "2026-11-27T11:01:32.213578+00:00",
+  "markdown_sha256": "fe0d53bd23d4ede7fd1d31060288577241d58b7da7f13bbb188cd71f12851e81",
+  "current_evaluation_revision": {
+    "at_utc": "2026-11-27T11:01:32.213578+00:00",
+    "scope": "Chapters6-7 and section2.7.1; architecture/use-case/API chapter content preserved",
+    "public_datasets": 3,
+    "retrieval_questions": 420,
+    "qa_questions": 140,
+    "qa_configurations": 7,
+    "critic_responses": 150,
+    "learner_test_interactions": 3334,
+    "learner_test_people": 118,
+    "no_new_inference": true,
+    "publication_receipt_sha256": "45b46bd3c20e8ad0ad16897cd0c253c498f6cb2cd57f9167d50cd4e92852bd30",
+    "first_pass_and_additional_results_separate": true
   }
 }

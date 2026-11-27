@@ -1,0 +1,212 @@
+{
+  "schema": "submission-followup:2026-11-28",
+  "at_utc": "2026-11-27T17:19:22.993048+00:00",
+  "cohorts": [
+    {
+      "label": "public-qa-v17-boundary-recovery",
+      "model": "gemini-3.8-flash-low",
+      "endpoint": "daily",
+      "planned_rows": 156,
+      "observed_rows": 7,
+      "not_attempted_rows": 149,
+      "outcome_counts": {
+        "protocol_error": 4,
+        "transport_error": 3
+      },
+      "failure_codes": {
+        "PROTOCOL_METHOD_FINAL_CITATIONS": 3,
+        "PROTOCOL_METHOD_TASK_ID": 1,
+        "HTTP_503": 3
+      },
+      "generation_calls": 20,
+      "collection_complete": false,
+      "original_scores_not_modified": true,
+      "model_pooling": false,
+      "retries": 0,
+      "plan_sha256": "2d0ff5607c8f76dc8e8bb3ad4df6cb4f3ebdfd21b8c00e7124352018328d7a0a",
+      "raw_rows_sha256": {
+        "results\\results.jsonl": "ebcd4cfee69eecfbb0226bcc4fdf2d98c9c910d31252b1e6376a41e26b9b75a0"
+      },
+      "shard_receipts": [
+        {
+          "schema": "controlled-qa-boundary-recovery:v17",
+          "status": "three_consecutive_transport_rows",
+          "finished_at": "2026-11-27T17:06:57.176993+00:00",
+          "model": "gemini-3.8-flash-low",
+          "endpoint": "daily",
+          "plan_sha256": "2d0ff5607c8f76dc8e8bb3ad4df6cb4f3ebdfd21b8c00e7124352018328d7a0a",
+          "planned_rows": 156,
+          "observed_rows": 7,
+          "not_attempted_rows": 149,
+          "source_unchanged": true,
+          "collection_complete": false,
+          "provider_calls": 20,
+          "maximum_calls": 733,
+          "sent_generation_http_attempts": 20,
+          "calls_without_completed_rows": 0,
+          "unaccounted_http_calls": 0,
+          "outcome_counts": {
+            "protocol_error": 4,
+            "transport_error": 3
+          },
+          "automatic_retry": false,
+          "model_fallback": false,
+          "endpoint_fallback": false,
+          "originals_modified": false
+        }
+      ]
+    },
+    {
+      "label": "public-qa-v18-sonnet-paired",
+      "model": "claude-sonnet-4-6",
+      "endpoint": "production",
+      "planned_rows": 49,
+      "observed_rows": 1,
+      "not_attempted_rows": 48,
+      "outcome_counts": {
+        "error": 1
+      },
+      "failure_codes": {
+        "quota": 1
+      },
+      "generation_calls": 1,
+      "collection_complete": false,
+      "original_scores_not_modified": true,
+      "model_pooling": false,
+      "retries": 0,
+      "plan_sha256": "a16d9e65da10d2047fee370aaa2ec0c9f3550348ec1f71e35ab0d2c84bd72e0e",
+      "raw_rows_sha256": {
+        "results\\results.jsonl": "0b2c53c456d1d6311aa945801ba347ee74351539a6a99ed43f88fda34dc09aea"
+      },
+      "shard_receipts": [
+        {
+          "schema": "cloud-paired-citation-boundary:v18",
+          "model": "claude-sonnet-4-6",
+          "endpoint": "production",
+          "status": "quota_auth_or_integrity_stopped",
+          "planned_rows": 49,
+          "observed_rows": 1,
+          "not_attempted_rows": 48,
+          "collection_complete": false,
+          "source_unchanged": true,
+          "provider_calls": 1,
+          "maximum_calls": 203,
+          "sent_generation_http_attempts": 1,
+          "calls_without_completed_rows": 0,
+          "unaccounted_http_calls": 0,
+          "outcome_counts": {
+            "error": 1
+          },
+          "retries": 0,
+          "originals_modified": false,
+          "not_pooled_with_prior_model": true,
+          "finished_at": "2026-11-27T17:10:51.652033+00:00"
+        }
+      ]
+    },
+    {
+      "label": "public-qa-v19-high-daily-citations",
+      "model": "gemini-3.8-flash-high",
+      "endpoint": "daily",
+      "planned_rows": 49,
+      "observed_rows": 12,
+      "not_attempted_rows": 37,
+      "outcome_counts": {
+        "answered": 7,
+        "abstained": 1,
+        "transport_error": 4
+      },
+      "failure_codes": {
+        "HTTP_503": 3,
+        "CALL_TIMEOUT": 1
+      },
+      "generation_calls": 29,
+      "collection_complete": false,
+      "original_scores_not_modified": true,
+      "model_pooling": false,
+      "retries": 0,
+      "plan_sha256": "82a5c48f3bc8d7c786cced94a674ac7fa4111995b209b38f84eb96b100bb7ab1",
+      "raw_rows_sha256": {
+        "results\\shard-0\\results.jsonl": "736ec1e3930ceed81d2dd8b159a4532914d1d7258abf2af6e7bfd697a4c3bcea",
+        "results\\shard-1\\results.jsonl": "72b58af25f49cd6670731a5fa1a758650261160352cf2b5e3244344261092d48"
+      },
+      "shard_receipts": [
+        {
+          "schema": "public-mmqa-small-cloud-validation:v19",
+          "status": "circuit_stopped",
+          "finished_at": "2026-11-27T17:14:53.477729+00:00",
+          "shard": 0,
+          "model": "gemini-3.8-flash-high",
+          "plan_sha256": "82a5c48f3bc8d7c786cced94a674ac7fa4111995b209b38f84eb96b100bb7ab1",
+          "planned_rows": 25,
+          "observed_rows": 7,
+          "collection_complete": false,
+          "source_unchanged": true,
+          "provider_calls": 17,
+          "maximum_calls": 107,
+          "sent_generation_http_attempts": 17,
+          "calls_without_completed_rows": 0,
+          "unaccounted_http_calls": 0,
+          "outcome_counts": {
+            "answered": 3,
+            "abstained": 1,
+            "transport_error": 3
+          },
+          "automatic_retry": false,
+          "endpoint_fallback": false,
+          "originals_modified": false,
+          "not_pooled_with_prior_model": true
+        },
+        {
+          "schema": "public-mmqa-small-cloud-validation:v19",
+          "status": "circuit_stopped",
+          "finished_at": "2026-11-27T17:15:23.457451+00:00",
+          "shard": 1,
+          "model": "gemini-3.8-flash-high",
+          "plan_sha256": "82a5c48f3bc8d7c786cced94a674ac7fa4111995b209b38f84eb96b100bb7ab1",
+          "planned_rows": 24,
+          "observed_rows": 5,
+          "collection_complete": false,
+          "source_unchanged": true,
+          "provider_calls": 12,
+          "maximum_calls": 96,
+          "sent_generation_http_attempts": 12,
+          "calls_without_completed_rows": 0,
+          "unaccounted_http_calls": 0,
+          "outcome_counts": {
+            "answered": 4,
+            "transport_error": 1
+          },
+          "automatic_retry": false,
+          "endpoint_fallback": false,
+          "originals_modified": false,
+          "not_pooled_with_prior_model": true
+        }
+      ]
+    }
+  ],
+  "new_controlled_calls": 50,
+  "controlled_campaign_calls": 3325,
+  "campaign_ceiling": 4060,
+  "product_group": {
+    "passed": true,
+    "submitted_turns": 1,
+    "usage": {
+      "steps": 14,
+      "replans": 0,
+      "cost_usd": 0.19574700000000006,
+      "tool_calls": 6,
+      "input_tokens": 46419,
+      "output_tokens": 3766,
+      "provider_usage_calls": 13,
+      "estimated_usage_calls": 1
+    },
+    "run_id": "859a3f2f-09af-4fed-b7a9-3527bf6121c4",
+    "room": "f53a66e6-9798-4f2b-ae10-d4523d5918e8"
+  },
+  "old_failed_keys_remaining": 156,
+  "historical_980_scores_unchanged": true,
+  "scientific_benchmark_complete": false,
+  "active_experiment_processes": 0,
+  "explanation": "Product canary passed; fixed-model recovery did not yield new valid answers. New-model examples cannot fill old-model failures."
+}

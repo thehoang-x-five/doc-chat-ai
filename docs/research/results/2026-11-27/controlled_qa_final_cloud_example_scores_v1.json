@@ -1,0 +1,42 @@
+{
+  "schema": "partial-cloud-individual-answer-check:v1",
+  "at_utc": "2026-11-27T10:31:41.963901+00:00",
+  "source_sha256": "6b862b109ce882f90293454c61efa626bfcd10185f90b415ed8ec5a83f5e0174",
+  "scope": "Two valid outputs on the same question; descriptive examples only, no aggregate accuracy or method ranking",
+  "official_scorer_sha256": {
+    "evaluate.py": "cf4497ea6ea8b581c989d40f841912d0d34d372a2d5b392317b9e8c7b2a0982f",
+    "common_utils.py": "5479444a35915776f45316d26a16fd69806bc1d72077ffb32e1785d580d73583"
+  },
+  "examples": [
+    {
+      "case_id": "47800dd3d7edae3069eb4e683d1889ef",
+      "configuration": "M02",
+      "model": "gemini-3.8-flash-high",
+      "cohort": "public-qa-v15-gemini-high-daily",
+      "predicted_spans": [
+        "a yellow five-pointed star positioned above a mural crown"
+      ],
+      "reference_answers": [
+        "crown"
+      ],
+      "individual_em_percent": 0.0,
+      "individual_f1_percent": 22.0
+    },
+    {
+      "case_id": "47800dd3d7edae3069eb4e683d1889ef",
+      "configuration": "M04",
+      "model": "gemini-3.8-flash-high",
+      "cohort": "public-qa-v15-gemini-high-daily",
+      "predicted_spans": [
+        "yellow five-pointed star positioned above a mural crown"
+      ],
+      "reference_answers": [
+        "crown"
+      ],
+      "individual_em_percent": 0.0,
+      "individual_f1_percent": 22.0
+    }
+  ],
+  "generation_calls": 0,
+  "original_predictions_or_gold_modified": false
+}

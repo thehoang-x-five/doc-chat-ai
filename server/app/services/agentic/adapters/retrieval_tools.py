@@ -287,6 +287,8 @@ def register_retrieval_tools(registry: ToolRegistry, session: AsyncSession, *, s
             use_visual="visual" in channels,
             use_table="table" in channels,
             use_hyde=False,
+            **({"required_modality": "table"} if registered_name == "search_table_evidence" else
+               {"required_modality": "image"} if registered_name == "search_visual_evidence" else {}),
         )
         anchors = await structured_source_prefix(session, context, source_question or query, results, requested_top_k)
         anchored_csv = {str(item.document_id) for item in anchors
@@ -294,7 +296,9 @@ def register_retrieval_tools(registry: ToolRegistry, session: AsyncSession, *, s
         seen = set()
         ordered = []
         for item in [*anchors, *results]:
-            key = str(getattr(item, "chunk_id", ""))
+            artifact_id = _uuid(getattr(item, "artifact_id", None)
+                or (getattr(item, "source_metadata", None) or {}).get("artifact_id"))
+            key = ("artifact", str(artifact_id)) if artifact_id else ("chunk", str(getattr(item, "chunk_id", "")))
             if item not in anchors and str(getattr(item, "document_id", "")) in anchored_csv:
                 continue
             if key not in seen:

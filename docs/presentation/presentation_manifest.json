@@ -1,0 +1,514 @@
+{
+  "schema": "thedocai-defense-presentation:v1",
+  "created_at_utc": "2026-11-27T11:53:04.344569+00:00",
+  "title": "Phát triển hệ thống AI đa tác tử tự chủ hỗ trợ phân tích học liệu đa phương thức và ra quyết định học tập cá nhân",
+  "language": "vi-VN",
+  "slide_count": 33,
+  "main_slides": 25,
+  "appendix_slides": 8,
+  "suggested_main_seconds": 1290,
+  "editable_architecture_shapes": true,
+  "speaker_notes_all_slides": true,
+  "measurement_policy": "Main-cohort operational metrics and coverage; no pooling with recovery; adapted methods explicitly labelled.",
+  "sources": [
+    {
+      "path": "docs/reports/final/BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx",
+      "sha256": "e8828ddf5e57bc22c25a62757236ca1fd0022bc5ce32b6c0662fc9adf935f7be"
+    },
+    {
+      "path": "docs/final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md",
+      "sha256": "b1a335be876a7cb70b6d2abfb62687839e8e3e36970fcb86c15c5667dfb5d626"
+    },
+    {
+      "path": "docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
+      "sha256": "027897e202d4a95af108ab994a64d1aba364db327583322c2dc7d5024d022640"
+    },
+    {
+      "path": "docs/uml/06_chat_full_flow.puml",
+      "sha256": "b99e7900549c5c0cf8f0bb879606364776036d3d4f6923e7bc5e513924293484"
+    },
+    {
+      "path": "docs/uml/07_agent_full_flow.puml",
+      "sha256": "a3d746d15335e95089fbff95f2967fd3380bcf64879dc3a55ea1033aaf4288ca"
+    },
+    {
+      "path": "docs/uml/surfaces/01_default_chat_architecture.puml",
+      "sha256": "e4970ab74ed24a757c522d0a364da442be552d6d857b9bae9d159a72a5c57649"
+    },
+    {
+      "path": "docs/uml/surfaces/02_personal_agent_architecture.puml",
+      "sha256": "8eec0ab1c54225d76ca7884577953987b8ecdbead61a99e3a7455645755dea2c"
+    },
+    {
+      "path": "docs/uml/surfaces/03_agent_team_architecture.puml",
+      "sha256": "08e06ebe71d591a0f47111f6d81395d8a3ee63a8a12cf5b9f9680a46c91a4862"
+    },
+    {
+      "path": "docs/uml/surfaces/04_notebook_assistant_architecture.puml",
+      "sha256": "c30fc5837c0912dc0802e94b65b9c30751db5cc226e75fdf7ad349a701b7c377"
+    },
+    {
+      "path": "docs/reports/final/assets/measurements/retrieval_current.png",
+      "sha256": "7d6a1e0a28d8d2bf6a6e3dd19db3347422891b2eee38116f89affe11224dcfa4"
+    },
+    {
+      "path": "docs/reports/final/assets/measurements/qa_current.png",
+      "sha256": "14da3c2fbc1ddba45101d0eb737ea543629ec43b5a0ab58620e3efed4776f36c"
+    },
+    {
+      "path": "docs/reports/final/assets/measurements/critic_current.png",
+      "sha256": "759868189fae5cbf75e7bb974fcade47f8878b18865b9be2c791cfe833977148"
+    },
+    {
+      "path": "docs/reports/final/assets/measurements/learner_current.png",
+      "sha256": "7857dd4b492632bae84264c5080900c83191613bbaa11718279b299576b494c8"
+    },
+    {
+      "path": "docs/research/results/2026-11-27/controlled_qa_v10_final_summary.json",
+      "sha256": "eb9252e219b3f27d2082a2d48b52e596e2e4d3d0a4ed6a3291161c7c050a385a"
+    },
+    {
+      "path": "docs/research/results/2026-11-27/controlled_qa_v10_final_paired_ci.json",
+      "sha256": "8983759fb553fb3449326ea43e08f25e51adaa4b431e6b5b03ff3d8ddc5f477f"
+    },
+    {
+      "path": "docs/research/results/2026-11-27/critic_sonnet_150_v1_summary.json",
+      "sha256": "7debaac5342655dc3abb530ee1040f089fd9fa8b3d47466c92407fdd2c7bd9aa"
+    },
+    {
+      "path": "docs/research/results/2026-11-27/sakt_final_summary.json",
+      "sha256": "6e2043a833327e4abd2caac6a6bdf602fe8ae13058d8b92007101b16b6d1430f"
+    },
+    {
+      "path": "docs/research/results/2026-11-27/final_team_fairshare_live_v1.json",
+      "sha256": "c4e548aea431b84d70fc4e125724098ace94fe885f8e455a333fbd05be0b5541"
+    }
+  ],
+  "slides": [
+    {
+      "slide": 1,
+      "title": "Mở đầu",
+      "seconds": 35,
+      "appendix": false,
+      "notes": "Kính thưa Thầy, nhóm chúng em trình bày TheDocAI với tên đề tài đầy đủ trên slide. Hệ thống tập trung ba trục: phân tích học liệu đa phương thức có bằng chứng; tác tử tự chủ có giới hạn và phối hợp theo nhiệm vụ; ra quyết định học tập theo trạng thái của từng người học. Đây là một hệ thống tích hợp, không phải huấn luyện một mô hình nền mới. Trong bài trình bày, chúng em ưu tiên giải thích đường đi của dữ liệu và yêu cầu, phân biệt Chat với Agent riêng và Agent Team, sau đó trình bày thực nghiệm và tình huống sử dụng. Phần chính gồm 25 slide; các slide tiếp theo là phụ lục để trả lời câu hỏi kỹ thuật.",
+      "sources": [
+        "docs\\reports\\final\\BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx",
+        "docs\\final\\HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md"
+      ]
+    },
+    {
+      "slide": 2,
+      "title": "Bài toán và khác biệt với chat",
+      "seconds": 40,
+      "appendix": false,
+      "notes": "Không nên nói chatbot hiện đại hoàn toàn không có công cụ hay nguồn. Bảng này so sánh với một luồng chat cơ bản, không phải phủ định mọi sản phẩm trên thị trường. Điểm cần nhấn là TheDocAI tổ chức cả chuỗi xử lý trong cùng một workspace có quyền dữ liệu: học liệu được phân tích thành các bằng chứng định vị được; Actor có quyền dùng công cụ và trạng thái riêng; nhóm có phân công, phụ thuộc và kết quả nhiệm vụ; hồ sơ học được cập nhật từ tương tác có nguồn. Khi người dùng hỏi vì sao có đề xuất, hệ thống phải truy được quan sát, evidence và policy. Một câu trả lời có citation vẫn cần kiểm tra nội dung chứ không được xem là đúng chỉ vì có ký hiệu nguồn.",
+      "sources": [
+        "docs\\final\\HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md"
+      ]
+    },
+    {
+      "slide": 3,
+      "title": "Mục tiêu và giới hạn tự chủ",
+      "seconds": 40,
+      "appendix": false,
+      "notes": "Ba trục phản ánh trực tiếp tên đề tài. Đa phương thức không chỉ là tải nhiều đuôi file, mà cần biểu diễn văn bản, ảnh, bảng và transcript bằng những locator và nguồn nhất quán. Tự chủ không phải để Agent sống vô hạn hoặc tự cấp quyền: Actor quyết định hành động tiếp theo trong hợp đồng tool, scope, ngân sách và deadline của lượt. Quyết định học tập không suy năng lực từ một câu tự nhận của người dùng; nó dựa vào quan sát được ghi nhận, mục tiêu và độ tin cậy. Vòng cuối cùng là phản hồi: kết quả luyện tập trở lại hồ sơ học. Sổ tay, xuất tệp, quiz và flashcard phục vụ vòng này, nhưng phần bảo vệ chính là cơ chế bằng chứng, điều phối và quyết định.",
+      "sources": [
+        "docs/PROJECT_OVERVIEW.md",
+        "docs\\final\\HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md"
+      ]
+    },
+    {
+      "slide": 4,
+      "title": "Kiến trúc hệ thống",
+      "seconds": 65,
+      "appendix": false,
+      "notes": "Trình duyệt React gửi JSON hoặc nhận SSE từ FastAPI. Backend xác thực phiên, kiểm workspace và quyền trên tài nguyên rồi chọn đường thực thi. Các đường Chat, Actor, Team và Notebook dùng chung năng lực model, retrieval và lifecycle nhưng không hợp tất cả quyền của chúng. AIProviderManager bọc nhà cung cấp, model, usage, deadline và cancellation. PostgreSQL là nguồn dữ liệu chuẩn: metadata, membership, hội thoại, run, task và outbox; pgvector giữ biểu diễn vector. MinIO giữ bytes của học liệu và artifact. Redis đảm nhiệm cache, broker và stream theo hợp đồng. Neo4j phục vụ graph khi đường gọi và cấu hình sử dụng. Celery tách các công việc dài theo queue; queue agentic dành cho continuation hoặc recovery đủ điều kiện, không có nghĩa mọi Actor đang chạy liên tục trong một container riêng. Không có giao dịch nguyên tử bao trùm PostgreSQL, MinIO và Neo4j; cần commit, idempotency và publication fence ở từng biên.",
+      "sources": [
+        "docs/uml/01_system_architecture_full.puml",
+        "docs/uml/design/deployment.puml",
+        "docker-compose.yml"
+      ]
+    },
+    {
+      "slide": 5,
+      "title": "Các miền dữ liệu",
+      "seconds": 45,
+      "appendix": false,
+      "notes": "Đây là bản đồ miền, không phải mỗi mũi tên đều là một khóa ngoại vật lý. Mỗi bản ghi thực thi phải lần lại được người dùng, workspace, room hoặc conversation và yêu cầu gốc. Document và Chunk nối evidence với nguồn thật; citation của một answer chỉ trỏ tới nguồn được phép. AgentRun chứa plan, budget, provenance và trạng thái, còn task và attempt của nhóm có bảng riêng để claim và quản lý các lần thực thi. Observation, mastery và goal là dữ liệu của người học; recommendation và approval là kết quả ra quyết định chứ không trộn vào nội dung chat. Memory và nội dung sổ tay có scope riêng; chúng không tự động trở thành bằng chứng đã xác minh. Redis không thay PostgreSQL làm nguồn chuẩn; lưu một object lên MinIO cũng không tự công bố nó cho mọi người trong workspace. Phụ lục có sơ đồ quan hệ rút gọn sát thực thể hơn và đường dẫn bộ ERD đầy đủ.",
+      "sources": [
+        "docs/uml/design/data_architecture.puml",
+        "docs/uml/erd/overview.puml",
+        "docs/uml/erd/full_schema.puml"
+      ]
+    },
+    {
+      "slide": 6,
+      "title": "Đường đi của học liệu",
+      "seconds": 50,
+      "appendix": false,
+      "notes": "Người dùng tải học liệu trong workspace có quyền. Backend lưu metadata và object, tạo Job rồi dispatch sau commit. Worker chọn parser và nhánh chuẩn hóa phù hợp; tài liệu scan cần OCR, audio cần phiên âm; bảng, ảnh và các artifact có định danh riêng. Các Chunk và artifact giữ parent document, hash và locator như trang, vùng ảnh, sheet/ô hoặc thời gian nếu nguồn cung cấp. Sau đó hệ thống tạo các chỉ mục phục vụ truy hồi. Native visual bổ sung biểu diễn ảnh, không chỉ OCR rồi gọi toàn bộ là vision. Khi hỏi text thuần, không cần nạp CLIP hay vision cho mọi ảnh trong tài liệu. Hình đính kèm trực tiếp có thể được phân tích bằng một nhánh vision tường minh riêng. Không khẳng định hiểu mọi frame video; transcript là bằng chứng văn bản theo thời gian, không tương đương phân tích video liên tục. Ba trạng thái upload, indexed và answer đúng phải được phân biệt khi demo.",
+      "sources": [
+        "docs/uml/04_knowledge_ingestion_full_flow.puml",
+        "docs/uml/design/sequence_ingestion.puml"
+      ]
+    },
+    {
+      "slide": 7,
+      "title": "Tìm kiếm hybrid và bằng chứng",
+      "seconds": 50,
+      "appendix": false,
+      "notes": "Embedding chỉ là một kênh tìm gần nghĩa, không giải thích toàn bộ việc đọc tài liệu. Một yêu cầu tìm số hoặc câu trích nguyên văn có thể cần FTS; yêu cầu đọc bảng cần native table; biểu đồ hoặc ảnh cần visual; so sánh quan hệ có thể dùng graph. Fusion và reranking được chọn theo đường gọi và cấu hình. Kết quả được chuẩn hóa thành Evidence gồm ID nguồn, nội dung trích, modality, điểm, quyền, hash, locator và phiên bản tool. Evidence giúp Critic và citation gate nói về cùng một nguồn. Không gửi toàn bộ tài liệu vào mọi Agent: chọn top-k và chỉ trích phần liên quan. Pixels của ảnh được tải trong giới hạn khi draft cần nhìn ảnh, không lưu base64 vào AgentRun hoặc checkpoint. Ngay cả khi retrieval tìm được nguồn, quyền và phiên bản vẫn phải được kiểm lại khi công bố hoặc mở download.",
+      "sources": [
+        "docs/uml/05_retrieval_rag_full_flow.puml",
+        "docs/uml/07_agent_full_flow.puml"
+      ]
+    },
+    {
+      "slide": 8,
+      "title": "Phân biệt bốn bề mặt",
+      "seconds": 50,
+      "appendix": false,
+      "notes": "Đây là slide quan trọng để tránh nhầm kiến trúc. Chat mặc định có router chọn nhánh; nếu đi vào research P3 thì thực hiện topology được định nghĩa và kiểm định trước. Agent riêng là actor được người dùng cấu hình, có model, history, công cụ và vòng hành động riêng. Nhóm dùng các actor độc lập nhưng thêm root, task board, claim độc quyền và dependency. Trợ lý Sổ tay được neo vào page/thread/selection, không phải thêm một nhóm Agent. Subagent mô tả quan hệ ủy nhiệm từ caller và thường báo kết quả lên caller. Nó không phải tên gọi bắt buộc của mọi Agent riêng. Nhóm không chỉ là một model nói nhiều vai: mỗi worker có phiên và công cụ được cấp riêng. Skills là chỉ dẫn; quyền sử dụng công cụ phải đến từ grant và backend vẫn kiểm dữ liệu.",
+      "sources": [
+        "docs/uml/surfaces/01_default_chat_architecture.puml",
+        "docs/uml/surfaces/02_personal_agent_architecture.puml",
+        "docs/uml/surfaces/03_agent_team_architecture.puml",
+        "docs/uml/surfaces/04_notebook_assistant_architecture.puml"
+      ]
+    },
+    {
+      "slide": 9,
+      "title": "Luồng Chat đầy đủ",
+      "seconds": 55,
+      "appendix": false,
+      "notes": "UI thu prompt, tài liệu, model và trạng thái Send/Edit/Stop. Admission xác thực người dùng, membership, room, rate và input rồi lấy khóa ghi của hội thoại trước khi ghi user message. Context chỉ lấy nội dung đúng owner, room và branch, trong giới hạn. ComplexityRouter chọn Fast cho giao tiếp đơn giản; các câu cần nguồn đi RAG; yêu cầu đủ phức tạp có thể đi research DAG. Study và tạo ảnh giữ đường xử lý chuyên biệt. Mỗi nhánh có hợp đồng đầu ra: RAG dùng EvidencePolicy; research thêm Critic và citation gate; media/Study kiểm riêng. Khi được phép công bố, answer, citation, run và outbox được lưu cùng transaction tương ứng. SSE chỉ xác nhận dữ liệu đã lưu sau commit. Reload hòa giải trạng thái qua GET snapshot/events thay vì gửi lại POST và tốn thêm quota. Edit là nhánh có CAS/transaction riêng để giữ câu trả lời cũ nếu lần sửa thất bại.",
+      "sources": [
+        "docs/uml/06_chat_full_flow.puml",
+        "docs/uml/design/sequence_default_chat.puml"
+      ]
+    },
+    {
+      "slide": 10,
+      "title": "Workflow P0–P3",
+      "seconds": 60,
+      "appendix": false,
+      "notes": "P0 thu bằng chứng và draft, không có Critic. P1 có Critic. P2 và P3 thêm nhánh quyết định học khi câu hỏi phù hợp; P3 dùng capability registry, typed plan và DAG scheduler. Topology là code-defined và hữu hạn, không tự thêm Agent hoặc executable tool ngoài registry. Evidence và nhánh lấy hồ sơ học có thể chồng lấp theo dependency; draft chỉ mở khi có dữ kiện cần thiết. Các hành động learner có phụ thuộc nội bộ của chúng và không thể tùy ý chạy trước profile. Nếu hồ sơ chậm nhưng nguồn tài liệu hợp lệ, nhánh cá nhân hóa có thể degrade theo policy. Critic có thể accept, retrieve_more, revise hoặc refuse. Replan chỉ được bắt đầu nếu ngân sách đủ cho toàn chu kỳ tiếp theo. Trạng thái đã kiểm chứng an toàn có thể làm điểm phục hồi; không công bố draft trung gian chưa kiểm chứng. Đường nét đứt biểu thị nhánh điều kiện, không bắt mọi lời chào phải chạy tất cả vai trò.",
+      "sources": [
+        "docs/uml/07_agent_full_flow.puml",
+        "server/app/services/agentic/workflow_engine.py"
+      ]
+    },
+    {
+      "slide": 11,
+      "title": "Cổng chất lượng và công bố nguyên tử",
+      "seconds": 55,
+      "appendix": false,
+      "notes": "Critic là bước có model: phân loại factual, recommendation, limitation hoặc procedural và kiểm tra các claim với nguồn. Những phát biểu về sự vắng mặt trên toàn tài liệu vẫn là factual, không được gắn nhãn limitation để né kiểm chứng. Final Citation Gate là code: kiểm hợp đồng của claim đã được xác minh, chỉ số citation, nguồn hợp lệ và cấu trúc đầu ra. Code không tự chứng minh toàn bộ ngữ nghĩa chỉ bằng ký hiệu citation, nên vẫn cần lớp Critic. Nếu có sửa, claim liên quan phải được kiểm lại; không dùng cache verdict mù quáng. Khi thiếu nguồn thì từ chối có kiểm soát hoặc giữ phần factual thực sự đã được kiểm, không gắn completed cho lỗi runtime. Transaction giữ answer, citation, trạng thái run và terminal outbox nhất quán; recommendation và approval chỉ được stage sau gate. Chỉ sau commit mới phát tín hiệu đã lưu cho client. Sự kiện công khai không chứa chain-of-thought hay payload bí mật.",
+      "sources": [
+        "docs/uml/07_agent_full_flow.puml",
+        "server/app/services/agentic/finalizer.py"
+      ]
+    },
+    {
+      "slide": 12,
+      "title": "Vòng lặp của Agent riêng",
+      "seconds": 60,
+      "appendix": false,
+      "notes": "Chat API nhận Agent ID nhưng không tin cấu hình client: server tải definition và revision, kiểm enabled, owner, workspace và room. IndependentAgentExecution tạo root run và AgentActor. Actor có lịch sử, context, model, tool grants và visible evidence riêng. Nó gửi yêu cầu chọn typed action, server kiểm schema và quyền rồi thực thi tool, trả kết quả thành observation; actor tự quyết bước tiếp theo hoặc finish. Đây là loop thật, không phải mỗi lần chỉ đưa một persona prompt rồi gọi một response. Review và citation policy vẫn áp dụng trước công bố. Hỏi thêm hoặc duyệt hành động có checkpoint ActorWait đúng scope; continuation chỉ dùng phần ngân sách còn lại. Recovery không replay mù quáng một thao tác ghi chưa rõ kết quả. Agent riêng là một thực thể cấu hình độc lập và tái sử dụng trong sản phẩm; nó chỉ đóng vai subagent khi nằm trong một quan hệ ủy nhiệm cụ thể.",
+      "sources": [
+        "docs/uml/surfaces/02_personal_agent_architecture.puml",
+        "docs/uml/design/sequence_personal_agent.puml",
+        "server/app/services/agentic/actor_execution.py"
+      ]
+    },
+    {
+      "slide": 13,
+      "title": "Kiến trúc Agent Team",
+      "seconds": 70,
+      "appendix": false,
+      "notes": "Sau admission, runtime chụp snapshot bất biến của nhóm và khởi tạo root budget. Trưởng nhóm phân tích yêu cầu và tạo task có mục tiêu, expected output, assignee hoặc quy tắc claim và dependency. Server sinh UUID, kiểm DAG và khả năng nhận việc. TeamScheduler chọn task dependency-ready với thành viên đang rảnh, claim độc quyền và cấp budget lease từ root. Mỗi worker có Actor, session/repository, model và tool grants riêng, tự thực hiện loop để hoàn thành đúng task. Kết quả được review, liên kết actor và task rồi commit cùng outbox. Runtime xử lý FIRST_COMPLETED: ai xong thì xuất hiện trước và mở dependency đủ điều kiện; không đợi hết batch mới đưa tất cả câu trả lời lên UI. Peer message có thể hỗ trợ phối hợp, nhưng không tự trở thành evidence. Lead nhận các kết quả rồi tổng hợp chứ không viết giả thông điệp thay worker. Số worker không cố định hai: phụ thuộc số thành viên, số task độc lập và giới hạn ngân sách.",
+      "sources": [
+        "docs/uml/surfaces/03_agent_team_architecture.puml",
+        "docs/uml/design/sequence_agent_team.puml",
+        "server/app/services/agentic/team_scheduler.py"
+      ]
+    },
+    {
+      "slide": 14,
+      "title": "Vòng đời task và xuất kết quả",
+      "seconds": 50,
+      "appendix": false,
+      "notes": "Task đi từ queued đến claimed/running bằng lease token độc quyền. Sau khi worker có kết quả, review và transaction phải thành công trước completed. Task lỗi chỉ chặn nhánh phụ thuộc, không biến thông báo lỗi hoặc hết budget thành task hoàn thành. Các trạng thái failed, blocked, deferred hoặc waiting_human khác nhau và không bị gom vào một spinner vô hạn. Hình phía dưới là timeline khái niệm: ba task độc lập có thể chồng thời gian; task A hoàn thành thì UI nhận A ngay, sau đó B và C. Lead tổng hợp sau barrier phù hợp; việc lead chờ tất cả không làm scheduler ngừng xử lý FIRST_COMPLETED hoặc task dependency-ready. Có thể tạo task mới phụ thuộc vào kết quả trước. Một actor tại một thời điểm chỉ có một claim đang làm. Khả năng chồng thời gian không tự chứng minh tăng tốc bao nhiêu; cần đối chứng tuần tự nếu muốn kết luận tốc độ.",
+      "sources": [
+        "docs/uml/design/state_team_task.puml",
+        "server/app/services/agentic/team_task_store.py",
+        "docs/API_REFERENCE.md"
+      ]
+    },
+    {
+      "slide": 15,
+      "title": "Quản lý token và context",
+      "seconds": 55,
+      "appendix": false,
+      "notes": "64.000 input là giới hạn tích lũy đầu vào của cả root, không phải context window bắt buộc của model và không phải được gửi đủ 64.000 mỗi request. Nếu gửi nhiều lịch sử và nguồn lặp ở mỗi action, tổng usage tăng rất nhanh. Vì vậy mỗi actor cần task, context liên quan và nguồn cần thiết; bảng task nằm trong inbox thay vì lặp nguyên bảng trong mọi kết quả hành động. Budget lease tách phần đang được worker giữ với phần chưa cấp; các worker không cùng tiêu lại một hạn mức. Dành trước tài nguyên cho action, draft và review của worker và tổng hợp của lead. Usage thực phải settle theo provider hoặc tokenizer ước lượng được gắn nhãn. Max context, tổng token lượt, số tool, steps, tiền và deadline là những giới hạn khác nhau. Không tăng budget vô hạn để che lặp. Model Auto phù hợp sử dụng sản phẩm, còn thực nghiệm đối sánh phải ghi và cố định actual model theo từng cohort.",
+      "sources": [
+        "docs/uml/surfaces/03_agent_team_architecture.puml",
+        "server/app/services/agentic/team_budget.py",
+        "server/app/services/agentic/team_collaboration.py"
+      ]
+    },
+    {
+      "slide": 16,
+      "title": "Cơ chế quyết định học tập",
+      "seconds": 60,
+      "appendix": false,
+      "notes": "Khi quiz được chấm ở server hoặc một sự kiện học hợp lệ được ghi, hệ thống tạo LearningObservation có nguồn và cập nhật mastery trong transaction. LearnerProfileService đọc mastery, concept, observations và mục tiêu đúng user/workspace; không đếm trùng canonical và legacy. Production dùng smoothing Beta và heuristic confidence, không phải mô hình SAKT đã được thay vào hệ thống. Ranker xét gap, uncertainty, đến hạn ôn, chủ đề được hỏi và thời gian nhỏ nhất giữa goal và request. Nếu độ tin cậy thấp hoặc chưa có concept được đánh giá đáng tin, chọn quiz chẩn đoán, không đoán ra một kế hoạch cá nhân chắc chắn. LearningDecision có primary action, alternatives, rationale, phút và evidence. Critic kiểm evidence membership, confidence và policy. Sau gate mới stage recommendation; những hành động cần duyệt tạo HumanApproval. Approve stage Study Job idempotent rồi dispatch sau commit; reject không tạo job. Dự đoán tương tác đúng, tuân thủ ràng buộc và tăng hiệu quả học thật là ba mức đánh giá khác nhau.",
+      "sources": [
+        "docs/uml/design/learning_decision.puml",
+        "docs/uml/09_study_tasks_full_flow.puml",
+        "server/app/services/learner"
+      ]
+    },
+    {
+      "slide": 17,
+      "title": "Quyền và vòng đời",
+      "seconds": 55,
+      "appendix": false,
+      "notes": "Có JWT hợp lệ chưa đủ: server còn kiểm phiên, membership và quyền cụ thể của tài nguyên. Một tài liệu được gắn vào skill hay biết UUID của nó không cấp quyền đọc. Approval đóng băng hành động, payload, model, nguồn, hash, revision và thời hạn; thay dữ liệu hoặc hết hạn thì không được dùng phê duyệt cũ. Resolution dùng khóa và idempotency để không tạo hai job. Stop phải được server xác nhận và fencing các callback muộn; Edit chỉ đổi nhánh trong transaction thành công. Reload là hòa giải snapshot/event, không gửi lại prompt. P3 research có recovery ở những checkpoint được hỗ trợ với worker lease và CAS. Actor/Team có checkpoint private nhưng recovery không tự sống lại mọi thao tác: phải owner xác nhận và chỉ replay phần đọc đủ điều kiện, giữ kết quả đã commit và phần budget còn lại. Write unknown bị chặn vì gửi lại có thể tạo tác dụng phụ hai lần. Vì các runtime khác nhau, không nói chung rằng mọi Agent tự hồi phục vô hạn.",
+      "sources": [
+        "docs/uml/06_chat_full_flow.puml",
+        "docs/uml/design/state_actor.puml",
+        "server/app/services/agentic/actor_wait.py",
+        "server/app/services/agentic/actor_recovery.py"
+      ]
+    },
+    {
+      "slide": 18,
+      "title": "Trợ lý Sổ tay",
+      "seconds": 35,
+      "appendix": false,
+      "notes": "Trợ lý Sổ tay giúp người dùng hỏi khi đang học hoặc ghi chép, không cần sao chép toàn bộ trang sang Chat. Selection và passage anchor chỉ ra đoạn đang được đề cập, còn page revision và thread xác định ngữ cảnh. Backend kiểm page, workspace, owner và operation identity. Adapter lấy ngữ cảnh giới hạn và gọi model thông qua runtime chung, nhưng không kế thừa mọi quyền của Chat hay một Agent khác. Người dùng có thể sao chép hoặc chèn câu trả lời bằng hành động tường minh; không cần đưa lại UI đề xuất sửa/preview/approval phức tạp đã bỏ. Tệp xuất nếu dùng là artifact hỗ trợ, không phải yêu cầu mỗi câu trả lời phải tạo file. Sổ tay và Journey chỉ đọc là phần hỗ trợ sản phẩm; trọng tâm thực nghiệm vẫn là đa phương thức, tác tử và quyết định học.",
+      "sources": [
+        "docs/uml/surfaces/04_notebook_assistant_architecture.puml",
+        "docs/uml/design/sequence_notebook_assistant.puml",
+        "server/app/services/study/notebook_assistant_service.py"
+      ]
+    },
+    {
+      "slide": 19,
+      "title": "Thiết kế thực nghiệm",
+      "seconds": 55,
+      "appendix": false,
+      "notes": "Không đánh giá mọi thành phần bằng cùng một điểm chat. MultiModalQA đo việc lấy nguồn và trả lời đa phương thức: 420 câu truy hồi, 140 câu cho QA, chia đều bảy nhóm modality. RAGTruth đo Critic ở mức phản hồi trên 150 nguồn riêng. Cognitive Tutor example đo dự đoán tương tác kế tiếp với split theo người học. 32 tình huống nội bộ đo ràng buộc quyết định, còn workspace Library Mini quan sát Agent và Team thật trong sản phẩm. Năm phương pháp trong danh mục là SAKT 2019, RAG 2020, ReAct 2023, MM-ReAct 2023 và Magentic-One 2024. Các bản QA là điều chỉnh chỉ đọc dưới cùng nguồn và budget, không phải tái lập đầy đủ framework gốc. SAKT phục vụ đối sánh hồ sơ học, không làm QA. B0, P0 và P1 là baseline bổ sung và ablation của sản phẩm. Giữ nhãn gold ngoài quá trình sinh và ghi rõ điều kiện chấm, độ phủ và phạm vi; không suy số unit test thành số mẫu AI.",
+      "sources": [
+        "docs/research/README.md",
+        "docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
+        "docs\\reports\\final\\BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx"
+      ]
+    },
+    {
+      "slide": 20,
+      "title": "Kết quả truy hồi",
+      "seconds": 50,
+      "appendix": false,
+      "notes": "420 câu được lấy 60 câu cho mỗi nhóm text, table, image, image+text, image+table, table+text và table+table. Các nguồn ứng viên gồm 7.716 tài nguyên duy nhất; đây là truy hồi trong candidate set của câu, không tìm toàn bộ kho. BM25 và dense cùng Recall@5 khoảng 68,63%; hybrid text đạt 71,13%; native hybrid đạt 65,82%. Native so với BM25 có chênh lệch −2,80 điểm phần trăm, CI95 từ −7,29 đến +1,73 chứa 0. Phân nhóm cho thấy kênh ảnh có ích khi câu hỏi thực sự cần ảnh, nhưng fusion cố định có thể làm giảm điểm ở text. Do đó kết luận là cần router theo modality và kiểm trọng số, không phải cứ thêm kênh visual sẽ luôn tăng recall. Bootstrap lấy mẫu theo cụm nguồn chung, tránh coi các câu dùng cùng nguồn là độc lập. Recall và Hit chỉ đo nguồn, không phải nội dung đáp án.",
+      "sources": [
+        "docs/research/results/2026-11-27/mmqa-retrieval-bounded-cpu_summary.json",
+        "docs/research/results/2026-11-27/mmqa-retrieval-bounded-cpu_paired_ablation.json"
+      ]
+    },
+    {
+      "slide": 21,
+      "title": "Kết quả hỏi đáp chính",
+      "seconds": 65,
+      "appendix": false,
+      "notes": "Đây là lượt đo chính, không trộn các lần phục hồi bổ sung. Mỗi cấu hình giữ mẫu số 140; độ phủ ở cột cuối là số trường hợp thực sự có đáp án. Điểm là EM/F1 vận hành, không phải benchmark canonical đã hoàn chỉnh cho mọi cặp và không tính riêng các câu thuận lợi. RAG M02 đạt F1 42,23 so với B0 24,87; chênh lệch +17,36 điểm, CI95 khoảng [8,98;25,90]. M04 có vision đạt 38,89 so với M03 text-only 21,40; chênh lệch +17,49 điểm, CI95 [11,88;23,44]. P1 có Critic đạt 31,64 so với P0 27,82; CI của +3,81 điểm là [−2,49;10,11], chưa đủ để khẳng định cải thiện ổn định. M05 không vượt RAG trong thiết kế này. Những kết quả này cho phép bảo vệ việc cần nguồn và công cụ ảnh, nhưng không cho phép nói nhiều Agent luôn tốt hơn một pipeline đơn giản. Bước chuẩn hóa đáp án dùng cùng model, chỉ thấy câu hỏi và câu trả lời công khai, không có gold hoặc evidence bổ sung.",
+      "sources": [
+        "docs/research/results/2026-11-27/controlled_qa_v10_final_summary.json",
+        "docs/research/results/2026-11-27/controlled_qa_v10_final_paired_ci.json"
+      ]
+    },
+    {
+      "slide": 22,
+      "title": "Kết quả Critic",
+      "seconds": 45,
+      "appendix": false,
+      "notes": "RAGTruth có 150 nguồn QA khác nhau, một response mỗi nguồn, được chọn không dùng nhãn. Critic sử dụng claude-sonnet-4-6 và nhận nguồn cùng response, không thấy gold. Nhãn dương nghĩa là có nội dung không được nguồn hỗ trợ. Ma trận là TP 23, FP 38, FN 1 và TN 88. Recall 95,83% cho thấy phát hiện phần lớn mẫu dương; precision chỉ 37,70%, F1 54,12%, nên không thể nói kiểm chứng đã tối ưu. Tỷ lệ nhãn lệch: baseline luôn accept có accuracy 84% nhưng recall bằng 0; vì thế nhìn accuracy đơn lẻ gây hiểu lầm. Kết quả đang ở mức phản hồi, không đánh giá đúng vị trí từng span. Hàm ý kiến trúc là cần Critic để bảo vệ factual claim, nhưng phải giới hạn sửa đổi và phân loại đúng factual, limitation, recommendation để không từ chối quá mức. Không kết luận Critic làm mọi câu trả lời đúng.",
+      "sources": [
+        "docs/research/results/2026-11-27/critic_sonnet_150_v1_summary.json"
+      ]
+    },
+    {
+      "slide": 23,
+      "title": "Kết quả hồ sơ học và policy",
+      "seconds": 50,
+      "appendix": false,
+      "notes": "Dataset là bản example công khai của Cognitive Tutor, không phải toàn bộ bộ dữ liệu gốc. Chia theo người học với seed 20261127: train 352 người, dev 117, test 118 với 3.334 tương tác test. Mỗi dự đoán dùng prefix trước khi cập nhật bằng nhãn hiện tại, tránh future leakage. SAKT được huấn luyện một seed, chọn checkpoint theo dev rồi đánh giá test; AUC 0,748 và Brier 0,196 tốt hơn logistic history và Product Beta trong phép đo này. Đây là baseline nghiên cứu, không nói production đã chuyển sang SAKT: production vẫn dùng hồ sơ Beta và ranker minh bạch. 32 tình huống nội bộ thuộc tám họ kiểm chủ đề, thời gian, độ tin cậy và yêu cầu duyệt; policy đạt 32/32 còn LLM-only 25/32. Đó là kiểm ràng buộc theo đặc tả, không phải nhãn chuyên gia của hoạt động học tối ưu. Một seed, tập đã dùng trong phát triển và chưa có nghiên cứu người học dài hạn nên không tuyên bố tăng learning gain.",
+      "sources": [
+        "docs/research/results/2026-11-27/sakt_final_summary.json",
+        "docs/research/LEARNING_DECISION_PROTOCOL.md"
+      ]
+    },
+    {
+      "slide": 24,
+      "title": "Demo và kết quả quan sát",
+      "seconds": 55,
+      "appendix": false,
+      "notes": "Mở workspace Library Mini đã chuẩn bị. Trước tiên chỉ ra nguồn thật: chính sách, đặc tả, bảng dữ liệu và ảnh ERD. Hỏi Chat một quy tắc cụ thể rồi mở citation. Sau đó mở Agent riêng, giao nhiệm vụ đọc chính sách và xem action/tool. Với nhóm, yêu cầu ba đầu việc đúng vai như bảng; mở tab Nhiệm vụ để quan sát người giao, người nhận, expected output, dependency, tiến trình và kết quả. Mỗi worker xong phải có phản hồi riêng; lead tổng hợp sau. Trong lượt đã ghi nhận, ba task có kết quả, có ba worker chồng thời gian và usage như slide. Nội dung chính phù hợp các điểm trong nguồn, nhưng một ca này không xác nhận độ ổn định toàn hệ thống hoặc mọi claim đã được chấm độc lập. Không dùng tên file của bộ nguồn làm bằng chứng: mở trực tiếp locator. Cuối demo có thể bôi đen một đoạn sổ tay để hỏi, và giải thích quyết định học từ quiz theo hồ sơ. Nếu cần trình bày ngắn, ưu tiên Chat, Agent và Team trước phần Sổ tay phụ trợ.",
+      "sources": [
+        "docs/demo/KE_HOACH_DEMO_BAO_VE_THEDOCAI_2026_11_26.md",
+        "docs/research/results/2026-11-27/final_team_fairshare_live_v1.json"
+      ]
+    },
+    {
+      "slide": 25,
+      "title": "Kết luận",
+      "seconds": 40,
+      "appendix": false,
+      "notes": "Kết lại, đóng góp chính không phải một thuật toán nền hoàn toàn mới hoặc huấn luyện LLM mới. Nhóm xây một hệ thống tích hợp: nguồn đa phương thức được chuẩn hóa và truy vết; actor có loop và quyền riêng; team phối hợp qua task thực; quyết định học dựa trên hồ sơ có nguồn và policy; toàn bộ được gắn với cơ chế kiểm chứng, ngân sách và publication. Thực nghiệm cho thấy có giá trị ở retrieval phù hợp modality, bằng chứng cho QA và công cụ ảnh. Đồng thời, RAG đơn giản vẫn là đối chứng mạnh; Critic có trade-off precision/recall và SAKT tốt hơn Beta trong dự đoán trên tập đã chọn. Các kết luận cần giữ đúng phạm vi đã đo. Hướng tiếp theo về nghiên cứu là đánh giá lớn hơn theo người học, thiết kế fusion thích ứng và đối chứng Team trên task phức hợp. Chúng em xin kết thúc phần trình bày chính và sẵn sàng trả lời câu hỏi; phần sau là sơ đồ và dữ liệu phụ lục.",
+      "sources": [
+        "docs\\reports\\final\\BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx"
+      ]
+    },
+    {
+      "slide": 26,
+      "title": "API cốt lõi",
+      "seconds": 50,
+      "appendix": true,
+      "notes": "Tên một endpoint chỉ là biên giao tiếp. Sau API còn có schema, session, membership, resource service và runtime kiểm dữ liệu. POST chat/stream mở SSE, nhưng HTTP 200 không đồng nghĩa run hoặc answer đã hoàn tất. GET events và tasks cho phép xem lại trace/task đã lưu mà không gọi model lần nữa. Stop là lệnh có xác nhận, không chỉ đóng UI. Reply gắn run/wait cụ thể, checkpoint, nonce và scope; không lấy một reply cũ cho nhánh mới. Notebook có API riêng để không trộn context trang với room Chat. Ngoài bảng còn các endpoint approvals, decisions, recommendations, artifact và tài nguyên; tra OpenAPI và API inventory hiện hành nếu Thầy hỏi field cụ thể. Không phải mọi endpoint lịch sử còn trong source đều có UI bật.",
+      "sources": [
+        "docs/API_REFERENCE.md",
+        "server/app/api/v1/chat.py",
+        "server/app/api/v1/agent_runs.py",
+        "server/app/api/v1/notebook_assistant.py"
+      ]
+    },
+    {
+      "slide": 27,
+      "title": "Quan hệ thực thể cốt lõi",
+      "seconds": 45,
+      "appendix": true,
+      "notes": "Truy ngược một answer: Message thuộc Conversation có owner/workspace; citation tham chiếu Chunk hoặc evidence có nguồn công khai được phép; run lưu request/response identity, provenance, budget và terminal status. TeamTask gắn root run, TaskAttempt giữ claim/lease và lần thực hiện. AgentEvidence giữ định danh, locator, modality và source provenance; không chứa raw base64. Observation của người học và mastery tạo dữ liệu đầu vào cho quyết định; AgentDecision, recommendation và approval giữ kết quả cùng điều kiện thực thi. Bảng này cố ý rút gọn, không khẳng định mọi mũi tên là FK trực tiếp. Trong ERD đầy đủ còn bảng definition, membership, memory, artifact, job và nhiều miền khác. Cần phân biệt lớp entity nghiệp vụ với JSON projection phục vụ tương thích: task board không chỉ là một mảng không có claim SQL.",
+      "sources": [
+        "docs/uml/erd/full_schema.puml",
+        "docs/uml/design/data_architecture.puml",
+        "server/app/db/team_task_models.py",
+        "server/app/db/execution_models.py"
+      ]
+    },
+    {
+      "slide": 28,
+      "title": "Sequence của nhóm",
+      "seconds": 50,
+      "appendix": true,
+      "notes": "Các lifeline là thành phần logic, không phải năm container phải chạy tách biệt. Người dùng gửi yêu cầu vào root; lead tạo nhiệm vụ dựa trên goal. Scheduler kiểm plan và dependency rồi claim task cho mỗi actor đang rảnh, cấp budget lease rời nhau. Bên trong worker là vòng model → action → tool → observation, có scope và review riêng, đã giải thích ở slide Agent. Khi hoàn thành, task result và outbox được commit cùng nhau. Sự kiện công khai có thể đến UI trước khi lead kết luận; lead nhận next_results hoặc chờ all theo hợp đồng, không tạo một model call chỉ để chờ. Dependency-ready task mới được mở ngay. Sau khi đủ kết quả, lead tổng hợp và qua review/publication. Cancellation hay thay đổi membership trong lúc chạy vẫn phải fencing ở bước tiếp theo và lúc công bố. Không dùng peer prose như nguồn factual thay canonical evidence.",
+      "sources": [
+        "docs/uml/design/sequence_agent_team.puml",
+        "docs/uml/surfaces/03_agent_team_architecture.puml"
+      ]
+    },
+    {
+      "slide": 29,
+      "title": "Giải thích trạng thái",
+      "seconds": 45,
+      "appendix": true,
+      "notes": "Run, step, task, attempt, Job và Message là các đơn vị khác nhau. Một Job tạo quiz đang chạy sau khi recommendation đã công bố không có nghĩa lượt Chat chưa lưu. Run refused là một kết thúc có kiểm soát nhưng không phải một thành công trả lời. Task deferred là chưa hoàn thành do giới hạn hoặc chờ điều kiện; không được ghi completed chỉ vì có thông báo. ActorWait lưu checkpoint private khi đủ điều kiện quiescent; reply hoặc decision chỉ tiếp tục đúng root/actor và budget còn lại. P3 research có worker recovery với lease/CAS ở các checkpoint; Actor/Team yêu cầu owner xác nhận và không replay unknown writes. Edit staging phải rollback nếu không thể công bố; client giữ branch cũ. UI có thể đọc run và events để khôi phục trace nhưng không tự gửi lại prompt. Khi Thầy hỏi độ ổn định, giải thích các invariant này và đưa receipt có phạm vi, không suy từ state machine thành mọi model response đều chính xác.",
+      "sources": [
+        "docs/uml/design/state_actor.puml",
+        "docs/uml/design/state_research.puml",
+        "docs/uml/design/state_team_task.puml",
+        "docs/uml/06_chat_full_flow.puml"
+      ]
+    },
+    {
+      "slide": 30,
+      "title": "Năm bài và năm cơ chế đối sánh",
+      "seconds": 55,
+      "appendix": true,
+      "notes": "SAKT: A Self-Attentive Model for Knowledge Tracing, Pandey và Karypis, 2019. RAG: Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks, Lewis và cộng sự, 2020. ReAct: Synergizing Reasoning and Acting in Language Models, Yao và cộng sự, 2023. MM-ReAct: Prompting ChatGPT for Multimodal Reasoning and Action, Yang và cộng sự, 2023. Magentic-One: A Generalist Multi-Agent System for Solving Complex Tasks, Fourney và cộng sự, 2024. Thông tin thư mục đầy đủ nằm trong workbook và báo cáo. SAKT là phương pháp trước 2020 và đặt đúng bài toán learner. Ba phương pháp 2020-2024 là RAG, ReAct, MM-ReAct; Magentic-One là phương pháp gần đây. M03–M05 không được cấp web hoặc terminal và chỉ nhìn cùng nguồn. M05 có chuyên gia ngữ cảnh riêng nhưng chạy tuần tự trong phép đo; không dùng nó như bằng chứng benchmark cho Agent Team đồng thời của sản phẩm. B0 là chat không retrieval; P0/P1 là ablation không/có Critic.",
+      "sources": [
+        "docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
+        "docs/reports/final/BAO_CAO_CUOI_KY_THEDOCAI.md"
+      ]
+    },
+    {
+      "slide": 31,
+      "title": "Chi tiết chấm thực nghiệm",
+      "seconds": 60,
+      "appendix": true,
+      "notes": "Recall@k đo tỷ lệ nguồn gold được lấy, Hit@k đo có ít nhất một nguồn gold hay không. QA dùng evaluator danh sách chính thức: EM khớp sau chuẩn hóa; F1 ghi nhận phần đúng. Bước trích câu trả lời chỉ thấy question và public answer, không thấy gold hoặc nguồn mới; span phải có trong câu trả lời. Tất cả trường hợp giữ trong mẫu số 140 và báo độ phủ riêng, vì điểm vận hành chịu ảnh hưởng của việc có đầu ra. So sánh cùng câu là paired; bootstrap 10.000 lần, seed 20261127, theo cụm nguồn hoặc learner để không giả định các mẫu liên quan độc lập. Các CI có tính khám phá, chưa hiệu chỉnh nhiều kiểm định; không suy nhân quả. Đợt bổ sung lưu riêng, không chọn đáp án theo gold rồi thay bản gốc. Với learner, predict trước update; SAKT chọn epoch trên dev, không chọn bằng test. Các tình huống policy là phát triển nội bộ và một case Team chỉ là kiểm tích hợp. Đó là lý do không gộp tất cả thành một tỷ lệ chính xác sản phẩm.",
+      "sources": [
+        "docs/research/README.md",
+        "docs/research/LEARNING_DECISION_PROTOCOL.md",
+        "docs/research/results/2026-11-27/controlled_qa_v10_final_paired_ci.json"
+      ]
+    },
+    {
+      "slide": 32,
+      "title": "Kịch bản chạy demo",
+      "seconds": 45,
+      "appendix": true,
+      "notes": "Chuẩn bị sẵn tab nguồn và kiểm trạng thái indexed trước trình diễn. Bước Chat mở citation về chính sách, không chỉ đọc câu trả lời. Bước Agent kiểm skill và grant đã gắn đúng học liệu, rồi cho thấy action đọc nguồn và kết quả. Bước nhóm dùng trưởng nhóm và ba vai đã chuẩn bị, mở tab Nhiệm vụ để quan sát phân công và từng kết quả trước kết luận chung. Xác minh Reservation gắn Book chứ không gắn Copy; mức phạt chưa quyết định thì không bịa. Ở phần cá nhân hóa, chỉ dùng hồ sơ đã có quan sát thật; nếu thiếu dữ liệu, quiz chẩn đoán là phản ứng đúng thay vì dựng một kế hoạch tự tin. Sổ tay là phần phụ nếu còn thời gian. Không hứa trước độ trễ hoặc câu chữ giống hệt bản đã lưu vì cloud model có thể thay đổi; tập trung identity, tool, nguồn và kết quả có thể đối chiếu. Lịch sử đã lưu dùng để đọc lại và giải thích, không gắn nhãn một lượt mới đang chạy.",
+      "sources": [
+        "docs/demo/KE_HOACH_DEMO_BAO_VE_THEDOCAI_2026_11_26.md",
+        "docs/demo/library-mini-v1/gold-qa.json"
+      ]
+    },
+    {
+      "slide": 33,
+      "title": "Hỏi đáp trọng tâm",
+      "seconds": 45,
+      "appendix": true,
+      "notes": "Nếu được hỏi điểm mới, trả lời đây là đóng góp hệ thống: nối provenance đa phương thức, execution identity, task ownership và quyết định học trong một chuỗi truy vết, không tuyên bố phát minh model nền. Nếu hỏi agent có tự chủ không, chỉ vào action schema, tool registry, observation, vòng tiếp theo và budget; prompt vai trò không đủ. Nếu hỏi team có phải nhiều avatar, giải thích từng Actor có model/session/context/grant, claim và kết quả task riêng. Nếu hỏi bằng chứng đúng, phân biệt retrieval, Critic, final citation code và đánh giá gold; không nói citation tự chứng minh sự thật. Nếu hỏi dữ liệu cá nhân, nêu owner/workspace/room/actor scope và recheck lúc publication/download. Nếu hỏi kết quả nghiên cứu, chỉ nói kết quả đúng dataset, cohort, model và mẫu số đã báo; nhiều Agent không luôn hơn RAG. Nếu hỏi đề xuất học tối ưu, trả lời policy kiểm ràng buộc và hồ sơ có nguồn, chưa có kết luận nhân quả learning gain trên người học.",
+      "sources": [
+        "docs\\final\\HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md",
+        "docs\\reports\\final\\BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx"
+      ]
+    }
+  ],
+  "preflight": {
+    "shape_bounds_checked": true,
+    "minimum_text_pt": 10,
+    "text_table_overlaps": [],
+    "qa_metrics_match_primary_receipt": true,
+    "notes_word_count": 5373
+  },
+  "artifacts": [
+    {
+      "path": "THEDOCAI_THUYET_TRINH_BAO_VE_CUOI_KY.pptx",
+      "bytes": 331076,
+      "sha256": "84279bb4f6de1b61998950eefa98a76f959ab0247d67e8291e5670af89e236df"
+    },
+    {
+      "path": "GHI_CHU_THUYET_TRINH_THEDOCAI.docx",
+      "bytes": 51237,
+      "sha256": "85fcb33e17fb86c11d73b34597e43031ce806ed24a009451a9c1b5a86ac11117"
+    },
+    {
+      "path": "THEDOCAI_THUYET_TRINH_BAO_VE_CUOI_KY.pdf",
+      "bytes": 755875,
+      "sha256": "2fad578d6645d49a9f9f296b07875934e034cef5721487869e9506422a63203d"
+    }
+  ],
+  "native_render": {
+    "renderer": "Microsoft PowerPoint (private COM instance)",
+    "slides": 33,
+    "native_text_overflows": [],
+    "blank_slides": [],
+    "outside_pdf_words": [],
+    "render_folder": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\presentation-render-20261127",
+    "editable_source_checked": true
+  },
+  "visual_review": {
+    "native_slide_images": [
+      1,
+      4,
+      12,
+      13,
+      19,
+      21
+    ],
+    "contact_sheets_cover_all_slides": true,
+    "summary": "Reviewed native PowerPoint renders; corrected cramped text and table/takeaway intersections."
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "manual-source-review:v1",
+  "at_utc": "2026-11-27T17:22:48.233347+00:00",
+  "reviewer": "Coding assistant source inspection, not independent blinded experts",
+  "examined_case_id": "47800dd3d7edae3069eb4e683d1889ef",
+  "source_id": "cd688309f231129c3e897a33704d62e6",
+  "image_sha256": "25c67e769b6f61d553ba78a72cc77755b2ccb34ead2036c47870012306358870",
+  "observation": "The original image shows a yellow star above a mural crown; reference answer is crown.",
+  "inference": "The meaning of top may be ambiguous; official EM mismatch alone does not establish a visual grounding failure.",
+  "official_gold_and_scores_unchanged": true,
+  "examples": 8,
+  "distinct_question_ids": 2,
+  "exact_match_examples": 1,
+  "no_accuracy_or_method_ranking_from_partial_cohort": true,
+  "generation_calls": 0
+}

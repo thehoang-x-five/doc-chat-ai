@@ -7,6 +7,25 @@ Các job chưa hoàn tất không được điền số liệu ước lượng. 
 toàn bộ đề tài; các sheet nhật ký 06-19 thuộc bản workbook lịch sử đã sao lưu.
 Raw kết quả ở thư mục này không bị thay bằng số liệu của thiết kế mới.
 
+## Cách Đọc Bản Nộp
+
+Workbook giữ sáu sheet, bảng tổng hợp tám thực nghiệm ở đầu sheet 05, rồi
+đến bảng điểm lần đầu, bảng phục hồi và bảng các lần thử cloud riêng biệt.
+Mỗi thực nghiệm có mục tiêu, số mẫu, cách đo, kết quả, nhận xét và giới hạn;
+không lặp hash, mã trạng thái máy hoặc nhật ký sửa lỗi trong phần kết quả chính.
+
+[Chẩn đoán mới](controlled_qa_failure_diagnostic_v1.json) xác định 23/28 ca
+protocol của bản cộng dồn có dấu vết timeout bị phân loại sai, năm ca M05
+bị mất mã lỗi chi tiết. Bản sửa cuối đạt 14 test offline và năm test tích hợp
+trên Python Docker; không sửa hồi tố raw predictions hoặc điểm số.
+
+[Các đợt cloud bổ sung](controlled_qa_final_cloud_attempts_v1.json) đã kết
+thúc: production trả 429 cho Gemini Low/Sonnet/Gemini High; Flash High daily
+ghi hai đáp án, hai từ chối và bốn lỗi 503 trước khi circuit dừng. Chỉ dùng
+21 lần gọi mới; tổng campaign 3.275/4.060. Các đợt bị dừng không có điểm
+đối sánh đầy đủ, không ghép model và không biến phần chưa chạy thành đạt.
+Chi tiết nguyên lý và dữ liệu ở [phương pháp thực nghiệm](../../README.md).
+
 ## Đợt Chốt Theo Ba Trục Đề Tài
 
 Workbook hiện hành có **60 paper, 15 phân tích chi tiết, 5 phương pháp được

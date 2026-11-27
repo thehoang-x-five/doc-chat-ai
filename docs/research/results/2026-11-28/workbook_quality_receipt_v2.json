@@ -1,0 +1,16 @@
+{
+  "schema": "workbook-quality-followup:v2",
+  "workbook_sha256": "2c62cedad1b03ba0190ecd6863d5a1457cd1f6cf6685fbd39d75120740230b4b",
+  "prior_workbook_sha256": "204d9ecccad6d141dde8632767d04494b44621ef6585f6d7a9dac76b71946ec9",
+  "prior_receipt_sha256": "e170ad89948432fb7f98b966b5aef56ed80fd9942bf390d7967508ff2c669663",
+  "prior_workbook_backup": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\backups\\research-followup-20261128\\after-v1.xlsx",
+  "six_sheet_structure_preserved": true,
+  "all_preexisting_cells_values_preserved": true,
+  "appended_rows": [
+    70,
+    80
+  ],
+  "scoring_source_sha256": "bb88d1ef7a721902506dc7875e37603f48547c8dd38713b82ce87697210d1e92",
+  "generation_calls": 0,
+  "first_pass_and_v11_score_tables_unchanged": true
+}

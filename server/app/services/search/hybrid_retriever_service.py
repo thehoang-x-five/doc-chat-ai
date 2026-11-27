@@ -611,6 +611,7 @@ class HybridRetriever:
         use_table: bool = True,
         use_hyde: bool = None,
         use_rerank: bool | None = None,
+        required_modality: str | None = None,
         strategy: str = "rrf",  # Options: "rrf", "intersection"
     ) -> List[HybridResult]:
         """
@@ -632,6 +633,13 @@ class HybridRetriever:
         """
         if not query or not query.strip():
             return []
+        if required_modality is not None and (
+            required_modality not in {"table", "image"}
+            or strategy != "rrf"
+            or (required_modality == "table" and not use_table)
+            or (required_modality == "image" and not use_visual)
+        ):
+            raise ValueError("Requested native modality is not enabled")
 
 
         # Dispatch to specific strategy if requested
@@ -863,6 +871,7 @@ class HybridRetriever:
         
         # Callers that own a later reranking stage can disable this pass to
         # avoid filtering the same candidate set twice.
+        native_candidates = combined
         rerank_enabled = (
             getattr(settings, "ENABLE_RERANKING", False)
             if use_rerank is None
@@ -870,6 +879,12 @@ class HybridRetriever:
         )
         if rerank_enabled and combined:
             combined = await self._rerank_results(query, combined, top_k)
+        if required_modality is not None:
+            combined = self._preserve_native_result(native_candidates, combined, top_k, required_modality)
+            self.diagnostics["modality_requirement"] = {
+                "requested": required_modality,
+                "satisfied": any(item.modality == required_modality and item.artifact_id for item in combined),
+            }
 
         if document_ids:
             combined = [
@@ -879,6 +894,19 @@ class HybridRetriever:
         
         # Return top_k results
         return combined[:top_k]
+
+    @staticmethod
+    def _preserve_native_result(candidates, ranked, top_k, modality):
+        """Keep one eligible native source for a modality-specific tool, within top_k."""
+        limit = max(1, int(top_k))
+        selected = ranked[:limit]
+        if any(item.modality == modality and item.artifact_id for item in selected):
+            return selected
+        native = next((item for item in candidates if item.modality == modality and item.artifact_id), None)
+        if native is None:
+            return selected
+        # Lexical pinning can otherwise occupy every slot when top_k is small.
+        return [*selected[:limit - 1], native]
 
     @staticmethod
     def _consume_background_graph_result(task: asyncio.Task) -> None:

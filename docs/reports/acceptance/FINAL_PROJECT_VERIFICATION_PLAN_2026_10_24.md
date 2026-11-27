@@ -1,5 +1,186 @@
 # Kế hoạch kiểm chứng toàn dự án TheDocAI
 
+## Kiểm Tra Nhóm Sau Sửa Cuối Ngày 28/11/2026
+
+- [x] Chạy đúng một turn `post-quote-source-group-one-v5`, không gửi lại,
+  không thay Agent/skill/model Auto hoặc ngân sách 64.000 input/8 tool/240 giây.
+  Cả ba task hoàn tất, ba worker chồng thời gian và ba phản hồi thành viên riêng
+  xuất hiện trước event hoàn tất của trưởng nhóm; phiên thử đã được thu hồi.
+- [x] Requirements trả đúng 3 phiếu/14 ngày; DataDesigner nêu đủ Loan liên kết
+  Copy/Reader và Reservation liên kết Book/Reader; QA nêu mức phạt chưa quyết
+  định, không tự gán 0. Cả ba câu trả lời có citation, nguồn `supported`, không
+  có gap. Đã đọc lại câu trả lời và đoạn nguồn, không chỉ dùng trạng thái task.
+- [x] Trưởng nhóm tổng hợp đủ ba phần. Dùng **46.419 input/3.766 output token,
+  6 tool call, 14 bước**, khoảng **156 giây**. Usage gồm 13 lần có số liệu provider
+  và một lần ước lượng; chi phí là giá ước lượng, không phải hóa đơn nhà cung cấp.
+  Room `f53a66e6-9798-4f2b-ae10-d4523d5918e8`,
+  run `859a3f2f-09af-4fed-b7a9-3527bf6121c4`.
+- [x] Source không đổi trong lượt chạy. Chạy lại **89/89 fixture offline**,
+  **18/18 fixture module production trong Docker** và **10/10 fixture review**
+  sau bản sửa cuối. Các bộ này không gọi model; không cộng thành số ca benchmark.
+- [x] Lượt v3/v4 và các cảnh báo nguồn lịch sử giữ nguyên. Kết quả trên chỉ
+  xác nhận một ca tích hợp nhóm sau sửa, không chứng minh mọi flow luôn đúng
+  hoặc biến các câu trả lời đối sánh chưa đạt thành đạt.
+
+Bằng chứng mới: `docs/research/results/2026-11-28/manifest.json`.
+Raw và log ngoài source: `TheDocAI_Experiments_2026_11_27/collected/final-core/`
+`post-quote-source-group-one-v5/`.
+
+### Đối Sánh Bổ Sung Cùng Lượt
+
+- [x] Khóa 156 ca transport/protocol lỗi cũ, cùng model Gemini Low, top-5,
+  nguồn và ngân sách từng ca. Kiểm dữ liệu/scorer trước khi sinh; thiếu module
+  thống kê HTTP và dependency scorer được xử lý trong thư mục thử nghiệm, không
+  cài gói vào môi trường ứng dụng. Hai lần kiểm tra chưa gửi AI được giữ là preflight.
+- [x] V17 chạy 7/156 ca, 20 lần gọi, không retry: 4 lỗi protocol và 3 HTTP 503,
+  dừng circuit. V18 Sonnet production gửi 1 request và dừng ngay HTTP 429.
+- [x] Sửa adapter đối sánh M05 để đọc citation gộp `[1, 2]`; mọi số đã có vẫn
+  qua validator nguồn cũ. 11 fixture đạt, nguồn ngoài scope/task ID sai/thiếu
+  citation vẫn bị chặn; đây là sửa baseline ngoài source, không nới cổng sản phẩm.
+- [x] V19 Gemini High daily chạy 12/49 ca, 29 lần gọi: 7 đáp án, 1 từ chối,
+  3 HTTP 503 và 1 timeout. Dừng circuit, giữ cả request shard kia đã gửi trước
+  thời điểm dừng. Có đáp án M05 với citation; không suy ra mọi lỗi cũ đã sửa.
+- [x] Tổng 50 lần gọi đối sánh mới, campaign 3.325/4.060; mọi lần gọi có HTTP
+  attestation, không có orphan call, không đổi model trong cohort. Scorer chính
+  thức chấm ví dụ, không công bố điểm toàn cohort khi chưa đủ mẫu.
+- [x] Đọc lại nội dung và ảnh gốc, không chỉ kiểm định dạng. Tám đầu ra hợp lệ
+  trên hai ID có một khớp chính xác gold; các đầu ra còn lại không khớp hoặc
+  từ chối. Ảnh logo có ngôi sao phía trên vương miện nhưng gold là `crown`;
+  ghi nhận khả năng mơ hồ, không sửa gold/điểm hoặc đổi ca này thành PASS.
+- [ ] Phục hồi thành công cả 156 khóa lỗi Gemini Low: chưa đạt; nhà cung cấp
+  trả 503/429/timeout. Không dùng model khác điền vào bảng cũ, không đánh dấu
+  ca chưa thử là đạt. Các worker đã dừng; xem manifest ngày 28/11.
+
+## Bảo Toàn Nguồn Bảng Và Ảnh Trong Agent Ngày 27/11/2026
+
+- [x] Tái hiện hai lỗi truy xuất bằng phương thức production: lexical pinning có
+  thể chiếm hết `top_k=2`, và adapter gộp nhầm hai asset chung chunk cha. Suite
+  mới trước sửa có 7 đạt/6 lỗi; giữ receipt `native-selection-before-v1.json`.
+- [x] Sửa công cụ bảng/ảnh giữ một native asset đã vượt kiểm tra kênh/nguồn trong
+  chính `top_k` hiện có. Semantic search không đổi cách xếp hạng; không có native
+  hợp lệ thì không tạo nguồn giả. Lọc document ACL trước/sau vẫn giữ nguyên.
+- [x] Adapter khử trùng theo `artifact_id` trước `chunk_id`; asset khác nhau có
+  cùng chunk cha không mất đi, bản sao cùng asset vẫn loại bỏ. Không tăng token,
+  tool call, deadline, top-k hoặc thêm vòng model; Critic/citation gate giữ nguyên.
+- [x] Sau sửa: **89/89 kiểm tra offline** đạt khi chạy mỗi suite riêng để mock
+  không ảnh hưởng chéo; gồm 13 ca mới, 9 kiểm audit và 67 ca cũ. **18/18** ca
+  bổ sung dùng module production/Pydantic thật trong Docker Python 3.10 đạt;
+  candidates giả lập, không đọc/ghi DB hay gọi model cloud trong các ca này.
+- [x] Tái hiện cắt mất hàng quan hệ ở giới hạn 1.440 ký tự: trước sửa 2 lỗi/3 đạt
+  trong năm fixture. Agent dùng parser Markdown hiện có để chọn hàng nguyên vẹn
+  của thực thể được hỏi trong cùng cap, tối đa phân tích 16.000 ký tự; giữ ID/hash
+  nguồn và không chạm nguồn chưa được thấy. Draft và Critic nhận cùng view.
+  Câu hỏi thông thường, hàng đầu và nguồn không phải bảng giữ prefix cũ.
+- [x] Model embedding local nạp được từ cache khi chặn HTTP đúng contract thư viện.
+  Replay offline đầu tiên bị guard thử nghiệm chặn sai cơ chế fallback của cache,
+  không phải bằng chứng model sản phẩm hỏng. Giữ receipt lỗi, không tính thành
+  nghiệm thu chất lượng. Replay dùng mục tiêu task công khai, không khôi phục query riêng.
+- [x] Chạy đúng một lượt nhóm được duyệt `post-native-context-group-one-v4`:
+  3 task/3 worker chồng lấp, phản hồi riêng trước root hoàn tất, đã lưu. Dùng
+  46.963 input/2.802 output token, 6 tool call, 14 bước, khoảng 121 giây;
+  không tăng 64k/8 tool/240 giây, không gửi lại; phiên kiểm thử đã thu hồi.
+  DataDesigner **và trưởng nhóm** nêu đủ Loan → Copy/Reader và Reservation → Book/Reader.
+  Room `e49daf8a-c819-4610-ac14-325b32d5bb0c`, run `fd3520e0-d16b-4fa5-a884-2770579f4002`.
+- [ ] Ba câu trả lời peer cùng đạt trong v4: chưa đạt. Requirements/DataDesigner
+  `supported`; QA `partial`, bị cắt câu về mức phạt chưa quyết định. Root trả đúng
+  nội dung nguồn nhưng không dùng kết luận root để đổi QA thành đạt. Audit từng peer
+  vẫn không đạt; đây không phải lỗi quota/token trong lượt này. Giữ nguyên raw v3/v4.
+- [x] Đối chiếu Critic đã ACCEPT hai claim của QA nhưng `source_quote` trống.
+  Sửa định dạng candidate nguyên văn trước review: chỉ nhận một span âm tính duy nhất
+  từ đúng nguồn được trích, mọi từ của span có trong claim gốc; không suy từ đoạn im lặng.
+  Candidate vẫn phải được Critic độc lập và citation gate kiểm. Không tạo verdict giả,
+  không cần thêm bước model khi worker chỉ còn bước review cuối; thiếu/khác chủ đề/
+  mơ hồ thì không sửa. **10/10** replay pipeline đạt (6 mới + 4 cũ), verifier giả lập,
+  socket chặn, không DB/model cloud. Bản sửa này thực hiện sau lượt v4.
+- [x] Chạy AI thật sau bản sửa quote cuối bằng lượt mới v5, chi tiết ở mục
+  ngày 28/11 phía trên. Không đổi raw hoặc điểm lượt v4 để coi lượt cũ là đạt.
+
+Các script/receipt giữ ngoài source trong `TheDocAI_Experiments_2026_11_27`.
+Receipt của lượt này nằm cạnh raw v3 tại
+`collected/final-core/post-worker-review-group-one-v3/`.
+
+## Kiểm Tra Biên Lỗi Agent Và Nhóm Ngày 27/11/2026
+
+- [x] CloudCode không nhận nhầm `generate`, `separate` hoặc mã chứa chuỗi `429`
+  thành hết quota; lỗi quota thật vẫn bị chặn. Chat, streaming và Vision giữ
+  nguyên exception đã có kiểu, timeout và cancellation; không thêm retry.
+- [x] Agent giữ nguyên lỗi fatal của bộ điều phối trước/sau lần sinh phản hồi;
+  phản hồi sai JSON không che mất timeout/thu hồi quyền hoặc tạo thêm lần gọi AI.
+- [x] Nhóm vẫn báo còn việc đang chạy khi task đã terminal nhưng worker chưa
+  hoàn tất công bố kết quả và thu hồi lease. Kiểm tra cả chờ từng kết quả và chờ tất cả.
+- [x] Cùng **53/53** kiểm tra offline đạt trên Python máy chủ và Python 3.10
+  trong Docker: CloudCode 8, parser 14, biên fatal 5, audit parser 9,
+  race kết quả 1, phân bổ ngân sách 8, audit lease 8.
+
+Script kiểm tra nằm ngoài source trong `TheDocAI_Experiments_2026_11_27`:
+`cloudcode_error_boundary_v1_test.py`, `actor_fatal_parser_boundary_test.py`,
+`remaining_team_budget_v2_test.py` và bốn suite parser/ngân sách hiện có.
+Đây là kiểm tra hồi quy với mock/fixture và phương thức production, **không gọi AI,
+không ghi DB, không thay kết quả hoặc điểm thực nghiệm đã lưu**. Các kiểm tra
+này không chứng nhận độ ổn định nhà cung cấp; kiểm tra AI bổ sung ở ngay dưới.
+
+### Bổ Sung Kiểm Tra AI Và Ngân Sách Worker
+
+- [x] Timeout của turn giữ mã `TURN_TIMEOUT`, được hợp đồng công khai ánh xạ
+  thành `timeout`, không còn rơi về lỗi thực thi chung. Không tăng thời gian chờ.
+- [x] Bỏ dự trữ bước của trưởng nhóm bị tính lặp trong lease worker khi sửa
+  câu trả lời. Bản sửa vẫn phải được kiểm chứng lại, dùng cùng lease và ngân sách
+  chung; không miễn kiểm chứng hoặc nâng trần. Dự trữ input worker trước đó đã là 0.
+- [x] Bản cuối đạt **67/67** kiểm tra trên máy và Docker Python 3.10;
+  thêm **4/4** fixture chạy pipeline review/publish thật trên Docker với verifier
+  giả lập và socket bị chặn. Không cộng chúng thành số ca benchmark hoặc nghiệm thu toàn hệ thống.
+- [x] Agent AI thật `G01-supported:agent` trả đúng 3 phiếu/14 ngày, có nguồn và
+  đã lưu; dùng 8.940 input token, 1 tool call. Room `4e3ed9b5-5636-4b5f-a8fe-6ce009732ad6`.
+- [x] Ca nhóm được duyệt riêng `post-boundary-group-one-v2` chỉ gửi đúng **1**
+  turn: 3 task có kết quả lưu, 3 assignee khác nhau và 3 worker có thời gian chồng lấp.
+  Ba event phản hồi thành viên ở vị trí 30/33/36, trước event hoàn tất ở vị trí 40.
+  Kết luận nhóm đúng các dữ kiện và nguồn trong ca này: giới hạn 3/14,
+  Loan → Copy/Reader, Reservation → Book/Reader và mức phạt chưa quyết định.
+  Dùng 41.365 input, 2.553 output token, 6 tool call, khoảng 146 giây;
+  không tăng 64.000 input/8 tool/240 giây. Room `9439be16-b235-4ad2-9e88-d0e5625e8741`.
+- [x] Chạy đúng **1 lượt nhóm** sau bản sửa dự trữ bước worker cuối cùng:
+  `post-worker-review-group-one-v3`. Root hoàn tất, 3/3 task có kết quả lưu,
+  ba worker chồng lấp và ba phản hồi thành viên riêng trước event terminal.
+  Dùng **45.350 input / 3.000 output token**, **6/8 tool call**, 14 bước,
+  khoảng **118 giây**; giữ Auto, 64.000 input/10.000 output/240 giây, không gửi lại.
+  Một lượt người dùng này phát sinh 14 lần gọi provider theo usage, không phải chỉ một lần gọi AI.
+  Room `1e8bf3db-2ba0-4120-9604-de999c3a1159`, run `41055c8b-e5f4-4a73-9315-2d0732f05b15`.
+- [x] Kiểm tra riêng **QA** trong lượt mới: trả lời mức phạt và tiền tệ chưa
+  quyết định, không tự gán mặc định; có citation, trạng thái nguồn `supported`,
+  không còn gap. Requirements trả đúng giới hạn 3 phiếu/14 ngày. Bản raw v2
+  vẫn giữ QA `partial`; không sửa lịch sử thành đạt.
+- [ ] Đủ nội dung **cả ba** câu trả lời thành viên: chưa đạt. DataDesigner nói
+  đúng Loan → Copy và Reservation → Book nhưng bỏ sót quan hệ Reader; trưởng nhóm
+  cũng thiếu chi tiết này. Đoạn bảng được trích chỉ là một phần, không chứa các dòng
+  `reader_id`. `source_policy=supported` xác nhận các claim đã nói, không chứng minh
+  đã trả lời đủ yêu cầu. Đây là lỗi thiếu nội dung quan sát được, không phải lỗi
+  hết token/quota trong lượt này; chưa đủ bằng chứng quy nguyên nhân cho tokenizer.
+- [x] Lưu audit từng peer riêng `peer_audit_v1.json`: kiểm task owner, nguồn,
+  citation, nội dung task, thứ tự phản hồi và trần ngân sách. Audit tổng **không đạt**
+  do thiếu Reader, dù screen kỹ thuật của bộ chạy đạt. Không sửa rubric để lấy PASS,
+  không tính ca này thành nghiệm thu mọi flow hay số liệu đối sánh năm mô hình.
+
+Lần chạy trước `post-error-boundary-2turns-v1` có sai phạm phạm vi do bộ chạy
+lấy tích chéo case/surface: gửi 3 thay vì 2 turn. Giữ nguyên Agent đạt,
+nhóm G01 timeout và nhóm G11 đã Stop; máy chủ xác nhận hủy root và bốn child,
+session kiểm thử đã thu hồi. Không tính hai nhóm đó thành đạt hoặc xóa lịch sử.
+Bộ chạy `post_boundary_live_two_v1.py` hiện khóa từng cặp, chống replay và có
+chế độ `--group-only`; các kiểm tra admission nằm trong 67 ca ở trên.
+
+Bằng chứng ngoài source: `collected/final-core/product-boundary-followup-v1.json`,
+cùng raw `post-error-boundary-2turns-v1/live.json` và
+`post-boundary-group-one-v2/live.json` trong kho `TheDocAI_Experiments_2026_11_27`.
+Lượt mới và audit nằm tại `collected/final-core/post-worker-review-group-one-v3/`:
+`live.json`, `peer_audit_v1.json` và `followup_receipt_v1.json`; raw cũ giữ nguyên.
+Hai suite biên lỗi/dự trữ bước được chạy lại **14/14** trong lượt này; các tổng
+67/67 và 4/4 ở trên là bằng chứng đã chạy trước đó, không phải vừa chạy lại toàn bộ.
+Thêm **9/9** kiểm tra bộ audit đạt: nhận đúng QA thiếu nội dung ở v2 và Reader bị
+bỏ sót ở v3; từ chối sai owner/citation, mất phản hồi, vượt ngân sách hoặc sai phạm
+vi. Positive control chỉ là fixture trong bộ nhớ, không thay câu trả lời thật.
+Tổng kiểm tra offline của lượt này **23/23**, không phải 23 ca AI đạt.
+Auto thực dùng cả Gemini và Sonnet: đây là kiểm tra sản phẩm, không phải đối sánh
+cố định model. Không thay điểm, dự đoán, workbook hoặc verdict benchmark cũ.
+
 > Chốt source 26/11/2026: test/script/dataset và receipt lịch sử đã chuyển ra
 > kho lưu ngoài repo theo yêu cầu người dùng. Kết quả, lỗi và giới hạn bên dưới
 > giữ nguyên; không xem đường dẫn test cũ là file còn chạy trong source hiện tại.

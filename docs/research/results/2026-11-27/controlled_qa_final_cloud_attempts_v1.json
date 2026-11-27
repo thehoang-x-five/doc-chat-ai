@@ -1,0 +1,174 @@
+{
+  "schema": "controlled-qa-final-cloud-attempts:v1",
+  "at_utc": "2026-11-27T10:29:02.804416+00:00",
+  "attempts": [
+    {
+      "label": "public-qa-v12-production-final-r3",
+      "model": "gemini-3.8-flash-low",
+      "endpoint": "production",
+      "plan_sha256": "85f89255fa65f46b6e10d18628f52567c041ba9ae63abdd088b9c3314605a354",
+      "planned_rows": 156,
+      "observed_rows": 1,
+      "not_attempted_rows": 155,
+      "collection_complete": false,
+      "outcome_counts": {
+        "error": 1
+      },
+      "failure_categories": {
+        "quota": 1
+      },
+      "transport_codes": {},
+      "generation_calls": 1,
+      "sent_http_attempts": 1,
+      "no_orphan_or_unaccounted_calls": true,
+      "no_retry": true,
+      "no_model_pooling": true,
+      "source_unchanged": true,
+      "raw_archive_sha256": {
+        "shard-0/call_accounting.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "shard-0/plan.json": "ee8e65a20c8ed86ed06f5010c7719670ec3070798811207fae945349dbadf534",
+        "shard-0/quota_metadata_refresh.jsonl": "1a6128d0cad56820e4f9f3d5b96596aa8de1c4079b2dafe6a75bf4f5cd23cd16",
+        "shard-0/receipt.json": "2dd8d574babec4541eb87b8e71b0bd1d7984b684127524ef3a59870531575357",
+        "shard-1/calls.jsonl": "617152052cf44dbabf242b25658668a939b606038b59e5ca9ccbc178be5a93bf",
+        "shard-1/call_accounting.json": "0bf792ffebaf0b5c29162edeb0739c03b0e5d734a8a5beab6e3ea820b5314989",
+        "shard-1/circuit_stop.json": "f46ea0da137adbf5e5e8f625ced0d18031e065cdfbb26190dce3e76d0e503569",
+        "shard-1/http_attempts.jsonl": "cc78ad49050ceb7ed1827434c9ad553619688868dc834075a1b4ea14a14ce216",
+        "shard-1/plan.json": "ee8e65a20c8ed86ed06f5010c7719670ec3070798811207fae945349dbadf534",
+        "shard-1/receipt.json": "1fa76983453c68db5bb5b2234ab87a14af3f6eb7e3e7fd9d552d03ed1ee46a04",
+        "shard-1/results.jsonl": "9ffe21829ce11f1a70508b6e3e74fe9f5b70e07d38a9685866ed2c5feb339734"
+      },
+      "no_complete_metric_for_incomplete_cohort": true
+    },
+    {
+      "label": "public-qa-v13-sonnet-supplement-r1b",
+      "model": "claude-sonnet-4-6",
+      "endpoint": "production",
+      "plan_sha256": "eae41b1b85df2749ddb8d9a82fad35540a120b59165206d05f4c1ce7601449ad",
+      "planned_rows": 49,
+      "observed_rows": 2,
+      "not_attempted_rows": 47,
+      "collection_complete": false,
+      "outcome_counts": {
+        "error": 2
+      },
+      "failure_categories": {
+        "quota": 2
+      },
+      "transport_codes": {},
+      "generation_calls": 2,
+      "sent_http_attempts": 2,
+      "no_orphan_or_unaccounted_calls": true,
+      "no_retry": true,
+      "no_model_pooling": true,
+      "source_unchanged": true,
+      "raw_archive_sha256": {
+        "shard-0/calls.jsonl": "1d21488712d801f189398a6e6d5bcb2b720e7578a66ee166c7aaa317434f7a18",
+        "shard-0/call_accounting.json": "5d6557f236d50f5b263e1c394b765fbc2aae2d51e3d7da81571b551872ec79d0",
+        "shard-0/circuit_stop.json": "d57640ec0b0461c405b80671f0cc5588fc94fbf7464a32363e5d83fd34c6b7cb",
+        "shard-0/http_attempts.jsonl": "9201f22a5335e5206a9111dcadca4d03118e214dd141b2db0b80a4370846d0ab",
+        "shard-0/plan.json": "3746ebf4d21cd38886081235ba7549d6f789fe8e4f310c4b8e220d007da2b82e",
+        "shard-0/receipt.json": "e46ae69dc5d1dafacfb0d45e86742e0887606154639257bda51a01cf65d55feb",
+        "shard-0/results.jsonl": "ca4c3c5ffb753ae271cc8ecbd241fb7f9ca9dfcf82449a1b7cdfd2de27f900f6",
+        "shard-1/calls.jsonl": "328db767c918fdc11fa854c01f002eed048a4498651f96e6e8fb8d5f7176a524",
+        "shard-1/call_accounting.json": "ff08bb463c8926cd6472574cca143e6312b0e31779a1357bfea5b510ef7ce2e2",
+        "shard-1/circuit_stop.json": "b9155eb41909d3d1d4685f45558ad0d4306f10ae46d50cc44567fd3830aec3bf",
+        "shard-1/http_attempts.jsonl": "3227d010e4cdfcf469a6526eaa5777445cf70098d4172f2252d5e09d4056de46",
+        "shard-1/plan.json": "3746ebf4d21cd38886081235ba7549d6f789fe8e4f310c4b8e220d007da2b82e",
+        "shard-1/receipt.json": "b7b3737e5a470a4a8eb8766da3c3a876f0fffdbe668033e9487e9cc5e9162b9b",
+        "shard-1/results.jsonl": "8fe390255ebc2c3b9284ab58784fa7bfdb0f0aad3ee0ec8fe57ed52c6abdc04d"
+      },
+      "no_complete_metric_for_incomplete_cohort": true
+    },
+    {
+      "label": "public-qa-v14-gemini-high-supplement",
+      "model": "gemini-3.8-flash-high",
+      "endpoint": "production",
+      "plan_sha256": "e3ad3ebcf71d54212c5489febdcd5adb1ebaacaa56503681ab498154eeabcc7e",
+      "planned_rows": 49,
+      "observed_rows": 2,
+      "not_attempted_rows": 47,
+      "collection_complete": false,
+      "outcome_counts": {
+        "error": 2
+      },
+      "failure_categories": {
+        "quota": 2
+      },
+      "transport_codes": {},
+      "generation_calls": 2,
+      "sent_http_attempts": 2,
+      "no_orphan_or_unaccounted_calls": true,
+      "no_retry": true,
+      "no_model_pooling": true,
+      "source_unchanged": true,
+      "raw_archive_sha256": {
+        "shard-0/calls.jsonl": "497886b820c8c868402c1bbfa60fcd1e9438688662b943d463ba6ebbe72241bf",
+        "shard-0/call_accounting.json": "96f9c2cef6faf4ad9f23bab011d9deef08b75fe407b107e6a7be2fbdb06c98a1",
+        "shard-0/circuit_stop.json": "de14532ae8c0dcb8517d182db76ccf6af227952c8ab60a83a4658eeff48f8490",
+        "shard-0/http_attempts.jsonl": "2282f1e32a7eb8d2738122dc83b6fb355f9be3527b7c162175b9e6279ceb2346",
+        "shard-0/plan.json": "6446c397f9eed24593490f374cebb91f23e8b7837bb05d0a2e5b30531de8405d",
+        "shard-0/receipt.json": "2c59ec72a670f97484609b495a4618e52ca720c77f91f384c4a563a97f4687ed",
+        "shard-0/results.jsonl": "ccb50d2ad02d2d4bdb39d1690b8a395c24a390a74c01955262a54c750cd7fdf8",
+        "shard-1/calls.jsonl": "3db4be650bec93533047f1739f18b186f6adaf26377a44ca62e21a2e1294c2ba",
+        "shard-1/call_accounting.json": "82c3fc703c57ec5ee19c0d98d53a844c67c8a2809cb44c12b46522094fde465a",
+        "shard-1/circuit_stop.json": "51db1b55e9c50aa8be236fc17b69d0358619ad762fa5b7f2314cc04e80b21477",
+        "shard-1/http_attempts.jsonl": "d2687d3c5647274a34961ee3afd2146770ff028565be06737365162537b72018",
+        "shard-1/plan.json": "6446c397f9eed24593490f374cebb91f23e8b7837bb05d0a2e5b30531de8405d",
+        "shard-1/receipt.json": "061c3a11dfb2e5a0ce333a276dabe15fdce18b23a42ee67baccaec827f51b846",
+        "shard-1/results.jsonl": "dc376fc953aeacffcdeab7aa3978c728f2f9cf5d65ec95b6b72f1a6072a93cf8"
+      },
+      "no_complete_metric_for_incomplete_cohort": true
+    },
+    {
+      "label": "public-qa-v15-gemini-high-daily",
+      "model": "gemini-3.8-flash-high",
+      "endpoint": "daily",
+      "plan_sha256": "2a14a4f1986a3a741971781e2b4c0fd2d4fe7006fb4749ffdf3d0244bc659b6e",
+      "planned_rows": 49,
+      "observed_rows": 8,
+      "not_attempted_rows": 41,
+      "collection_complete": false,
+      "outcome_counts": {
+        "abstained": 2,
+        "transport_error": 4,
+        "answered": 2
+      },
+      "failure_categories": {},
+      "transport_codes": {
+        "HTTP_503": 4
+      },
+      "generation_calls": 16,
+      "sent_http_attempts": 16,
+      "no_orphan_or_unaccounted_calls": true,
+      "no_retry": true,
+      "no_model_pooling": true,
+      "source_unchanged": true,
+      "raw_archive_sha256": {
+        "shard-0/calls.jsonl": "dbc943d1da141e7343d0bb637b2e5df493f0cdf6a191b6bd113a84ee76ed56bc",
+        "shard-0/call_accounting.json": "63ea669f93c8a5c3d62c13c27f146139020c382590dba8a5d8bb5260b267960a",
+        "shard-0/http_attempts.jsonl": "129f657cc750fc2c2ae55efe297a81cee6f536724d548a2e60a2a8beb9285b7d",
+        "shard-0/plan.json": "81121e1c423daf8a355ad6f7ca1bc52495c5df4f79494cd59bfe5a8d73350fcc",
+        "shard-0/receipt.json": "f2faf0ef31776fcd71c5c245390d934c35efe66e7d645da035e7a5288eed6c26",
+        "shard-0/results.jsonl": "b7c3a543bb02b6224658fa7cad6387538f3501ffde144211126571c631b318dc",
+        "shard-1/calls.jsonl": "d7de383be55ed5710b47cf190eae9e501d44251e546b38273e64fb760079b144",
+        "shard-1/call_accounting.json": "2b4c0717390bfdb51cf3ad6ed020c851dbd5539d3221a14bff22873c35499e54",
+        "shard-1/http_attempts.jsonl": "97bf0f88e78f820aad48d6f2638245ce052aedec3dfa757812d2484d19ad883e",
+        "shard-1/plan.json": "81121e1c423daf8a355ad6f7ca1bc52495c5df4f79494cd59bfe5a8d73350fcc",
+        "shard-1/receipt.json": "348ca81e9a913a642069ef7d04548acb7bbcedb36721617247ad6907793a30b6",
+        "shard-1/results.jsonl": "030557623c2f2079f18705fef75dc6e8291882a108e4709f74a3b85a517ae2e8"
+      },
+      "no_complete_metric_for_incomplete_cohort": true
+    }
+  ],
+  "additional_logical_calls": 21,
+  "campaign_logical_calls": 3275,
+  "campaign_ceiling": 4060,
+  "all_workers_completed": true,
+  "quota_not_equated_to_all_accounts_empty": true,
+  "model_cohorts_not_pooled": true,
+  "original_benchmark_or_posthoc_scores_modified": false,
+  "complete_comparative_metric_available": false,
+  "reason": "production model calls returned quota429; daily alternate model produced four valid finals before service503 circuit stop",
+  "offline_boundary_fix_verified": true,
+  "scientific_benchmark_complete": false
+}

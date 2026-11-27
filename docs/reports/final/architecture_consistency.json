@@ -1896,32 +1896,32 @@
       "caption": "Hình 5.18. Kiến trúc và ranh giới API"
     },
     {
-      "caption": "Hình 6.1. Kết quả truy hồi MultiModalQA trên 140 câu dev; biểu đồ từ artifact lưu ngày 23/10",
-      "source": "docs/reports/final/assets/measurements/multimodalqa_dev_retrieval.png",
-      "sha256": "c0d8d80d433626ce2d08876e890b482a99224a94c53c2ff88d70252a23aee8e6",
-      "kind": "historical_measurement",
-      "original_source": "docs/reports/submission/submission_figures_20261023/multimodalqa_dev_retrieval.png"
+      "caption": "Hình 6.1. Recall@5 và Hit@5 trên 420 câu MultiModalQA",
+      "source": "docs/reports/final/assets/measurements/retrieval_current.png",
+      "sha256": "7d6a1e0a28d8d2bf6a6e3dd19db3347422891b2eee38116f89affe11224dcfa4",
+      "kind": "current_measured_result",
+      "original_source": "Recorded measurements; not a schematic estimate"
     },
     {
-      "caption": "Hình 6.2. Ma trận nhầm lẫn của Critic trên 30 response test đã khóa",
-      "source": "docs/reports/final/assets/measurements/ragtruth_test_confusion.png",
-      "sha256": "31c88d8dc353b04c0fc7ee51789d0b50b2240740289f4e139f886a9df7fa2140",
-      "kind": "historical_measurement",
-      "original_source": "docs/reports/submission/submission_figures_20261023/ragtruth_test_confusion.png"
+      "caption": "Hình 6.2. EM và F1 vận hành của bảy cấu hình QA",
+      "source": "docs/reports/final/assets/measurements/qa_current.png",
+      "sha256": "14da3c2fbc1ddba45101d0eb737ea543629ec43b5a0ab58620e3efed4776f36c",
+      "kind": "current_measured_result",
+      "original_source": "Recorded measurements; not a schematic estimate"
     },
     {
-      "caption": "Hình 6.3. Đối sánh smoke chất lượng proxy và latency; cỡ mẫu ba câu mỗi cấu hình",
-      "source": "docs/reports/final/assets/measurements/local_smoke_quality_latency.png",
-      "sha256": "d58059c1fd5aebfdbb97e82e8dfd89547da8379e90de1330cb64cab9d3137b06",
-      "kind": "historical_measurement",
-      "original_source": "docs/reports/submission/submission_figures_20261023/local_smoke_quality_latency.png"
+      "caption": "Hình 6.3. Ma trận đánh giá Critic trên 150 phản hồi RAGTruth",
+      "source": "docs/reports/final/assets/measurements/critic_current.png",
+      "sha256": "759868189fae5cbf75e7bb974fcade47f8878b18865b9be2c791cfe833977148",
+      "kind": "current_measured_result",
+      "original_source": "Recorded measurements; not a schematic estimate"
     },
     {
-      "caption": "Hình 6.4. Hai loại đánh giá: dự đoán trạng thái và tuân thủ quyết định; kết quả lịch sử có phạm vi riêng",
-      "source": "docs/reports/final/assets/measurements/learning_state_and_decision_constraints.png",
-      "sha256": "6afed28fe353cb9e8b0452233cb92ae28a3a2848f406736c8d4467b67e32dc95",
-      "kind": "historical_measurement",
-      "original_source": "docs/reports/submission/submission_figures_decision_20261023/learning_state_and_decision_constraints.png"
+      "caption": "Hình 6.4. AUC và Brier của SAKT, logistic lịch sử và Beta sản phẩm",
+      "source": "docs/reports/final/assets/measurements/learner_current.png",
+      "sha256": "7857dd4b492632bae84264c5080900c83191613bbaa11718279b299576b494c8",
+      "kind": "current_measured_result",
+      "original_source": "Recorded measurements; not a schematic estimate"
     }
   ],
   "issues": [],
@@ -1929,5 +1929,11 @@
     "Documentation consistency is not runtime or model quality acceptance.",
     "Historical experimental figures retain their original dates and conditions.",
     "Three-source-member team success and fair research-baseline comparisons remain unproven."
-  ]
+  ],
+  "measurement_update": {
+    "at_utc": "2026-11-27T11:01:32.213578+00:00",
+    "figures_updated": 4,
+    "architecture_chapter_content_preserved": true,
+    "whole_runtime_source_reaudited": false
+  }
 }

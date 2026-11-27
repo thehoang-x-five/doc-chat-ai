@@ -1,0 +1,21 @@
+{
+  "schema": "core-research-matrix-readable-cloud-closure:v1",
+  "at_utc": "2026-11-27T10:29:03.349000+00:00",
+  "workbook_sha256": "027897e202d4a95af108ab994a64d1aba364db327583322c2dc7d5024d022640",
+  "prior_workbook_sha256": "383adc48a11bc59ec855eb71d32fc3bb7a4bf949df3f7ba24a58af397cc057c5",
+  "backup": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\backups\\core-matrix-submission_readable_cloud_v2",
+  "structure": [
+    60,
+    15,
+    5,
+    3,
+    8
+  ],
+  "numeric_first_pass_and_recovery_tables_unchanged": true,
+  "bibliography_all_cells_unchanged": true,
+  "cloud_attempts_not_pooled": true,
+  "original_data_unchanged": true,
+  "scientific_benchmark_complete": false,
+  "latest_boundary_sha256": "8c1e3627c044485dc79bb6f2f5ff17fb41ceccf8613aa03de39cc4a66729b992",
+  "boundary_tests_passed": 19
+}

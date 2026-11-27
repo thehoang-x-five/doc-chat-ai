@@ -1,0 +1,80 @@
+{
+  "label": "public-qa-v19-high-daily-citations",
+  "model": "gemini-3.8-flash-high",
+  "endpoint": "daily",
+  "planned_rows": 49,
+  "observed_rows": 12,
+  "not_attempted_rows": 37,
+  "outcome_counts": {
+    "answered": 7,
+    "abstained": 1,
+    "transport_error": 4
+  },
+  "failure_codes": {
+    "HTTP_503": 3,
+    "CALL_TIMEOUT": 1
+  },
+  "generation_calls": 29,
+  "collection_complete": false,
+  "original_scores_not_modified": true,
+  "model_pooling": false,
+  "retries": 0,
+  "plan_sha256": "82a5c48f3bc8d7c786cced94a674ac7fa4111995b209b38f84eb96b100bb7ab1",
+  "raw_rows_sha256": {
+    "results\\shard-0\\results.jsonl": "736ec1e3930ceed81d2dd8b159a4532914d1d7258abf2af6e7bfd697a4c3bcea",
+    "results\\shard-1\\results.jsonl": "72b58af25f49cd6670731a5fa1a758650261160352cf2b5e3244344261092d48"
+  },
+  "shard_receipts": [
+    {
+      "schema": "public-mmqa-small-cloud-validation:v19",
+      "status": "circuit_stopped",
+      "finished_at": "2026-11-27T17:14:53.477729+00:00",
+      "shard": 0,
+      "model": "gemini-3.8-flash-high",
+      "plan_sha256": "82a5c48f3bc8d7c786cced94a674ac7fa4111995b209b38f84eb96b100bb7ab1",
+      "planned_rows": 25,
+      "observed_rows": 7,
+      "collection_complete": false,
+      "source_unchanged": true,
+      "provider_calls": 17,
+      "maximum_calls": 107,
+      "sent_generation_http_attempts": 17,
+      "calls_without_completed_rows": 0,
+      "unaccounted_http_calls": 0,
+      "outcome_counts": {
+        "answered": 3,
+        "abstained": 1,
+        "transport_error": 3
+      },
+      "automatic_retry": false,
+      "endpoint_fallback": false,
+      "originals_modified": false,
+      "not_pooled_with_prior_model": true
+    },
+    {
+      "schema": "public-mmqa-small-cloud-validation:v19",
+      "status": "circuit_stopped",
+      "finished_at": "2026-11-27T17:15:23.457451+00:00",
+      "shard": 1,
+      "model": "gemini-3.8-flash-high",
+      "plan_sha256": "82a5c48f3bc8d7c786cced94a674ac7fa4111995b209b38f84eb96b100bb7ab1",
+      "planned_rows": 24,
+      "observed_rows": 5,
+      "collection_complete": false,
+      "source_unchanged": true,
+      "provider_calls": 12,
+      "maximum_calls": 96,
+      "sent_generation_http_attempts": 12,
+      "calls_without_completed_rows": 0,
+      "unaccounted_http_calls": 0,
+      "outcome_counts": {
+        "answered": 4,
+        "transport_error": 1
+      },
+      "automatic_retry": false,
+      "endpoint_fallback": false,
+      "originals_modified": false,
+      "not_pooled_with_prior_model": true
+    }
+  ]
+}

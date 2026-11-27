@@ -1,5 +1,44 @@
 # Phương Pháp Đánh Giá
 
+## Bổ Sung Sau Bản Sửa Cuối
+
+[Minh chứng ngày 28/11/2026](results/2026-11-28/manifest.json) tách riêng
+kiểm tra sản phẩm và thực nghiệm đối sánh mới; số liệu V10/V11 bên dưới giữ nguyên.
+Ca nhóm `post-quote-source-group-one-v5` đạt cả ba câu trả lời thành viên và
+câu tổng hợp: đúng quy tắc 3/14, đủ quan hệ Reader/Copy/Book và xác định mức
+phạt chưa quyết định. Mỗi thành viên có nguồn, không có gap; ba worker chồng
+thời gian và công bố phản hồi riêng trước khi trưởng nhóm hoàn tất. Dùng
+46.419 input/3.766 output token, 6 tool call trong 156 giây, giữ Auto và ngân sách cũ.
+Đây là một kiểm tra tích hợp có đọc lại nguồn, không phải bằng chứng độ ổn định
+thống kê hoặc chất lượng QA trên dataset công khai.
+
+Đợt phục hồi Gemini Low chỉ chọn 156 khóa transport/protocol lỗi, không chọn
+theo điểm gold. Đợt Sonnet và đợt Gemini High dùng các cohort riêng; không lấy
+câu của model khác ghép vào bảng Gemini Low. Scorer chính thức chỉ chấm đầu ra
+có thực, giữ nguyên số câu chưa thử, lỗi và từ chối. Kết quả mới nằm ở phần bổ
+sung của workbook, không ghi đè hai bảng điểm lượt đầu và phục hồi V11.
+
+## Cách Đọc Kết Quả
+
+Mở sheet `00_Tong_quan` để xem phạm vi, sau đó đọc
+`05_Ma_tran_thuc_nghiem`. Bảng đầu của sheet thực nghiệm tóm tắt tám câu hỏi
+nghiên cứu; các bảng phía dưới trình bày số đo theo cấu hình. Bảng chính không
+phải nhật ký sửa lỗi. Dữ liệu từng lần chạy, mã lỗi và dấu kiểm toàn vẹn được
+lưu trong các file minh chứng liên kết.
+
+Ba khái niệm phải phân biệt:
+
+- **Chạy xong:** quy trình kết thúc và lưu được kết quả.
+- **Có đáp án hợp lệ:** câu trả lời qua kiểm tra định dạng và trích xuất; chưa
+  đồng nghĩa nội dung đúng.
+- **Trả lời đúng:** đáp án khớp nhãn chuẩn theo phép chấm đã công bố. Một câu
+  có thể đúng một phần, trả lời sai, hoặc từ chối vì thiếu bằng chứng.
+
+Đối sánh là đo ưu, nhược điểm thực tế, không phải kiểm thử bắt buộc mọi mô
+hình đạt 100%. Sửa lỗi thực thi không có nghĩa được sửa nhãn chuẩn, bỏ câu khó
+hay đổi kết quả thấp thành đạt. Các hạn chế có ảnh hưởng đến kết luận được
+giữ rõ trong workbook.
+
 Tài liệu về thiết kế thực nghiệm, không phải panel "Nghiên cứu nội bộ" trên UI.
 
 - [Bài toán và protocol thực nghiệm](../RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md).
@@ -101,3 +140,224 @@ Chưa có bằng chứng learning gain hoặc đánh giá người dùng độc 
 không phải một cohort mới hoặc kết quả first-pass. Tổng campaign3254/4060
 lần gọi logic; không tự dùng phần còn lại để thử lần ba. Workbook đã ghi
 kết quả gốc và phần phục hồi riêng, giữ `scientific_benchmark_complete=false`.
+
+Sau khi được cho phép chạy bổ sung, các đợt dưới đây được lưu riêng, không
+thay điểm ở hai bảng chính. Tổng cộng phát sinh 21 lần gọi, đưa campaign lên
+3.275/4.060; hiện không còn worker thực nghiệm đang chạy.
+
+| Model / endpoint | Số ca dự kiến | Số ca thực thử | Kết cục |
+| --- | --- | --- | --- |
+| Gemini Flash Low / production | 156 | 1 | HTTP 429; dừng cohort |
+| Sonnet / production | 49 | 2 | Cả hai HTTP 429; dừng cohort |
+| Gemini Flash High / production | 49 | 2 | Cả hai HTTP 429; dừng cohort |
+| Gemini Flash High / daily | 49 | 8 | Hai có đáp án, hai từ chối, bốn HTTP 503; dừng theo circuit |
+
+Ba đợt 49 ca dự kiến là kiểm chứng nhỏ: bảy câu, một câu mỗi nhóm phương
+thức, chạy qua bảy cấu hình. Chúng không phải một đợt 140 câu hoàn chỉnh và
+không đủ để công bố bảng đối sánh mới. “Có đáp án” vẫn phải được chấm nội
+dung, không được tự ghi là đúng. Việc một số model trả quota không chứng
+minh mọi tài khoản đã hết quota. Bốn lỗi 503 ở đợt daily bao gồm lệnh đã gửi
+từ worker còn lại trước khi circuit đóng.
+
+Xem [các lượt cloud bổ sung](results/2026-11-27/controlled_qa_final_cloud_attempts_v1.json)
+và [chẩn đoán lỗi bộ chạy](results/2026-11-27/controlled_qa_failure_diagnostic_v1.json).
+Workbook đã được trình bày lại bằng tiếng Việt, giữ nguyên 60/15/5/3 dataset,
+tám nhóm EX01-EX08, bảng điểm lượt đầu và bảng phục hồi. Bản sửa cuối của bộ
+chạy đã qua 14 test offline trên host và năm test tích hợp với Guard/M05 đã
+khóa trên Python 3.10 trong Docker, không gọi AI trong các test đó. Test
+tích hợp phát hiện và đã sửa khác biệt `asyncio.TimeoutError` giữa Python
+3.10 và các phiên bản mới. Điều này xác nhận cách xử lý lỗi, không làm cho
+các ca model chưa trả lời được trở thành đạt.
+
+## Nguyên Lý Và Quy Trình Thực Nghiệm
+
+### 1. Đánh Giá Đúng Ba Phần Cốt Lõi
+
+Tên đề tài bao gồm ba năng lực khác nhau, vì vậy không dùng một điểm tổng
+duy nhất để đại diện toàn hệ thống:
+
+| Năng lực | Cần kiểm tra | Dữ liệu và phép đo |
+| --- | --- | --- |
+| Phân tích học liệu đa phương thức | Tìm đúng nguồn; đọc văn bản, bảng và ảnh; trả lời dựa vào nguồn | MultiModalQA; Recall/Hit và EM/F1 |
+| Tác tử tự chủ và phối hợp nhóm | Chọn công cụ; làm đúng phần việc; phân công, nhận kết quả và tổng hợp | Adapter QA có kiểm soát và kiểm thử sản phẩm riêng |
+| Ra quyết định học tập cá nhân | Ước lượng trạng thái học; chọn hành động phù hợp thời lượng, chủ đề và bằng chứng | Cognitive Tutor example subset; AUC/Brier/log loss; bộ ca ràng buộc nội bộ |
+
+Critic được đo riêng bằng RAGTruth. Sổ tay và các tiện ích học không được
+dùng thay cho bằng chứng về ba năng lực cốt lõi.
+
+### 2. D01: MultiModalQA
+
+**Đơn vị dữ liệu:** câu hỏi, câu trả lời chuẩn, các nguồn văn bản/bảng/ảnh và
+nhãn nguồn hỗ trợ. Dùng tập development công khai, không phải tập kiểm tra
+kín chưa từng được xem.
+
+**Đo truy hồi:** lấy 420 câu, 60 câu cho mỗi nhóm `text`, `table`, `image`,
+`table+text`, `image+text`, `image+table`, `table+table`. Nhóm cuối là câu cần
+kết hợp nhiều bảng, không phải một phương thức mới. Việc lấy mẫu được khóa
+với seed `20261127`; không chọn theo điểm đạt được.
+
+Mỗi câu chỉ tìm trong tập nguồn ứng viên chính thức đi kèm câu đó. Đây là
+**truy hồi trong tập ứng viên**, không phải tìm trên toàn bộ Wikipedia hay
+toàn kho học liệu. Có 3.266 ảnh nguồn trong phép đo truy hồi; không thay ảnh
+bằng tên file rồi coi là đọc ảnh. Kênh văn bản sử dụng embedding
+`paraphrase-multilingual-mpnet-base-v2`; kênh ảnh dùng `clip-ViT-B-32`.
+
+Các cấu hình truy hồi gồm BM25, dense, kết hợp văn bản và kết hợp đa phương
+thức; phép loại bỏ kênh ảnh/bảng giữ nguyên trọng số đã định. Đo ở top-1 và
+top-5. Kết quả hiện tại chưa chứng minh kết hợp mọi kênh luôn tốt hơn:
+Recall@5 của native hybrid là 65,82%, BM25 là 68,63%; chênh lệch -2,80 điểm
+phần trăm, khoảng tin cậy 95% từ -7,29 đến +1,73 điểm phần trăm.
+
+**Đo trả lời:** từ thứ tự ID đã khóa lấy 140 câu, 20 câu mỗi nhóm. Bảy cấu
+hình đều nhận cùng 140 ID, tạo 980 cặp câu hỏi-cấu hình. Nguồn top-5 được
+khóa trước khi gọi model; không dùng nhãn hỗ trợ để chọn lại nguồn cho đẹp.
+
+Đợt chính dùng `gemini-3.8-flash-low`, nhiệt độ 0. Mỗi cặp có trần chung
+64.000 token đầu vào, 6.000 token đầu ra và 180 giây, bao gồm bước trích đáp
+án để chấm. Trần mỗi lệnh là 1.536 token đầu ra và tối đa 60 giây; vòng quyết
+định của adapter ReAct có thời gian chờ riêng tối đa 30 giây. Ngân sách là
+trần sử dụng cộng dồn, không phải mỗi Agent được cấp mới 64.000 token.
+
+### 3. Bảy Cấu Hình QA Thực Sự Làm Gì?
+
+| Mã | Quy trình thực hiện | Phạm vi cần hiểu đúng |
+| --- | --- | --- |
+| B0 | Chỉ gửi câu hỏi cho LLM, không retrieval, không ảnh | Mốc so sánh chat không có nguồn |
+| M02 | Đưa top-5 nguồn vào một lần sinh câu trả lời | RAG điều chỉnh cho cùng model cloud; không huấn luyện lại RAG gốc |
+| M03 | Agent quyết định đọc nguồn văn bản, nhận quan sát rồi trả lời; vòng lặp bị chặn bằng ngân sách | ReAct-style chỉ đọc; không cho model này xem pixel ảnh |
+| M04 | Vòng quyết định tương tự M03, có công cụ xem ảnh nguồn thật | MM-ReAct-style, dùng năng lực nhìn ảnh của model thay các dịch vụ vision chuyên biệt của bài gốc |
+| M05 | Lead tạo sổ nhiệm vụ, tối đa hai chuyên gia có ngữ cảnh riêng, tối đa một phản hồi bổ sung, rồi tổng hợp | Magentic-One-style chỉ đọc; chuyên gia chạy tuần tự dưới cùng bộ quản lý ngân sách |
+| P0 | Workflow sản phẩm thu thập bằng chứng và tạo câu trả lời, không dùng Critic | Phép loại bỏ Critic để so với P1 |
+| P1 | Cùng đường bằng chứng, thêm Critic, sửa có giới hạn và cổng kiểm tra citation | Đo ảnh hưởng của kiểm chứng trong điều kiện bị giới hạn |
+
+M03 có tối đa ba lần quyết định và một lần trả lời. M05 có một lần lập kế
+hoạch, một hoặc hai lần chuyên gia, tối đa một lần phản hồi và một lần tổng
+hợp. Không tự động gọi lại cả nhóm sau mỗi tin nhắn.
+
+Các adapter chỉ chọn trong năm nguồn đã cấp, không truy cập web, terminal,
+file tùy ý hoặc thêm nguồn ngoài. M05 trong phép đối sánh này **không phải
+Agent Team của sản phẩm**. Agent Team thật có task store, claim độc quyền,
+lease ngân sách, worker đồng thời và công bố kết quả sau commit. Hai phép
+kiểm tra bổ sung cho nhau nhưng không được gọi là cùng một thực nghiệm.
+
+P0/P1 dùng mã workflow sản phẩm được khóa, nhưng thay lưu trữ bằng repository
+trong bộ nhớ và thay retrieval bằng bộ nguồn cố định để kiểm soát đầu vào.
+Vì vậy đây không phải kiểm thử đầu-cuối đầy đủ của API, cơ sở dữ liệu, stream
+và trình duyệt. Mọi baseline điều chỉnh đều ghi rõ khác biệt với bài gốc;
+không tuyên bố đã chạy nguyên framework hay tái lập đúng điểm của paper.
+
+### 4. Một Ca QA Đi Qua Những Bước Nào?
+
+1. Kiểm tra ID câu hỏi, nguồn top-5, ảnh và phiên bản mã bằng hash.
+2. Khởi tạo ngữ cảnh mới và một bộ quản lý ngân sách chung cho cặp câu-cấu hình.
+3. Chạy quy trình của cấu hình, ghi số lần gọi, model thực dùng, token và thời gian.
+4. Nếu có câu trả lời công khai, gọi một bộ trích đáp án chung bằng cùng model.
+5. Bộ trích chỉ nhìn câu hỏi và câu trả lời vừa sinh; không được thấy đáp án
+   chuẩn hay nguồn để tự trả lời lại thay model chính.
+6. Kiểm tra các đoạn trích thực sự tồn tại trong câu trả lời; không được bịa
+   thêm đáp án để điểm tăng. Danh sách rỗng được ghi là từ chối/không có đáp án.
+7. Chấm bằng scorer chính thức của MultiModalQA, rồi tổng hợp toàn bộ mẫu.
+
+**EM** đo khớp chính xác sau chuẩn hóa của scorer. **F1** đo độ giao nhau của
+các thành phần đáp án theo scorer; có thể ghi nhận đúng một phần. Đây không
+phải một LLM khác tự đánh giá cảm tính là câu trả lời hay. Gold chỉ tham gia
+chấm, không nằm trong đầu vào producer hoặc bộ trích.
+
+Bảng chính dùng mẫu số 140 cho mỗi cấu hình. Khi còn lỗi dịch vụ, EM/F1 được
+gọi là **điểm vận hành trên toàn bộ mẫu**: ca lỗi/từ chối không có dự đoán hợp
+lệ, và số ca lỗi được công bố cạnh điểm. Không bỏ ca lỗi để tính riêng trên
+các câu dễ chạy, cũng không diễn giải điểm này là độ đúng thuần của model.
+Chất lượng citation không được tự suy ra từ EM/F1; thiếu phép chấm citation
+độc lập thì không ghi đã đo precision/recall citation.
+
+### 5. D02: RAGTruth Và Kiểm Chứng
+
+Chọn 150 nguồn QA khác nhau từ official test, mỗi nguồn một phản hồi đã có
+trong dữ liệu. Không chọn câu dựa vào việc phản hồi đúng hay sai. Critic nhận
+nguồn đầy đủ và phản hồi, không thấy nhãn lỗi; giới hạn nguồn 16.000 ký tự,
+không cắt bớt nguồn dài rồi vẫn coi là nguồn đầy đủ.
+
+Đợt này ghim `claude-sonnet-4-6`, trần 30.000 token vào, 3.200 token ra,
+180 giây. Nhãn dương nghĩa là phản hồi có lỗi cần phát hiện. Chấm ở mức
+**phản hồi**, không tuyên bố định vị đúng từng span lỗi.
+
+Kết quả: 23 ca phát hiện đúng, 38 báo động nhầm, một bỏ sót và 88 ca xác định
+đúng là không lỗi. Precision 37,70%, recall 95,83%, F1 54,12%. Critic bắt được
+phần lớn lỗi nhưng còn quá nhiều báo động nhầm. Accuracy 74,00% thấp hơn mốc
+luôn chấp nhận 84,00% trên tập lệch nhãn; vì thế không được kết luận Critic
+vượt mọi baseline chỉ nhờ recall cao. Có 24 nguồn dương và 126 nguồn âm.
+
+### 6. D03: Trạng Thái Người Học
+
+Dùng file `ct.csv` của kho ví dụ Cognitive Tutor: 16.857 tương tác,
+587 người học và 12 kỹ năng. Đây là example subset có nguồn công khai, không
+phải toàn bộ bộ Cognitive Tutor hay một official test split.
+
+Chia **theo người học**, seed `20261127`: 352 người train với 10.074 tương
+tác, 117 người development với 3.449 tương tác, 118 người test với 3.334
+tương tác. Cùng người không xuất hiện ở hai tập. Khi dự đoán một lần làm
+bài, chỉ dùng các tương tác trước đó; chưa được thấy kết quả hiện tại hoặc
+tương lai. Nhãn vừa quan sát chỉ được cập nhật sau khi đã dự đoán.
+
+SAKT được tái triển khai bằng PyTorch và huấn luyện trên CPU. Chọn checkpoint
+bằng log loss development; dừng sau 40 epoch, chọn epoch 32, khóa checkpoint
+rồi mới suy luận test. So sánh cùng split với prior, lịch sử trả lời,
+logistic và bộ ước lượng Beta của sản phẩm.
+
+| Phương pháp | AUC cao tốt hơn | Brier thấp tốt hơn | Log loss thấp tốt hơn |
+| --- | --- | --- | --- |
+| SAKT | 0,748469 | 0,196318 | 0,575404 |
+| Logistic lịch sử | 0,708401 | 0,210348 | 0,607732 |
+| Beta sản phẩm | 0,661616 | 0,227621 | 0,646094 |
+
+SAKT tốt hơn theo các điểm đo này; Beta có lợi thế đơn giản và giải thích
+được nhưng không được trình bày là vượt SAKT. Dữ liệu đã được xem trong phát
+triển, chỉ một seed/cấu hình; đây không phải bằng chứng tổng quát hay holdout
+mới. Dự đoán đúng lần làm bài tiếp theo cũng chưa chứng minh khuyến nghị
+giúp người học tiến bộ.
+
+### 7. Quyết Định Học Và Agent Team Thật
+
+Bộ ca quyết định gồm 32 tình huống từ tám mẫu phát triển nội bộ. Chấm việc
+tuân thủ chủ đề, thời lượng, mức tin cậy, nguồn và yêu cầu duyệt; không dùng
+nó thay đánh giá chuyên gia sư phạm. Product policy đạt 32/32 ràng buộc,
+LLM-only 25/32, weakest-only và due-first cùng 4/32. Kết quả cao trên bộ ràng
+buộc phát triển không chứng minh phương pháp học tối ưu hoặc learning gain.
+
+Kiểm thử sản phẩm dùng workspace thư viện mini, dữ liệu chính sách, bảng
+thiết kế và ảnh thật trong workspace. Agent riêng phải đọc nguồn được cấp;
+Team phải phân ba việc độc lập, có ba worker chồng thời gian, lưu ba kết quả
+và câu tổng hợp. Lượt Team sau sửa phân bổ ngân sách hoàn tất 3/3 task,
+dùng 45.235 token vào, 3.016 token ra và sáu tool call, dưới trần root.
+
+Đây là kiểm tra tích hợp trên dữ liệu dựng cho phát triển, không phải nhiều
+mẫu độc lập đủ chứng minh độ ổn định tổng quát. Trạng thái hoàn tất task
+không tự nâng thành đạt kiểm chứng nguồn: receipt vẫn có đánh giá ngữ nghĩa
+chờ duyệt và cảnh báo một phần về nguồn. Không che các cảnh báo này bằng
+nhãn xanh “đạt toàn bộ”.
+
+### 8. Sai Số, Lỗi Dịch Vụ Và Chạy Lại
+
+Khoảng tin cậy QA dùng bootstrap ghép cặp theo 117 cụm nguồn, 10.000 lần
+lấy lại mẫu, seed `20261127`; không coi 980 cặp là 980 câu độc lập. Phép đo
+learner gom theo người học. Các khoảng tin cậy là phân tích khám phá, chưa
+điều chỉnh đa kiểm định; không tự suy ra quan hệ nhân quả từ một lần chạy.
+
+Lượt đầu và lượt chạy lại luôn có ID, model, nguồn, cấu hình và biên nhận
+riêng. Bản cộng dồn chỉ thay các khóa đã thất bại theo quy tắc công bố trước,
+không chọn lần có điểm cao nhất bằng gold. Đổi model hoặc endpoint tạo đợt
+riêng, không ghép thành một bảng “cùng điều kiện” rồi xóa lịch sử.
+
+Trong bản cộng dồn sau lượt phục hồi, 128 lỗi dịch vụ gồm 95 HTTP 503
+`UNAVAILABLE`, 29 timeout được ghi đúng và bốn ca không có HTTP response.
+Trong 28 ca ghi protocol, 23 ca có dấu vết timeout ngoài adapter nhưng bị
+phân loại sai do `CancelledError`; năm ca M05 bị mất mã lỗi phương pháp chi
+tiết. Bản sửa giữ riêng hủy yêu cầu, timeout và lỗi cấu trúc, không nới cổng
+kiểm chứng hoặc tự dựng đáp án. Sửa phân loại không làm các ca này trở thành
+trả lời đúng; kết quả gốc được giữ nguyên.
+
+Metadata quota chỉ là thông tin khả dụng gần nhất, không bảo đảm lệnh sinh
+kế tiếp thành công. HTTP 429, 503 và timeout khác nhau; không được nói mọi
+tài khoản đều hết quota chỉ từ một lỗi. Không có thông tin reset thì không
+tự bịa thời điểm phục hồi. Đợt bị dừng trước đủ mẫu phải ghi rõ số đã chạy,
+số chưa chạy và không công bố điểm đầy đủ như thể mọi ca đã hoàn tất.

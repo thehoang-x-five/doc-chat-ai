@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict, deque
+import re
 
 from fastapi import HTTPException
 
@@ -57,11 +58,11 @@ def _aligned_citation_draft(draft, evidence, verification):
 
 
 def _source_quote_draft(draft, evidence, verification):
-    """Replace blocked absence paraphrases with literal evidence, never waive the gate."""
-    from app.services.conversation.evidence_policy import unaudited_absence
-    if not verification or verification.action != "accept" or verification.decision_issues:
+    """Build a literal source draft; callers must independently verify it."""
+    from app.services.conversation.evidence_policy import normalized_query, unaudited_absence
+    if verification is not None and (verification.action != "accept" or verification.decision_issues):
         return None
-    checked = {item.claim_id: item for item in verification.claims}
+    checked = {item.claim_id: item for item in verification.claims} if verification else {}
     edits, cursor = [], 0
     for claim in CriticVerificationAgent.draft_claims(draft, evidence):
         start = draft.find(claim.text, cursor)
@@ -72,11 +73,25 @@ def _source_quote_draft(draft, evidence, verification):
         result = checked.get(claim.id)
         if not unaudited_absence(claim.text, cited):
             continue
-        if (not result or result.status.value != "supported" or not result.source_quote.strip()
-                or not claim.evidence_ids or not set(claim.evidence_ids).issubset(result.evidence_ids)
-                or citation_indices(result.source_quote)):
+        if (not claim.evidence_ids or verification is not None and (
+                not result or result.status.value != "supported"
+                or not set(claim.evidence_ids).issubset(result.evidence_ids)
+                or citation_indices(result.source_quote))):
             return None
-        quote = " ".join(result.source_quote.split()).strip()
+        quote = result.source_quote.strip() if result else ""
+        if not quote:
+            # A literal candidate still requires the fresh review below.
+            # Never infer a missing fact from a silent or unrelated excerpt.
+            words = set(re.findall(r"\w+", normalized_query(claim.text)))
+            candidates = {span.strip() for item in cited
+                for span in re.split(r"[,.!?;\n]+", item.excerpt)
+                if 20 <= len(span.strip()) <= 500
+                and re.search(r"\b(?:chua|khong|not|never|undecided|unset|pending)\b", normalized_query(span))
+                and set(re.findall(r"\w+", normalized_query(span))) <= words}
+            if len(candidates) != 1:
+                return None
+            quote = candidates.pop()
+        quote = " ".join(quote.split()).strip()
         indices = [i for i, item in enumerate(evidence, 1) if item in cited
             and quote in " ".join(item.excerpt.split())]
         if len(quote) < 20 or not indices or any(char in quote for char in ("|", "`", '"')):
@@ -107,6 +122,10 @@ async def review_answer(*, question: str, draft: str, evidence: list[Evidence],
         from app.services.conversation.literal_references import LiteralPartition
         partition = LiteralPartition(draft)
     draft = partition.source_draft
+    if repair_source_quotes:
+        # Format a conservative literal candidate before spending the one
+        # remaining review step. This never creates a verification result.
+        draft = _source_quote_draft(draft, evidence, None) or draft
     before = (budget.usage.input_tokens, budget.usage.output_tokens, budget.usage.cost_usd,
               budget.usage.provider_usage_calls, budget.usage.estimated_usage_calls)
     failed, budget_error = False, None

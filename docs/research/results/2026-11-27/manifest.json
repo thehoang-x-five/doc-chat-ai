@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-11-27T09:55:03.131469+00:00",
-  "workbook_sha256": "07294d20e5274fce8116ee588632528af2fa6a61d48a5cccb2fb6ecf01547ac3",
+  "updated_at": "2026-11-27T11:01:53.184489+00:00",
+  "workbook_sha256": "027897e202d4a95af108ab994a64d1aba364db327583322c2dc7d5024d022640",
   "original_sha256": "77464f8fdbfd403ee1e5bdb526fe6acae7101d9889218f47ded5d9583a29b5f1",
   "files": [
     {
@@ -67,6 +67,26 @@
       "name": "collected_capacity.json",
       "bytes": 30635,
       "sha256": "1b733e81e099de3f532f71eeaf5f3d831faa2a01fee15ffd4d53af00bbb6a563"
+    },
+    {
+      "name": "controlled_qa_failure_diagnostic_v1.json",
+      "bytes": 7665,
+      "sha256": "bf84e45b8bdec15e0ace01be1767aa2e203dfa63d07566636d8e5e3c5eac720b"
+    },
+    {
+      "name": "controlled_qa_final_cloud_attempts_v1.json",
+      "bytes": 9225,
+      "sha256": "d9f37e389e4261455c556b5d2b5ef770afb00d1a40e6d2e917a3176289fbeb39"
+    },
+    {
+      "name": "controlled_qa_final_cloud_attempts_v1_rows.jsonl",
+      "bytes": 83926,
+      "sha256": "6b862b109ce882f90293454c61efa626bfcd10185f90b415ed8ec5a83f5e0174"
+    },
+    {
+      "name": "controlled_qa_final_cloud_example_scores_v1.json",
+      "bytes": 1496,
+      "sha256": "830bca15f978cca810c6a5be50a741bbba296c737fd54ab3e47bb0e1f5ec25b4"
     },
     {
       "name": "controlled_qa_v10_final_bookkeeping_audit.json",
@@ -182,6 +202,16 @@
       "name": "core_matrix_source_fix_canaries_v1_receipt.json",
       "bytes": 854,
       "sha256": "3fa26f5a247046c8898a12a1072dce2ade1e75f1b970098d6b87bbe50f1a6819"
+    },
+    {
+      "name": "core_matrix_submission_readable_cloud_v2_receipt.json",
+      "bytes": 851,
+      "sha256": "26f3a1c1da14b5fad0469527e60189948c4044065e6c7cb9f3ee9db7ab0e5bdf"
+    },
+    {
+      "name": "core_matrix_submission_readable_v1_receipt.json",
+      "bytes": 985,
+      "sha256": "596b4fc8a0687d11e011ce84ed8dcb27ff515f0a37647c6492167229af5892d3"
     },
     {
       "name": "core_matrix_v10_final_completed_v1_receipt.json",
@@ -415,8 +445,8 @@
     },
     {
       "name": "README.md",
-      "bytes": 22994,
-      "sha256": "a36d58815b676796fc5dc655962ba557ddbc1af8c8a24d466de2c8772543523c"
+      "bytes": 24346,
+      "sha256": "802453dbb7ed663110ac3a2709eb9e636f0a8c8b0cb1a82c1d128380a572922d"
     },
     {
       "name": "regression-citation-freshness-before_receipt.json",
@@ -765,10 +795,14 @@
     {
       "sha256": "063a43e2bf545797105596bcc5172cfc480b539983eba574b926b7abf02a4f92",
       "scope": "Previous current matrix; exact migration backups recorded in immutable core receipts"
+    },
+    {
+      "sha256": "07294d20e5274fce8116ee588632528af2fa6a61d48a5cccb2fb6ecf01547ac3",
+      "scope": "Previous current matrix; exact migration backups recorded in immutable core receipts"
     }
   ],
   "workbook_schema": "core-research-matrix:v3",
   "workbook_rebuild_receipt": "research_matrix_rebuild_receipt.json",
   "historical_workbook_preserved_externally": true,
-  "workbook_current_receipt": "core_matrix_scope_without_ex09_v1_receipt.json"
+  "workbook_current_receipt": "core_matrix_submission_readable_cloud_v2_receipt.json"
 }

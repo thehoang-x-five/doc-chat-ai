@@ -98,6 +98,12 @@ partition "2. Shared retrieval" #E8F5E9 {
     Evidence keeps artifact_id, modality, page/bbox,
     sheet/cell and object key. Temporal evidence is
     timestamped ASR text, not native waveform/video.
+    Modality-specific Agent tools preserve one eligible
+    native table/image inside the existing top_k after
+    lexical pinning/rerank; no extra retrieval/model call.
+    General semantic search keeps its existing ordering.
+    The tool adapter also deduplicates by artifact_id,
+    so separate assets with one parent Chunk survive.
   end note
 }
 

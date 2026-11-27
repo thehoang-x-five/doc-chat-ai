@@ -3013,6 +3013,8 @@ Source files: 663
 
 ## server/app/services/search/hybrid_retriever_service.py
 
+- Static method `HybridRetriever._preserve_native_result`: keep an eligible requested native modality within the existing top-k after fusion/reranking; general semantic ordering is unchanged.
+
 - Class `ExpandedQuery`:
 - Class `QueryExpander`: `__init__`, `_detect_language`, `expand_with_hyde`
 - Class `BM25Result`:

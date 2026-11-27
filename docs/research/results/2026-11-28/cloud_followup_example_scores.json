@@ -1,0 +1,131 @@
+{
+  "official_scorer_sha256": {
+    "evaluate.py": "cf4497ea6ea8b581c989d40f841912d0d34d372a2d5b392317b9e8c7b2a0982f",
+    "common_utils.py": "5479444a35915776f45316d26a16fd69806bc1d72077ffb32e1785d580d73583"
+  },
+  "examples": [
+    {
+      "cohort": "public-qa-v19-high-daily-citations",
+      "case_id": "47800dd3d7edae3069eb4e683d1889ef",
+      "configuration": "B0",
+      "model": "gemini-3.8-flash-high",
+      "status": "answered",
+      "predicted_spans": [
+        "a mural crown (coroa mural) with crenelated towers",
+        "a gold star"
+      ],
+      "reference_answers": [
+        "crown"
+      ],
+      "em_percent": 0.0,
+      "f1_percent": 14.000000000000002
+    },
+    {
+      "cohort": "public-qa-v19-high-daily-citations",
+      "case_id": "47800dd3d7edae3069eb4e683d1889ef",
+      "configuration": "M03",
+      "model": "gemini-3.8-flash-high",
+      "status": "abstained",
+      "predicted_spans": [],
+      "reference_answers": [
+        "crown"
+      ],
+      "em_percent": 0.0,
+      "f1_percent": 0.0
+    },
+    {
+      "cohort": "public-qa-v19-high-daily-citations",
+      "case_id": "47800dd3d7edae3069eb4e683d1889ef",
+      "configuration": "M05",
+      "model": "gemini-3.8-flash-high",
+      "status": "answered",
+      "predicted_spans": [
+        "a five-pointed yellow star"
+      ],
+      "reference_answers": [
+        "crown"
+      ],
+      "em_percent": 0.0,
+      "f1_percent": 0.0
+    },
+    {
+      "cohort": "public-qa-v19-high-daily-citations",
+      "case_id": "47800dd3d7edae3069eb4e683d1889ef",
+      "configuration": "P1",
+      "model": "gemini-3.8-flash-high",
+      "status": "answered",
+      "predicted_spans": [
+        "single yellow, five-pointed star",
+        "purple, castle-style mural crown with crenellated towers"
+      ],
+      "reference_answers": [
+        "crown"
+      ],
+      "em_percent": 0.0,
+      "f1_percent": 11.0
+    },
+    {
+      "cohort": "public-qa-v19-high-daily-citations",
+      "case_id": "47800dd3d7edae3069eb4e683d1889ef",
+      "configuration": "M02",
+      "model": "gemini-3.8-flash-high",
+      "status": "answered",
+      "predicted_spans": [
+        "yellow five-pointed star positioned above a mural crown"
+      ],
+      "reference_answers": [
+        "crown"
+      ],
+      "em_percent": 0.0,
+      "f1_percent": 22.0
+    },
+    {
+      "cohort": "public-qa-v19-high-daily-citations",
+      "case_id": "47800dd3d7edae3069eb4e683d1889ef",
+      "configuration": "M04",
+      "model": "gemini-3.8-flash-high",
+      "status": "answered",
+      "predicted_spans": [
+        "yellow five-pointed star"
+      ],
+      "reference_answers": [
+        "crown"
+      ],
+      "em_percent": 0.0,
+      "f1_percent": 0.0
+    },
+    {
+      "cohort": "public-qa-v19-high-daily-citations",
+      "case_id": "47800dd3d7edae3069eb4e683d1889ef",
+      "configuration": "P0",
+      "model": "gemini-3.8-flash-high",
+      "status": "answered",
+      "predicted_spans": [
+        "single yellow, five-pointed star"
+      ],
+      "reference_answers": [
+        "crown"
+      ],
+      "em_percent": 0.0,
+      "f1_percent": 0.0
+    },
+    {
+      "cohort": "public-qa-v19-high-daily-citations",
+      "case_id": "03273a712c685f31454c500f25da663d",
+      "configuration": "B0",
+      "model": "gemini-3.8-flash-high",
+      "status": "answered",
+      "predicted_spans": [
+        "Takanobu Okabe"
+      ],
+      "reference_answers": [
+        "Takanobu Okabe"
+      ],
+      "em_percent": 100.0,
+      "f1_percent": 100.0
+    }
+  ],
+  "scope": "Individual descriptive examples only; incomplete cohorts have no full benchmark accuracy or method ranking",
+  "generation_calls": 0,
+  "gold_used_only_after_generation": true
+}

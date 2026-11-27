@@ -122,6 +122,12 @@ legend bottom
   private histories/tool arguments không tự chia sẻ.
   Mỗi actor giữ context riêng qua các task trong cùng root.
   Peer message/memory/pin không thay nguồn bằng chứng.
+  Tool bảng/ảnh giữ một native asset hợp lệ trong top_k hiện có nếu truy xuất được.
+  Adapter dedup theo artifact_id trước chunk_id, không mất asset chung chunk cha.
+  Câu hỏi quan hệ: hàng bảng liên quan giữ cùng giới hạn ký tự cho draft và Critic.
+  Claim supported không đồng nghĩa task đã trả lời đủ; không tăng budget hoặc miễn Critic.
+  Trước review, absence paraphrase chỉ có thể đổi thành một span nguyên văn duy nhất đúng nguồn/chủ đề.
+  Candidate vẫn phải qua Critic/citation gate; không cần thêm bước model hoặc miễn kiểm chứng.
   team_reuse nạp tối đa3 public exchanges/5 nguồn/4200 ký tự đã chọn trong history.
   Chỉ canonical chunks đã được public citation, đúng root/child/outbox/member và current ACL/version/hash.
   Nguồn cũ không hợp lệ: bỏ nguyên exchange, không chặn yêu cầu mới hoặc cấp quyền ngầm.

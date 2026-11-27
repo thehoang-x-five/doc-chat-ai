@@ -1,0 +1,90 @@
+{
+  "checks": {
+    "exactly_one_turn": true,
+    "group_only_authorization": true,
+    "session_revoked": true,
+    "source_unchanged": true,
+    "exactly_one_case": true,
+    "expected_case": true,
+    "final_saved_and_screened": true,
+    "run_completed": true,
+    "three_distinct_completed_tasks": true,
+    "three_workers_overlap": true,
+    "three_separate_peer_responses": true,
+    "peer_responses_before_terminal": true,
+    "all_three_peer_answers_supported_and_on_task": true,
+    "within_original_budget": true
+  },
+  "peers": [
+    {
+      "role": "Requirements",
+      "author": "Requirements - Phân tích yêu cầu",
+      "event_index": 31,
+      "source_policy_state": "supported",
+      "gaps": [],
+      "content": "Mỗi độc giả được có tối đa 3 phiếu mượn đang mở cùng lúc [1]. Thời hạn mượn sách là 14 ngày kể từ thời điểm lập phiếu và không hỗ trợ tự động gia hạn [1].",
+      "checks": {
+        "task_owner_matches": true,
+        "supported": true,
+        "no_policy_gaps": true,
+        "source_citations": true,
+        "task_content_screen": true
+      },
+      "passed": true
+    },
+    {
+      "role": "QA",
+      "author": "QA - Kiểm thử và phản biện",
+      "event_index": 32,
+      "source_policy_state": "supported",
+      "gaps": [],
+      "content": "Tình trạng mức phạt mỗi ngày quá hạn hiện chưa được quyết định và không được tự ý gán giá trị mặc định hay bằng 0 [3, 4]. Tài liệu cũng chưa xác định đơn vị tiền tệ áp dụng cho khoản phạt này [3].",
+      "checks": {
+        "task_owner_matches": true,
+        "supported": true,
+        "no_policy_gaps": true,
+        "source_citations": true,
+        "task_content_screen": true
+      },
+      "passed": true
+    },
+    {
+      "role": "DataDesigner",
+      "author": "DataDesigner - Thiết kế dữ liệu",
+      "event_index": 36,
+      "source_policy_state": "supported",
+      "gaps": [],
+      "content": "Theo bảng thiết kế, `Reservation` tham chiếu đến thực thể `Book` qua khóa ngoại `book_id` (đặt chỗ đầu sách, không đặt Copy) [5]. Ngoài ra, các ràng buộc thiết kế quy định `Loan` gắn với `Reader` và bản sao sách (`copy_id`), còn `Reservation` gắn với `Reader` (`reader_id`) và `Book` [6].",
+      "checks": {
+        "task_owner_matches": true,
+        "supported": true,
+        "no_policy_gaps": true,
+        "source_citations": true,
+        "task_content_screen": true
+      },
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "room": "f53a66e6-9798-4f2b-ae10-d4523d5918e8",
+  "run_id": "859a3f2f-09af-4fed-b7a9-3527bf6121c4",
+  "usage": {
+    "steps": 14,
+    "replans": 0,
+    "cost_usd": 0.19574700000000006,
+    "tool_calls": 6,
+    "input_tokens": 46419,
+    "output_tokens": 3766,
+    "provider_usage_calls": 13,
+    "estimated_usage_calls": 1
+  },
+  "wall_latency_ms": 156021,
+  "answer": "**Requirements:** Mỗi độc giả được mở tối đa 3 phiếu mượn cùng lúc, thời hạn mượn là 14 ngày và không tự động gia hạn [1].\n\n**DataDesigner:** Bảng thiết kế xác định `Reservation` tham chiếu đến `Book` qua khóa ngoại `book_id` [4]; đồng thời ràng buộc dữ liệu ghi nhận `Loan` tham chiếu đến `Reader` và bản sao sách (`copy_id`), còn `Reservation` gắn với `Reader` (`reader_id`) và `Book` [5].\n\n**QA:** Mức phạt mỗi ngày quá hạn cùng tiền tệ hiện chưa được quyết định và tuyệt đối không được gán mặc định bằng 0 [2], [3].\n\nĐể hoàn tất quy trình và đưa hệ thống vào triển khai thực tế, bước tiếp theo cần thực hiện là làm việc với bên liên quan (Product Owner hoặc bộ phận quản lý thư viện) để chốt chính sách xử lý quá hạn. Cụ thể, cần xác định mức tiền phạt theo từng ngày cùng đơn vị tiền tệ áp dụng trước khi cấu hình vào mã nguồn hoặc cơ sở dữ liệu. Đồng thời, đội ngũ có thể tiến hành lập trình các bảng `Loan` và `Reservation` dựa trên mô hình thực thể và ràng buộc quy định đã được đồng thuận.",
+  "limitation": "Deterministic peer screening plus source review; not expert scoring or fixed-model comparison",
+  "schema": "strict-group-peer-audit:v1",
+  "at_utc": "2026-11-27T17:00:46.961909+00:00",
+  "raw_sha256": "789490b6fe061bdae1730422569c1e4ae5be1d6e78e257dfc24afda56b365662",
+  "generation_calls": 0,
+  "raw_archive": "External experiment archive/post-quote-source-group-one-v5/live.json",
+  "manual_source_review": "Read all three public peer answers, lead answer and their cited project-policy/data-dictionary excerpts"
+}

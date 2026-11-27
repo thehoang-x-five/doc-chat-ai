@@ -3,7 +3,9 @@ Cloud Code AI Provider Wrapper
 Wraps CloudCodeProviderManager to work with AIProviderManager interface.
 Provides FREE access to Claude/Gemini models via Google Cloud Code API.
 """
+import asyncio
 import logging
+import re
 from typing import List, Dict, Optional, AsyncGenerator
 from pathlib import Path
 
@@ -14,6 +16,14 @@ from app.services.infrastructure.ai_providers.base_provider import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _response_error(error: Optional[str], *, operation: str) -> ProviderException:
+    message = error or "Unknown error"
+    # Match rate-limit signals, not ordinary words such as "generate".
+    if re.search(r"\b(?:429|quota|resource_exhausted|rate[\s_-]*limit(?:ed|ing|s)?)\b", message, re.I):
+        return QuotaExceededException(f"Cloud Code quota exceeded: {message}")
+    return ProviderException(f"Cloud Code {operation}: {message}")
 
 
 class CloudCodeProvider(BaseAIProvider):
@@ -121,13 +131,7 @@ class CloudCodeProvider(BaseAIProvider):
             )
             
             if not response.success:
-                error = response.error or "Unknown error"
-                
-                # Check for quota/rate limit errors
-                if "429" in error or "quota" in error.lower() or "rate" in error.lower():
-                    raise QuotaExceededException(f"Cloud Code quota exceeded: {error}")
-                
-                raise ProviderException(f"Cloud Code error: {error}")
+                raise _response_error(response.error, operation="error")
             
             content = response.content or ""
             from app.services.infrastructure.ai_providers.manager import (
@@ -145,7 +149,7 @@ class CloudCodeProvider(BaseAIProvider):
             
             return content
             
-        except QuotaExceededException:
+        except (ProviderException, asyncio.TimeoutError, TimeoutError):
             raise
         except Exception as e:
             logger.error(f"Cloud Code chat completion failed: {e}")
@@ -182,6 +186,8 @@ class CloudCodeProvider(BaseAIProvider):
             ):
                 yield chunk
                 
+        except (ProviderException, asyncio.TimeoutError, TimeoutError):
+            raise
         except Exception as e:
             logger.error(f"Cloud Code stream failed: {e}")
             raise ProviderException(f"Cloud Code stream failed: {e}") from e
@@ -240,10 +246,12 @@ class CloudCodeProvider(BaseAIProvider):
             )
             
             if not response.success:
-                raise ProviderException(f"Cloud Code vision error: {response.error}")
+                raise _response_error(response.error, operation="vision error")
             
             return response.content or ""
             
+        except (ProviderException, asyncio.TimeoutError, TimeoutError):
+            raise
         except Exception as e:
             logger.error(f"Cloud Code vision completion failed: {e}")
             raise ProviderException(f"Cloud Code vision error: {str(e)}")

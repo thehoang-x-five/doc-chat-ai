@@ -98,6 +98,12 @@ legend bottom
   Legacy parser không có nghĩa mọi delegation đã được bật.
   Loop đọc ToolResult/evidence/error rồi tự chọn bước tiếp theo;
   review có thể yêu cầu sửa hữu hạn trong cùng budget trước finish.
+  Tool bảng/ảnh giữ một native asset hợp lệ trong top_k hiện có nếu truy xuất được.
+  Dedup theo artifact_id trước chunk_id; không gộp hai bảng/ảnh cùng chunk cha.
+  Câu hỏi quan hệ: chọn hàng bảng liên quan trong cùng giới hạn ký tự cho draft/Critic.
+  Không tăng budget, bỏ Critic hoặc bịa asset khi kênh native lỗi/rỗng.
+  Absence paraphrase có thể đổi sang một span nguyên văn duy nhất cùng nguồn/chủ đề trước review.
+  Candidate không phải verdict: Critic và citation gate vẫn bắt buộc; không có span thì giữ fail-closed.
   **Memory và quyền**
   Không lấy memory của Agent khác chỉ vì cùng workspace.
   Personal Memori của Chat chỉ được đọc qua grant riêng.

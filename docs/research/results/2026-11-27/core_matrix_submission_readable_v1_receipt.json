@@ -1,0 +1,22 @@
+{
+  "schema": "core-research-matrix-readable-submission:v1",
+  "label": "submission_readable_v1",
+  "at_utc": "2026-11-27T10:24:55.453800+00:00",
+  "prior_workbook_sha256": "07294d20e5274fce8116ee588632528af2fa6a61d48a5cccb2fb6ecf01547ac3",
+  "workbook_sha256": "383adc48a11bc59ec855eb71d32fc3bb7a4bf949df3f7ba24a58af397cc057c5",
+  "backup": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\backups\\core-matrix-submission_readable_v1",
+  "structure": [
+    60,
+    15,
+    5,
+    3,
+    8
+  ],
+  "bibliography_all_cells_unchanged": true,
+  "first_pass_and_recovery_numeric_metrics_unchanged": true,
+  "original_results_modified": false,
+  "six_sheets_preserved": true,
+  "no_new_inference": true,
+  "public_presentation": "Vietnamese summaries; first-pass and recovery numeric tables separate; linked technical evidence",
+  "validation": "Prepared candidate reopened and checked against immutable inputs before original Excel lock was released"
+}

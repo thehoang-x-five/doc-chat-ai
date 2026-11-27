@@ -9,7 +9,7 @@ liệu đa phương thức và ra quyết định học tập cá nhân**.
 - [PDF](BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.pdf).
 - [Bản thảo Markdown](BAO_CAO_CUOI_KY_THEDOCAI.md).
 
-Bản Word/PDF gồm 375 trang, 70 use case, 241 bảng và 99 hình có đánh số.
+Bản Word/PDF gồm 364 trang, 70 use case, 244 bảng và 99 hình có đánh số.
 Nội dung bao gồm bài toán, cơ sở lý thuyết, yêu cầu, kiến trúc, thiết kế dữ
 liệu/API, hiện thực, đánh giá và giới hạn của hệ thống.
 
@@ -34,7 +34,7 @@ thành kiến trúc hiện hành chỉ vì được đặt trong thư mục báo
 
 ## Phạm Vi Đánh Giá
 
-Số liệu nghiên cứu và kết quả kiểm phần mềm có phạm vi khác nhau. Các giới
+Chương 6 trình bày ba dataset, năm phương pháp nghiên cứu, truy hồi 420 câu, QA 140 câu qua bảy cấu hình, Critic 150 phản hồi và SAKT trên 3.334 tương tác test. Số liệu nghiên cứu và kết quả kiểm phần mềm có phạm vi khác nhau. Các giới
 hạn, lỗi model/provider và ca chưa đạt phải được đọc cùng
 [hồ sơ nghiệm thu](../acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md).
 Không dùng số test, số hình hoặc số trang để suy ra độ chính xác AI.

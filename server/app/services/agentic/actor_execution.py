@@ -260,7 +260,44 @@ class AgentActor:
     def evidence_view(self):
         """Drafting and review see the same bounded excerpts and global indices."""
         limit = min(2200, max(1, 7200 // max(1, len(self.visible_evidence))))
-        return [item.model_copy(update={"excerpt": item.excerpt[:limit] if index in self.visible_evidence else ""})
+
+        def excerpt(item):
+            text = item.excerpt
+            if (len(text) <= limit or item.source_type != "table"
+                    or not re.search(r"entities|entity|references?|relationships?|foreign\s+keys?|tham chiếu|thực thể|khóa ngoại|quan hệ", self.task, re.I)
+                    or re.search(r"first\s+(?:data\s+)?row|(?:dòng|hàng).*?đầu", self.task, re.I)):
+                return text[:limit]
+            from markdown_it import MarkdownIt
+            # Select intact source rows, not a model summary or a larger context.
+            bounded = text if len(text) <= 16000 else text[:16000].rsplit("\n", 1)[0]
+            lines = bounded.splitlines()
+            tokens = MarkdownIt("commonmark").enable("table").parse(bounded)
+            requested = set(re.findall(r"\w+", self.task.casefold()))
+            header, start, selected = "", -1, []
+            for position, token in enumerate(tokens):
+                if token.type == "table_open" and token.map:
+                    if selected:
+                        break
+                    start = token.map[0]
+                    header = "\n".join(lines[start:start + 2])
+                if token.type != "tr_open" or not token.map or token.map[0] == start:
+                    continue
+                first_cell = next((cell for cell in tokens[position + 1:]
+                    if cell.type in {"inline", "tr_close"}), None)
+                if first_cell is None or first_cell.type != "inline":
+                    continue
+                value = " ".join(child.content for child in first_cell.children or []
+                    if child.type in {"text", "code_inline"})
+                entity = set(re.findall(r"\w+", value.casefold()))
+                if entity and entity <= requested:
+                    row = "\n".join(lines[token.map[0]:token.map[1]])
+                    candidate = "Selected source rows (not an exhaustive table):\n" + header + "\n" + "\n".join([*selected, row])
+                    if len(candidate) <= limit:
+                        selected.append(row)
+            return ("Selected source rows (not an exhaustive table):\n" + header + "\n" + "\n".join(selected)
+                if selected else text[:limit])
+
+        return [item.model_copy(update={"excerpt": excerpt(item) if index in self.visible_evidence else ""})
             for index, item in enumerate(self.runtime.evidence, 1)]
 
     def messages(self):
@@ -680,7 +717,12 @@ class AgentActor:
         echo_repaired = False
         team_delta_repaired = False
         while True:
+            if runtime.team_scheduler and runtime.team_scheduler.fatal:
+                raise runtime.team_scheduler.fatal
             raw, step_id = await self.generate()
+            # A worker failure during generation is not malformed model output.
+            if runtime.team_scheduler and runtime.team_scheduler.fatal:
+                raise runtime.team_scheduler.fatal
             try:
                 action = parse_action(raw)
             except ValueError as exc:
@@ -693,8 +735,6 @@ class AgentActor:
                 self.history.append({"role": "user", "content": "Invalid response schema. Return one JSON action from action_schema, not prose or a team_reply context object."})
                 await self.checkpoint()
                 continue
-            if runtime.team_scheduler and runtime.team_scheduler.fatal:
-                raise runtime.team_scheduler.fatal
             if isinstance(action, RequestApprovalAction):
                 from app.services.agentic.actor_approval import prepare
                 try:
@@ -819,8 +859,9 @@ class AgentActor:
                         context_session=runtime.session, context_anchor=runtime.anchor,
                         evidence=visible, context=self.context, budget=runtime.tracker, retrieval_state=self.retrieval_state,
                         assistance_runtime=None if runtime.team_worker else executor,
-                        assistance_input_reserve=runtime.publication_reserve(self),
-                        assistance_step_reserve=2 * len(self.ancestors),
+                        # Worker leases already exclude the lead's publication reserves.
+                        assistance_input_reserve=0 if runtime.team_worker else runtime.publication_reserve(self),
+                        assistance_step_reserve=0 if runtime.team_worker else 2 * len(self.ancestors),
                         response_context=team_reply_context([*runtime.prior_public_work, *runtime.transcript],
                             self.context, self.agent, self.task),
                         assistance_question=self.task if self.ancestors else None,
@@ -1472,7 +1513,8 @@ class IndependentAgentExecution:
             logger.error("actor_execution_failed type=%s frames=%s", type(exc).__name__,
                 [(frame.name, frame.lineno) for frame in traceback.extract_tb(exc.__traceback__)][-8:])
             await self.session.rollback()
-            code = str(getattr(exc, "code", "")) or (str(exc) if str(exc).startswith("AGENT_") else "AGENT_ACTOR_EXECUTION_FAILED")
+            code = ("TURN_TIMEOUT" if isinstance(exc, (asyncio.TimeoutError, TimeoutError)) else
+                str(getattr(exc, "code", "")) or (str(exc) if str(exc).startswith("AGENT_") else "AGENT_ACTOR_EXECUTION_FAILED"))
             for child in tuple(self.open_children):
                 await self.repository.fail_run(child, code)
                 self.open_children.discard(child)

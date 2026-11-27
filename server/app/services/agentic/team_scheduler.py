@@ -61,7 +61,9 @@ class TeamScheduler:
 
     @property
     def pending(self):
-        return any(task.state in {"queued", "running"} for task in self.tasks.values())
+        # Terminal state can precede the awaited status write and worker receipt.
+        return (any(task.state in {"queued", "running"} for task in self.tasks.values())
+            or any(not future.done() for future in self.running.values()))
 
     async def enqueue(self, caller, specs, *, wakeup=False, source_message_id=None):
         root = self.runtime

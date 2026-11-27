@@ -1,0 +1,85 @@
+{
+  "schema": "research-followup-manifest:v1",
+  "date": "2026-11-28",
+  "workbook_sha256": "2c62cedad1b03ba0190ecd6863d5a1457cd1f6cf6685fbd39d75120740230b4b",
+  "workbook_current_receipt": "workbook_quality_receipt_v2.json",
+  "historical_manifest": "../2026-11-27/manifest.json",
+  "scientific_benchmark_complete": false,
+  "files": [
+    {
+      "name": "README.md",
+      "bytes": 5046,
+      "sha256": "6a79edb1d5ddfe3b6a871d7ccdfcd69bf2b4a978613070f153502ba086230dea"
+    },
+    {
+      "name": "answer_semantic_review_v1.json",
+      "bytes": 830,
+      "sha256": "04a1fc83cabe60de1c05d3d85f691679b56f6f5d07e5427cc11c18da6e8629b2"
+    },
+    {
+      "name": "cloud_followup_example_scores.json",
+      "bytes": 3832,
+      "sha256": "bb88d1ef7a721902506dc7875e37603f48547c8dd38713b82ce87697210d1e92"
+    },
+    {
+      "name": "cloud_followup_v17_v19_rows.jsonl",
+      "bytes": 151100,
+      "sha256": "3fa59aafe0a3ca0c46df31a36af82168543d96f018efcbb8bc36b32380af4d67"
+    },
+    {
+      "name": "followup_summary.json",
+      "bytes": 7404,
+      "sha256": "a389b4c817f956c89e587bf6295a6ead3121ce71f5ee5863bf09bfdf30aea58f"
+    },
+    {
+      "name": "offline_host_v5.json",
+      "bytes": 4850,
+      "sha256": "3300256559ba9ade3f8d7f67667d9033973c8781c2b159d7752eb978f3836a85"
+    },
+    {
+      "name": "product_team_postfix_v5_audit.json",
+      "bytes": 4939,
+      "sha256": "efe8b1b7843cb0c44f35b5649bfff227b242770c836611895c6220398276c77e"
+    },
+    {
+      "name": "public-qa-v17-boundary-recovery_plan.json",
+      "bytes": 39166,
+      "sha256": "2d0ff5607c8f76dc8e8bb3ad4df6cb4f3ebdfd21b8c00e7124352018328d7a0a"
+    },
+    {
+      "name": "public-qa-v17-boundary-recovery_receipt.json",
+      "bytes": 1693,
+      "sha256": "4aafe2646e0cd2624bd66814c4a6d476425b6e6a74d611c61de2ad5402441129"
+    },
+    {
+      "name": "public-qa-v18-sonnet-paired_plan.json",
+      "bytes": 83008,
+      "sha256": "a16d9e65da10d2047fee370aaa2ec0c9f3550348ec1f71e35ab0d2c84bd72e0e"
+    },
+    {
+      "name": "public-qa-v18-sonnet-paired_receipt.json",
+      "bytes": 1402,
+      "sha256": "bd98eba2273b72e47914301180b4dd056227bb4e451644ac4265ad1a880cd215"
+    },
+    {
+      "name": "public-qa-v19-high-daily-citations_plan.json",
+      "bytes": 84640,
+      "sha256": "82a5c48f3bc8d7c786cced94a674ac7fa4111995b209b38f84eb96b100bb7ab1"
+    },
+    {
+      "name": "public-qa-v19-high-daily-citations_receipt.json",
+      "bytes": 2607,
+      "sha256": "e821559330376a43026ae8a0eaebee750b2761db678244dbe1512dd29649c0a8"
+    },
+    {
+      "name": "workbook_followup_receipt.json",
+      "bytes": 8448,
+      "sha256": "e170ad89948432fb7f98b966b5aef56ed80fd9942bf390d7967508ff2c669663"
+    },
+    {
+      "name": "workbook_quality_receipt_v2.json",
+      "bytes": 792,
+      "sha256": "46df0f0cb533a52ef60fa2a4abe2b1b939a6a318e9018325ea8c7597fff5203b"
+    }
+  ]
+}

@@ -142,19 +142,19 @@ MAIN-RAG sử dụng nhiều tác tử để lọc và đánh giá tài liệu t
 
 ### 2.7.1. Năm phương pháp đối chiếu
 
-Nhóm lựa chọn năm phương pháp ở các giai đoạn phát triển của hỏi đáp có truy hồi: DrQA, RAG, Self-RAG, CRAG và MAIN-RAG. DrQA kết hợp truy hồi TF-IDF với bộ đọc xác định đoạn đáp án trong Wikipedia [11]. RAG sử dụng truy hồi ngoài mô hình để hỗ trợ sinh; Self-RAG bổ sung tín hiệu tự phản hồi; CRAG đánh giá kết quả truy hồi để điều chỉnh xử lý; MAIN-RAG phân công nhiều tác tử lọc tài liệu. Sự khác biệt này tạo cơ sở phân tích vai trò của bộ truy hồi, bộ kiểm chứng và điều phối trong phương pháp đề xuất.
+Năm phương pháp đối sánh được lựa chọn theo ba trục đề tài: SAKT cho trạng thái người học; RAG cho hỏi đáp có nguồn; ReAct cho vòng sử dụng công cụ; MM-ReAct cho phân tích đa phương thức; Magentic-One cho điều phối chuyên gia. Mỗi phương pháp được đánh giá trên nhiệm vụ phù hợp, với các điều chỉnh được công bố thay vì coi tất cả là cùng một mô hình hỏi đáp.
 
 Bảng 2.2. Phạm vi đối chiếu năm phương pháp nghiên cứu
 
-| Phương pháp | Cơ chế tham khảo | Phân biệt với TheDocAI | Phạm vi đánh giá hiện có |
+| Phương pháp | Cơ chế | Bản triển khai đánh giá | Nhiệm vụ |
 |---|---|---|---|
-| DrQA, 2017 [11] | Truy hồi TF-IDF và bộ đọc trích đoạn | B1 dùng BM25 với LLM sinh, khác bộ đọc DrQA | Đã khảo sát; chưa có kết quả tái lập DrQA |
-| RAG, 2020 [1] | Bộ truy hồi kết hợp mô hình sinh | B2 là triển khai vector RAG với API LLM | Có cấu hình nội bộ; chưa tái lập checkpoint gốc |
-| Self-RAG, 2024 [4] | Học truy hồi và tự phản hồi | Critic tại runtime khác reflection token được huấn luyện | Đã vận dụng nguyên tắc; chưa tái lập mô hình gốc |
-| CRAG, 2024 [5] | Đánh giá truy hồi và sửa sai | Hệ thống giới hạn nguồn nội bộ và số vòng sửa | Đã khảo sát; chưa có đối sánh tái lập đầy đủ |
-| MAIN-RAG, 2025 [9] | Tác tử lọc bằng chứng thích ứng | P3 bổ sung DAG, hồ sơ và phê duyệt học tập | Đã khảo sát; chưa có kết quả tái lập MAIN-RAG |
+| SAKT, 2019 [12] | Attention trên chuỗi học tập | Tái triển khai PyTorch; cùng split người học | Dự đoán tương tác kế tiếp |
+| RAG, 2020 [1] | Truy hồi và sinh đáp án | Bản một lần retrieval dùng model cloud chung | QA có bằng chứng |
+| ReAct, 2023 [6] | Hành động, công cụ và quan sát | Vòng chỉ đọc, nguồn và số bước giới hạn | Agent dùng công cụ |
+| MM-ReAct, 2023 [13] | Điều phối phân tích đa phương thức | Model vision đọc ảnh gốc thay dịch vụ expert | Agent đọc ảnh và văn bản |
+| Magentic-One, 2024 [14] | Lead, sổ nhiệm vụ và chuyên gia | Bản chỉ đọc, chuyên gia riêng chạy tuần tự | Phối hợp và tổng hợp task |
 
-Đối sánh kiến trúc cần giữ cùng mô hình sinh để khảo sát tác động của quy trình. Với phương pháp dùng checkpoint gốc, cần tổ chức nhóm so sánh riêng và công bố khác biệt về bộ đọc, tham số cùng điều kiện đầu vào. Phương pháp chỉ nhận văn bản phải dùng biểu diễn văn bản chung hoặc tập câu hỏi phù hợp. Trong phạm vi thực nghiệm của báo cáo, các phương pháp gốc mới được khảo sát, chưa có số liệu tái lập trong cùng điều kiện.
+Các bản triển khai điều chỉnh phục vụ đối sánh cơ chế trong điều kiện nguồn và ngân sách chung, không nhận là tái lập checkpoint hoặc toàn bộ môi trường gốc. Self-RAG, CRAG và MAIN-RAG thuộc nghiên cứu liên quan. Thiết kế, dữ liệu và các kết quả định lượng của năm phương pháp được trình bày ở Chương 6.
 
 ## 2.8. Khoảng trống và định hướng tiếp cận
 
@@ -1816,7 +1816,7 @@ PlanValidator kiểm khóa step duy nhất, dependency tồn tại, chu trình, 
 
 Hình 4.10. P3: xác thực kế hoạch và thu thập bằng chứng theo dependency
 
-Ngân sách được tổng hợp từ cấu hình hệ thống và tham số yêu cầu trong miền hợp lệ. Cấu hình mặc định cho phép 8 bước, 1 lần lập lại kế hoạch, 8 lần gọi công cụ, 32.000 token đầu vào, 10.000 token đầu ra và thời hạn 240 giây. Ngân sách áp dụng cho từng lượt chạy được lưu cùng thông tin thực thi để theo dõi mức tiêu thụ.
+Ngân sách được tổng hợp từ cấu hình hệ thống và tham số yêu cầu trong miền hợp lệ. Cấu hình mặc định cho phép 8 bước, 1 lần lập lại kế hoạch, 8 lần gọi công cụ, 64.000 token đầu vào, 10.000 token đầu ra và thời hạn 240 giây. Ngân sách áp dụng cho từng lượt chạy được lưu cùng thông tin thực thi để theo dõi mức tiêu thụ.
 
 Mỗi lần draft, verify hoặc tool cần trừ vào ngân sách chung. Có tool timeout, deadline toàn run và giới hạn retry. Tối ưu chạy song song chỉ áp dụng ở bước độc lập; không chạy Critic song song với một draft chưa hoàn tất rồi dùng verdict cũ cho nội dung mới.
 
@@ -4067,7 +4067,7 @@ Bộ nhớ nhóm lưu các nội dung được xác nhận trong phạm vi nhóm
 
 ### 4.14.7. Ngân sách chung và tổng hợp của trưởng nhóm
 
-Lượt gốc có ngân sách chung, mặc định 32.000 token đầu vào, 10.000 token đầu ra, tám bước, tám lần gọi công cụ và thời hạn 240 giây. Các giới hạn có thể được ràng buộc thêm theo yêu cầu và cấu hình hợp lệ. Từng thành viên nhận phần dự trù riêng; phần đã dành cho thành viên khác không được cấp lại. Chi phí đọc nguồn, chọn hành động và kiểm chứng đều được tính, không chỉ chi phí sinh đáp án cuối.
+Lượt gốc có ngân sách chung, mặc định 64.000 token đầu vào, 10.000 token đầu ra, tám bước, tám lần gọi công cụ và thời hạn 240 giây. Các giới hạn có thể được ràng buộc thêm theo yêu cầu và cấu hình hợp lệ. Từng thành viên nhận phần dự trù riêng; phần đã dành cho thành viên khác không được cấp lại. Chi phí đọc nguồn, chọn hành động và kiểm chứng đều được tính, không chỉ chi phí sinh đáp án cuối.
 
 Trước khi khởi động thành viên, bộ lập lịch dự trù kích thước ngữ cảnh và giữ phần ngân sách cho trưởng nhóm tổng hợp. Khi công việc kết thúc, phần chưa sử dụng được đối chiếu và hoàn lại trong lượt chung. Tuy vậy, số liệu sử dụng thực tế của nhà cung cấp có thể khác ước lượng; cơ chế dự trù không bảo đảm mọi kế hoạch dài đều hoàn thành.
 
@@ -4875,343 +4875,310 @@ Chat và Agent chia sẻ điểm vào hội thoại nhưng được dispatch the
 
 # CHƯƠNG 6. THỰC NGHIỆM, KIỂM THỬ VÀ ĐÁNH GIÁ
 
-## 6.1. Nguyên tắc đánh giá
+## 6.1. Mục tiêu và câu hỏi đánh giá
 
-Đánh giá được tổ chức ở ba cấp: kiểm thử kỹ thuật, đánh giá chất lượng thành phần và đánh giá toàn quy trình. Kiểm thử kỹ thuật xem xét quyền, giao dịch và trạng thái; đánh giá thành phần đo truy hồi, kiểm chứng và quyết định; đánh giá toàn quy trình xem xét khả năng hoàn thành yêu cầu học tập và chi phí xử lý. Hiệu quả học tập là nội dung cần nghiên cứu với người học ở giai đoạn tiếp theo.
+Thực nghiệm đánh giá ba năng lực gắn với tên đề tài: phân tích học liệu đa phương thức, thực thi tác tử tự chủ và phối hợp nhóm, ra quyết định học tập cá nhân. Các phép đo được tổ chức theo thành phần và theo tình huống tích hợp. Không dùng số lượng tác tử hoặc số chức năng để thay thế bằng chứng về chất lượng đầu ra.
 
-Thực nghiệm được tổng hợp từ các đợt đánh giá ngày 23–26/10/2026–. Mỗi đợt được phân biệt theo cấu hình, phiên bản và tập mẫu; lỗi nhà cung cấp và đầu ra không hợp lệ được thống kê cùng kết quả tương ứng.
+Bảng 6.1. Câu hỏi nghiên cứu và thiết kế đánh giá
 
-## 6.2. Dữ liệu, cấu hình và khả năng tái lập
+| Câu hỏi | Nội dung cần quan sát | Dữ liệu và chỉ số |
+|---|---|---|
+| RQ1 | Truy hồi và trả lời từ văn bản, bảng, ảnh | MultiModalQA; Recall/Hit, EM/F1 |
+| RQ2 | Vòng dùng công cụ và phối hợp chuyên gia | ReAct-style, MM-ReAct-style, Magentic-One-style; QA và tình huống tích hợp |
+| RQ3 | Ảnh hưởng của kiểm chứng bằng chứng | P0/P1 và RAGTruth; EM/F1, precision/recall |
+| RQ4 | Trạng thái người học và lựa chọn hành động | Cognitive Tutor example; AUC/Brier/log loss; tuân thủ ràng buộc |
 
-Bảng 6.1. Dữ liệu và mục tiêu đánh giá
+Năm phương pháp nghiên cứu được lựa chọn gồm SAKT (2019) [12], RAG (2020) [1], ReAct (2023) [6], MM-ReAct (2023) [13] và Magentic-One (2024) [14]. Việc phân bổ này bao phủ mô hình trước năm 2020, ba phương pháp giai đoạn 2020-2024 và một phương pháp giai đoạn 2024-2025; năm 2024 chỉ được tính một lần trong nhóm được phân bổ. Các phương pháp không cùng nhiệm vụ được đối chiếu theo thành phần phù hợp, không xếp AUC của dự đoán học tập cạnh F1 của hỏi đáp để tạo một thứ hạng chung.
 
-| Nguồn | Quy mô sử dụng | Mục tiêu | Giới hạn |
+## 6.2. Dữ liệu và điều kiện thực nghiệm
+
+Bảng 6.2. Dữ liệu sử dụng trong đánh giá
+
+| Dữ liệu | Quy mô thực dùng | Mục đích và phạm vi |
+|---|---|---|
+| MultiModalQA [3] | 420 câu truy hồi; 140 câu QA; bảy nhóm | Tập development; nguồn ứng viên chính thức theo câu |
+| RAGTruth [8] | 150 nguồn QA khác nhau; một phản hồi/nguồn | Phát hiện thông tin không được nguồn hỗ trợ ở mức phản hồi |
+| Cognitive Tutor example [10] | 16.857 tương tác; 587 người; 12 kỹ năng | Dự đoán tương tác kế tiếp; không phải toàn bộ Cognitive Tutor |
+| Tình huống quyết định | 32 tình huống; tám họ đặc tả | Dữ liệu phát triển nội bộ; đánh giá ràng buộc hành động |
+| Workspace thư viện mini | Chính sách, bảng thiết kế, ảnh và yêu cầu nhiều vai | Quan sát Agent/Team trong sản phẩm; tách khỏi benchmark công khai |
+
+### 6.2.1. Lấy mẫu và kiểm soát đầu vào
+
+MultiModalQA gồm các nhóm text, table, image, image+text, image+table, table+text và table+table. Phép đo truy hồi lấy 60 câu mỗi nhóm, tổng 420 câu. Phép đo QA lấy 20 câu mỗi nhóm từ thứ tự ID đã khóa, tổng 140 câu. Nhóm table+table biểu diễn việc phối hợp nhiều bảng. Lấy mẫu dùng seed 20261127 và không chọn theo chất lượng đáp án dự đoán.
+
+Nguồn ứng viên gồm 7.716 tài nguyên duy nhất: 4.094 văn bản, 3.266 ảnh và 356 bảng. Truy hồi được đánh giá trong tập ứng viên của từng câu, không phải tìm kiếm trên toàn bộ kho. Ảnh được đọc từ dữ liệu gốc; không chỉ sử dụng tên file hoặc chú thích rồi coi là đã đánh giá khả năng nhìn ảnh.
+
+Bảy cấu hình QA dùng cùng 140 câu, cùng thứ tự top-5 nguồn và cùng model gemini-3.8-flash-low ở nhiệt độ 0. Tổng số cặp câu hỏi-cấu hình là 980. Nhãn đáp án và nhãn nguồn hỗ trợ chỉ dùng để chấm; không được cung cấp cho quy trình trả lời hoặc bước trích đáp án.
+
+Bảng 6.3. Thiết lập của từng nhóm phép đo
+
+| Phép đo | Thiết lập cố định | Đơn vị đánh giá |
+|---|---|---|
+| Truy hồi | Embedding văn bản multilingual-mpnet; ảnh CLIP ViT-B/32; top-1/top-5 | 420 câu và cụm dùng chung nguồn |
+| QA có kiểm soát | 64.000 input; 6.000 output; 180 giây; tối đa 1.536 output/lệnh; gồm bước trích đáp án | 140 câu cho mỗi cấu hình |
+| Critic | claude-sonnet-4-6; 30.000 input; 3.200 output; 180 giây | 150 phản hồi thuộc 150 nguồn |
+| SAKT | Một seed; huấn luyện CPU; chọn checkpoint theo dev log loss | 3.334 tương tác test của 118 người |
+| Team sản phẩm | 64.000 input; 10.000 output; 8 công cụ; 240 giây cho toàn lượt | Một yêu cầu gốc gồm ba task độc lập |
+
+### 6.2.2. Chỉ số và đơn vị thống kê
+
+Với câu hỏi q, G(q) là tập nguồn hỗ trợ và R(q,k) là k nguồn truy hồi đầu tiên. Recall@k = |G(q) ∩ R(q,k)| / |G(q)|; Hit@k bằng 1 nếu giao hai tập khác rỗng và bằng 0 trong trường hợp còn lại. Recall đo mức bao phủ nguồn, còn Hit đo khả năng tìm được ít nhất một nguồn phù hợp. Cả hai chưa đánh giá nội dung câu trả lời.
+
+Đáp án QA được chấm bằng bộ đánh giá danh sách EM/F1 chính thức của MultiModalQA. EM yêu cầu khớp sau chuẩn hóa của bộ chấm; F1 phản ánh mức chồng lấp đáp án và ghi nhận đúng một phần. Độ phủ đáp án được báo cùng điểm để phân biệt khả năng cung cấp câu trả lời với độ khớp nội dung. Điểm vận hành luôn giữ mẫu số 140; trường hợp không có dự đoán đáp án được giữ trong mẫu số, không loại để tính riêng trên các đầu ra thuận lợi.
+
+Ở bài toán kiểm chứng, nhãn dương là phản hồi chứa thông tin không được nguồn hỗ trợ. Precision = TP/(TP+FP), recall = TP/(TP+FN), F1 là trung bình điều hòa. Với dự đoán học tập, AUC đo khả năng xếp hạng, Brier = trung bình (p-y)² và log loss = trung bình -[y ln(p)+(1-y)ln(1-p)]. AUC cao hơn là tốt hơn; Brier và log loss thấp hơn là tốt hơn.
+
+So sánh ghép cặp dùng cùng câu hỏi. QA lấy lại mẫu theo 117 cụm nguồn, truy hồi theo 385 thành phần dùng chung nguồn, còn learner theo người học. Bootstrap dùng 10.000 lần lặp và seed 20261127. Khoảng tin cậy 95% là phân tích khám phá, chưa điều chỉnh đa kiểm định. Số lần chạy cấu hình không được đồng nhất với số mẫu độc lập.
+
+## 6.3. Truy hồi đa phương thức và loại bỏ thành phần
+
+Bảng 6.4. Truy hồi trên 420 câu MultiModalQA
+
+| Cấu hình | Recall@1 | Hit@1 | Recall@5 | Hit@5 |
+|---|---|---|---|---|
+| BM25 | 40,11 | 54,76 | 68,63 | 84,05 |
+| Dense văn bản | 43,61 | 56,67 | 68,63 | 85,71 |
+| Hybrid văn bản | 43,29 | 57,38 | 71,13 | 86,67 |
+| Hybrid văn bản có trọng số | 43,02 | 56,90 | 71,24 | 87,62 |
+| Native hybrid ảnh/bảng | 50,91 | 65,71 | 65,82 | 83,81 |
+
+Các số trong Bảng 6.4 tính theo phần trăm. Hybrid văn bản đạt Recall@5 71,13%, trong khi native hybrid ảnh/bảng đạt 65,82%. Sự hiện diện của kênh ảnh hoặc bảng không bảo đảm cải thiện trung bình: hợp nhất cố định có thể ưu tiên sai phương thức đối với một số loại câu hỏi.
+
+![Hình 6.1. Recall@5 và Hit@5 trên 420 câu MultiModalQA](assets/measurements/retrieval_current.png)
+
+Hình 6.1. Recall@5 và Hit@5 trên 420 câu MultiModalQA
+
+Bảng 6.5. Loại bỏ kênh trong native hybrid
+
+| Cấu hình | Recall@5 (%) | Điều kiện giữ nguyên |
+|---|---|---|
+| Đủ kênh | 65,82 | Cùng nguồn, trọng số còn lại và thứ hạng kênh |
+| Không đóng góp kênh ảnh | 72,67 | Cùng nguồn, trọng số còn lại và thứ hạng kênh |
+| Không đóng góp kênh bảng | 36,94 | Cùng nguồn, trọng số còn lại và thứ hạng kênh |
+
+Native hybrid trừ BM25 có chênh lệch Recall@5 -2,80 điểm phần trăm, CI95 [-7,29; +1,73]. Trên nhóm chỉ ảnh, mức tăng là khoảng 26,11 điểm phần trăm; trên nhóm chỉ văn bản lại giảm khoảng 66,67 điểm phần trăm. Tác động trái chiều cho thấy cần lựa chọn hoặc cân bằng phương thức theo mục tiêu, thay vì suy luận rằng nhiều kênh luôn tốt hơn. Phép loại bỏ thành phần không điều chỉnh lại trọng số sau khi xem kết quả.
+
+## 6.4. Năm phương pháp đối sánh và hai biến thể sản phẩm
+
+Bảng 6.6. Cấu hình trả lời và sự khác biệt phương pháp
+
+| Mã | Cơ chế thực hiện | Phạm vi |
+|---|---|---|
+| B0 | Một lần trả lời không nguồn | Mốc chat không retrieval và không pixel |
+| M02 | RAG: truy hồi một lần, cung cấp top-5 rồi sinh [1] | Bản điều chỉnh dùng model cloud chung; không checkpoint RAG gốc |
+| M03 | ReAct-style: quyết định, đọc văn bản, quan sát, trả lời [6] | Tối đa ba quyết định và một câu trả lời; chỉ đọc nguồn đã cấp |
+| M04 | MM-ReAct-style với công cụ xem ảnh thật [13] | Model vision thay các dịch vụ chuyên biệt của bài gốc |
+| M05 | Magentic-One-style: sổ nhiệm vụ, chuyên gia riêng, tổng hợp [14] | Tối đa hai task, một phản hồi bổ sung; thực thi tuần tự dưới ngân sách chung |
+| P0 | Workflow bằng chứng của sản phẩm, không Critic | Biến thể loại bỏ kiểm chứng |
+| P1 | Cùng workflow, có Critic và cổng citation | Kiểm chứng và điều chỉnh có giới hạn |
+
+SAKT [12] là phương pháp thứ năm trong danh mục nghiên cứu nhưng được đối sánh ở bài toán người học, không đặt vào bảng QA. M03-M05 là các bản điều chỉnh chỉ đọc: không cấp web, terminal hoặc nguồn ngoài năm tài nguyên đã khóa. Chúng giúp khảo sát cơ chế điều phối trong điều kiện kiểm soát, không phải tái lập toàn bộ môi trường hoặc framework của bài gốc.
+
+P0/P1 sử dụng mã lập kế hoạch, tạo đáp án, Critic và cổng citation của sản phẩm được cố định cho phép đo. Repository trong bộ nhớ và nguồn truy hồi cố định được dùng để kiểm soát đầu vào. Phép đo này khác với kiểm thử đầu-cuối của API, cơ sở dữ liệu, stream và giao diện. M05 có ngữ cảnh chuyên gia riêng nhưng không đồng nhất với Agent Team sản phẩm, vốn có trạng thái task bền vững và worker đồng thời.
+
+## 6.5. Kết quả hỏi đáp có kiểm soát
+
+Bảng 6.7. QA lượt đo chính trên cùng 140 câu
+
+| Cấu hình | EM (%) | F1 (%) | Có đáp án / 140 |
 |---|---|---|---|
-| MultiModalQA | 140 câu dev, 20 câu mỗi nhóm; 1.266 ảnh | Candidate-scoped retrieval ảnh/bảng/text | Không phải QA toàn corpus hoặc held-out full benchmark |
-| RAGTruth | 30 response QA từ 30 nguồn test khác nhau | Critic phát hiện lỗi ở mức response | Tập nhỏ; không phải word/span scorer đầy đủ |
-| Cognitive Tutor example | 16.857 tương tác, 587 người, 12 kỹ năng | Ước lượng kết quả tương tác tiếp theo | Example subset; split nhóm tự tạo theo người học |
-| Tình huống ràng buộc | 32 ca development, tám họ × bốn chủ đề | Policy action/topic/time/approval | Nhãn đặc tả do AI soạn; chưa phải expert action labels |
-| Kho mẫu cục bộ | Ba câu text/table/image × tám cấu hình | Smoke đối sánh và quan sát overhead | Không đại diện chất lượng tổng quát |
+| B0 | 18,57 | 24,87 | 69/140 |
+| M02 | 35,00 | 42,23 | 83/140 |
+| M03 | 20,71 | 21,40 | 38/140 |
+| M04 | 32,86 | 38,89 | 73/140 |
+| M05 | 27,14 | 33,49 | 66/140 |
+| P0 | 22,86 | 27,82 | 54/140 |
+| P1 | 27,14 | 31,64 | 64/140 |
 
-Protocol lưu seed, checksum, cấu hình, model requested/actual và phiên bản workflow. Đối sánh cần giữ nguồn, model và budget có thể so sánh. Auto routing phù hợp vận hành nhưng không phù hợp để kết luận một kiến trúc tốt hơn nếu mỗi cấu hình thực tế dùng model khác nhau. Các phép đo sau đã được diễn giải theo loại bài toán và phạm vi tương ứng.
+Bảng 6.7 là kết quả vận hành trên toàn bộ 140 câu của mỗi cấu hình, không phải độ đúng có điều kiện trên riêng các câu đã cung cấp được đáp án. Độ phủ đầu ra khác nhau giữa các cấu hình; do đó các điểm phản ánh đồng thời khả năng tạo đáp án và mức khớp với tham chiếu. Không coi một đầu ra có cấu trúc hoặc có citation là mặc nhiên đúng nội dung.
 
-### 6.2.1. Môi trường và cấu hình đo
+![Hình 6.2. EM và F1 vận hành của bảy cấu hình QA](assets/measurements/qa_current.png)
 
-Nhóm phân biệt cấu hình vận hành được ghi nhận ngày 25/10 với cấu hình của từng thực nghiệm ngày 23/10. Bản kiểm môi trường ghi nhận 12 CPU logic, khoảng 15,45 GiB RAM và Torch CPU. Mô hình embedding văn bản là paraphrase-multilingual-mpnet-base-v2, chiều vector 768. Các công cụ FFmpeg, FFprobe và Tesseract có trong container. Đây là thông tin tại thời điểm kiểm; cấu hình từng phép đo được xác định bằng tệp thông tin thực thi tương ứng.
+Hình 6.2. EM và F1 vận hành của bảy cấu hình QA
 
-Bảng 6.2. Thiết lập và phạm vi các phép đo đã thực hiện
+M02 đạt EM 35,00% và F1 42,23%, cao hơn B0 là 18,57% và 24,87%. M04 đạt F1 38,89%, cao hơn M03 là 21,40% trong phép đo có nhu cầu ảnh. M05 đạt F1 33,49%; kết quả này không chứng minh điều phối nhiều chuyên gia luôn tốt hơn quy trình RAG một lần. Độ phức tạp bổ sung chỉ có ý nghĩa khi đem lại giá trị nhiệm vụ tương xứng.
 
-| Phép đo | Đầu vào và cấu hình | Cách đọc kết quả |
+Bảng 6.8. Chênh lệch F1 ghép cặp theo cụm nguồn
+
+| So sánh | Chênh lệch (điểm %) | CI95 (điểm %) |
 |---|---|---|
-| MultiModalQA | 140 câu dev, tập ứng viên theo câu, đủ 1.266 ảnh; top-k 5 | Đánh giá retrieval; chưa ghép Graph và cross-encoder thành benchmark QA toàn kho |
-| RAGTruth | 30 nguồn QA test, một response/nguồn; seed 20261023; gemini-3.1-flash-lite; Critic v9/prompt v8 | Phát hiện lỗi mức response; tách lượt model thăm dò có lỗi |
-| Tám cấu hình B0–P3 | Ba câu dev text/table/image, model Lite, top-k 5, seed 20261023 | 24 đầu ra phục vụ kiểm tích hợp; corpus/index chưa đóng băng hoàn toàn |
-| Ngân sách Agent của đối sánh cục bộ | 8 bước, 1 replan, 4 tool, 32.000 input/10.000 output token, 240 giây | Ngân sách Agent được ghi riêng; các đường xử lý có chi phí khác nhau |
-| Learner replay | Phiên bản Cognitive Tutor example cố định; tách người học train/dev/test | Đo dự đoán trước cập nhật lịch sử, không trộn tương tác tương lai |
-| Ràng buộc quyết định | 32 hồ sơ/tình huống development; profile mô phỏng, policy cố định | Kiểm tuân thủ hành động, chủ đề, thời gian và phê duyệt |
+| RAG so với chat không nguồn | 17,36 | [8,98; 25,90] |
+| Có công cụ ảnh so với chỉ văn bản | 17,49 | [11,88; 23,44] |
+| Có Critic so với bỏ Critic | 3,81 | [-2,49; 10,11] |
+| Nhóm chuyên gia so với RAG | -8,74 | [-15,64; -1,64] |
 
-Nguồn học liệu kiểm chức năng được tách khỏi các bộ dữ liệu nghiên cứu. Ví dụ Alfa/Bêta dùng để kiểm thứ tự, số liệu và mâu thuẫn; bảng mẫu kiểm đếm hàng và định vị ô; ảnh hình học kiểm đối tượng nhìn thấy; âm thanh mẫu kiểm nội dung phiên âm và mốc thời gian. Đáp án vàng và nhãn hỗ trợ được giữ ở bộ chấm thay vì đưa vào nội dung truy hồi.
+P1 cao hơn P0 khoảng 3,81 điểm F1 nhưng CI95 [-2,49; +10,11] chứa 0, nên chưa kết luận khác biệt bền vững trên các nguồn mới. So sánh M04-M03 cho thấy lợi ích của khả năng đọc ảnh trong thiết kế này; kết luận không được mở rộng thành mức cải thiện của mọi mô hình vision hoặc mọi bộ dữ liệu.
 
-### 6.2.2. Định nghĩa chỉ số và đơn vị thống kê
+### 6.5.1. Phân tích nhạy cảm với lần đánh giá bổ sung
 
-Với câu hỏi q, G_q là tập bằng chứng liên quan và R_q,k là k kết quả đầu. Recall@k đo tỷ lệ bằng chứng liên quan tìm được; Hit@k nhận giá trị 1 khi có ít nhất một bằng chứng đúng. Các giá trị tổng hợp được tính trên tập câu hợp lệ đã xác định trước thực nghiệm.
+Một lần đánh giá bổ sung được lưu tách với lượt chính, giữ cùng model, nguồn và giới hạn cho các khóa được chọn trước. Không chọn đáp án tốt nhất theo gold và không thay số liệu lượt đầu. Bảng 6.9 chỉ dùng để khảo sát độ nhạy của kết quả vận hành đối với quá trình thu thập; không xem là tập kiểm độc lập hoặc một lần lặp hoàn chỉnh của mọi câu.
 
-Recall@k(q) = |G_q ∩ R_q,k| / |G_q|
+Bảng 6.9. Kết quả bổ sung trên cùng tập 140 ID
 
-Hit@k(q) = 1 nếu |G_q ∩ R_q,k| > 0, ngược lại bằng 0
+| Cấu hình | EM (%) | F1 (%) | Diễn giải |
+|---|---|---|---|
+| B0 | 20,71 | 27,06 | Phân tích bổ sung; không thay lượt chính |
+| M02 | 35,71 | 42,94 | Phân tích bổ sung; không thay lượt chính |
+| M03 | 21,43 | 22,47 | Phân tích bổ sung; không thay lượt chính |
+| M04 | 33,57 | 39,61 | Phân tích bổ sung; không thay lượt chính |
+| M05 | 27,86 | 34,20 | Phân tích bổ sung; không thay lượt chính |
+| P0 | 22,86 | 27,82 | Phân tích bổ sung; không thay lượt chính |
+| P1 | 29,29 | 34,01 | Phân tích bổ sung; không thay lượt chính |
 
-Đối với phát hiện lỗi, TP là mẫu lỗi được nhận diện đúng, FP là mẫu đúng bị báo lỗi, FN là mẫu lỗi bị bỏ sót và TN là mẫu đúng được chấp nhận. Precision phản ánh độ đúng của cảnh báo; Recall phản ánh mức phát hiện lỗi. F1 cân bằng hai đại lượng này.
+## 6.6. Tác tử riêng và sử dụng công cụ
 
-Precision = TP / (TP + FP); Recall = TP / (TP + FN)
+Tác tử riêng được đánh giá ở hai cấp. M03 đo cơ chế chọn hành động trên bộ QA có kiểm soát; tình huống thư viện mini quan sát việc Agent sản phẩm tự đọc nguồn được cấp, sử dụng công cụ và lưu câu trả lời có trích dẫn. Hai cấp này có mục tiêu khác nhau và không cộng thành một tỷ lệ chính xác chung.
 
-F1 = 2 × Precision × Recall / (Precision + Recall)
+Bảng 6.10. Quan sát tác tử riêng trong sản phẩm
 
-Trong dự đoán kết quả học, p_i là điểm dự đoán và y_i là kết quả đúng/sai. Brier đánh giá bình phương sai số, trong khi log loss phạt mạnh dự đoán chắc chắn nhưng sai. AUC đo khả năng xếp thứ tự giữa mẫu đúng và sai. Các chỉ số này đánh giá dự đoán tương tác, khác với độ hữu ích sư phạm của hành động được đề xuất.
-
-Brier = (1/N) × Σ_i (p_i − y_i)²
-
-Log loss = −(1/N) × Σ_i [y_i ln(p_i) + (1 − y_i) ln(1 − p_i)]
-
-Tỷ lệ tuân thủ đồng thời của quyết định là số tình huống đáp ứng toàn bộ ràng buộc chia tổng số tình huống. Token F1 đo chồng lấp từ với đáp án tham chiếu; Citation F1 trong đối sánh cục bộ dựa vào tài liệu và vị trí, không trực tiếp đánh giá quan hệ suy diễn. Khi đánh giá QA MultiModalQA toàn quy trình, bộ chấm danh sách EM/F1 chính thức được áp dụng riêng cho đáp án có cấu trúc phù hợp.
-
-So sánh ghép cặp sử dụng cùng mã câu giữa các phương pháp. Khoảng tin cậy của thử nghiệm dev được trình bày với giới hạn phụ thuộc nguồn. Đối với giai đoạn chính, đơn vị lấy mẫu lại được xác định theo câu/nguồn, người học hoặc họ tình huống; kế hoạch sử dụng 10.000 lần bootstrap và CI95%. Các phân tích phụ và nhiều phép so sánh được tách khỏi giả thuyết chính.
-
-### 6.2.3. Thiết kế đối sánh và phạm vi đã thực hiện
-
-Đối sánh kiến trúc cần cùng câu hỏi, nguồn, mô hình sinh, top-k, hạn mức đầu vào/đầu ra và quy tắc thử lại. Đối với nhiều tác tử, hạn mức áp dụng cho tổng lượt gốc thay vì cấp riêng toàn bộ cho từng thành viên. Những điều kiện không thể đồng nhất được nêu riêng, không được ghép các điểm từ paper hoặc từ tập dữ liệu khác thành kết quả chạy của hệ thống.
-
-Bảng 6.3. Phạm vi đối sánh và giới hạn kết luận
-
-| Nhóm so sánh | Dữ liệu đã đo | Giới hạn |
+| Yêu cầu | Hành vi được quan sát | Kết quả được lưu |
 |---|---|---|
-| Truy hồi đa phương thức | BM25, vector, fusion văn bản và fusion ảnh/bảng trên 140 câu dev cùng tập ứng viên | Đo truy hồi, chưa phải QA đầu cuối toàn corpus |
-| Cấu hình B0–P3 | Ba câu hỏi văn bản/bảng/ảnh; cùng mô hình và top-k 5 | Phép thử nhỏ, không đủ kết luận ưu thế hoặc ablation có ý nghĩa thống kê |
-| Trạng thái người học | Sáu cách dự đoán trên cùng split theo người học | Dự đoán đáp án tiếp theo, không phải tác động của hành động học |
-| Chính sách hành động | Bốn cách chọn hành động trên 32 tình huống phát triển | Nhãn ràng buộc tổng hợp, chưa có nhãn tối ưu sư phạm |
-| Chat, Agent, nhóm, Sổ tay | Các tình huống thư viện mini được phân loại riêng ở Mục 6.11 | Có tái kiểm và khác giới hạn công cụ; không gộp thành một benchmark độc lập |
-| Self-RAG, CRAG, MAIN-RAG | Khảo sát phương pháp; chưa có tái lập hoàn chỉnh trong cùng giao thức | Không có số liệu đối sánh để kết luận hơn hoặc kém các phương pháp gốc |
+| Xác minh giới hạn và thời hạn mượn | Agent đọc chính sách trong workspace bằng công cụ được cấp | Tối đa ba phiếu đang mở; thời hạn 14 ngày; có citation |
+| Phân biệt nguồn của phát biểu | Câu trả lời gắn nguồn thay vì chỉ nêu kết luận | Có bản ghi câu trả lời và nguồn tham chiếu |
+| Giới hạn tài nguyên | Ngân sách tích lũy theo lượt, không reset qua mỗi bước | Một lượt đã ghi 6.142 token vào, 306 token ra, một công cụ, ba bước |
 
-Câu hỏi từng dùng để điều chỉnh phương pháp thuộc dữ liệu phát triển. Đánh giá mở rộng cần tập kiểm chưa dùng điều chỉnh, đáp án và rubric xác định trước, so sánh theo cặp và khoảng tin cậy xét sự phụ thuộc giữa câu hỏi cùng nguồn hoặc cùng người học. Tăng số câu đơn thuần không bảo đảm một khác biệt có ý nghĩa thống kê.
+Kết quả trên xác nhận khả năng vận hành vòng lặp có công cụ ở tình huống đã quan sát. Đánh giá này chưa là một nghiên cứu lớn về độ chính xác của Agent riêng; kiểm tra nội dung và mức hỗ trợ của từng phát biểu vẫn là tiêu chí riêng, không được suy ra từ trạng thái kết thúc của vòng lặp.
 
-## 6.3. Kết quả truy hồi đa phương thức
+## 6.7. Phối hợp Agent Team trong sản phẩm
 
-Lượt MultiModalQA phát triển hoàn tất 140 câu và đủ tập ảnh cần dùng. Các phương pháp chạy trên cùng candidate set của từng câu. Đây là phép đo tìm bằng chứng, chưa sinh đáp án bằng toàn pipeline production và chưa đưa graph/cross-encoder của hệ thống vào như cùng một benchmark.
+Yêu cầu tích hợp gồm ba công việc độc lập: kiểm tra chính sách mượn, xác minh khóa ngoại trong bảng thiết kế và kiểm tra tình trạng quyết định mức phạt. Trưởng nhóm phân công theo vai trò; thành viên có phiên thực thi và vòng công cụ riêng. Kết quả task được lưu trước khi công bố, sau đó trưởng nhóm tổng hợp các kết quả công khai. Worker không được cấp lại toàn bộ ngân sách root.
 
-Bảng 6.4. MultiModalQA development: truy hồi trong candidate set
+Bảng 6.11. Phân công và kết quả tình huống nhóm
 
-| Cấu hình | Recall@5 | Hit@5 |
+| Vai trò | Công việc | Kết quả nội dung chính |
 |---|---|---|
-| BM25 | 65,83% | 81,43% |
-| Vector văn bản | 68,89% | 87,14% |
-| Fusion văn bản có trọng số | 68,89% | 88,57% |
-| Fusion văn bản + ảnh/bảng | 65,17% | 84,29% |
+| Phân tích yêu cầu | Đọc chính sách mượn | Ba phiếu đang mở; thời hạn 14 ngày |
+| Thiết kế dữ liệu | Đọc bảng khóa ngoại | Loan tham chiếu Copy/Reader; Reservation tham chiếu Book/Reader |
+| Kiểm tra chất lượng | Xác minh thông số chính sách | Mức phạt mỗi ngày chưa được quyết định; không tự gán số mặc định |
+| Trưởng nhóm | Tổng hợp sau khi nhận kết quả | Bản trả lời chung giữ riêng quy tắc đã biết và thông số chưa xác định |
 
-Thêm ảnh/bảng trong cấu hình fusion cố định không cải thiện kết quả chung. Phân tích paired trong artifact ghi chênh lệch Recall@5 khoảng −3,73 điểm phần trăm, CI95% [−10,18; +2,61], với 18 câu tốt hơn, 25 câu kém hơn và 97 câu bằng nhau. Chênh lệch từ các giá trị đã làm tròn có thể khác 0,01 điểm so với số tính trên dữ liệu gốc.
+Bảng 6.12. Tài nguyên và mức hoàn tất của tình huống nhóm
 
-Nhóm câu chỉ ảnh tăng từ 45% lên 72,5%, trong khi nhóm chỉ văn bản giảm từ 77,5% xuống 25%. Kết quả cho thấy tác động của kênh đa phương thức phụ thuộc loại câu hỏi, gợi ý nhu cầu điều chỉnh cơ chế hợp nhất theo ngữ cảnh. Khoảng tin cậy bootstrap theo câu mang tính thăm dò do các câu có thể sử dụng chung nguồn.
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/c0d8d80d433626ce.png)
-
-Hình 6.1. Kết quả truy hồi MultiModalQA trên 140 câu dev; biểu đồ từ artifact lưu ngày 23/10
-
-## 6.4. Kết quả kiểm chứng trên RAGTruth
-
-Tập 30 response được chọn trước inference từ các nguồn QA test khác nhau, seed 20261023, không chọn theo nhãn hallucination. Lượt chính dùng model cố định gemini-3.1-flash-lite, Critic v9 và prompt v8. Cả 30 mẫu có output, không lỗi provider trong lượt này. Gold rule và giới hạn nguồn được lưu trong protocol.
-
-Bảng 6.5. RAGTruth: phép kiểm Critic mức response
-
-| Chỉ số | Kết quả |
+| Chỉ tiêu | Quan sát |
 |---|---|
-| Precision | 35,71% |
-| Recall | 83,33% |
-| F1 | 50,00% |
-| TP / FP / FN / TN | 5 / 9 / 1 / 15 |
-| Mẫu dương/âm | 6 / 24 |
-| Output hợp lệ / lỗi provider | 30 / 0 |
+| Task có kết quả hoàn tất | 3/3 |
+| Worker chồng thời gian thực thi | Ba worker |
+| Token đầu vào / giới hạn | 45.235 / 64.000 |
+| Token đầu ra / giới hạn | 3.016 / 10.000 |
+| Công cụ / giới hạn | 6 / 8 |
+| Bước thực thi | 14 |
+| Lập lại kế hoạch | 0 |
 
-Critic phát hiện năm trong sáu mẫu dương nhưng báo nhầm chín trong 24 mẫu âm. Kết quả cho thấy độ nhạy phát hiện lỗi khá cao trong tập mẫu, song độ chính xác của cảnh báo còn hạn chế. Accuracy đạt 66,67%, thấp hơn mức 80% của đối chứng luôn chấp nhận trên tập lệch lớp. Vì vậy, Precision, Recall và F1 được phân tích cùng ma trận nhầm lẫn.
+Ba task hoàn tất và có đoạn thực thi chồng nhau là bằng chứng cho cơ chế phối hợp đồng thời trong tình huống này. Đây không phải phép đo tốc độ so với nhóm tuần tự hoặc lead-only, vì chưa tổ chức các đối chứng tương ứng trong cùng điều kiện. Tình huống dùng dữ liệu phát triển nội bộ và một lượt quan sát, nên không dùng để suy ra độ ổn định tổng quát hoặc xác nhận mọi phát biểu đã được thẩm định độc lập.
 
-Một lượt model mạnh hơn được chạy thăm dò trên cùng ID chỉ có chín output hợp lệ và 21 lỗi quota/provider. Nhóm không ghép hai model hoặc chỉ lấy phần còn hợp lệ để công bố kết quả tốt hơn. Các kết quả này cho phép nhận diện false positive của module, chưa đủ chứng minh kiến trúc đa tác tử giảm hallucination end-to-end trên bài toán học liệu.
+## 6.8. Kiểm chứng nội dung trên RAGTruth
 
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/31c88d8dc353b04c.png)
+Thành phần Critic được đánh giá trên 150 nguồn QA khác nhau thuộc official test của RAGTruth [8], mỗi nguồn một phản hồi. Việc chọn mẫu không dùng nhãn. Critic nhận nguồn và phản hồi nhưng không thấy nhãn tham chiếu; nguồn được giữ đầy đủ trong miền độ dài đã định. Phép đo thực hiện ở mức phản hồi, không thay cho đánh giá vị trí từng span.
 
-Hình 6.2. Ma trận nhầm lẫn của Critic trên 30 response test đã khóa
+Bảng 6.13. Chất lượng phát hiện phản hồi không được nguồn hỗ trợ
 
-## 6.5. Đối sánh tám cấu hình nội bộ
+| Phương pháp | Accuracy | Precision | Recall | F1 |
+|---|---|---|---|---|
+| Critic hiện tại | 74,00 | 37,70 | 95,83 | 54,12 |
+| Luôn chấp nhận | 84,00 | 0,00 | 0,00 | 0,00 |
+| Luôn từ chối | 16,00 | 16,00 | 100,00 | 27,59 |
 
-Trên ba câu mẫu văn bản, bảng và ảnh, nhóm chạy tám cấu hình với cùng mô hình Lite và top-k 5, thu được đủ 24 đầu ra mà không gặp lỗi nhà cung cấp. B0 là Direct LLM, B1 là BM25+LLM, B2 là Vector RAG, B3 là Hybrid RAG; P0–P3 là các cấu hình của kiến trúc đề xuất. Quy mô này phục vụ kiểm tra tích hợp và khảo sát chi phí ban đầu.
+![Hình 6.3. Ma trận đánh giá Critic trên 150 phản hồi RAGTruth](assets/measurements/critic_current.png)
 
-Bảng 6.6. Smoke đối sánh cục bộ cùng ba câu
+Hình 6.3. Ma trận đánh giá Critic trên 150 phản hồi RAGTruth
 
-| Cấu hình | Token F1 | Citation F1 | Median thời gian |
+Có 24 phản hồi thuộc lớp dương và 126 thuộc lớp âm. Critic ghi TP=23, FP=38, FN=1, TN=88; precision 37,70%, recall 95,83%, F1 54,12%. Recall cao cho thấy khả năng nhận diện phần lớn trường hợp cần kiểm chứng, nhưng 38 cảnh báo nhầm cho thấy chi phí của chiến lược thận trọng. Accuracy 74,00% thấp hơn mốc luôn chấp nhận 84,00% trên tập lệch nhãn; vì vậy không sử dụng accuracy riêng lẻ để khẳng định ưu thế.
+
+Khoảng tin cậy 95% của recall là [79,76%; 99,26%], còn tỷ lệ cảnh báo nhầm 38/126 khoảng 30,16%, CI95 [22,83%; 38,66%]. Các số đo phản ánh một model và tập con công khai đã tiếp xúc trong phát triển, chưa đủ để kết luận về mọi lĩnh vực học liệu.
+
+## 6.9. Dự đoán trạng thái người học
+
+Dữ liệu Cognitive Tutor example được chia theo người học với seed 20261127: train 352 người và 10.074 tương tác; dev 117 người và 3.449 tương tác; test 118 người và 3.334 tương tác. Mỗi dự đoán chỉ dùng lịch sử trước tương tác đang xét. Sau khi dự đoán mới cập nhật quan sát, tránh đưa đáp án hiện tại hoặc tương lai vào đặc trưng.
+
+SAKT được tái triển khai bằng PyTorch [12], dùng một khối attention, embedding 50 chiều, năm attention head, dropout 0,2 và Adam với learning rate 0,001. Chọn checkpoint bằng dev log loss; quá trình dừng sau 40 epoch và chọn epoch 32. Checkpoint được khóa trước khi suy luận test. Phương pháp dùng skill ID, BOS và right padding; không nhận là trọng số hoặc toolkit nguyên bản của tác giả.
+
+Bảng 6.14. Dự đoán trên 3.334 tương tác test
+
+| Phương pháp | AUC | Brier | Log loss |
 |---|---|---|---|
-| B0 | 0,079 | 0,000 | 5,1 giây |
-| B1 | 0,191 | 0,111 | 3,1 giây |
-| B2 | 0,168 | 0,133 | 3,5 giây |
-| B3 | 0,176 | 0,133 | 25,6 giây |
-| P0 | 0,126 | 0,267 | 14,0 giây |
-| P1 | 0,122 | 0,133 | 26,2 giây |
-| P2 | 0,172 | 0,244 | 37,8 giây |
-| P3 | 0,202 | 0,333 | 20,5 giây |
+| Tiên nghiệm toàn cục | 0,500000 | 0,240458 | 0,674018 |
+| Tiên nghiệm kỹ năng | 0,655884 | 0,220785 | 0,632165 |
+| Kết quả gần nhất | 0,622934 | 0,340909 | 4,225926 |
+| Tần suất thực nghiệm | 0,644260 | 0,267645 | 1,964785 |
+| Beta sản phẩm | 0,661616 | 0,227621 | 0,646094 |
+| Logistic lịch sử | 0,708401 | 0,210348 | 0,607732 |
+| SAKT | 0,748469 | 0,196318 | 0,575404 |
 
-Citation F1 ở phép kiểm này dựa trên document/locator matching, không xác nhận entailment từng claim. Token F1 chịu ảnh hưởng bởi độ dài câu trả lời so với đáp án ngắn. Một câu bảng ở cấu hình có Critic bị từ chối; vì vậy 24 output không có nghĩa 24 câu đúng. P2 không có bài toán learner trong ba câu nên không thể lấy hàng P2 để đánh giá cá nhân hóa.
+![Hình 6.4. AUC và Brier của SAKT, logistic lịch sử và Beta sản phẩm](assets/measurements/learner_current.png)
 
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/d58059c1fd5aebfd.png)
+Hình 6.4. AUC và Brier của SAKT, logistic lịch sử và Beta sản phẩm
 
-Hình 6.3. Đối sánh smoke chất lượng proxy và latency; cỡ mẫu ba câu mỗi cấu hình
+SAKT đạt AUC 0,748469 và Brier 0,196318; logistic đạt 0,708401 và 0,210348; Beta đạt 0,661616 và 0,227621. SAKT tốt hơn theo các điểm test này. Beta có cấu trúc đơn giản và dễ giải thích nhưng không được xem là phương pháp dự đoán tốt nhất từ kết quả hiện có. Chỉ số dự đoán không phải nhãn mastery đã được hiệu chuẩn hoàn chỉnh.
 
-## 6.6. Đánh giá trạng thái người học và quyết định
+Bảng 6.15. Chênh lệch Brier của SAKT theo bootstrap người học
 
-### 6.6.1. Dự đoán tương tác tiếp theo
-
-Cognitive Tutor example được nhóm chia thành 352 người học ở tập train, 117 ở tập dev và 118 ở tập test, tương ứng 10.127, 3.530 và 3.200 tương tác. Mỗi dự đoán được tạo trước khi bổ sung đáp án hiện tại vào lịch sử. Tiên nghiệm theo kỹ năng và mô hình logistic chỉ được ước lượng từ tập train. Phiên bản dữ liệu và phép chia được cố định trong cấu hình thực nghiệm.
-
-Bảng 6.7. Dự đoán kết quả tiếp theo trên 3.200 tương tác test
-
-| Phương pháp | AUC | Brier ↓ | Log loss ↓ |
-|---|---|---|---|
-| Prior chung | 0,5000 | 0,2343 | 0,6614 |
-| Prior theo kỹ năng | 0,6250 | 0,2209 | 0,6318 |
-| Đáp án gần nhất | 0,5921 | 0,3611 | 4,5229 |
-| Trung bình tích lũy cũ | 0,6065 | 0,2763 | 2,0136 |
-| Beta(1,1) | 0,6247 | 0,2328 | 0,6565 |
-| Logistic từ lịch sử | 0,6638 | 0,2152 | 0,6178 |
-
-Làm trơn Beta giảm mức cực đoan và sai số so với trung bình cũ, nhưng sai số vẫn cao hơn tiên nghiệm theo kỹ năng và logistic trong phép đo này. Kết quả gợi ý khả năng khai thác đặc trưng lịch sử để cải thiện ước lượng. Việc áp dụng sang từng môn học cần đánh giá thêm tính phù hợp miền dữ liệu.
-
-### 6.6.2. Tuân thủ ràng buộc hành động
-
-32 tình huống development gồm cold start, một quan sát, chủ đề không liên quan, chủ đề rõ, phiên học ngắn, yêu cầu kế hoạch, đến hạn ôn và thiếu nguồn. Agent chạy qua ToolRegistry/ranker thật nhưng profile là hồ sơ tổng hợp có nhãn. Nhãn kỳ vọng do AI soạn từ đặc tả, không phải quyết định của chuyên gia giáo dục.
-
-Bảng 6.8. Đối sánh trên 32 tình huống ràng buộc development
-
-| Phương pháp | Đạt mọi ràng buộc | Lỗi provider | Phạm vi thời gian |
-|---|---|---|---|
-| Weakest-only | 4/32 | 0 | Phần luật nội bộ dưới 1 ms |
-| Due-first | 4/32 | 0 | Phần luật nội bộ dưới 1 ms |
-| LLM-only cố định | 29/32 | 0 | Median 2.235 ms, tức khoảng 2,235 giây |
-| Agent + tool/ranker | 32/32 | 0 | Phần ranker với hồ sơ tổng hợp dưới 1 ms |
-
-Đối sánh LLM sử dụng lượt đánh giá cố định ngày 23/10. Khi kiểm tra lại ranker v11 trên cùng 32 tình huống phát triển, toàn bộ ràng buộc tiếp tục được đáp ứng. Thời gian dưới 1 ms phản ánh riêng phép xếp hạng cục bộ; thời gian truy cập dữ liệu, mạng, Chat và Critic được tính ở cấp quy trình.
-
-Các khác biệt cho thấy luật ràng buộc tường minh có thể bảo vệ thời gian, chủ đề và approval. Chưa thể từ ba sai khác của LLM suy ra hành động học của Agent tối ưu hơn về sư phạm. Cần nhãn chuyên gia, đối sánh policy phù hợp và nghiên cứu người dùng trước khi kết luận chất lượng cá nhân hóa hoặc learning gain.
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/6afed28fe353cb9e.png)
-
-Hình 6.4. Hai loại đánh giá: dự đoán trạng thái và tuân thủ quyết định; kết quả lịch sử có phạm vi riêng
-
-## 6.7. Kiểm thử chức năng và tính nhất quán
-
-Kiểm thử kỹ thuật được tổ chức theo các ranh giới có rủi ro: xác thực và quyền truy cập, phiên bản nguồn, vòng đời hội thoại, vòng lặp công cụ, phụ thuộc công việc nhóm, giao dịch công bố và hồ sơ học tập. Các phép kiểm này đánh giá điều kiện đúng của phần mềm. Ở những ca cần kiểm soát thứ tự hoặc lỗi nhà cung cấp, phản hồi mô hình được giả lập để tái hiện tình huống xác định.
-
-Bảng 6.9. Kết quả kiểm thử kỹ thuật ngày 26/11/2026
-
-| Nhóm kiểm | Kết quả | Phạm vi diễn giải |
+| Đối chứng | SAKT trừ đối chứng | CI95 |
 |---|---|---|
-| Hồi quy backend diện rộng | 1336/1340; 4 ca bỏ qua | Cơ sở dữ liệu và Redis cô lập; có giả lập nhà cung cấp; bốn ca migration chưa chạy trong bộ này |
-| Hồi quy tập trung | 171/171 | Bao gồm quyền, tác tử, nhóm, Sổ tay và bốn ca chuyển đổi lược đồ riêng |
-| Kiểm thử đơn vị frontend | 231/231 | Hợp đồng và trạng thái giao diện; không phải 231 câu hỏi AI độc lập |
-| Kiểm tra kiểu, lint và biên dịch | Đạt | Khả năng xây dựng frontend |
-| Kiểm trình duyệt trên bản triển khai | 10 điều kiện tại 6 màn hình | Desktop/mobile và trạng thái đã lưu; không gọi mô hình mới |
+| Beta sản phẩm | -0,032138 | [-0,043070477; -0,018918996] |
+| Logistic lịch sử | -0,012797 | [-0,022600679; -0,000000096] |
 
-Các kết quả của những bộ kiểm thử có giao nhau được trình bày riêng, không cộng thành tổng số mẫu độc lập. Kết quả trên môi trường cô lập không thay đánh giá nội dung trả lời bằng mô hình thật. Kiểm thử giao diện đánh giá thao tác, bố cục và trạng thái; nó không tự xác nhận tính đúng của mọi câu trả lời xuất hiện trên màn hình.
+Mỗi người học có trọng số bằng nhau trong bootstrap. Cận trên của chênh lệch SAKT-logistic rất gần 0, vì vậy cần tránh phóng đại mức chắc chắn. Bộ dữ liệu là example subset đã được dùng trong phát triển; một seed và một cấu hình chưa đại diện cho đánh giá nhiều tập kiểm độc lập. Dự đoán tương tác kế tiếp không chứng minh hành động học được đề xuất làm tăng kết quả học tập.
 
-### 6.7.1. Các bất biến được kiểm tra
+## 6.10. Quyết định học tập và tuân thủ ràng buộc
 
-Bảng 6.10. Bất biến kỹ thuật theo bốn bề mặt tương tác
+Đánh giá hành động dùng 32 tình huống thuộc tám họ đặc tả, kiểm chủ đề, thời lượng, độ tin cậy, căn cứ và điều kiện phê duyệt. Weakest-only chọn kỹ năng yếu nhất, due-first ưu tiên đến hạn, LLM-only sinh hành động từ cùng hồ sơ/mục tiêu, còn policy sản phẩm dùng quy tắc và trạng thái người học. Nhãn chuẩn của phép đo là đặc tả ràng buộc, không phải nhãn tối ưu sư phạm do chuyên gia cung cấp.
 
-| Phạm vi | Điều kiện cần giữ | Ý nghĩa |
+Bảng 6.16. Tuân thủ đồng thời các ràng buộc hành động
+
+| Phương pháp | Đạt / số tình huống | Tỷ lệ (%) |
 |---|---|---|
-| Chat | Cùng chủ thể, hội thoại và nhánh; chống trùng; dừng và chỉnh sửa không ghi kết quả muộn | Bảo vệ tính nhất quán của trao đổi |
-| Agent riêng | Chỉ gọi công cụ được cấp; kiểm phiên bản; bằng chứng còn quyền; không tự nâng ngân sách | Ràng buộc mức tự chủ |
-| Nhóm Agent | Một lần thực hiện đang giữ mỗi công việc; phụ thuộc chờ kết quả đã lưu; kết quả gắn đúng người và việc | Bảo vệ điều phối và dữ liệu dùng chung |
-| Trợ lý Sổ tay | Lịch sử theo trang/luồng; ghi có điều kiện; chèn kiểm nội dung trang | Không trộn hoặc ghi đè ngữ cảnh |
-| Quyết định học tập | Chấm từ đáp án máy chủ; chống ghi quan sát lặp; không dùng hỗ trợ làm bài như bằng chứng độc lập | Bảo vệ xuất xứ của hồ sơ |
-| Tệp và nguồn | Kiểm quyền, phiên bản và nguồn sinh khi tải | Không làm rò dữ liệu qua tài nguyên phụ |
+| Weakest-only | 4/32 | 12,50 |
+| Due-first | 4/32 | 12,50 |
+| LLM-only Sonnet | 25/32 | 78,13 |
+| Policy sản phẩm | 32/32 | 100,00 |
 
-### 6.7.2. Giới hạn của kiểm thử kỹ thuật
+Policy đáp ứng toàn bộ các ràng buộc đã định trong bộ phát triển, trong khi LLM-only đạt 25/32. Kết quả hỗ trợ vai trò của lớp kiểm tra điều kiện trong việc tạo hành động hợp lệ. Nó chưa chứng minh tính hữu ích sư phạm, thời điểm học tối ưu hoặc mức tiến bộ của người dùng; các mục tiêu đó cần đánh giá với chuyên gia và người học thực.
 
-Tính đúng của cơ chế kiểm quyền không làm mô hình hết nhầm lẫn. Công việc được lưu với trạng thái hoàn tất chỉ xác nhận đã có kết quả theo hợp đồng, không chứng minh kết quả đó đầy đủ hoặc tối ưu. Chất lượng phối hợp cần xét thêm mục tiêu người dùng, nội dung từng kết quả và bản tổng hợp cuối. Thử tải dài hạn và khả năng sẵn sàng quy mô lớn chưa được xác lập từ các bộ hồi quy này.
+## 6.11. Tổng hợp và phạm vi kết luận
 
-## 6.8. Kết quả sản phẩm học tập và media
+Bảng 6.17. Tổng hợp theo ba trọng tâm đề tài
 
-Sản phẩm Study được kiểm ở hai cấp: hợp đồng đầu ra và tệp hoặc nội dung thực tế. Quiz cần đáp án cùng cơ chế chấm; bảng so sánh cần nhiều nguồn đọc được; audio và video cần tệp tải được, giải mã được và nội dung phù hợp nguồn. Trạng thái tác vụ hoàn tất không thay thế đánh giá sư phạm hoặc kiểm tra tệp xuất.
-
-Các phép đo media lịch sử ghi nhận MP3 dài 370,872 giây và MP4 dài 241,084 giây với 15 ảnh. Chúng xác nhận những tệp cụ thể đã được tạo và đọc ở thời điểm đo, không chứng nhận mọi cấu hình sinh hiện hành. Các lần sinh video khác có lỗi và chưa có bằng chứng đủ để kết luận độ ổn định trên mọi đầu vào. Vì vậy, báo cáo không dùng số loại sản phẩm hỗ trợ để suy ra tỷ lệ sinh thành công hoặc chất lượng giảng dạy.
-
-Đối với cá nhân hóa, hoàn thành một bài tự luyện không tự trở thành quan sát năng lực nếu đáp án đã được trợ lý cung cấp. Hồ sơ chỉ được cập nhật theo loại tín hiệu và nguồn phù hợp. Ranh giới này giúp tránh tạo tiến bộ giả từ việc sử dụng tính năng sinh nội dung.
-
-## 6.9. Phân tích lỗi và các nguy cơ đối với tính hợp lệ
-
-Về truy hồi, fusion cố định giúp một số câu ảnh nhưng làm giảm câu văn bản. Về verification, Critic còn false positive nên có thể giữ lại ít nội dung hữu ích hơn mong muốn. Về learner state, tín hiệu ít hoặc khác chủ đề không đủ để kết luận điểm yếu. Các nguyên nhân này cần can thiệp khác nhau; không thể xử lý chung bằng tăng quota hoặc hạ ngưỡng chấp nhận.
-
-Về hiệu lực nội tại, các lượt Auto khác model, cache khác trạng thái hoặc budget không đồng nhất có thể gây sai lệch so sánh. Về hiệu lực cấu trúc, token overlap/citation locator matching chưa đo entailment; rule compliance chưa đo lợi ích học. Về khái quát, tập nhỏ, chủ yếu tiếng Anh và candidate scope chưa đại diện toàn kho học liệu tiếng Việt. Về thống kê, nhiều câu cùng nguồn hoặc cùng họ template không phải quan sát độc lập hoàn toàn.
-
-Về vận hành, phạm vi còn cần hoàn thiện gồm các API tương thích cũ, thư viện phụ thuộc, quản lý bí mật và khả năng chịu tải, phục hồi dài hạn. Các hạng mục này được đưa vào hướng nghiên cứu và mở rộng tiếp theo.
-
-## 6.10. Tổng hợp kết quả theo câu hỏi nghiên cứu
-
-Bảng 6.11. Mức bằng chứng của các câu hỏi nghiên cứu
-
-| Câu hỏi | Kết quả đã quan sát | Kết luận trong phạm vi dữ liệu |
+| Trọng tâm | Kết quả được ghi nhận | Phạm vi kết luận |
 |---|---|---|
-| RQ1: Truy hồi đa phương thức | Fusion ảnh/bảng tăng ở nhóm chỉ ảnh nhưng Recall@5 chung thấp hơn kết hợp văn bản; khoảng tin cậy chênh lệch chứa 0 | Chưa chứng minh cải thiện chung hoặc hỏi đáp toàn kho |
-| RQ2: Kiểm chứng | RAGTruth có recall 83,33% nhưng precision 35,71% trên 30 response | Có khả năng phát hiện lỗi, còn báo nhầm; chưa chứng minh ưu thế so baseline paper |
-| RQ3: Phối hợp nhiều bước | Có công việc độc lập và trao đổi thật; các lượt nhóm vẫn có hết ngân sách và lỗi tổng hợp hoặc provider | Cơ chế nhóm đã hiện thực, độ ổn định và lợi ích so một tác tử chưa được chứng minh đầy đủ |
-| RQ4: Quyết định cá nhân | Beta giảm Brier so cách tính cũ, chưa tốt bằng logistic; bộ ràng buộc tổng hợp có kết quả phù hợp đặc tả | Có bằng chứng ước lượng và tuân thủ điều kiện; chưa chứng minh hành động tối ưu hoặc learning gain |
+| Học liệu đa phương thức | 420 câu truy hồi; 140 câu QA x7 cấu hình; ảnh và bảng gốc | Tác động phụ thuộc dạng câu hỏi và cấu hình hợp nhất |
+| AI đa tác tử tự chủ | Vòng công cụ có giới hạn; task độc lập; ba worker chồng thời gian trong tình huống tích hợp | Xác nhận cơ chế thực thi; không chứng minh nhóm luôn hơn một tác tử |
+| Quyết định học tập cá nhân | Dự đoán lịch sử người học và tuân thủ ràng buộc hành động | Phân biệt khả năng dự đoán, hợp lệ hành động và hiệu quả học tập |
 
-Các cấu hình nội bộ trên ba câu hỏi chỉ cung cấp phép thử chức năng nhỏ. Chưa có đối sánh hoàn chỉnh với Self-RAG, CRAG và MAIN-RAG trong cùng giao thức. Do đó, báo cáo không kết luận hệ thống vượt các phương pháp này. Những kết quả âm và các lượt không hoàn tất là một phần của đánh giá, không bị thay bằng các ví dụ trình diễn thuận lợi.
+Đánh giá giữ riêng ba tầng: đo chất lượng thành phần, đối sánh QA có kiểm soát và quan sát tích hợp sản phẩm. Model cố định được dùng cho bảng QA; chế độ Auto của sản phẩm phục vụ vận hành và không được ghép vào cùng bảng như thể cùng mô hình. Các lượt dùng model khác không thay thế số liệu của lượt chính.
 
-## 6.11. Đánh giá tích hợp trên workspace thư viện mini
-
-### 6.11.1. Dữ liệu và thiết kế tình huống
-
-Workspace đánh giá gồm tám học liệu tổng hợp ở các định dạng Markdown, Word, CSV, Excel, PDF, văn bản và hai ảnh sơ đồ/giao diện. Nội dung mô tả một bài toán thiết kế thư viện mini, có chính sách hiện hành, bản nháp cũ, quy tắc mượn chưa đầy đủ, ma trận quyền và mô hình dữ liệu. Bốn Agent mang vai trò trưởng nhóm, phân tích yêu cầu, thiết kế dữ liệu và kiểm tra. Kỹ năng hướng dẫn phương pháp đọc, đối chiếu và báo giới hạn, không chứa đáp án kỳ vọng của ca kiểm.
-
-Bộ tình huống kiểm dữ kiện có nguồn, phần chưa được quyết định, yêu cầu thông tin riêng, xung đột phiên bản, giới hạn nguồn được chọn, đọc bảng quyền, đối chiếu ảnh với bảng, nhận diện chi tiết chỉ có trong ảnh, phân công kiểm tra biên và tư vấn học khi thiếu hồ sơ. Đáp án kỳ vọng không được đưa vào kho học liệu. Bộ này do AI hỗ trợ xây dựng và rà soát, thuộc đánh giá phát triển; chưa phải tập kiểm độc lập có nhãn chuyên gia.
-
-### 6.11.2. Điều kiện chạy và cách đọc kết quả
-
-Mô hình sinh được giữ là gemini-3.1-flash-lite; tổng hạn mức đầu vào của một lượt là 32.000 token. Đợt đầu cho phép bốn lần gọi công cụ. Các đợt nhóm tiếp theo cho phép tám lần gọi, giữ hạn mức token. Vì điều kiện thay đổi và có tái kiểm câu hỏi cũ, các đợt không được gộp thành một tỷ lệ độ chính xác. Một số ca nhóm yêu cầu tối đa 16 bước trong miền tham số cho phép; giá trị này khác mặc định tám bước của sản phẩm.
-
-Kết quả được phân thành đạt, đạt một phần, không đạt nội dung và lỗi thực thi. Đạt nội dung đòi hỏi đáp ứng yêu cầu cùng căn cứ phù hợp; đạt một phần thể hiện thiếu một điều kiện dù có dữ kiện đúng. Lỗi provider hoặc quota được giữ trong số yêu cầu đã thử và báo riêng với lỗi nội dung. Bộ dò từ khóa chỉ hỗ trợ sàng lọc, không được dùng thay đánh giá đáp án.
-
-Bảng 6.12. Đợt đánh giá đầu: 36 tình huống với bốn lần gọi công cụ
-
-| Bề mặt | Số lượt | Đạt | Một phần | Không đạt | Lỗi |
-|---|---|---|---|---|---|
-| Chat | 9 | 5 | 3 | 1 | 0 |
-| Agent riêng | 10 | 3 | 5 | 0 | 2 |
-| Nhóm Agent | 9 | 2 | 2 | 4 | 1 |
-| Trợ lý Sổ tay | 8 | 4 | 2 | 0 | 2 |
-
-Bảng 6.13. Các đợt nhóm bổ sung với tám lần gọi công cụ
-
-| Đợt | Số lượt | Đạt | Một phần | Không đạt | Lỗi |
-|---|---|---|---|---|---|
-| Đợt bổ sung 1 | 2 | 0 | 0 | 0 | 2 |
-| Đợt bổ sung 2 | 5 | 2 | 0 | 1 | 2 |
-| Đợt bổ sung 3 | 1 | 0 | 0 | 1 | 0 |
-| Đợt bổ sung 4 | 2 | 0 | 0 | 0 | 2 |
-
-Tổng cộng có 46 lượt thử qua các điều kiện và mục tiêu phát triển khác nhau. Không có tỷ lệ đạt chung được suy ra từ tổng này. Một số lượt kiểm lại câu hỏi đã dùng và một số lượt chịu thay đổi nhận diện ý định; các kết quả không được dùng như 46 mẫu kiểm độc lập.
-
-### 6.11.3. Phân tích theo bề mặt tương tác
-
-Chat và Agent riêng có trường hợp trả đúng chính sách mượn, phân biệt phiên bản và đọc bảng quyền. Một số câu ảnh đọc đúng chi tiết nhưng thiếu trích dẫn đã lưu hoặc chưa đối chiếu đầy đủ nguồn thứ hai. Trợ lý Sổ tay có câu trả lời đúng nguồn, đồng thời còn trường hợp thêm hướng dẫn dư hoặc lỗi nhà cung cấp. Vì vậy, đúng một dữ kiện không đồng nghĩa đáp ứng toàn bộ yêu cầu.
-
-Ở nhóm Agent, có lượt thành viên trả đúng kết quả và trưởng nhóm tổng hợp thành công. Tuy nhiên, các nhiệm vụ phức tạp hơn vẫn có trường hợp hết ngân sách hoặc không có đáp án cuối. Có ba lần thực hiện chồng lấp về thời gian chứng minh khả năng chạy song song, nhưng chưa chứng minh ba nhiệm vụ cùng hoàn thành đúng. Các kết quả công việc đã lưu được phân biệt với trạng thái thành công của lượt gốc.
-
-Ca tư vấn học trong workspace cũng cho thấy giới hạn về tính phù hợp: có câu trả lời tránh bịa năng lực nhưng đưa bài tập quá chung hoặc chỉ tóm tắt tài liệu thay vì đáp ứng thời lượng luyện tập. Điều này khác lỗi tạo quan sát giả và cần được đo bằng độ phù hợp với nhiệm vụ. Kết quả tổng hợp chưa đủ để chứng nhận nhóm ổn định hoặc mọi bề mặt tương đương chất lượng.
-
-### 6.11.4. Nguy cơ đối với tính hợp lệ
-
-Các câu hỏi cùng workspace chia sẻ nhiều học liệu và quy tắc nên không phải toàn bộ quan sát độc lập. Tái kiểm sau điều chỉnh được xem là dữ liệu phát triển, không phải một tập kiểm mới. Quota và tải nhà cung cấp có thể làm thay đổi tỷ lệ hoàn tất. Mẫu nhỏ, nhãn do AI hỗ trợ và điều kiện ngân sách khác nhau giới hạn khả năng suy rộng; báo cáo không dùng các lượt này để khẳng định khác biệt có ý nghĩa thống kê hoặc hiệu quả sư phạm.
+Phạm vi nghiên cứu gồm các tập con công khai và tình huống phát triển. Các bản điều chỉnh khác phương pháp gốc về môi trường, công cụ hoặc cách triển khai; P0/P1 không đại diện cho toàn bộ vòng đời của Agent Team. Độ phủ đáp án giữa các cấu hình khác nhau, nên EM/F1 được diễn giải là chỉ số vận hành trên toàn mẫu, không là độ đúng có điều kiện của một bộ đáp án đầy đủ. Phân tích khám phá và quan sát một tình huống không thiết lập quan hệ nhân quả hoặc mức sẵn sàng triển khai quy mô lớn.
 
 # CHƯƠNG 7. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
 
-## 7.1. Kết quả của đề tài
+## 7.1. Kết quả đạt được
 
-TheDocAI hiện thực một hệ thống web kết nối quản lý học liệu, hỏi đáp có nguồn, tác tử độc lập, nhóm tác tử và hỗ trợ quyết định học tập. Học liệu được chuẩn hóa thành đơn vị bằng chứng giữ nguồn và vị trí; các dịch vụ truy hồi và kiểm chứng được dùng chung nhưng quyền, lịch sử và bộ nhớ vẫn được cô lập theo phạm vi. Người dùng có thể sử dụng Chat, Agent riêng, nhóm hoặc Trợ lý Sổ tay tùy mục tiêu.
+Đề tài xây dựng TheDocAI như một hệ thống web tích hợp quản lý học liệu, hỏi đáp có bằng chứng, tác tử độc lập, nhóm tác tử và hỗ trợ quyết định học tập cá nhân. Học liệu văn bản, bảng và ảnh được gắn nguồn và định vị; quyền, lịch sử và bộ nhớ được phân tách theo người dùng, workspace và tác tử. Các bề mặt tương tác dùng chung dịch vụ nền nhưng giữ mục tiêu và phạm vi riêng.
 
-Bảng 7.1. Kết quả theo ba trọng tâm và giới hạn đánh giá
+Kết quả nghiên cứu gồm phép đo truy hồi trên 420 câu MultiModalQA, đối sánh bảy cấu hình QA trên cùng 140 câu, kiểm chứng 150 phản hồi RAGTruth, dự đoán trên 3.334 tương tác test của 118 người học và bộ 32 tình huống quyết định. Tình huống nhóm quan sát ba thành viên thực thi độc lập và có thời gian chồng nhau trong ngân sách chung. Mỗi kết quả được diễn giải đúng nhiệm vụ và đơn vị đánh giá.
 
-| Trọng tâm | Kết quả hiện thực | Bằng chứng đánh giá | Giới hạn còn lại |
-|---|---|---|---|
-| AI đa tác tử tự chủ | Vòng lặp hành động, công cụ có quyền, nhóm có bảng nhiệm vụ và thành viên độc lập | Kiểm bất biến thực thi và các tình huống tích hợp có kết quả lưu | Chưa chứng minh lợi ích chất lượng hoặc ổn định của nhóm trên tập lớn cùng ngân sách |
-| Phân tích học liệu đa phương thức | Biểu diễn có nguồn, ảnh/bảng native, chỉ mục và định vị bằng chứng | MultiModalQA candidate retrieval và các ca đọc bảng/ảnh | Chưa có QA đầu cuối toàn corpus; fusion cố định chưa cải thiện chung |
-| Quyết định học tập cá nhân | Quan sát có nguồn, ước lượng trạng thái, chẩn đoán và ràng buộc hành động | Cognitive Tutor replay và tình huống tuân thủ điều kiện | Chưa có nhãn hành động tối ưu và thử nghiệm learning gain |
-| Sản phẩm tích hợp | Bốn bề mặt tương tác, lưu lịch sử, kiểm quyền và thao tác tệp | Hồi quy, kiểm trình duyệt và các lượt mô hình thật được phân loại | Chưa bảo đảm mọi đầu ra hoặc mọi dịch vụ ngoài đều thành công |
+## 7.2. Đóng góp của đề tài
 
-## 7.2. Đóng góp kỹ thuật và ý nghĩa nghiên cứu
+Đóng góp chính là kiến trúc tích hợp bằng chứng đa phương thức, vòng tác tử có quyền và ngân sách, trạng thái task bền vững và quyết định học tập có căn cứ. So với chat sinh văn bản thông thường, hệ thống bổ sung truy xuất nguồn có định vị, kiểm chứng trước công bố, thực thi công cụ theo phạm vi và tách trạng thái người học khỏi nội dung đối thoại.
 
-Đóng góp kỹ thuật nằm ở cách liên kết bằng chứng đa phương thức, điều phối có trạng thái và quyết định học tập có ràng buộc. Hệ thống làm rõ dữ liệu nào là ngữ cảnh, dữ liệu nào là bằng chứng và điều kiện nào cho phép công bố hoặc thực hiện hành động. Các ranh giới này có ý nghĩa thực tiễn đối với ứng dụng học tập, nơi một câu trả lời thuyết phục chưa đủ để thay thế nguồn và quan sát năng lực.
+Nhóm tác tử không được hiện thực bằng việc một model viết nhiều vai trong cùng câu trả lời. Trưởng nhóm phụ trách phân công và tổng hợp; thành viên có ngữ cảnh thực thi riêng, công việc được claim và kết quả được lưu độc lập. Cơ chế này tạo khả năng quan sát và kiểm soát quy trình, còn lợi ích chất lượng phải được đánh giá bằng số liệu thay vì suy từ số lượng thành viên.
 
-Kiến trúc nhóm tách trách nhiệm lập việc của trưởng nhóm khỏi vòng lặp thực hiện của thành viên. Công việc, phụ thuộc, quyền giữ xử lý và kết quả được lưu như trạng thái nghiệp vụ, giúp quan sát quá trình phối hợp và bảo vệ tính nhất quán. Trách nhiệm tổng hợp cuối vẫn thuộc trưởng nhóm; quyền tự chủ của thành viên không loại bỏ yêu cầu kiểm chứng hoặc điều phối tài nguyên chung.
+Các phép đo cung cấp những kết luận có điều kiện: RAG có nguồn tốt hơn chat không nguồn trong lượt QA chính; công cụ ảnh hữu ích cho thiết kế có nhu cầu thị giác; SAKT dự đoán tốt hơn Beta theo các chỉ số test; lớp ràng buộc giúp bảo đảm hành động học đáp ứng đặc tả. Đồng thời, số liệu không hỗ trợ khẳng định nhiều tác tử hoặc hợp nhất mọi phương thức luôn tốt hơn cấu hình đơn giản.
 
-Về nghiên cứu, thực nghiệm thành phần cung cấp cả kết quả thuận lợi và kết quả chưa cải thiện. Thêm phương thức ảnh/bảng có thể tăng khả năng giải quyết câu hỏi thị giác nhưng cũng làm giảm truy hồi chung khi hợp nhất chưa phù hợp. Kiểm chứng có thể phát hiện lỗi nhưng đồng thời báo nhầm. Ràng buộc hành động giúp tránh một số đề xuất không hợp lệ nhưng chưa chứng minh hiệu quả học tập. Các phát hiện này xác định điều kiện cần đánh giá thay vì khẳng định ưu thế từ số lượng tác tử.
+## 7.3. Phạm vi nghiên cứu
 
-## 7.3. Hạn chế
+Thực nghiệm dựa trên các tập con công khai đã tiếp xúc trong phát triển, các adapter được điều chỉnh và một số tình huống tích hợp. Phạm vi đó khác một đánh giá đa miền trên tập kiểm mới hoặc một thử nghiệm quy mô lớn với người học. Các khoảng tin cậy và phép phân tích độ nhạy giúp lượng hóa sự bất định nhưng không loại bỏ giới hạn chọn mẫu và khác biệt môi trường.
 
-Hạn chế thứ nhất là phạm vi thực nghiệm. Đối sánh nội bộ hiện có mẫu nhỏ; phép đo truy hồi không thay phép đo đáp án đầu cuối; chưa tái lập đủ các baseline nghiên cứu trong cùng điều kiện. Việc chưa có đánh giá độc lập và nhãn chuyên gia làm giới hạn kết luận về mức hữu ích, chất lượng sư phạm và hành động tối ưu.
-
-Hạn chế thứ hai là độ ổn định của tương tác nhiều tác tử. Chi phí ngữ cảnh và kiểm chứng cùng chia ngân sách với các tác vụ thành viên. Lỗi quota, provider hoặc thiếu phần tổng hợp có thể khiến yêu cầu không hoàn tất dù đã có một số kết quả đúng. Lưu bền và phục hồi có điều kiện bảo vệ trạng thái, nhưng không làm mất các giới hạn tài nguyên hoặc bảo đảm thành công.
-
-Hạn chế thứ ba là mức hiểu đa phương thức và media. Hệ thống có kênh ảnh và bảng độc lập, nhưng audio chủ yếu đi qua phiên âm và chưa có xử lý video liên tục native. Chức năng sinh media có điều kiện kỹ thuật và chất lượng riêng; một tệp lịch sử hợp lệ không chứng nhận mọi lượt sinh mới. Sản phẩm chưa được đánh giá đủ để kết luận mức sẵn sàng vận hành công khai quy mô lớn.
+Dự đoán kết quả làm bài và tuân thủ ràng buộc chưa phải bằng chứng về hiệu quả học tập có tính nhân quả. Kiểm chứng response-level chưa thay cho đánh giá span-level hoặc thẩm định sư phạm. Quy trình Agent Team đã có bằng chứng thực thi trong tình huống quan sát, nhưng chưa suy ra ưu thế tốc độ hoặc chất lượng trước mọi cấu hình lead-only và tuần tự.
 
 ## 7.4. Hướng nghiên cứu tiếp nối
 
-Ưu tiên đánh giá là xây dựng tập kiểm mới theo nhóm nhiệm vụ và phương thức, khóa cấu hình trước chạy, so sánh theo từng câu hỏi và báo khoảng tin cậy phù hợp đơn vị độc lập. Baseline nội bộ và bản vận dụng phương pháp paper cần được ghi đúng tên; các điểm không thể đồng nhất về mô hình, nguồn hoặc ngân sách cần được công bố thay vì che trong một bảng tổng hợp.
+Hướng tiếp nối gồm tập trung truy hồi theo phương thức của câu hỏi, kiểm chứng có hiệu chuẩn để cân bằng phát hiện và cảnh báo nhầm, giảm ngữ cảnh lặp giữa các tác tử và đo các đối chứng điều phối trong cùng ngân sách. Đánh giá cần mở rộng sang tập kiểm độc lập và nhiều seed, đồng thời công bố rõ các điều chỉnh so với phương pháp gốc.
 
-Khảo sát loại bỏ thành phần nên kiểm riêng Critic, truy hồi sửa sai, kênh ảnh/bảng, cơ chế phối hợp và điều kiện quyết định học tập. Ngoài tính đúng và trích dẫn, cần đo token, độ trễ, tỷ lệ hoàn tất và từ chối nhầm. Giải pháp nhiều tác tử chỉ có ý nghĩa khi lợi ích nhiệm vụ tương xứng với chi phí và độ phức tạp tăng thêm.
-
-Đối với cá nhân hóa, bước tiếp theo là đánh giá hành động bằng nhãn chuyên gia và nghiên cứu người học tự nguyện với đối chứng phù hợp. Chỉ sau thiết kế đó mới xem xét kết luận về cải thiện kết quả học tập. Đối với hệ thống, hướng tối ưu là giảm lặp ngữ cảnh, dự trù tài nguyên chính xác hơn và mở rộng đánh giá phục hồi mà vẫn giữ quyền cùng điều kiện công bố.
+Đối với cá nhân hóa, cần bổ sung nhãn hành động từ chuyên gia và nghiên cứu người học tự nguyện với đối chứng phù hợp. Từ đó mới xem xét tác động đến mức độ ghi nhớ, thời gian học, khả năng hoàn thành mục tiêu và mức chấp nhận khuyến nghị. Các kết quả hiện tại là cơ sở kỹ thuật và thực nghiệm cho bước đánh giá này.
 
 ## 7.5. Kết luận
 
-Đề tài đã xây dựng TheDocAI như một hệ thống hỗ trợ phân tích học liệu và tư vấn học tập với mức tự chủ có kiểm soát. Kiến trúc kết nối vòng lặp tác tử, cộng tác nhóm, bằng chứng đa phương thức và quan sát học tập có nguồn trong một sản phẩm thống nhất. Các chức năng được hiện thực đi kèm kiểm tra ranh giới quyền, trạng thái và lưu trữ; kết quả thực nghiệm được phân biệt với minh họa chức năng.
-
-Các số liệu hiện có chưa đủ để khẳng định hệ thống vượt các phương pháp nghiên cứu liên quan, nhóm tác tử luôn tốt hơn một tác tử hoặc người học tiến bộ nhờ sử dụng sản phẩm. Kết quả của đề tài là nền tảng tích hợp cùng các phép đo có phạm vi rõ, cho phép nhận diện những điều kiện hiệu quả và các giới hạn cần tiếp tục kiểm chứng. Đây là cơ sở để phát triển một trợ lý học tập có trách nhiệm, trong đó chất lượng được đánh giá bằng căn cứ và kết quả nhiệm vụ thay vì chỉ bằng sự trôi chảy của câu trả lời.
+TheDocAI hiện thực một cách tiếp cận tự chủ có kiểm soát cho phân tích học liệu đa phương thức và hỗ trợ quyết định học tập cá nhân. Giá trị của đề tài nằm ở sự liên kết giữa bằng chứng, quyền thực thi, trạng thái phối hợp và thông tin người học trong một sản phẩm thống nhất. Báo cáo phân biệt kết quả hiện thực, chất lượng đo được và hiệu quả học tập cần nghiên cứu, tạo cơ sở minh bạch cho việc sử dụng và phát triển hệ thống.
 
 # TÀI LIỆU THAM KHẢO
 
@@ -5237,3 +5204,10 @@ Các số liệu hiện có chưa đủ để khẳng định hệ thống vư�
 
 [11] D. Chen, A. Fisch, J. Weston và A. Bordes, “Reading Wikipedia to Answer Open-Domain Questions,” ACL, 2017, tr. 1870–1879. DOI: 10.18653/v1/P17-1171. https://aclanthology.org/P17-1171/.
 
+
+
+[12] Shalini Pandey; George Karypis, "A Self-Attentive model for Knowledge Tracing," Proceedings of the 12th International Conference on Educational Data Mining (EDM 2019), 2019. https://arxiv.org/abs/1907.06837
+
+[13] Zhengyuan Yang; Linjie Li; Jianfeng Wang; Kevin Lin; Ehsan Azarnasab; Faisal Ahmed; Zicheng Liu; Ce Liu; Michael Zeng; Lijuan Wang, "MM-REACT: Prompting ChatGPT for Multimodal Reasoning and Action," arXiv preprint, 2023. https://arxiv.org/abs/2303.11381
+
+[14] Adam Fourney; Gagan Bansal; Hussein Mozannar; Cheng Tan; Eduardo Salinas; Erkang (Eric) Zhu; Friederike Niedtner; Grace Proebsting; Griffin Bassman; Jack Gerrits; Jacob Alber; Peter Chang; Ricky Loynd; Robert West; Victor Dibia; Ahmed Awadallah; Ece Kamar; Rafah Hosn; Saleema Amershi, "Magentic-One: A Generalist Multi-Agent System for Solving Complex Tasks," arXiv preprint, 2024. https://arxiv.org/abs/2411.04468

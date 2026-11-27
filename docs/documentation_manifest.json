@@ -8,7 +8,7 @@
   "audit": "docs/cleanup/documentation_audit.json",
   "manifest_self_excluded": true,
   "snapshot_provenance": "Original report manifests are unchanged. Paths to archived inputs resolve through archived_docs.json rather than rewritten historical claims.",
-  "file_count_excluding_manifest": 975,
+  "file_count_excluding_manifest": 1005,
   "files": [
     {
       "path": "docs/API_REFERENCE.md",
@@ -17,13 +17,13 @@
     },
     {
       "path": "docs/CODEBASE_INVENTORY.md",
-      "bytes": 140563,
-      "sha256": "8a2bc07c7c1e29f3cea632fc8b05417058ec8d192cf2791b77851c48a01711ff"
+      "bytes": 140756,
+      "sha256": "177c68335368b84aeb0b9845e9acb1f55f8bf8c42fa223d2088d5f0b5bdd2d08"
     },
     {
       "path": "docs/DOCUMENTATION_CATALOG.md",
-      "bytes": 110369,
-      "sha256": "2a41b54e9c6b4d77d165352273a16756d998084559d22c706d894f6b93e6437d"
+      "bytes": 112310,
+      "sha256": "08cb5464c6c28fd2b466ca9964cb12ff7b813656786a1b4582c548995841dba5"
     },
     {
       "path": "docs/DOCUMENTATION_STATUS.md",
@@ -426,6 +426,26 @@
       "sha256": "3450437537fcd9ee68d55b1363d6938146bb7d8790c15d87f00ed3bec72ecdb5"
     },
     {
+      "path": "docs/presentation/GHI_CHU_THUYET_TRINH_THEDOCAI.docx",
+      "bytes": 51237,
+      "sha256": "85fcb33e17fb86c11d73b34597e43031ce806ed24a009451a9c1b5a86ac11117"
+    },
+    {
+      "path": "docs/presentation/THEDOCAI_THUYET_TRINH_BAO_VE_CUOI_KY.pdf",
+      "bytes": 755875,
+      "sha256": "2fad578d6645d49a9f9f296b07875934e034cef5721487869e9506422a63203d"
+    },
+    {
+      "path": "docs/presentation/THEDOCAI_THUYET_TRINH_BAO_VE_CUOI_KY.pptx",
+      "bytes": 331076,
+      "sha256": "84279bb4f6de1b61998950eefa98a76f959ab0247d67e8291e5670af89e236df"
+    },
+    {
+      "path": "docs/presentation/presentation_manifest.json",
+      "bytes": 50230,
+      "sha256": "87e98c0495e56712fd3aa1ba90509f3ccecfa698f1191b12b9b38c00faac4768"
+    },
+    {
       "path": "docs/reports/README.md",
       "bytes": 836,
       "sha256": "c0917e1637a550c5849336a84e081e2d76ce092da10be970554e60bfe5b43666"
@@ -452,8 +472,8 @@
     },
     {
       "path": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
-      "bytes": 275776,
-      "sha256": "42239307e75f708b68066c37735e44554e48a8cd5d42ff6613cd846d7ba74673"
+      "bytes": 291150,
+      "sha256": "61f106d807da326ff6c2a9e27172fc170f6dcfb9ba79e221a4ec6f8f8a55e066"
     },
     {
       "path": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md",
@@ -497,18 +517,18 @@
     },
     {
       "path": "docs/reports/final/BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx",
-      "bytes": 21164797,
-      "sha256": "4d602c2bc3481effe64df543febe0c54ed4a44ed8089b5af703b64a9557ee040"
+      "bytes": 21063441,
+      "sha256": "e8828ddf5e57bc22c25a62757236ca1fd0022bc5ce32b6c0662fc9adf935f7be"
     },
     {
       "path": "docs/reports/final/BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.pdf",
-      "bytes": 20490895,
-      "sha256": "1ba710d66901e5576f2a80830124ee0ba1cb3577479065bfe846f93f9d7d6d64"
+      "bytes": 20460725,
+      "sha256": "b44b1651878a0b05cf73c27e64f0627bd31e6ba5e11da7f8a7423bc6158c3be9"
     },
     {
       "path": "docs/reports/final/BAO_CAO_CUOI_KY_THEDOCAI.md",
-      "bytes": 437353,
-      "sha256": "0f9f37aad62f212e7af072205acab9f23652306cb77c158224f628e425fe69cc"
+      "bytes": 428685,
+      "sha256": "fe0d53bd23d4ede7fd1d31060288577241d58b7da7f13bbb188cd71f12851e81"
     },
     {
       "path": "docs/reports/final/KIEM_TRA_DONG_BO_KIEN_TRUC_2026_11_26.md",
@@ -517,13 +537,13 @@
     },
     {
       "path": "docs/reports/final/README.md",
-      "bytes": 2481,
-      "sha256": "f30adaf603a996b8403b6d17f4e41149262bb5e67790d4d83da6645facef8f1b"
+      "bytes": 2715,
+      "sha256": "42f73a26636439d1baa64941b0f8c424296834b10829b0b0e6245ed779fbd547"
     },
     {
       "path": "docs/reports/final/architecture_consistency.json",
-      "bytes": 158672,
-      "sha256": "6a84ebfd5c9a81e3f6457563218d145cc33c4376c4173b05dba174e7d9465632"
+      "bytes": 158503,
+      "sha256": "fc4ba0c4288583290faa49de611b7336a3107f2d8fd48df54d19e9cef52aad16"
     },
     {
       "path": "docs/reports/final/assets/01_sources.png",
@@ -1936,6 +1956,16 @@
       "sha256": "a69c26d2d3bd6e96cbced90de8558fffcc49211836486590c8ce022975532f98"
     },
     {
+      "path": "docs/reports/final/assets/measurements/critic_current.png",
+      "bytes": 38314,
+      "sha256": "759868189fae5cbf75e7bb974fcade47f8878b18865b9be2c791cfe833977148"
+    },
+    {
+      "path": "docs/reports/final/assets/measurements/learner_current.png",
+      "bytes": 53992,
+      "sha256": "7857dd4b492632bae84264c5080900c83191613bbaa11718279b299576b494c8"
+    },
+    {
       "path": "docs/reports/final/assets/measurements/learning_state_and_decision_constraints.png",
       "bytes": 94254,
       "sha256": "6afed28fe353cb9e8b0452233cb92ae28a3a2848f406736c8d4467b67e32dc95"
@@ -1951,9 +1981,19 @@
       "sha256": "c0d8d80d433626ce2d08876e890b482a99224a94c53c2ff88d70252a23aee8e6"
     },
     {
+      "path": "docs/reports/final/assets/measurements/qa_current.png",
+      "bytes": 42276,
+      "sha256": "14da3c2fbc1ddba45101d0eb737ea543629ec43b5a0ab58620e3efed4776f36c"
+    },
+    {
       "path": "docs/reports/final/assets/measurements/ragtruth_test_confusion.png",
       "bytes": 52435,
       "sha256": "31c88d8dc353b04c0fc7ee51789d0b50b2240740289f4e139f886a9df7fa2140"
+    },
+    {
+      "path": "docs/reports/final/assets/measurements/retrieval_current.png",
+      "bytes": 42791,
+      "sha256": "7d6a1e0a28d8d2bf6a6e3dd19db3347422891b2eee38116f89affe11224dcfa4"
     },
     {
       "path": "docs/reports/final/assets/print_figures_manifest.json",
@@ -2717,13 +2757,13 @@
     },
     {
       "path": "docs/reports/final/document_checks.xml",
-      "bytes": 6716,
-      "sha256": "0535c7a709d027109c1a16f13b036aa430c748c7f386a356659d026c549ae21b"
+      "bytes": 621,
+      "sha256": "b57a3f0e007ca0fcc9652650784f3e3230e8c0400c272b763aa24e59ac0bc447"
     },
     {
       "path": "docs/reports/final/pdf_quality.json",
-      "bytes": 720,
-      "sha256": "897cf2214730567240cac9d91cae25be4682ee2d25fbd0fe52fd492241d8a334"
+      "bytes": 628,
+      "sha256": "f4c586aeb48db5d494cf8576273ea79a62dc44d4be971fe61438923c711fbad3"
     },
     {
       "path": "docs/reports/final/preview/page_001.png",
@@ -3032,8 +3072,8 @@
     },
     {
       "path": "docs/reports/final/report_manifest.json",
-      "bytes": 48417,
-      "sha256": "6bfb9e2785f20b4465e57147aabcb613798fc3ce3ca55439399fffcbe9442c61"
+      "bytes": 49121,
+      "sha256": "888edd414b68b358bf020bc3a295288582dba6ae038a059c5fbc9368c6048571"
     },
     {
       "path": "docs/reports/final/sections/current_architecture.md",
@@ -3057,8 +3097,8 @@
     },
     {
       "path": "docs/research/README.md",
-      "bytes": 7616,
-      "sha256": "d7b423cd437c09864ed9f6e457e9e9092d7e7abfbeae76be02b94cc8d2e3bb5b"
+      "bytes": 26538,
+      "sha256": "76302ff5c52aeab463a7c73832f48f800b67f5ff3b53b747432576f4da29e86b"
     },
     {
       "path": "docs/research/TEAM_FINAL_FIX_PLAN_2026_11_27.md",
@@ -3067,13 +3107,13 @@
     },
     {
       "path": "docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
-      "bytes": 63907,
-      "sha256": "07294d20e5274fce8116ee588632528af2fa6a61d48a5cccb2fb6ecf01547ac3"
+      "bytes": 65159,
+      "sha256": "2c62cedad1b03ba0190ecd6863d5a1457cd1f6cf6685fbd39d75120740230b4b"
     },
     {
       "path": "docs/research/results/2026-11-27/README.md",
-      "bytes": 22994,
-      "sha256": "a36d58815b676796fc5dc655962ba557ddbc1af8c8a24d466de2c8772543523c"
+      "bytes": 24346,
+      "sha256": "802453dbb7ed663110ac3a2709eb9e636f0a8c8b0cb1a82c1d128380a572922d"
     },
     {
       "path": "docs/research/results/2026-11-27/actor_action_parser_integration_v1.json",
@@ -3139,6 +3179,26 @@
       "path": "docs/research/results/2026-11-27/collected_capacity.json",
       "bytes": 30635,
       "sha256": "1b733e81e099de3f532f71eeaf5f3d831faa2a01fee15ffd4d53af00bbb6a563"
+    },
+    {
+      "path": "docs/research/results/2026-11-27/controlled_qa_failure_diagnostic_v1.json",
+      "bytes": 7665,
+      "sha256": "bf84e45b8bdec15e0ace01be1767aa2e203dfa63d07566636d8e5e3c5eac720b"
+    },
+    {
+      "path": "docs/research/results/2026-11-27/controlled_qa_final_cloud_attempts_v1.json",
+      "bytes": 9225,
+      "sha256": "d9f37e389e4261455c556b5d2b5ef770afb00d1a40e6d2e917a3176289fbeb39"
+    },
+    {
+      "path": "docs/research/results/2026-11-27/controlled_qa_final_cloud_attempts_v1_rows.jsonl",
+      "bytes": 83926,
+      "sha256": "6b862b109ce882f90293454c61efa626bfcd10185f90b415ed8ec5a83f5e0174"
+    },
+    {
+      "path": "docs/research/results/2026-11-27/controlled_qa_final_cloud_example_scores_v1.json",
+      "bytes": 1496,
+      "sha256": "830bca15f978cca810c6a5be50a741bbba296c737fd54ab3e47bb0e1f5ec25b4"
     },
     {
       "path": "docs/research/results/2026-11-27/controlled_qa_v10_final_bookkeeping_audit.json",
@@ -3254,6 +3314,16 @@
       "path": "docs/research/results/2026-11-27/core_matrix_source_fix_canaries_v1_receipt.json",
       "bytes": 854,
       "sha256": "3fa26f5a247046c8898a12a1072dce2ade1e75f1b970098d6b87bbe50f1a6819"
+    },
+    {
+      "path": "docs/research/results/2026-11-27/core_matrix_submission_readable_cloud_v2_receipt.json",
+      "bytes": 851,
+      "sha256": "26f3a1c1da14b5fad0469527e60189948c4044065e6c7cb9f3ee9db7ab0e5bdf"
+    },
+    {
+      "path": "docs/research/results/2026-11-27/core_matrix_submission_readable_v1_receipt.json",
+      "bytes": 985,
+      "sha256": "596b4fc8a0687d11e011ce84ed8dcb27ff515f0a37647c6492167229af5892d3"
     },
     {
       "path": "docs/research/results/2026-11-27/core_matrix_v10_final_completed_v1_receipt.json",
@@ -3407,8 +3477,8 @@
     },
     {
       "path": "docs/research/results/2026-11-27/manifest.json",
-      "bytes": 28521,
-      "sha256": "598d978c3c5cd6ddbf71456b2bc6b37b953e6144213a6a9e75c592d74f246381"
+      "bytes": 29848,
+      "sha256": "b2683d53cd8ed2dec13a7c6a93cab1608762cb0b070b61c93d79e9b654ec266c"
     },
     {
       "path": "docs/research/results/2026-11-27/mmqa-retrieval-bounded-cpu_multimodalqa_image_hashes.json",
@@ -3801,6 +3871,86 @@
       "sha256": "b2cd7e8c9fffe8f36052b2b0228fe5746fe6659d156eacdb9aefb858351b73af"
     },
     {
+      "path": "docs/research/results/2026-11-28/README.md",
+      "bytes": 5046,
+      "sha256": "6a79edb1d5ddfe3b6a871d7ccdfcd69bf2b4a978613070f153502ba086230dea"
+    },
+    {
+      "path": "docs/research/results/2026-11-28/answer_semantic_review_v1.json",
+      "bytes": 830,
+      "sha256": "04a1fc83cabe60de1c05d3d85f691679b56f6f5d07e5427cc11c18da6e8629b2"
+    },
+    {
+      "path": "docs/research/results/2026-11-28/cloud_followup_example_scores.json",
+      "bytes": 3832,
+      "sha256": "bb88d1ef7a721902506dc7875e37603f48547c8dd38713b82ce87697210d1e92"
+    },
+    {
+      "path": "docs/research/results/2026-11-28/cloud_followup_v17_v19_rows.jsonl",
+      "bytes": 151100,
+      "sha256": "3fa59aafe0a3ca0c46df31a36af82168543d96f018efcbb8bc36b32380af4d67"
+    },
+    {
+      "path": "docs/research/results/2026-11-28/followup_summary.json",
+      "bytes": 7404,
+      "sha256": "a389b4c817f956c89e587bf6295a6ead3121ce71f5ee5863bf09bfdf30aea58f"
+    },
+    {
+      "path": "docs/research/results/2026-11-28/manifest.json",
+      "bytes": 2951,
+      "sha256": "c22d322895cbeace31783b1cde735dbf3f11fddd9dd9914a0fc86b805d4915f5"
+    },
+    {
+      "path": "docs/research/results/2026-11-28/offline_host_v5.json",
+      "bytes": 4850,
+      "sha256": "3300256559ba9ade3f8d7f67667d9033973c8781c2b159d7752eb978f3836a85"
+    },
+    {
+      "path": "docs/research/results/2026-11-28/product_team_postfix_v5_audit.json",
+      "bytes": 4939,
+      "sha256": "efe8b1b7843cb0c44f35b5649bfff227b242770c836611895c6220398276c77e"
+    },
+    {
+      "path": "docs/research/results/2026-11-28/public-qa-v17-boundary-recovery_plan.json",
+      "bytes": 39166,
+      "sha256": "2d0ff5607c8f76dc8e8bb3ad4df6cb4f3ebdfd21b8c00e7124352018328d7a0a"
+    },
+    {
+      "path": "docs/research/results/2026-11-28/public-qa-v17-boundary-recovery_receipt.json",
+      "bytes": 1693,
+      "sha256": "4aafe2646e0cd2624bd66814c4a6d476425b6e6a74d611c61de2ad5402441129"
+    },
+    {
+      "path": "docs/research/results/2026-11-28/public-qa-v18-sonnet-paired_plan.json",
+      "bytes": 83008,
+      "sha256": "a16d9e65da10d2047fee370aaa2ec0c9f3550348ec1f71e35ab0d2c84bd72e0e"
+    },
+    {
+      "path": "docs/research/results/2026-11-28/public-qa-v18-sonnet-paired_receipt.json",
+      "bytes": 1402,
+      "sha256": "bd98eba2273b72e47914301180b4dd056227bb4e451644ac4265ad1a880cd215"
+    },
+    {
+      "path": "docs/research/results/2026-11-28/public-qa-v19-high-daily-citations_plan.json",
+      "bytes": 84640,
+      "sha256": "82a5c48f3bc8d7c786cced94a674ac7fa4111995b209b38f84eb96b100bb7ab1"
+    },
+    {
+      "path": "docs/research/results/2026-11-28/public-qa-v19-high-daily-citations_receipt.json",
+      "bytes": 2607,
+      "sha256": "e821559330376a43026ae8a0eaebee750b2761db678244dbe1512dd29649c0a8"
+    },
+    {
+      "path": "docs/research/results/2026-11-28/workbook_followup_receipt.json",
+      "bytes": 8448,
+      "sha256": "e170ad89948432fb7f98b966b5aef56ed80fd9942bf390d7967508ff2c669663"
+    },
+    {
+      "path": "docs/research/results/2026-11-28/workbook_quality_receipt_v2.json",
+      "bytes": 792,
+      "sha256": "46df0f0cb533a52ef60fa2a4abe2b1b939a6a318e9018325ea8c7597fff5203b"
+    },
+    {
       "path": "docs/specifications/API_TABLES_FULL_VI.md",
       "bytes": 27076,
       "sha256": "ad0d9d0499f1bbdf3a05cb4d4c9be68106a22ece6abc74a732173bec4da0c8b2"
@@ -3862,8 +4012,8 @@
     },
     {
       "path": "docs/uml/05_retrieval_rag_full_flow.puml",
-      "bytes": 8225,
-      "sha256": "33fa609e405aca6467dd8d331d712160c934238e70a6dd0299efe9b3103835d0"
+      "bytes": 8561,
+      "sha256": "f6a7ae692f76b57a047c529d6378d726a7a002822c63b7b22d7700b5f678920e"
     },
     {
       "path": "docs/uml/06_chat_full_flow.puml",
@@ -4482,13 +4632,13 @@
     },
     {
       "path": "docs/uml/retrieval_rag_full_flow.png",
-      "bytes": 372496,
-      "sha256": "ff5897733fbe363b99030c4225ac26922ee3f13cc6c976313be87405e94827c6"
+      "bytes": 384207,
+      "sha256": "6cc93323cdf1ff3c060c1f632f7766c8948e499f6988054723dfdfd293d14299"
     },
     {
       "path": "docs/uml/retrieval_rag_full_flow.svg",
-      "bytes": 95743,
-      "sha256": "74add41e8c38bbe4ead8ad0652fa51f754a8d02742633e1972c9277ac2a8181a"
+      "bytes": 97051,
+      "sha256": "5606ddd34614bf56853ffbbec287877e3b0d53c587a872289178d43702680d66"
     },
     {
       "path": "docs/uml/study_tasks_full_flow.png",
@@ -4507,13 +4657,13 @@
     },
     {
       "path": "docs/uml/surfaces/02_personal_agent_architecture.puml",
-      "bytes": 10085,
-      "sha256": "8eec0ab1c54225d76ca7884577953987b8ecdbead61a99e3a7455645755dea2c"
+      "bytes": 10722,
+      "sha256": "a8a03fe38f4a01411dfc32741884fc875eefbf9537ef97969fc785da86c80595"
     },
     {
       "path": "docs/uml/surfaces/03_agent_team_architecture.puml",
-      "bytes": 14233,
-      "sha256": "08e06ebe71d591a0f47111f6d81395d8a3ee63a8a12cf5b9f9680a46c91a4862"
+      "bytes": 14894,
+      "sha256": "cc65a0c7b465b9e6e8ca16eee9037ada802bc5b0df753d7afa8a585b9cebfe55"
     },
     {
       "path": "docs/uml/surfaces/04_notebook_assistant_architecture.puml",
@@ -4527,13 +4677,13 @@
     },
     {
       "path": "docs/uml/surfaces/agent_team_architecture.png",
-      "bytes": 555656,
-      "sha256": "7c8fbd22a9137f3a3bcc57973c841878106d885b2fba6778c1552a872158e694"
+      "bytes": 576000,
+      "sha256": "2cd2f39fa53ff7b830b89741c58f8fcb1672dd411f8560cb0eeb7fb1c2d5dfd7"
     },
     {
       "path": "docs/uml/surfaces/agent_team_architecture.svg",
-      "bytes": 69364,
-      "sha256": "b3030e9820d04134b3087acaeca6772a746315a9d3d4b60e2adb97efd4ff91ce"
+      "bytes": 71397,
+      "sha256": "685b5ce90c63919f89582923e2b6fbedccef426ac1552f227993a0fe08408d9f"
     },
     {
       "path": "docs/uml/surfaces/default_chat_architecture.png",
@@ -4557,13 +4707,13 @@
     },
     {
       "path": "docs/uml/surfaces/personal_agent_architecture.png",
-      "bytes": 382063,
-      "sha256": "e0d6524604f35a017930499db23a8d8d8a0982a6f53997f5f199c85fcf39d132"
+      "bytes": 403292,
+      "sha256": "7af03b6e4d744b6eda94073b58e78dfacfe5766a953ac7504bd81ba397366dcd"
     },
     {
       "path": "docs/uml/surfaces/personal_agent_architecture.svg",
-      "bytes": 55774,
-      "sha256": "02aef336cd2d51036c72846272ebef283f0d0ecdb3722efb32b464eb4d774ca5"
+      "bytes": 57784,
+      "sha256": "93ed7ef890987d6430d6444117770e1ba3ee6ec6c40f4290abd426cde39df9d7"
     },
     {
       "path": "docs/uml/system_architecture.png",
@@ -4887,7 +5037,7 @@
     }
   ],
   "incremental_refresh": {
-    "at_utc": "2026-11-27T09:55:03.131469+00:00",
+    "at_utc": "2026-11-27T11:01:53.184489+00:00",
     "scope": "Core research matrix/evidence and directly related docs; receipt-bound published report files when supplied, not full diagram/report content re-audit",
     "paths": [
       "docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
@@ -4904,6 +5054,10 @@
       "docs/research/results/2026-11-27/cloud-cohort-b_capacity.json",
       "docs/research/results/2026-11-27/cloud-cohort-c-sonnet_capacity.json",
       "docs/research/results/2026-11-27/collected_capacity.json",
+      "docs/research/results/2026-11-27/controlled_qa_failure_diagnostic_v1.json",
+      "docs/research/results/2026-11-27/controlled_qa_final_cloud_attempts_v1.json",
+      "docs/research/results/2026-11-27/controlled_qa_final_cloud_attempts_v1_rows.jsonl",
+      "docs/research/results/2026-11-27/controlled_qa_final_cloud_example_scores_v1.json",
       "docs/research/results/2026-11-27/controlled_qa_v10_final_bookkeeping_audit.json",
       "docs/research/results/2026-11-27/controlled_qa_v10_final_merge_provenance.json",
       "docs/research/results/2026-11-27/controlled_qa_v10_final_paired_ci.json",
@@ -4927,6 +5081,8 @@
       "docs/research/results/2026-11-27/core_matrix_primary_author_correction_v1_receipt.json",
       "docs/research/results/2026-11-27/core_matrix_scope_without_ex09_v1_receipt.json",
       "docs/research/results/2026-11-27/core_matrix_source_fix_canaries_v1_receipt.json",
+      "docs/research/results/2026-11-27/core_matrix_submission_readable_cloud_v2_receipt.json",
+      "docs/research/results/2026-11-27/core_matrix_submission_readable_v1_receipt.json",
       "docs/research/results/2026-11-27/core_matrix_v10_final_completed_v1_receipt.json",
       "docs/research/results/2026-11-27/core_matrix_v10_live_admitted_v1_receipt.json",
       "docs/research/results/2026-11-27/core_matrix_v11_posthoc_r2_v2_receipt.json",
@@ -5056,8 +5212,30 @@
       "docs/uml/surfaces/default_chat_architecture.png",
       "docs/uml/surfaces/agent_team_architecture.svg",
       "docs/uml/surfaces/agent_team_architecture.png",
+      "docs/reports/final/BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx",
+      "docs/reports/final/BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.pdf",
+      "docs/reports/final/BAO_CAO_CUOI_KY_THEDOCAI.md",
+      "docs/reports/final/README.md",
+      "docs/reports/final/report_manifest.json",
+      "docs/reports/final/architecture_consistency.json",
+      "docs/reports/final/pdf_quality.json",
+      "docs/reports/final/document_checks.xml",
+      "docs/reports/final/assets/measurements/retrieval_current.png",
+      "docs/reports/final/assets/measurements/qa_current.png",
+      "docs/reports/final/assets/measurements/critic_current.png",
+      "docs/reports/final/assets/measurements/learner_current.png",
       "docs/DOCUMENTATION_CATALOG.md"
     ],
-    "published_report_receipt_sha256": null
+    "published_report_receipt_sha256": "45b46bd3c20e8ad0ad16897cd0c253c498f6cb2cd57f9167d50cd4e92852bd30"
+  },
+  "presentation_refresh": {
+    "at_utc": "2026-11-27T11:55:02.975855+00:00",
+    "scope": "New architecture-focused defense PPTX, matching PDF, notes DOCX and bound presentation manifest.",
+    "paths": [
+      "docs/presentation/GHI_CHU_THUYET_TRINH_THEDOCAI.docx",
+      "docs/presentation/presentation_manifest.json",
+      "docs/presentation/THEDOCAI_THUYET_TRINH_BAO_VE_CUOI_KY.pdf",
+      "docs/presentation/THEDOCAI_THUYET_TRINH_BAO_VE_CUOI_KY.pptx"
+    ]
   }
 }

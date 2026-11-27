@@ -1,0 +1,184 @@
+{
+  "schema": "controlled-qa-failure-diagnostic:v1",
+  "at_utc": "2026-11-27T10:29:01.503275+00:00",
+  "source_file": "controlled_qa_v11_r2_posthoc_attempt2_cumulative_results.jsonl",
+  "source_sha256": "642fa50fc75397bc9427ea7426c4282df168296c64c79b4f9022b822c11bb2b5",
+  "original_outcomes": {
+    "answered": 462,
+    "abstained": 362,
+    "protocol_error": 28,
+    "transport_error": 128
+  },
+  "original_transport_codes": {
+    "HTTP_503": 95,
+    "CALL_TIMEOUT": 29,
+    "NO_HTTP_RESPONSE": 4
+  },
+  "diagnostic_breakdown": {
+    "http_503_unavailable": 95,
+    "timeout_recorded": 29,
+    "no_http_response": 4,
+    "outer_timeout_misclassified_as_protocol": 23,
+    "method_error_detail_lost": 5
+  },
+  "diagnostic_only": true,
+  "original_rows_or_scores_modified": false,
+  "failures_converted_to_passes": 0,
+  "timeouts": [
+    {
+      "case_id": "4c160e85504682efed9f34450e00f39a",
+      "configuration": "M05",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 60084
+    },
+    {
+      "case_id": "6d372c501004c3e448b1991f39160e99",
+      "configuration": "M03",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 30048
+    },
+    {
+      "case_id": "ae8a6762735ffea4098f1c85481cdb7d",
+      "configuration": "M04",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 30109
+    },
+    {
+      "case_id": "c44b64a3bfc1dfdc40a996e05d95cba8",
+      "configuration": "M05",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 60091
+    },
+    {
+      "case_id": "07b2f4699287ff38512d66e98b250014",
+      "configuration": "M03",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 30081
+    },
+    {
+      "case_id": "138c6dc638130b7f33d2b35a52c264fd",
+      "configuration": "M05",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 60083
+    },
+    {
+      "case_id": "554e4799ddcc9e5a59972f4039f3ebce",
+      "configuration": "M03",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 30052
+    },
+    {
+      "case_id": "6454b3e68bd7be16cbb48b02be5b41a9",
+      "configuration": "M04",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 31893
+    },
+    {
+      "case_id": "7800141292d95a683a3aa9d8c82f70fb",
+      "configuration": "M05",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 60105
+    },
+    {
+      "case_id": "bc792aaecec89e154fb19e1d597b0b45",
+      "configuration": "M05",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 4342
+    },
+    {
+      "case_id": "9475edd08caab8f60fc5f4e14be760b0",
+      "configuration": "M03",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 30070
+    },
+    {
+      "case_id": "28411052506c4009e3707aefe55fab15",
+      "configuration": "M04",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 30902
+    },
+    {
+      "case_id": "a1e42da526ff18d90cd2eda775fc3be2",
+      "configuration": "M03",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 30100
+    },
+    {
+      "case_id": "11f0f941600ad6c30e9af93cc9f51712",
+      "configuration": "M05",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 60111
+    },
+    {
+      "case_id": "74e41eba24bcaeb1212cb23425f1e69e",
+      "configuration": "M03",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 30676
+    },
+    {
+      "case_id": "927297f9499c8887448b8c0f6d35fec8",
+      "configuration": "M04",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 30047
+    },
+    {
+      "case_id": "927297f9499c8887448b8c0f6d35fec8",
+      "configuration": "M05",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 60031
+    },
+    {
+      "case_id": "b696ae0b57ab0aab06d787cf1b11f8a2",
+      "configuration": "M04",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 31106
+    },
+    {
+      "case_id": "1b0e84de01dea9748903d8a8f7acb38e",
+      "configuration": "M04",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 30139
+    },
+    {
+      "case_id": "bdde9feefbf9c4533b9303cbf0260096",
+      "configuration": "M03",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 30066
+    },
+    {
+      "case_id": "b04e2a433069b7b61cc8bb3ec3cf2a99",
+      "configuration": "M05",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 60134
+    },
+    {
+      "case_id": "55dc90e2bcf722bb4e071dc0d2a7d483",
+      "configuration": "M03",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 30065
+    },
+    {
+      "case_id": "55dc90e2bcf722bb4e071dc0d2a7d483",
+      "configuration": "M05",
+      "evidence": "terminal producer CancelledError; complete worker row means owning outer wait_for handled timeout",
+      "last_call_latency_ms": 60030
+    }
+  ],
+  "method_detail": "Historical M05 public method code was discarded; exact five failure reasons cannot be reconstructed from retained data",
+  "fixes": [
+    "do not classify caller cancellation as model schema failure",
+    "catch both builtin and asyncio TimeoutError on Python3.10 and3.11+",
+    "retain allowlisted method codes, do not store private outputs",
+    "preserve quota/integrity precedence; no retry, budget, parser or citation relaxation"
+  ],
+  "latest_boundary_sha256": "8c1e3627c044485dc79bb6f2f5ff17fb41ceccf8613aa03de39cc4a66729b992",
+  "verification": {
+    "offline_host_tests": 14,
+    "frozen_harness_docker_integration_tests": 5,
+    "passed": 19,
+    "model_calls": 0,
+    "product_runtime_changed": false,
+    "prior_integration_detected_python310_timeout_alias_error": true,
+    "final_integration_passed_after_compatibility_fix": true
+  }
+}

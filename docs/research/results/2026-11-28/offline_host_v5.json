@@ -1,0 +1,99 @@
+{
+  "schema": "native-preservation-offline-regression:v1",
+  "at_utc": "2026-11-27T17:05:37.152022+00:00",
+  "tests": 89,
+  "passed": true,
+  "suites": [
+    {
+      "suite": "cloudcode_error_boundary_v1_test",
+      "tests": 8,
+      "passed": true,
+      "exit_code": 0,
+      "source_sha256": "21bc42791cdb66cfd1bee72472eab3eb629dbdf53b5acdc059fd0b5831309d1b",
+      "summary": "aryTests.test_usage_recorded_once_for_successful_chat) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.087s\n\nOK\n"
+    },
+    {
+      "suite": "actor_action_parser_submission_test",
+      "tests": 14,
+      "passed": true,
+      "exit_code": 0,
+      "source_sha256": "5ded4934a51780f9f1ebc62552706b00f7c51806fbaf5af1551ed7af0e13b511",
+      "summary": "\n..............\n----------------------------------------------------------------------\nRan 14 tests in 0.145s\n\nOK\n"
+    },
+    {
+      "suite": "actor_fatal_parser_boundary_test",
+      "tests": 5,
+      "passed": true,
+      "exit_code": 0,
+      "source_sha256": "63029f6ae79bf7d5eff61964ad4f404f50c873be48a7686490bdd5b2945ca073",
+      "summary": "n\\Python313\\Lib\\asyncio\\runners.py:100> took 0.185 seconds\nok\n\n----------------------------------------------------------------------\nRan 5 tests in 1.033s\n\nOK\n"
+    },
+    {
+      "suite": "actor_parser_independent_audit_test",
+      "tests": 9,
+      "passed": true,
+      "exit_code": 0,
+      "source_sha256": "ff1b772628af1e6c50065db1e88764795745cbdd1fa2e48e28486396bde62e15",
+      "summary": "tParserTests.test_test_does_not_modify_product_source) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 0.345s\n\nOK\n"
+    },
+    {
+      "suite": "remaining_team_budget_v2_test",
+      "tests": 1,
+      "passed": true,
+      "exit_code": 0,
+      "source_sha256": "148b3b5a604ebb2918091beeff3db910b57db7e852d3cc0aa9632fab387a2e6d",
+      "summary": "st_worker_remains_pending_until_receipt_and_settlement) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.054s\n\nOK\n"
+    },
+    {
+      "suite": "m05_team_fairshare_regression_test",
+      "tests": 8,
+      "passed": true,
+      "exit_code": 0,
+      "source_sha256": "75607d52267b1f8f4f7d0bf2fb961f9c4a6bb3ded30da5f370e1a7212a7e43de",
+      "summary": "lease_can_fit_actor_usage_and_separate_review_fixture) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.013s\n\nOK\n"
+    },
+    {
+      "suite": "independent_team_fair_lease_review_test",
+      "tests": 8,
+      "passed": true,
+      "exit_code": 0,
+      "source_sha256": "035d3ed4d637e64b24ea08ee14bb16e6dae794b46b1d09312b4f433dc86777d2",
+      "summary": "test_partial_settlement_releases_only_finished_worker) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.006s\n\nOK\n"
+    },
+    {
+      "suite": "product_final_boundary_v1_test",
+      "tests": 7,
+      "passed": true,
+      "exit_code": 0,
+      "source_sha256": "80777b9ecbbfe2ef7cded392628d755b38788272dbca8eb5ccaf62f62b5b99c7",
+      "summary": "ts.test_unknown_errors_do_not_publish_private_details) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.163s\n\nOK\n"
+    },
+    {
+      "suite": "team_worker_review_reserve_v1_test",
+      "tests": 7,
+      "passed": true,
+      "exit_code": 0,
+      "source_sha256": "56578089481832d91bcbb8b6ef14043481a8c1bb77a4c4641f2879a03a2dfe11",
+      "summary": "wReserveTests.test_worker_step_limit_remains_enforced) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.003s\n\nOK\n"
+    },
+    {
+      "suite": "strict_group_peer_audit_controls_v1_test",
+      "tests": 9,
+      "passed": true,
+      "exit_code": 0,
+      "source_sha256": "a866127945b588ad59c6c3cc9c7b602399994cd52d2a9f8236d513743db5fc88",
+      "summary": "arker (__main__.PeerAuditControls.test_uncited_marker) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 0.101s\n\nOK\n"
+    },
+    {
+      "suite": "native_selection_regression_v1_test",
+      "tests": 13,
+      "passed": true,
+      "exit_code": 0,
+      "source_sha256": "df3d5dd3908c85ad400639ce69608302f33432bd4b008397be7ce640ecc95782",
+      "summary": "veSelectionTests.test_visual_tool_keeps_native_image) ... ok\n\n----------------------------------------------------------------------\nRan 13 tests in 0.250s\n\nOK\n"
+    }
+  ],
+  "cloud_generation_calls": 0,
+  "database_writes": 0,
+  "note": "Original suites isolated because their import-time socket/module fakes are not designed to share a process"
+}
