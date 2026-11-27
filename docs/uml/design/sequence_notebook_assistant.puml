@@ -1,0 +1,38 @@
+@startuml sequence_notebook_assistant
+!theme plain
+skinparam defaultFontName Arial
+skinparam shadowing false
+title Notebook assistant - page, thread and passage scope
+actor User
+participant "NoteCompanion / editor" as UI
+participant "Notebook API / service" as Service
+participant "Sources / Vision / evidence review" as Evidence
+participant "TurnRuntime / provider" as Model
+database "Page state / thread / turn" as DB
+User -> UI : question, selected passage and sources
+UI -> Service : POST page_key/stream, thread, revision and nonce
+Service -> DB : current page ACL, thread scope and idempotency
+DB --> Service : bounded history and page state
+Service -> Evidence : authorized retrieval / explicit image context
+Evidence --> Service : source-bound evidence or limitation
+Service -> Model : page context and remaining budget
+Model --> Service : draft
+Service -> Evidence : output review
+Service -> DB : scope recheck and atomic turn save
+DB --> Service : committed answer identity
+Service --> UI : saved answer, citations and actions
+alt user chooses Insert
+  User -> UI : Insert
+  UI -> UI : stale-page / anchor check and confirmation
+  UI -> UI : local editor update, then explicit page save
+else user chooses Copy or Export
+  User -> UI : Copy / Export
+  UI -> Service : export saved source if needed
+  Service --> UI : authorized native file
+end
+note over UI,DB
+No unrestricted tool loop, delegation or automatic page editing.
+Legacy proposal APIs are not current UI controls.
+Reset/reconnect retain thread/session ownership and receipts.
+end note
+@enduml

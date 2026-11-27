@@ -1,0 +1,27 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title Học liệu
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-011\nTải tệp và xác nhận presigned\nupload" as UC_011
+  usecase "UC-012\nNhập học liệu từ URL" as UC_012
+  usecase "UC-013\nDuyệt kho, đọc và tải học liệu" as UC_013
+  usecase "UC-014\nLưu trữ, khôi phục và xóa học\nliệu" as UC_014
+  usecase "UC-015\nLập chỉ mục lại và làm giàu đa\nphương thức" as UC_015
+  usecase "UC-016\nTổ chức danh mục học liệu" as UC_016
+}
+U -- UC_011
+U -- UC_012
+U -- UC_013
+U -- UC_014
+U -- UC_015
+U -- UC_016
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

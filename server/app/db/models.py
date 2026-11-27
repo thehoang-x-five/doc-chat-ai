@@ -2522,7 +2522,7 @@ class MetaPatternUsage(Base):
 
 
 # Register additive notebook tables with the canonical Alembic metadata.
-from app.db.notebook_assistant_models import NotebookAssistantThread, NotebookAssistantTurn, NotebookEditProposal  # noqa: E402, F401
+from app.db.notebook_assistant_models import NotebookAssistantThread, NotebookAssistantTurn, NotebookEditProposal, NotebookPageState  # noqa: E402, F401
 from app.db.execution_models import AIExecutionSpan, AIExecutionInstance, AIExecutionAlert, AIExecutionMaintenance  # noqa: E402, F401
 from app.db.team_task_models import AgentTeamTask, AgentTeamTaskAttempt  # noqa: E402, F401
 

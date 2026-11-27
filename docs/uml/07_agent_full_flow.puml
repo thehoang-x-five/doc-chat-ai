@@ -1,6 +1,6 @@
 @startuml agent_full_flow
 !theme plain
-title TheDocAI - Ordinary Chat Research DAG (P0/P1/P2/P3, updated 2026-11-12)
+title TheDocAI - Ordinary Chat Research DAG (P0/P1/P2/P3, reviewed 27/11/2026)
 scale max 3800*3800
 
 skinparam backgroundColor #FFFFFF
@@ -24,6 +24,11 @@ note left
   an extra DAG retry or permission. Review outages do not create a file.
 end note
 note right
+  Source25/11 (3.46): standalone Internal Research UI was removed.
+  Its saved data/APIs remain separate from this fixed Chat research DAG.
+  LearningJourney is a read-only view of saved path/progress/sessions;
+  setup/session POST APIs remain compatible, not called by this panel.
+  Neither workflow becomes an Agent Team or enables legacy web UI.
   This is the fixed capability research workflow, not personal/group
   Agent execution. Addressed actors use IndependentAgentExecution v3,
   each with its own model/session/tools; see 06_chat_full_flow.puml.
@@ -33,7 +38,7 @@ note right
   Ordinary Chat is unified: no legacy three-source-mode selector.
   23/11 shared-task-team:v2 has a dynamic dependency queue, exclusive
   claims, FIRST_COMPLETED results, separate DB sessions and peer wakeups.
-  Its shared32k/cost/deadline and permissions remain bounded.
+  Its shared input budget (default 64k), cost/deadline and permissions remain bounded.
   That runtime is in 06, NOT this fixed research DAG.
   This map is not acceptance of all UAG-00..08 plan packages.
 end note
@@ -47,7 +52,8 @@ and rate limits the request;
 :ChatPipeline acquires processing lock before
 saving a new USER message;
 note right
-  23/10 decision follow-up: P0/P1 v6, P2 v6, P3 v14; Critic v9.
+  Runtime versions: P0/P1 v6, P2 v6, P3 v14; Critic implementation v13.
+  Draft prompt v9 and Critic prompt v11 are distinct version contracts.
   Factual citations must all match verified evidence
   for that claim. Remove unverified extra markers.
   Redact insufficient/unverifiable factual table rows;
@@ -80,7 +86,17 @@ multi-source (+2), verification (+2),
 complex output (+2), selected docs/image/length (+1);
   :score >= 4 -> MULTI_AGENT; otherwise RAG;
 endif
-if (MULTI_AGENT and no study/image-generation request?) then (no)
+:An ordinary selected-document + attached-image analysis request
+may enter P3 through the post-intent mixed-source fallback in ChatPipeline;
+note right
+  This covers an explicit RAG route or a low-complexity Auto route
+  that otherwise reaches the legacy vision branch. It runs only
+  after image-generation warnings and document-context detection.
+  Pure-image, Study, image generation and addressed actors keep
+  their existing paths. No caller budget/model/approval is increased.
+  Requested mode is retained; effective mixed route is recorded.
+end note
+if (Research route or admitted mixed-source analysis?) then (no)
   :Continue established Fast Chat, Standard RAG,
 study-artifact or image path;
   stop
@@ -234,6 +250,12 @@ end note
 tool/provider budget and analyze only visible content;
 :Create user/workspace-scoped image Evidence with
 hash + MIME provenance; never persist raw base64;
+note right
+  The attached-image tool-call idempotency key is a 64-character
+  SHA-256 of run/user/workspace, evidence step, versioned tool
+  and normalized image input. It fits AgentToolCall VARCHAR(64)
+  and cannot alias the same image across different executions.
+end note
 :Merge native evidence by artifact_id,
 then fall back to chunk_id or content_hash;
 :Union provenance, keep higher scoring duplicate;
@@ -369,7 +391,7 @@ and optional learning decision to provider;
 (factual/recommendation/limitation/procedural),
 status, evidence_indices, confidence and action;
     note right
-Critic v9 retains v6 nonempty cited answers
+The current Critic preserves nonempty cited answers
 below three words: column names, labels and numbers.
 Each requires individual supported verification;
 summary-only confirmation cannot pass the gate.

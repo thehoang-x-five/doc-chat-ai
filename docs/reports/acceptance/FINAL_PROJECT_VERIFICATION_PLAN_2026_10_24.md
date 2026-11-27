@@ -1,10 +1,255 @@
 # Kế hoạch kiểm chứng toàn dự án TheDocAI
 
-**Điều hướng:** [Bảng kế hoạch chung](../../README.md#bảng-điều-hướng-kế-hoạch) ·
+> Chốt source 26/11/2026: test/script/dataset và receipt lịch sử đã chuyển ra
+> kho lưu ngoài repo theo yêu cầu người dùng. Kết quả, lỗi và giới hạn bên dưới
+> giữ nguyên; không xem đường dẫn test cũ là file còn chạy trong source hiện tại.
+> [Biên bản dọn và danh sách từng file](../../cleanup/CLEANUP_2026_11_26.md).
+
+**Điều hướng:** [Tài liệu hiện hành](../../README.md) ·
 [Plan xây Chat mới](../../IMPLEMENTATION_PLAN.md) ·
-[Thiết kế tích hợp](../../research/reference-repo-reviews/INTEGRATED_UPGRADE_ARCHITECTURE_2026_11_02.md).
+[Thiết kế tích hợp](../../cleanup/ARCHIVE.md#archived-6ebdb5a5337654f3).
 
 **Ngày lập:** 24/10/2026. **Bản:** 1.3, cập nhật tiêu chí Chat thống nhất ngày 02/11; giữ 644 mã và lịch sử các lượt trước.
+
+## Chốt Trọng Tâm Nộp26/11
+
+### Chiến Dịch Workspace Demo Mở Rộng26/11
+
+Đây là đợt mới, giữ nguyên644 mã và receipt lịch sử. Chi tiết:
+[kế hoạch demo](../../demo/KE_HOACH_DEMO_BAO_VE_THEDOCAI_2026_11_26.md),
+[review/link UI từng ca](../../demo/KET_QUA_KIEM_THU_WORKSPACE_DEMO_2026_11_26.md).
+
+- [x] Chạy36 ca v5 trên bốn surface với nguồn chuẩn8/8, bốn Agent và skill Markdown chỉ chứa phương pháp. Screen22/36; review nội dung14 PASS/12 PARTIAL/5 FAIL/5 ERROR. Không biến screen thành chất lượng AI.
+- [x] Theo đồng ý của người dùng, default tool call4→8; giữ32.000 input,10.000 output,240s, model và ACL. Idle guard trước restart ghi0 run/job/wait và6 worker idle; `context-idle-demo-tools8-before-20261126-v1.json`.
+- [x] Giữ riêng v6 hai lượt/v7 năm lượt. V7 G01/G02 nhóm có task completed/result thật và lead chốt đúng chính sách/bảng phần chưa quyết định. Cấu hình có snapshot trước/sau, không seed gold vào prompt/evidence.
+- [x] Browser chỉ đọc mở Chat/Agent/nhóm đúng answer đã lưu, tab task có3 phân công, không spinner terminal; receipt `demo-campaign-browser-20261126-v2/receipt.json`. Đây không phải chứng nhận3/3 task thành công.
+- [x] Đổi tên10 hội thoại Agent kiểm thử còn tên mặc định thành “Kiểm chứng Gxx - Agent”; giữ lịch sử, owner/scope và kết quả cũ.
+- [x] Sửa task-board projection: public-run:v1 outcome budget_handoff là deferred, không phải goal đã trả kết quả. Giữ task hoàn tất, freeze unfinished, Stop/failure ưu tiên. FE30/30 task unit, toàn FE231/231, typecheck/lint/build đạt. Package `local-fe-package-demo_task_status_20261126.json`; browser sau rollout `demo-campaign-browser-20261126-v5-task-status/receipt.json`:10 assertion,6 view, không overflow, đúng thread Sổ tay. Smoke15/15: `fe/test-results/deployment-2026-11-26T07-28-29.169Z.json`.
+- [ ] Chưa chốt đủ ba thành viên: G11 có3 attempt chồng lấp nhưng không đủ committed results trong32k; G09 còn quota/deferred. G04 v7 hết ngân sách kiểm chứng. Không tăng token hoặc giả PASS.
+- [ ] Chưa chốt mọi câu trả lời: G10 Chat lệch mục tiêu, một số ảnh thiếu citation lưu, nhiều câu thêm hướng dẫn dư; upstream429/503 không được tính PASS. Review ghi riêng PARTIAL/ERROR.
+- [x] Hồi quy mở rộng v8 chốt **1.336 PASS,4 skip**, không fail/error, source hash trước/sau giống nhau; `demo_actor_notes_20261126_v8/receipt.json` trong `final_verification_campaign/`. Giữ raw v6 80 PASS/5 FAIL và v7 876 PASS/5 FAIL/5 ERROR do fixture/PYTHONPATH/DB rỗng. Seed và cleanup chỉ DB test, không dùng DB sản phẩm.
+- [x] Sửa intent “không cần đọc học liệu” và disclaimer “chưa kiểm chứng theo tài liệu”:4/4 đỏ trước sửa; giữ source_only, hóa đơn/hợp đồng và yêu cầu nguồn khác. Sau sửa **171/171**,0 skip, gồm cả bốn migration riêng: `demo_intent_fix_20261126_v11/receipt.json`. Không cộng với suite v8; raw v9 có2 lỗi import Alembic môi trường, v10 bị gián đoạn reload nên không cộng số.
+- [x] Tổng46 lượt model thật ở các phiên riêng; case index giữ verdict/answer/room/thread và regression receipts. Nhãn phòng V5..V9 không đụng hội thoại cá nhân; snapshot public task journal v9 lấy SQL READ ONLY đúng owner/workspace, không private history. Các phiên đánh giá đều thu hồi; guard cuối0 run/job/wait,6 worker idle: `context-idle-demo-campaign-final-20261126-v1.json`.
+- [ ] V8 control tư vấn chung:3 task completed kỹ thuật nhưng trả lời từ chối sai, không PASS. Sau sửa ở v9 có2/3 rồi3/3 public task results đúng ý định, nhưng hai root còn ERROR/không answer công bố. Không dùng task completed hoặc public journal thay nghiệm thu root/follow-up; không đổi quota/model/budget.
+- [ ] Không nhận36 prompt là kiểm hết189 note/314 nhánh PUML, hoặc644 acceptance. Stop/Edit/recovery/approval/ACL cần receipt regression độc lập.
+
+### Lượt Bàn Giao Cuối26/11
+
+- [x] Đã sao lưu DOCX gốc, source dirty và PostgreSQL ra thư mục riêng ngoài repo; dump SHA256 `21DB4A3CB5C41B5F48EB45A3C0ED24203999ECDB272690E2BD96D813667C7B70`.
+- [x] Restore thật dump vào `submission_restore_verify_20261126`: 79 bảng public, 282 user, 176 document. Không phải xác nhận restore MinIO/Neo4j.
+- [x] Sửa phân biệt literal hội thoại với claim nguồn; ràng buộc current request/history đúng scope, kiểm lại context, không dùng literal làm evidence. Hồi quy **85/85**, `submission-literal-final-20261126-v1.xml`.
+- [x] Sửa repair citation ảnh: claim được Critic hỗ trợ nhưng marker đứng ở footer được yêu cầu model viết draft mới có marker đúng rồi kiểm lại, không tự cấp quyền công bố. Sửa tránh đọc nguồn lặp cho hướng dẫn bước tiếp theo Việt/Anh. Hồi quy **137/137**, `submission-final-repair-regression-20261126-v1.xml`; giữ hai receipt trước sửa/fixture còn fail để truy vết, không nhận là ca mới PASS.
+- [x] Bổ sung định tuyến yêu cầu tường minh “ra quyết định học tập cá nhân” Việt/không dấu; giải thích kiến trúc chung không tự được hiểu là yêu cầu quyết định. Bộ liên quan **47/47**, `submission-explicit-learning-route-20261126-v1.xml`.
+- [x] Hồi quy Chat/actor/context/evidence/Notebook cuối: **425 đạt, 4 skip**, không fail/error; `submission-final-surface-20261126-v1.xml`. Bốn skip yêu cầu DB migration riêng; không tính là PASS migration.
+- [x] FE chạy lại: **229/229**, typecheck/lint/build đạt. Build còn cảnh báo kích thước chunk, không phải build failure. Smoke triển khai **15/15**, `fe/test-results/deployment-2026-11-25T20-14-18.374Z.json`.
+- [x] Serving sau nạp literal: **53/53**, `ai-execution-serving-submission-final-literal-20261126.json`; đây là metadata/auth/task/telemetry, không là AI quality.
+- [x] Serving chốt sau sửa policy/repair: **53/53**, `ai-execution-serving-submission-final-handoff-20261126.json`, có hash learner policy; session tạm thu hồi và protected data không đổi. API không chạy model trong probe này.
+- [x] Dọn mềm 141 hội thoại QA và 12 Agent QA trong hai scope đã audit; `final-cleanup-qa-20261126.json` xác nhận danh mục tài liệu không đổi. Không xóa workspace hoặc học liệu cá nhân.
+- [x] Archive V2/V3/V4 DOCX+PDF ra backup riêng, giữ hash; 94.234.581 bytes. Không xóa V5/V6 còn phục vụ lịch sử/renderer.
+- [x] Soạn hướng dẫn học có 18 chương, 60 câu hỏi, bốn trace; xuất Word/PDF với phụ lục **180 API, 70 payload schema**. Đây là danh mục OpenAPI, không nhận đã gọi tất cả endpoint.
+- [x] Báo cáo cuối kỳ chốt **67 trang, 39 bảng**, tám chương, bảy ảnh UI thật và sáu sơ đồ in rút gọn có chữ trên9pt. Word đã cập nhật mục lục/danh mục; PDF không có lỗi field, trang thân bài gần trắng hoặc chữ vượt trang. Đã thay đúng DOCX/PDF gốc bằng bản verified, giữ backup gốc và ghi publication hash ở report_manifest.
+- [x] Demo chính theo chủ `huhuhu` (`52300065@student.tdtu.edu.vn`), workspace riêng `08aa4504-b4e0-467a-929b-3984960a3098`: đủ 8 nguồn READY_ENRICHED, 4 Agent revision 2, nhóm, Sổ tay, mục tiêu và bài tự luyện chưa làm. Không seed điểm/mastery.
+- [x] Demo mới v3 đạt **6/7**: Chat nguồn, follow-up mã, Agent ảnh VIOLET-17/COPY-DEMO-03, hai lượt team với task/result mới thật và Sổ tay. Ca quyết định trả partial có kiểm chứng nhưng không có typed decision; không gọi v3 là 7/7. `final-demo-live-huhuhu-20261126-v3.json`.
+- [x] Chạy riêng ca quyết định trong room mới, không mang yêu cầu nhắc mã từ Chat trước: **1/1**, `final-demo-live-huhuhu-20261126-v4-decision-isolated.json`. AUTO → multi_agent → typed diagnostic_quiz 5 phút, profile_confidence 0.0; không thay guard, model hoặc budget. Đây là lần chạy sau khi tách điều kiện context, không sửa verdict v3 và không cộng thành một lượt 7/7.
+- [x] Xuất 3 tệp thật từ answer đã lưu (Chat DOCX, Agent DOCX, Notebook PDF), GET tải về HTTP200 và kiểm magic bytes; `final-demo-workspace-huhuhu-20261126.json` có download_checks.
+- [x] Chụp 7 màn hình FE đang phục vụ đúng workspace mới, gồm task board có phân công/kết quả và quyết định diagnostic. `docs/reports/final/assets/screenshots_manifest.json` ghi hash, không xuất token.
+- [x] Smoke bàn giao chạy lại **15/15**, `fe/test-results/deployment-2026-11-25T21-05-15.097Z.json`; Compose config hợp lệ và cả 13 service đang healthy. Guard cuối ghi 0 run/job/wait, 6 worker idle; không khởi chạy thêm tính năng.
+- [ ] Không nhận toàn bộ live lịch sử đạt: vẫn giữ HTTP401/quota/provider, input-budget handoff, ký tự Vision đọc sai và các lần typed decision không công bố. Tài khoản thehoang là lịch sử, không còn demo chính. Chưa nghiệm thu toàn bộ 644 ca hoặc mọi nội dung đa phương thức.
+
+Tài liệu bàn giao chuẩn ở `docs/final/`, báo cáo ở `docs/reports/final/`, demo ở
+`docs/demo/`; 644 ID gốc bên dưới và trạng thái chưa nghiệm thu vẫn được giữ.
+
+Theo yêu cầu26/11, dừng phát triển tính năng; **được sửa lỗi tái hiện trong test**
+cho đề tài “Phát triển hệ thống AI đa tác tử tự chủ hỗ trợ phân tích học liệu
+đa phương thức và ra quyết định học tập cá nhân”. Không đưa web, extensions,
+Research UI, proposal UI hoặc setup Hành trình trở lại phạm vi.
+
+Ưu tiên: Chat có nguồn/follow-up → Agent loop có grant/budget/context riêng →
+nhóm phân công/claim/song song/kết quả thật → evidence text/table/image/locator
+đa phương thức → quyết định cá nhân dựa trên quan sát học tập hợp lệ, không bịa mastery.
+Các ca644/ARCH/CAP hiện có giữ nguyên; không lập plan thay thế hoặc dùng tổng
+unit như số acceptance case. Lỗi upstream/model phải ghi khác lỗi mã nguồn.
+
+**Khôi phục baseline:** sau merge `bf4014d`, thay đổi25/11 được GitHub Desktop
+cất trong stash `0f8ac02bdf452d0c642a9c94cd92fd243eb8edff`, không phải đã mất.
+Đã apply (không pop/drop), giữ các cập nhật CV vừa merge, không conflict.
+Build FE sau khôi phục có127 file và bundle SHA
+`1971225c393ff3a1137f69c05fdc3f5382195975900db2af614906022676637d` trùng
+receipt3.46 đang phục vụ; byte source SHA đổi do EOL Git nhưng FE source diff với
+stash bằng0. Không đổi UI, không build/nạp image mới hoặc migration trong bước này.
+
+- [x] Tái hiện trước sửa: Vision/member gọi coordinator FAIL, Stop/membership2 PASS; `submission-core-before-20261126-v1.xml` (source trước khôi phục, chỉ làm bằng chứng lỗi, không nghiệm thu3.43).
+- [x] Sửa root cleanup: sau khi đóng worker và ghi terminal child, bỏ child khỏi tập đang mở; không để tiến trình đã dừng còn trạng thái active trong bộ nhớ.
+- [x] Sửa coordinator peer claim: chỉ nhận task legacy gọi đích danh từ member được user chọn; task queue/unassigned và claim sai actor vẫn từ chối. Không mở grant hoặc tăng budget.
+- [x] Hồi quy sau sửa trên DB/Redis/storage QA: **71/71**,0 skip, `server/evaluation/results/submission-team-vision-fix-20261126-v1.xml`. Gồm Vision25, SQLtask30 (thêm3 ca từ chối), scheduler16; không đổi assertion cũ để xanh.
+- [x] FE unit **229/229** và build đạt; UI Chat/controller **21/21**, `fe/test-results/workspace-2026-11-25T17-21-08.144Z/result.json` (UTC; ngày26/11 tại Asia/Bangkok). Không gọi model trong browser doubles.
+- [x] Hồi quy trọng tâm mở rộng **436/436**,0 skip: `server/evaluation/results/submission-core-regression-20261126-v1.xml`. Chat workflow/router, independent/parallel/context/grants, evidence/Critic/source constraints, native multimodal locators/index/hydration và public contract. Thêm assertion Cancel không còn open child/active actor; model/retriever doubles, không nhận là chất lượng model thật.
+- [x] Quyết định cá nhân/điểm/tiến độ/Journey/source workflow **150/150**,0 skip: `server/evaluation/results/submission-learning-regression-20261126-v1.xml`. Thêm20 ca lỗi điểm legacy/identity/hash; kiểm cả DB scoped mastery/idempotency/approval và policy/benchmark boundary. Đây là kiểm đúng thuật toán/ràng buộc, không chứng minh learning gains hay quality giáo dục qua người học thật.
+- [x] Sửa3 lỗi learner: bỏ legacy attempt sai kiểu/điểm/thời gian/trợ giúp trước khi sinh signal; objective ID kiểm nghĩa qua lịch sử, không đổi nội dung mà thừa kế progress; review counters không làm đổi hash nội dung flashcard. Không backfill/xóa dữ liệu hoặc tự sửa điểm cũ. Resource hash legacy chỉ chuyển khi còn khớp nguyên nội dung/trạng thái đã xác thực.
+- [x] FE typecheck/lint/build đạt, unit229; UI nhóm/file/task board **86/86**, `fe/test-results/workspace-2026-11-25T17-22-02.682Z/result.json`.
+- [x] Ingestion đa phương thức **100/100**, `server/evaluation/results/submission-multimodal-ingestion-20261126-v1.xml`: PDF/Office/image, nhánh OCR/ASR, chunk/layout/index/provenance. Fixture/doubles; không nhận là độ chính xác OCR/ASR trên bộ dữ liệu thật. Một cảnh báo deprecation FAISS/NumPy không làm fail test.
+- [x] Guard trước nạp:0 run/job/wait,6 worker đều idle; chỉ restart API và worker Agentic. Serving smoke **15/15**, `fe/test-results/deployment-2026-11-25T17-30-00.048Z.json`; API/auth/history/task/wait **53/53**, `server/evaluation/results/ai-execution-serving-submission-core-20261126-v1.json`. Task fixture legacy không thay bằng chứng SQL task live.
+- [x] Chạy mới8 lượt model thật: **6 PASS,2 FAIL**, `server/evaluation/results/submission-live-four-surfaces-20261126-v1.json`. Chat/Agent riêng/Sổ tay đều2/2. Hai lượt nhóm lỗi `MAX_INPUT_TOKENS`, không phải quota; giữ raw receipt, không tăng32k/model/grants. Dữ liệu bảo vệ không đổi, session QA thu hồi,0 active run.
+- [x] Sửa footprint prompt/lease: JSON compact không mất trường, chỉ mang hướng dẫn công cụ đúng scope; giữ BASE/answer standard, quyền, schema và review. Prompt QA tĩnh giảm lead4607→3581, member3771→2893 token ước lượng (không nhận là số token provider). Chênh lệch provider thay reservation đúng một lần, chỉ nhận capacity còn trống và giữ dự phòng xuất bản; usage/cost thực đã phát sinh vẫn ghi dù bị chặn.
+- [x] Hồi quy sửa nhóm **92/92**,0 skip, `server/evaluation/results/submission-group-budget-regression-20261126-v2.xml`: thêm ca hai worker chạy nhiều hành động, provider usage vượt estimate, thiếu capacity vẫn fail closed, metric/cost khi overspend. 3/5/7 worker thực sự gặp barrier đồng thời khi đủ32k;7 worker bị từ chối khi chỉ16k. Fixture cũ giả định7 luôn không đủ32k không còn đúng sau compact, đã thay bằng cả positive/negative budget cases, không bỏ kiểm giới hạn. Raw v1 giữ149 PASS/2 lỗi fixture (default16k/assert32k, kỳ vọng từ chối7), các ca Vision/SQL/approval/recovery còn lại đã đạt trong v1.
+- [x] Evidence/context/registry/source constraints/native multimodal sau sửa prompt **257/257**,0 skip: `server/evaluation/results/submission-evidence-post-budget-20261126-v1.xml`.
+- [ ] Bốn surface live sau compact đạt hết: **4 PASS/4 FAIL**, `server/evaluation/results/submission-live-four-surfaces-20261126-v2.json`. Notebook2/2, Chat nguồn và Agent follow-up đạt; hai lượt nhóm bị `QuotaExceededException` ngay lần gọi đầu, chưa chạy đến task/lease. Chat follow-up và Agent nguồn bị policy bỏ phần mã hội thoại chưa có nguồn, không phải provider outage. Không tăng budget/model/grants hoặc đổi rubric để hợp thức hóa. Lỗi phân biệt literal conversation reference với factual source claim vẫn mở; không bỏ Critic hoặc dùng user text làm bằng chứng học liệu để chạy xanh.
+- [x] Quyết định học tập cá nhân model thật **2/2**, `server/evaluation/results/submission-decision-live-20261126-v2.json`: Chat auto → multi_agent → typed decision, existing profile/evidence, đề xuất diagnostic5 phút do dữ liệu chưa đủ tin cậy, không bịa mastery. Hash goal/observation/mastery/học liệu/Agent/memory không đổi;0 active run, auth QA thu hồi. Raw v1 là lỗi harness ép `execution_mode=rag`, không phải thiếu engine sản phẩm; đã sửa riêng harness cho ca quyết định dùng `auto` như UI, không đổi router.
+- [ ] Vision model thật đạt toàn bộ: **1 PASS/1 FAIL**, `server/evaluation/results/submission-vision-live-20261126-v1.json`. Agent riêng đọc đúng `QA 42`/màu xanh; nhóm đọc `OA 42`, dù pipeline/image provenance/review/save/model đúng. Đây là lỗi chất lượng đọc ký tự của model, không thay gold/ảnh hoặc bịa quan sát để đổi verdict. Không suy từ25 unit Vision hoặc ingestion fixtures thành độ chính xác OCR thực tế.
+- [x] Sửa queued Critic không được gia hạn lease tại điểm tiêu thụ input chung của worker, gồm cả reconciliation actual usage. Callback chỉ cấp capacity còn trống trong root, không đụng reservation worker khác, giữ phần xuất bản của lead; tháo callback khi worker kết thúc. Hồi quy **83/83**, `server/evaluation/results/submission-critic-lease-regression-20261126-v1.xml`, gồm ca đọc nguồn → loop → Critic thực sự tiêu thêm3000 token fixture ngoài lease cũ, giữ citation đúng tài liệu; thiếu capacity vẫn chặn trước provider. Không tăng32k/step/tool/model. Một số precheck riêng của legacy/Vision/assistance vẫn có thể từ chối trước điểm tiêu thụ chung; không nhận là mọi tool path đều được gia hạn.
+- [x] Team live sau sửa reviewer lease: **2 ca trọng tâm PASS**, `server/evaluation/results/submission-team-live-20261126-v2.json`: đọc nguồn rồi lead chốt phần chưa xác minh; hai thành viên tiếp nối, người sau thấy public result người trước, lead nhận đủ cả hai rồi tổng hợp. Tổng input theo metrics actor/peer lần lượt30044 và27891, dưới32k. Giữ nguyên model/grants/rubric. Raw v1 vẫn0/3, không xóa.
+- [x] Đối chiếu SQL read-only trên đúng owner/workspace từ receipt v2: root `f757f09e-13f2-4e77-9831-7bb6f4f50c5a` có1 task/1 attempt; root `4aa54a9b-c8c8-44af-9336-666246115fc3` có2 task/2 attempt. Tất cả completed, đủ result event/exchange, actor riêng, không active claim; không phải fixture `legacy_json` của serving probe. Kiểm DB26/11, không sửa dữ liệu.
+- [ ] Toàn bộ3 ca team live v2 đạt: hiện **2 PASS/1 FAIL**; ca nguồn yếu cuối bị `ProviderException`, không phải `MAX_INPUT_TOKENS` hay lease Critic. Không retry tự động hoặc chuyển model; QA session thu hồi,0 active run.
+- [x] Serving cuối sau nạp: **53/53**, `server/evaluation/results/ai-execution-serving-submission-final-20261126-v1.json` (kèm SHA các file budget/learner đã sửa); smoke **15/15**, `fe/test-results/deployment-2026-11-25T18-08-25.732Z.json`. Helper QA đã dừng, không dừng container `deeptutor-review-20261101`; API/worker/frontend healthy, không đổi image FE hoặc migration. File test giữ644 ID,7 kiểm cấu trúc đạt; không commit/push.
+
+**Kết luận lịch sử trước lượt bàn giao cuối ở đầu file:** đã sửa và kiểm các lỗi kỹ thuật core tái hiện nêu trên, có
+bằng chứng live cho Chat/Agent/Sổ tay, hai flow team và decision. **Chưa nhận toàn
+644 case hoặc chất lượng model đạt100%**: còn lỗi policy với literal mã hội thoại,
+đọc nhầm ký tự ảnh và các lần upstream quota/provider. Không bỏ kiểm chứng,
+đổi gold, tăng ngân sách hoặc bổ sung tính năng để che các ca chưa đạt. Audio/video
+model quality, fault injection live, stress/long-context và learning gains chưa
+được nghiệm thu trong đợt nộp trọng tâm này.
+
+Kết quả25/11 dưới đây giữ nguyên như lịch sử; không lấy raw FAIL cũ làm trạng
+thái cuối sau sửa, cũng không xóa hoặc đổi receipt cũ. Các tick “đã sửa” không
+thay cho nghiệm thu live/model hoặc chất lượng học tập thực nghiệm.
+
+## Nghiệm Thu Hiện Hành25/11 — Freeze3.46
+
+Đây là **file kiểm chứng toàn dự án hiện có**, không mở campaign/plan thay thế.
+Người dùng đã dừng đầu tư phát triển: chỉ sửa test/tài liệu; lỗi sản phẩm được
+ghi nhận để người dùng quyết định, không tự sửa UI/API/runtime. File
+[MANUAL_CHAT_TEST_PLAN](../../MANUAL_CHAT_TEST_PLAN.md) chỉ bổ trợ flow Chat.
+
+Baseline: FE3.46, backend/schema3.43; image FE
+`sha256:5c2ed4bbedfb24a1f71c88950412453ebec18301556c47d73aab6c7d5eb18f94`,
+source SHA `e19c3de9648ae07da4f3b69e89d436fbebf15a02ac5f3da284eb8f5d914d89c7`.
+Không thay 644 ID/tick/verdict lịch sử. Các tick dưới đây chỉ xác nhận phạm vi
+kỹ thuật ghi rõ, không biến số unit/assertion thành số case nghiệm thu644.
+PASS cần receipt; PARTIAL/NOT RUN/N/A và lỗi harness phải phân biệt với lỗi sản phẩm.
+
+### Phạm Vi Kiến Trúc Và Flow
+
+| Mã hiện có | Flow hiện hành phải kiểm | Điều kiện âm phải giữ |
+| --- | --- | --- |
+| ARCH26-01..04, CAP26-T01..24 | Chat mặc định: Send → bounded workflow/DAG → context/retrieval → provider/review/citation → commit → SSE/history → Edit/F5/follow-up. Không gọi đây là general Agent loop | Double submit, disconnect không POST lại, Edit lỗi giữ nhánh cũ, Stop/late callback, ACL và source scope |
+| ARCH26-01..04, CLOSE26-07 | Agent riêng: profile/model/grant/private context → vòng lặp công cụ hữu hạn → evidence → atomic delivery → follow-up/memory/files. Profile độc lập không phải ephemeral subagent | Không lộ chỉ dẫn/memory riêng; tool thiếu grant, budget cạn, Stop, duplicate publication, actor/session khác |
+| ARCH26-09/11, TTS26, CLOSE26-07 | Nhóm: lead → shared tasks → claim theo thành viên/budget/dependencies → các teammate có loop/context riêng → peer messages → task result commit → lead tổng hợp → Tasks/F5/follow-up | Không hardcode hai worker; không kết thúc khi task chưa xong; result_ready chưa completed; một active claim; lỗi dependency không làm hỏng task độc lập; Stop/revoke không có kết quả muộn |
+| NOTELOCK24, CLOSE26-08, UI24-03 | Sổ tay: page/selection/source/image → thread → adapter context/Vision → reviewed answer → commit → Chèn có xác nhận/Xuất → lưu draft/promote/reopen/neo đoạn. Adapter request-bound, không autonomous delegation | Page/thread/workspace/session fences; không tự chèn; thay trang phải xác nhận; anchor đúng UUID/đoạn; không dùng ConversationChat thay adapter |
+| ARCH26-F01, FILE26, CAP26-T19..28 | Tạo/tải đủ DOCX/PPTX/PDF/XLSX/CSV/JSON/TXT/MD theo registry hiện hành; native bytes, filename/title, provenance, agent/room/thread scope, preview và quay về nguồn | Payload/grant/nguồn đổi trước duyệt; owner khác; unknown write không replay; export không được hợp thức hóa câu trả lời sai |
+| ARCH26-F03, ACTAPR26, AWAIT26 | Duyệt/làm rõ/explicit recovery → frozen payload/hash/revision/nonce → một claim → cùng root/actor/budget → commit | Reject chặn đổi payload/peer bypass; TTL/Stop/branch/revoke; không replay side effect không rõ kết quả; giữ completed task |
+| CLOSE26-11 | Hành trình học chỉ GET lộ trình/tiến độ/phiên đã lưu → mở bài học gốc. Thiết lập mục tiêu/luyện tập gốc là flow khác | Không auto-create/setup/approve/start/submit từ tab; sai goal/lỗi refresh không lộ cache; không tự suy điểm/mastery |
+| ARCH26-F02, CLOSE26-09 | Standalone Research UI đã bỏ3.45; API/report cũ kiểm compatibility. Research DAG nội bộ của Chat vẫn kiểm; không bật web | Không import/mount/query panel cũ; URL cũ giữ tham số khác; không xóa dữ liệu/report |
+
+**N/A theo quyết định người dùng, không phải PASS implementation:** proposal UI
+Sổ tay bỏ3.44 (giữ API/data); setup Hành trình bỏ3.46; web search và mục6
+(CLOSE26-13: extensions/MCP/cron/channels/browser sync). Không dùng mô tả cũ
+bên dưới làm lý do khôi phục những phần này. Neo là đoạn trích có receipt,
+không tuyên bố đã lưu toàn bộ cây BlockNote.
+
+### Kết Quả Kỹ Thuật25/11
+
+Các browser dưới đây dùng component/source thật và API/SSE doubles tường minh;
+không gọi model thật hoặc ghi nghiệp vụ. Serving smoke kiểm gói đang chạy5173.
+
+- [x] Frontend unit: `npm test`, **229/229**, không fail/skip (terminal25/11).
+- [x] Serving deployment: **15/15**, lần đầu `fe/test-results/deployment-2026-11-25T15-50-42.313Z.json`, kiểm cuối vẫn15/15 tại `fe/test-results/deployment-2026-11-25T16-21-41.588Z.json`; không rebuild/restart sản phẩm.
+- [x] Serving auth/diagnostics/run/task/wait/decision/history contract: **53/53**, `server/evaluation/results/ai-execution-serving-freeze-architecture-20261125-v2.json`. Session tạm thu hồi, dữ liệu bảo vệ không đổi. Task fixture có `storage=legacy_json`, không nhận là SQL teammate execution live. Raw v1 có51/53: chọn room mới failed chỉ có USER, không có answer để kiểm history; v2 chọn root completed có correlated assistant và giữ nguyên53 assertion, không đổi runtime.
+- [x] Main Chat/controller/Edit/reconnect/nonce/320–1440px: **21/21**, `fe/test-results/workspace-2026-11-25T15-50-46.481Z/result.json`.
+- [x] Notebook/thread/source/image/model/16 Study actions/3 icon actions/Stop/CAS/UI proposal vắng: **72/72**, `fe/test-results/notebook-assistant-2026-11-25T15-51-13.046Z/result.json`.
+- [x] Agent/nhóm/config/task board/files/provenance/320–1440px: **86/86**, `fe/test-results/workspace-2026-11-25T15-51-34.065Z/result.json`. UI doubles không chứng minh concurrency runtime.
+- [x] Duyệt/làm rõ/file/recovery/session/nonce: **29/29**, `fe/test-results/actor-wait-2026-11-25T15-58-37.079Z/result.json`. Sửa duy nhất harness lấy đúng Vite auth URL; giữ nguyên assertions. Raw setup failure0assertion `actor-wait-2026-11-25T15-51-24.644Z` vẫn giữ, không coi là lỗi sản phẩm.
+- [x] Journey GET-only/Research UI vắng **21/21** và hồ sơ **41/41**, chạy mới: `fe/test-results/workspace-2026-11-25T16-15-11.012Z/result.json`, `fe/test-results/workspace-2026-11-25T16-16-16.485Z/result.json`.
+- [x] Trang Sổ tay/editor/promotion/selection/insert/no proposal/import/delete đúng scope **63/63**: `fe/test-results/workspace-2026-11-25T16-14-03.753Z/result.json`.
+- [x] Một thông báo dừng/Retry tường minh/queued-waiting không gửi lại,320–1440px **16/16**: `fe/test-results/chat-turn-notice-2026-11-25T16-15-36.250Z/result.json`.
+- [x] Chat nổi/controller Send/Stop/ACK/cursor/reconnect/admission/nonce **15/15**: `fe/test-results/chat-stop-2026-11-25T16-17-51.412Z/result.json`. Raw `chat-stop-2026-11-25T16-15-23.092Z` chạy qua10 assertion rồi lỗi AuthContext của harness; sửa import Vite giống ActorWait, không đổi sản phẩm/tiêu chí.
+- [ ] Toàn runtime/API/SQL core đạt: hiện **320 PASS, 1 FAIL**, `server/evaluation/results/freeze-architecture-core-20261125-v1.xml`, DB `agent_review_20261110_01`, Redis14/storage riêng. Các phần đạt cụ thể ở bảng dưới; chưa tích toàn suite.
+- [ ] Toàn model thật đạt: đã chạy **8 lượt**, hai lượt mỗi Chat/Agent/nhóm/Sổ tay, **2 PASS, 6 FAIL**, `server/evaluation/results/freeze-live-four-surfaces-20261125-v1.json`. Không đổi model/grants/profile; không tự retry/cleanup. Session QA thu hồi,0 active run; hash học liệu/versions/Agent/skills/memory giữ nguyên.
+- [ ] Bốn flow live đều đạt: chưa đạt do các lỗi bên dưới; không dùng kết quả doubles thay thế.
+- [ ] Live fault/ACL/Stop/recovery/tải8 định dạng: chỉ thao tác tài nguyên QA được phép; không fault-inject hoặc phá dữ liệu người dùng.
+
+Các gate ARCH/CLOSE tổng hợp vẫn mở nếu còn điều kiện chưa kiểm. Những dòng
+BLOCKED_IMPL23–24/11 bên dưới là snapshot lịch sử, không tự thay verdict hoặc
+được dùng kết luận source3.46 chưa triển khai.
+
+### Điều Kiện Đã Kiểm Đúng — Không Đóng Gate Tổng Hợp
+
+Các module core sau cùng receipt `freeze-architecture-core-20261125-v1.xml`;
+PostgreSQL/API/runtime thật, provider/retriever doubles tường minh. Số trong
+ngoặc là số pytest case sau parameterization, không cộng thành644 acceptance ID.
+
+- [x] Chat router/typed contract/budget (15), bounded DAG và transaction/lifecycle (49): `test_contracts_router_budget.py`, `test_workflow_integration.py`.
+- [x] Agent snapshot/identity/model/owner/revoke, invalid target không lưu turn (23): `test_direct_agent_dispatch.py`; registry/grant boundaries (19): `test_tool_registry_boundaries.py`.
+- [x] Actor nhận việc chạy session riêng, grant/model riêng, citation được kiểm, own history không replay private peer tool transcript, finalizer công bố một lần (36): `test_independent_actors.py`.
+- [x] Nhóm không cố định hai worker: các loop thực có barrier chứng minh3 và5 worker cùng vào;7 worker bị từ chối theo budget, không tự tăng32k; tool riêng/peer message/Stop-revoke/citation index (18): `test_parallel_team.py`.
+- [x] SQL task/attempt: immutable declaration, hai session claim một task, lease/deadline, correlated public outbox/result cùng commit, rollback/Stop/reconcile/owner-only metadata API (27): `test_team_task_store.py`.
+- [x] Group config/member ACL/CAS (38), whiteboard/context không hợp quyền (30), branch/private actor context và redaction (10), public-run projection (38), team collaboration (2): các module cùng tên trong core receipt.
+- [ ] Toàn scheduler:15/16 đạt; dependency-ready không chờ unrelated worker, idle exclusive claim, peer wakeup, worker dùng source tool đạt; nhánh Stop cleanup còn failure được ghi riêng. `test_team_scheduler.py`.
+- [x] Sổ tay backend **157/157**,0 skip: `server/evaluation/results/freeze-notebook-flows-20261125-v1.xml`. Gồm contract/context/summary/Vision, source/session/ACL, CAS/idempotency/reset, shared read/exclusive write, threads/promotion/anchor races, source review/Journey/legacy proposal API và migration DB thử. Legacy API PASS không phải bật lại UI đã bỏ.
+- [x] Typecheck/lint FE và structural parity11 route/16 Study types; retirement31: `fe/test-results/retirement-2026-11-25T16-07-35.267Z.json`. Không nhận structural parity là chất lượng16 output model thật.
+- [x] PlantUML `-checkonly -failfast2` trên07 và cả4 surface PUML, exit0; `scripts/test_midterm_acceptance_plan.py` **7/7** xác nhận644 ID giữ nguyên/duy nhất và mapping lịch sử. Cú pháp đúng không chứng minh runtime đạt.
+- [x] File approval10/10, Study approval20/20, image generation15/15, workspace tools29/29, reviewed memory11/11, memory recall5/5, native renderer/files84/84, JSON15/15: `server/evaluation/results/freeze-actor-boundaries-20261125-v1.xml`. Đây là DB/provider doubles, không phải tải8 file từ model live.
+- [ ] Toàn boundary suite đạt: raw **261 PASS,3 FAIL/264**,0 skip. Hai lỗi import `app` là môi trường subprocess; tái kiểm với `PYTHONPATH=/tmp/agent-review-testdeps:/app` đã PASS cả2. `freeze-boundary-recheck-20261125-v1.xml`:4 PASS (2 recovery/wait +2 Stop/membership),1 FAIL Vision/member→coordinator tái hiện. Không nhận là một lần chạy toàn264 xanh; giữ raw, không sửa product hoặc bỏ assertion.
+- [x] Explicit process recovery/clarification qua tiến trình mới: hai ca subprocess trong recheck đã PASS, giữ root/usage/budget, một model delivery; các ca recovery11 và wait36 khác đạt trong boundary v1. Không đồng nghĩa đã kiểm kill/restart serving hoặc replay write không rõ kết quả trên dữ liệu thật.
+- [x] Bổ sung ca Vision gọi teammate thường không có grant: **1/1**, `server/evaluation/results/freeze-vision-peer-positive-20261125-v1.xml`. Teammate đúng ID chạy session riêng, không nhận raw ảnh/evidence/grant Vision, caller vẫn finalize với citation ảnh hợp lệ. Giữ nguyên ca gọi coordinator đang FAIL; không thay target trong ca cũ để giấu lỗi.
+- [x] Guard serving cuối lượt live:0 active runs/jobs/pending waits,6 workers active/reserved/scheduled đều0 task: `server/evaluation/results/context-idle-freeze-audit-20261125-v1.json`.
+
+### Cách Chạy Lại
+
+Frontend trong `fe/`: `npm test`, `npm run typecheck`, `npm run lint`,
+`npm run test:parity`, `npm run test:retirement`; serving package:
+`node scripts/deployment-smoke.mjs`. Browser component dùng Vite source5174,
+không phải kết quả serving5173: `workspace-browser.mjs --chat-core-only`,
+`--group-tasks-only`, `--notebook-only`, `--surface-workflows-only`,
+`--learning-profile-only`; các runner `notebook-assistant-browser.mjs`,
+`actor-wait-browser.mjs`, `chat-stop-browser.mjs`, `chat-turn-notice-browser.mjs`.
+
+Backend dùng `evaluation/surface_contract_regression.py` với explicit
+`TEST_DATABASE_URL` trỏ DB test đã migrate, Redis14, storage tạm và testdeps
+có sẵn; không dùng default DB/Redis/storage nghiệp vụ. Danh sách module/case
+thật nằm trong ba JUnit freeze, không cần tạo plan khác. Notebook chạy riêng
+`--confcutdir=tests/notebook_assistant tests/notebook_assistant`; migration chỉ
+trên DB thử có guard. Không cài/tải model hoặc bật tracing exporter trong test.
+
+Live: runner có sẵn `evaluation/huhuhu_workspace_acceptance.py --resume
+evaluation/results/huhuhu-workspace-live-20261120-v13.json --live --freeze-core
+--output evaluation/results/<receipt-moi>.json` trong backend serving. Runner
+chặn owner/workspace/config lệch; không dùng `--delete-old-conversations`.
+Giữ model được chọn và receipt FAIL/BLOCKED; chỉ tái kiểm có chủ đích khi dịch
+vụ khả dụng, không lặp gửi để che lỗi/quota. Bằng chứng mới không ghi đè file cũ.
+
+Chưa đóng ARCH26-03/06/07/10/12..16 bằng các tick hẹp này: full token accounting,
+memory erasure/index restart, quality rubric/paired model,20/100/200/420 lượt,
+ảnh thật,16 output chất lượng, concurrent load/chaos/backup restore và tổ hợp
+ACL/fault đầy đủ vẫn theo case chi tiết hiện có bên dưới. Không chạy lại
+cleanup lịch sử hoặc thử fault trên tài nguyên người dùng để lấp tick.
+
+### Lỗi Và Điều Kiện Chưa Đạt25/11
+
+| Bề mặt/ca | Kết quả thực tế | Bằng chứng để tái kiểm |
+| --- | --- | --- |
+| Chat follow-up | FAIL: `RAG_GENERATION_FAILED`, lưu câu xin lỗi thay vì trả hai số và mã hội thoại | Room `7b943dde-1e22-4798-aa8e-e43ce0d465be`, message `6cb6f03d-bfa7-4ca9-acb0-64d9caec8206`; lượt nguồn trước đó đạt, message `de08f352-3d0a-4aee-b95d-ac1a32088a91` |
+| Agent nguồn | FAIL: `AGENT_ACTOR_EXECUTION_FAILED`, không có assistant mới; follow-up sau đó trả được nhưng không đóng toàn flow | Room `6c99f128-34b2-4943-95dc-9d2f90915ce8`, run `b42e966e-fb43-4deb-955c-853e9d375e32` |
+| Nhóm nguồn và follow-up | FAIL cả hai: `AGENT_ACTOR_EXECUTION_FAILED`, chưa chứng minh hai teammate trả task thật trong lần live này | Room `8ab65af0-f9d2-45d1-9fe7-bae2aa392773`, runs `a9f0ad16-7d32-48b1-a639-2742db5a4ed9`, `0aa74aa4-652a-4e0d-b457-3b59de50b4ef` |
+| Sổ tay hai lượt | BLOCKED dịch vụ: `MODEL_RATE_LIMITED`, status429, không saved/done. Không suy adapter lỗi hoặc câu trả lời đúng khi chưa có output | Page `draft-7a574a3e-563c-4b45-ba99-5db6b232482b`; model giữ `gemini-3.1-flash-lite` |
+| Nhóm Stop/provider double | FAIL assertion cleanup: scheduler.running rỗng nhưng `execution.open_children` còn một UUID sau Stop. Chưa kết luận leak DB/late publication vì assertion sau đó chưa chạy | `test_team_scheduler.py::test_stop_or_scope_change_cancels_queue_workers_without_late_results[stop]`, core JUnit v1; kiểm lại riêng, giữ raw thất bại |
+| Nhóm direct-member + Vision | FAIL lặp trong boundary: Beta được chọn gọi Alpha (configured coordinator) bằng `call_agent`; SQL task claim từ chối coordinator, exception thành root failed trước các assertion cách ly ảnh | `test_actor_vision.py::test_group_ungranted_peer_gets_public_contribution_not_image_bytes`; cần phân biệt admission/role contract với Vision leakage. Không có bằng chứng ảnh đã rò rỉ |
+
+Stop/membership focused đạt2/2 trong boundary receipt nhưng core từng fail:
+giữ trạng thái **không ổn định/chưa đóng**, không xóa lần fail bằng lần pass.
+Recheck focused Stop/membership cũng đạt2/2, không loại trừ race theo lịch chạy.
+Hai lỗi subprocess là test environment, đã tái kiểm PASS, không được báo thành
+recovery product chưa triển khai. Thêm ca teammate thứ ba không có Vision grant để kiểm đường
+đúng vai trò; ca coordinator cũ vẫn giữ nguyên và vẫn phải báo đỏ nếu lỗi.
+Ca teammate thường đã PASS, vì vậy lỗi tái hiện hiện tập trung ở đường
+direct-member gọi configured coordinator bằng task; chưa có bằng chứng leak ảnh.
+
+Không gộp lỗi Chat/Agent/nhóm vào429 của Sổ tay khi chưa có bằng chứng cùng
+nguyên nhân. Không sửa sản phẩm, đổi model/quota hoặc nới assertion để xanh.
+Runner hiện có `huhuhu_workspace_acceptance.py --live --freeze-core --resume ...`
+đã thêm guard cấm cleanup/in-process/các campaign flag khác và dùng history
+revision thật cho lượt Sổ tay thứ hai; chỉ nhận message ID mới, không lấy đáp án
+cũ làm bằng chứng cho request lỗi. Raw receipts giữ nguyên để đối chiếu.
 
 ### Gate Toàn Plan23/11 — Chuẩn Bị, Chưa Nghiệm Thu
 
@@ -1617,7 +1862,7 @@ text-only model không thể được coi có native vision chỉ bằng đổi 
 
 ## Bổ sung công việc từ tổng hợp giữa kỳ ngày 31/10
 
-Nguồn bắt buộc đối chiếu: [Tổng hợp phát hiện và đề xuất](../midterm/TONG_HOP_PHAT_HIEN_VA_DE_XUAT_2026_10_28.md),
+Nguồn bắt buộc đối chiếu: [Tổng hợp phát hiện và đề xuất](../../cleanup/ARCHIVE.md#archived-12eac5d2b0e0b98b),
 đặc biệt mục 7 về hiện trạng, mục 9 về kiến trúc mục tiêu và mục 11 về gói triển khai.
 Mục 1–6 của tài liệu đó là lịch sử, không tự biến mọi phát hiện thành lỗi hiện hành.
 
@@ -1751,7 +1996,7 @@ source. Kiểm tra cấu trúc Markdown/ID không được tính thành test s�
 ### Kết quả thực thi lượt 1
 
 Lượt 1 giữ nguyên 644 mã và tiêu chí, chỉ cập nhật dấu tích theo
-[case ledger](../../../server/evaluation/results/final_verification_round1/20261024_round1/case_ledger.json).
+[case ledger](../../cleanup/ARCHIVE.md#unavailable-908821fe1874bd4b).
 Tám mã FAIL gồm các ca liên quan và gate, không có nghĩa là tám lỗi độc lập.
 Ba nhóm vấn đề là ACL danh mục, gửi OTP trả 503 và npm audit Zod mức High.
 Gate A chưa đạt nên các luồng phụ thuộc chưa được nghiệm thu. Phần hồi quy,
@@ -1760,7 +2005,7 @@ browser giới hạn và replay offline không được tính thay cho toàn b�
 ### Lượt sửa an toàn và kiểm lại
 
 Giữ nguyên evidence lượt 1; trạng thái hiện tại dùng
-[sổ đủ 644 mã lượt sửa](../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/case_ledger.json).
+[sổ đủ 644 mã lượt sửa](../../cleanup/ARCHIVE.md#unavailable-ac3be161f4318c5b).
 Các witness ACL danh mục đã sửa và kiểm lại; các mã bao phủ nhiều resource/UI
 vẫn để trống nếu mới kiểm một phần. SMTP accept đã đạt sau cập nhật `.env`, nhưng
 người dùng đã [xác nhận nhận thư trong Spam, hiển thị bình thường](EMAIL_DELIVERY_CONFIRMATION_2026_10_24.md)
@@ -1773,14 +2018,14 @@ Audit npm đã sạch; audit Python còn advisory nên `SEC-12` và `GATE-E` ch�
 [Lượt 3](FINAL_PROJECT_VERIFICATION_ROUND3_2026_10_24.md) bổ sung kiểm browser
 thật và API/DB cho identity, chống lặp submit, rotation, lỗi logout và quyền
 quản lý thành viên. Sổ hiện hành chuyển sang
-[ledger lượt 3](../../../server/evaluation/results/final_verification_round3/20261024_closeout/case_ledger.json).
+[ledger lượt 3](../../cleanup/ARCHIVE.md#unavailable-76f677832c1d0702).
 Không cộng số subcheck/unit test thành số mã checklist đạt. Các phạm vi chưa
 kiểm đủ, gồm OAuth thật, reset qua hộp thư thật, SSE/job revoke và benchmark
 độc lập, vẫn để trống. Scan image vá còn advisory; Gate A/E chưa đóng.
 
 ### Chiến dịch ba nhóm ngày 25/10
 
-Sổ hiện hành là [ledger chiến dịch](../../../server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.json).
+Sổ hiện hành là [ledger chiến dịch](../../cleanup/ARCHIVE.md#unavailable-6d002de178c7ffd6).
 Giữ nguyên 644 mã và điều kiện; 10 mã mới đủ bằng chứng được tích. Toàn bộ
 1.559 test backend, các lượt API/browser và upload mới có phạm vi riêng;
 không đổi thành tuyên bố đã chạy đủ 644 flow. Một nguồn PPTX chưa graph-enrich
@@ -1796,7 +2041,7 @@ kết quả chạy mới của chiến dịch 644. Giữ nguyên 644 mã/lịch 
 mã `ADD26-*` dưới đây là phụ lục, tất cả để trống dù một số có targeted receipt.
 Không chạy lại chiến dịch 644 trong lượt chỉnh UI16/11. Đọc
 [plan chính](../../IMPLEMENTATION_PLAN.md) và
-[báo cáo16/11](../../agent-build-2026-11-13/NATURAL_SOURCE_RESPONSES_2026_11_16.md).
+[báo cáo16/11](../../cleanup/ARCHIVE.md#archived-0fed7a8c99188b15).
 
 - [ ] **ADD26-01:** Chat chính/bong bóng/Agent/nhóm không còn selector hoặc nhãn ba mode; F5, đổi trang/workspace và lịch sử cũ không khôi phục chip cũ.
 - [ ] **ADD26-02:** Nguồn đủ: đáp án đúng dữ kiện và đúng document/chunk; citation của từng thành viên mở đúng nguồn của delivery đó, không mượn nguồn trưởng nhóm.
@@ -1823,7 +2068,7 @@ Không chạy lại chiến dịch 644 trong lượt chỉnh UI16/11. Đọc
 - [ ] **ADD26-23:** Assistance của Chat/direct/group giữ nguyên verified claims/citation; model biết phần đã hiển thị và task/public work của actor. Review có riêng cờ lặp verified/team, JSON cũ/thiếu cờ/provider lỗi không phát hành candidate; không cắt câu mù để che lỗi hoặc tự tăng ngân sách.
 - [ ] **ADD26-24:** Critic hỗ trợ ý nhưng không hỗ trợ mọi marker trong draft: sửa tối đa một lần trong quota/budget hiện hành, sinh draft mới và kiểm chứng lại toàn câu trả lời. Không phát hành Critic rewrite hoặc sửa marker mù; giữ ACL/visible set, source identity, caller reserve, model/cancel fences. Sai lặp lại hoặc thiếu budget giữ safe fallback.
 
-Phát hiện thực tế ở [huhuhu16/11](../../agent-build-2026-11-13/HUHUHU_WORKSPACE_TEST_2026_11_16.md)
+Phát hiện thực tế ở [huhuhu16/11](../../cleanup/ARCHIVE.md#archived-535a8b38dc316da3)
 giữ lỗi CSV vị trí và final lead verification; không tích ô từ việc browser mở được response.
 
 ### Bổ Sung Memory Theo Phạm Vi16/11
@@ -1841,7 +2086,7 @@ Các ô sau dành cho nghiệm thu lại theo MEM26-P0..P5, không thay644 mục
 - [ ] **MEM26-09:** Long-term extraction/merge/supersession theo policy và provenance; operational memory không cần duyệt từng mục, semantic inference không tự thành fact đã xác nhận.
 - [ ] **MEM26-10:** Với hội thoại nhiều lượt, response phải thuộc USER/request hiện tại hoặc saved receipt tương ứng; request lỗi không được dùng assistant response cũ để báo đã nhớ lại, đã lưu hoặc hoàn thành. Kiểm lại nhóm sau lỗi actor và giữ receipt lỗi.
 
-Lượt [QA tiếp trong workspace16/11](../../agent-build-2026-11-13/WORKSPACE_TEST_CONTINUATION_2026_11_16.md)
+Lượt [QA tiếp trong workspace16/11](../../cleanup/ARCHIVE.md#archived-0efe62daa253ec28)
 có targeted receipts riêng, không phải chiến dịch644. Các ô phụ lục vẫn để
 trống; không biến subchecks, witness ngắn hoặc review từ vựng thành nghiệm thu.
 
@@ -1956,7 +2201,7 @@ không tích PASS vì đã có thiết kế, catalog hoặc nút UI.
 3. Chạy paired source/team/long-context với model thật và total budget khóa trước; lưu mọi output/failure. Tách task chưa xong/continuation, chất lượng semantic, chi phí và độ trễ; không cộng UNIT/API/browser thành điểm trí tuệ.
 4. Mỗi mã lưu run_id, scope/case, source/image/schema/config hash, grant/model thực, expected/actual, verdict, evidence path, input/output/cost/latency và cleanup receipt. PASS chỉ khi đủ mọi subcase bắt buộc; chưa chạy/blocked vẫn để `[ ]`. Không đổi gold/rubric sau khi đọc output.
 
-Tham chiếu source/receipts baseline: [báo cáo hoàn thiện21/11](../../agent-build-2026-11-13/AGENT_NOTEBOOK_COMPLETION_2026_11_21.md).
+Tham chiếu source/receipts baseline: [báo cáo hoàn thiện21/11](../../cleanup/ARCHIVE.md#archived-6fd7311a84f5e153).
 Lượt cập nhật này chỉ chuẩn bị tiêu chí, không chạy lại chiến dịch644 hoặc
 chứng nhận toàn bộ logic/kiến trúc đã đạt các gate trên.
 
@@ -1965,7 +2210,7 @@ chứng nhận toàn bộ logic/kiến trúc đã đạt các gate trên.
 FILE26 là tiêu chí cho campaign sau, không tích bằng suite phát triển hoặc
 cộng vào644.22/11 đã nối7 định dạng; ARCH26-F01 không còn hoàn toàn chưa nối,
 nhưng JSON/export mọi cấu trúc và mọi gate bên dưới chưa được nghiệm thu.
-Tham chiếu [báo cáo file](../../agent-build-2026-11-13/DOCUMENT_FILES_2026_11_22.md).
+Tham chiếu [báo cáo file](../../cleanup/ARCHIVE.md#archived-6e3399d70e390085).
 
 - [ ] **FILE26-01 - Native bytes:** Chat/Agent/nhóm/Sổ tay ×MD/TXT/CSV/DOCX/XLSX/PDF/PPTX; mở bằng ứng dụng/native parser, kiểm đúng MIME/tên Unicode/nội dung/heading/bảng/code/số liệu, không HTML giả đổi đuôi.
 - [ ] **FILE26-02 - Intent:** lệnh tạo/xuất tường minh, phủ định/hỏi cách làm, tên định dạng alias, đa định dạng mơ hồ, nguồn yếu/không nguồn; không báo file thành công nếu renderer/tool lỗi hoặc chưa commit.
@@ -1999,11 +2244,74 @@ Không cộng vào644 mã lịch sử hoặc tích bằng kiểm thử phát tri
   nhóm disabled, nhiều trang, tooltip và hai icon mở đúng hồ sơ/cuộc trò chuyện.
 - [ ] **LIB26-08:** Tổng quan/Thành viên/Cấu hình chung một tab Hồ sơ nhóm liền trang, Bộ nhớ/Tệp riêng; title13px thường, chuột/phím và nháp qua đổi view đúng. Lưu/Phiên bản Agent là nút viền icon+nhãn ngắn cao28px cùng hàng, không icon trần; tạo thành công mở đúng launcher, lỗi giữ nháp. Merge Agent/nhóm cùng hàng reload/thêm, đủ hai mục mới bật; merge/undo/CAS/deny giữ nguyên. Menu Agent có cả trước/sau tạo room, thêm xóa hội thoại khác xóa Agent; Chat/nhóm có liên kết/tải/xóa mềm. Export đúng room; viewer/running/nháp bị khóa; Hủy/API lỗi không xóa hoặc mất room, thành công đồng bộ active/archive/group cache/bubble. Không dùng dữ liệu thật để thử xóa khi chưa được yêu cầu.
 
+### Kiểm Lõi 27/11 - Phạm Vi Đã Có Bằng Chứng
+
+Các dấu tích dưới chỉ xác nhận phép kiểm được mô tả, không tự đóng toàn bộ
+ARCH26/FILE26 hay các mã lịch sử. Bộ nguồn được giữ cố định khi chạy hồi quy
+cuối; provider doubles, model thật và nghiên cứu được báo riêng.
+
+- [x] **CORE27-01 - Cấu trúc ma trận:** 60 paper có metadata,15 dòng phân tích,
+  5 phương pháp được chọn,3 datasets và9 nhóm thực nghiệm. Có sao lưu/hash
+  mỗi lần cập nhật; không coi đủ danh mục là đã đọc toàn văn hoặc chạy đủ5 mô hình.
+- [x] **CORE27-02 - Learner-state:** SAKT train/dev/test theo người học, chọn
+  epoch theo dev, đo3334 tương tác test/118 người; lưu dự đoán, kiểm prefix và
+  CI theo cụm người học. Không nhận là learning gain. Bằng chứng:
+  [SAKT](../../research/results/2026-11-27/sakt_final_summary.json).
+- [x] **CORE27-03 - Critic150:** đủ150 nguồn QA test khác nhau,0 lỗi dịch vụ,
+  Sonnet cố định, source không đổi. Lưu TP23/FP38/FN1/TN88 và khoảng tin cậy,
+  không che38 báo nhầm hoặc nhận hơn control về mọi metric. Bằng chứng:
+  [summary](../../research/results/2026-11-27/critic_sonnet_150_v1_summary.json),
+  [CI](../../research/results/2026-11-27/critic_sonnet_150_v1_uncertainty.json).
+- [x] **CORE27-04 - Agent và Team canary:** Agent dùng tool có đáp án được lưu;
+  G11 có3 worker chạy chồng thời gian,3 kết quả task và root completed. Chỉ là
+  canary development, không phải chứng nhận Team ổn định trên mọi yêu cầu.
+  Bằng chứng: [Auto](../../research/results/2026-11-27/final_auto_agent_team_v1.json).
+  [Lượt lặp source hiện hành](../../research/results/2026-11-27/final_current_core_repeat_v2.json)
+  cũng hoàn tất Agent riêng, nhóm một task và nhóm ba task; ba worker chạy
+  chồng thời gian, root được lưu ở45412input/2894output/6tools, không handoff
+  ngân sách. Auto có thể đổi model, có một lần ước lượng usage; không suy ra
+  đối sánh cùng model hoặc chất lượng tổng quát từ hai bundle ba task.
+- [x] **CORE27-05 - Hai lượt hỏi tiếp có nguồn:** cùng room nhóm, trả đúng ba
+  kết luận đã có, nguồn canonical được kiểm quyền/phiên bản/hash và review mới;
+  không tạo task mới, không gọi lại retrieval. Không lấy verdict/citation số cũ
+  làm bằng chứng. Bằng chứng:
+  [lượt1](../../research/results/2026-11-27/final_team_source_reuse_live_v2.json),
+  [lượt2](../../research/results/2026-11-27/final_team_source_reuse_live_v4.json).
+- [x] **CORE27-06 - Hai ca ảnh sau sửa:** P3 trả/lưu đúng Loan→Copy,
+  Reservation→Book, VIOLET-17 và trạng thái disabled của COPY-DEMO-03, có citation
+  và không lỗi DB/stream; giữ trần64000input/8tools/240s. G07 cuối chỉ citation
+  bảng nên chưa xác nhận đủ citation chéo ảnh/bảng. Bằng chứng:
+  [kết quả](../../research/results/2026-11-27/final_mixed_source_live_v3.json),
+  [lỗi trước sửa](../../research/results/2026-11-27/final_mixed_source_pre_key_fix_failed_v2.json).
+- [x] **CORE27-07 - Hồi quy tập trung:** 72 bài nguồn Team/khóa ảnh và19 bài
+  định tuyến ảnh+tài liệu đạt,0 skip, container không mạng, không gọi AI/DB sản
+  phẩm. Phạm vi fixture không thay test model thật. Bằng chứng:
+  [receipt](../../research/results/2026-11-27/targeted_source_fix_regressions_v1.json).
+- [x] **CORE27-08 - Hồi quy source cố định:** 653 pass,4 skip,0 fail/error,
+  source trước/sau không đổi, DB và Redis kiểm thử riêng. Không cộng4 skip thành
+  pass hoặc dùng tổng số này để suy độ chính xác AI. Bằng chứng:
+  [receipt](../../research/results/2026-11-27/regression_source_fixes_v2_receipt.json).
+- [x] **CORE27-09 - Sơ đồ bị tác động:** cập nhật06/07 và kiến trúc Chat/Team,
+  kiểm cú pháp rồi render SVG/PNG cục bộ, PNG không trắng. Không thay hình trong
+  snapshot báo cáo hoặc nhận đây là test hành vi. Bằng chứng:
+  [receipt](../../research/results/2026-11-27/core_source_diagrams_v1.json).
+- [ ] **CORE27-10 - QA140 đầy đủ:** cần đủ560 bản ghi của cùng protocol/model,
+  scorer chính thức và thống kê ghép cặp; giữ quota, lỗi transport, lỗi trích
+  xuất và budget outcome riêng. Không dùng một phần thành công thay cả cohort.
+  Hiện chốt `INCOMPLETE_NO_RETRY` theo người dùng; không còn đang chạy. Bốn
+  cohort35/68/6/2 bản ghi không được gộp hoặc công bố EM/F1 cuối. Cohort cuối
+  không giữ mã HTTP đầu tiên nên không kết luận toàn bộ Auto hết quota.
+  [Biên nhận đóng QA](../../research/results/2026-11-27/public_qa_no_retry_closure_v1.json).
+- [ ] **CORE27-11 - Đủ năm đối sánh:** M03/M04/M05 và các ablation còn thiếu
+  số liệu công bằng; không đổi tên Agent/P3/Team canary thành reproduction paper.
+- [ ] **CORE27-12 - Khái quát hóa:** workload ổn định nhiều lần, đối thoại dài,
+  đánh giá chuyên gia độc lập và hiệu quả trên người học vẫn cần phép đo riêng.
+
 ### Bổ Sung UI Agent21/11
 
 Các mục AGUI26 giữ chưa tích cho lượt nghiệm thu đầy đủ sau; receipt browser
 hẹp không thay campaign644 hoặc tự đóng ARCH26. Tham chiếu
-[báo cáo UI/Stop](../../agent-build-2026-11-13/AGENT_PROFILE_UI_2026_11_21.md).
+[báo cáo UI/Stop](../../cleanup/ARCHIVE.md#archived-259de8eed74f8c8a).
 
 - [ ] **AGUI26-01 - Điểm vào Agent:** mới chưa có room có nút bắt đầu giữa; có room mở đúng direct chat gần nhất, không tạo thêm. Thử lịch sử nhiều trang, chỉ archive/nhóm, Agent disabled, membership/source bị revoke và đổi user/workspace trong lúc tải.
 - [ ] **AGUI26-02 - Một panel phải:** header Agent không có nút Chat/Cấu hình/Memory/Lịch sử rời rạc; Hồ sơ mở một panel phải với ba icon chọn view cùng hàng header panel, không thêm hàng tab chữ. Chuyển sang Ảnh/Tìm kiếm/Sổ tay chỉ một pane, không giữ personal memory hoặc hồ sơ của Agent trước. Desktop1440/mobile390/320, light/dark, resize, Escape và điều hướng trình duyệt.

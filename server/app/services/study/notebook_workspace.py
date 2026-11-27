@@ -21,18 +21,22 @@ def proposal_dto(row):
         "operation": row.operation, "base_hash": row.base_hash, "start": row.start, "end": row.end,
         "original": row.original, "replacement": row.replacement, "status": row.status,
         "result_hash": row.result_hash, "created_at": row.created_at, "resolved_at": row.resolved_at,
+        "artifact": row.artifact_json or None,
         "anchor_version": "page-codepoint:v1"}
 
 
 class NotebookWorkspaceService(NotebookAssistantService):
-    async def _saved_page(self):
+    async def _saved_page(self, *, lock=True):
         if not self.page_key.startswith("note-"):
             raise NotebookAssistantError(409, "SAVE_PAGE_FIRST", "Save the page before creating conversations or edit proposals")
         # Ownership is checked in this statement as well as admission; there is no admin override.
-        page = await self.db.scalar(select(MemoriEntityFact).join(MemoriEntity).where(
+        statement = select(MemoriEntityFact).join(MemoriEntity).where(
             MemoriEntityFact.id == int(self.page_key[5:]), MemoriEntityFact.memory_type == "study",
             MemoriEntity.external_id == str(self.user_id), MemoriEntity.workspace_id == self.workspace_id,
-        ).with_for_update(of=MemoriEntityFact).execution_options(populate_existing=True))
+        ).execution_options(populate_existing=True)
+        if lock:
+            statement = statement.with_for_update(of=MemoriEntityFact)
+        page = await self.db.scalar(statement)
         if page is None:
             raise NotebookAssistantError(404, "PAGE_UNAVAILABLE", "Notebook page not found")
         return page
@@ -104,8 +108,12 @@ class NotebookWorkspaceService(NotebookAssistantService):
         for row in rows[:limit]:
             try:
                 await self._live_turn(thread, row.turn_id)
+                if row.artifact_json:
+                    from app.services.study.notebook_artifacts import reference
+                    await reference(self.db, owner=self.user_id, workspace=self.workspace_id,
+                        kind=row.artifact_json["kind"], key=UUID(row.artifact_json["id"]), expected=row.artifact_json)
             except NotebookAssistantError as exc:
-                if exc.code not in {"SOURCE_UNAVAILABLE", "ANSWER_UNAVAILABLE"}:
+                if exc.code not in {"SOURCE_UNAVAILABLE", "ANSWER_UNAVAILABLE", "ARTIFACT_UNAVAILABLE"}:
                     raise
                 # Keep identity/status for pagination, never return revoked source prose.
                 items.append({"id": row.id, "status": "unavailable"})
@@ -122,13 +130,18 @@ class NotebookWorkspaceService(NotebookAssistantService):
             if thread is None:
                 raise NotebookAssistantError(404, "THREAD_UNAVAILABLE", "Conversation not found")
             turn = await self._live_turn(thread, data.message_id)
-            payload_hash = digest(json.dumps(data.model_dump(mode="json", exclude={"idempotency_key"}), sort_keys=True))
+            excluded = {"idempotency_key"} | ({"artifact_id", "artifact_kind"} if data.artifact_id is None else set())
+            payload_hash = digest(json.dumps(data.model_dump(mode="json", exclude=excluded), sort_keys=True))
             request_key = digest(str(data.idempotency_key))
             existing = await self.db.scalar(select(NotebookEditProposal).where(
                 NotebookEditProposal.thread_id == thread.id, NotebookEditProposal.request_key == request_key))
             if existing is not None:
                 if existing.request_hash != payload_hash:
                     raise NotebookAssistantError(409, "IDEMPOTENCY_MISMATCH", "Proposal request changed")
+                if existing.artifact_json:
+                    from app.services.study.notebook_artifacts import reference
+                    await reference(self.db, owner=self.user_id, workspace=self.workspace_id,
+                        kind=existing.artifact_json["kind"], key=UUID(existing.artifact_json["id"]), expected=existing.artifact_json)
                 return proposal_dto(existing)
             if digest(page.content) != data.page_hash or turn.page_hash != data.page_hash:
                 raise NotebookAssistantError(409, "PAGE_CONFLICT", "Page changed since this answer; reload and ask explicitly again")
@@ -140,6 +153,12 @@ class NotebookWorkspaceService(NotebookAssistantService):
                 raise NotebookAssistantError(409, "PROPOSAL_LIMIT", "Reset this conversation or use a new conversation")
             original = page.content[data.start:data.end]
             replacement = "" if data.operation == "delete" else turn.answer
+            artifact = {}
+            if data.artifact_id:
+                from app.services.study.notebook_artifacts import reference, markdown
+                artifact = await reference(self.db, owner=self.user_id, workspace=self.workspace_id,
+                    kind=data.artifact_kind, key=data.artifact_id)
+                replacement = markdown(artifact)
             if data.operation == "insert" and page.content and not page.content.endswith("\n\n"):
                 replacement = "\n\n" + replacement
             try:
@@ -149,7 +168,7 @@ class NotebookWorkspaceService(NotebookAssistantService):
                 raise NotebookAssistantError(422, str(exc), "Invalid edit proposal") from exc
             row = NotebookEditProposal(id=uuid4(), thread_id=thread.id, turn_id=turn.id, request_key=request_key,
                 request_hash=payload_hash, operation=data.operation, base_hash=data.page_hash, start=data.start,
-                end=data.end, original=original, replacement=replacement, status="pending")
+                end=data.end, original=original, replacement=replacement, status="pending", artifact_json=artifact)
             self.db.add(row)
             await self.db.flush()
             result = proposal_dto(row)
@@ -184,6 +203,10 @@ class NotebookWorkspaceService(NotebookAssistantService):
             else:
                 self.thread_id = thread.id
                 await self._live_turn(thread, row.turn_id)
+                if row.artifact_json:
+                    from app.services.study.notebook_artifacts import reference
+                    await reference(self.db, owner=self.user_id, workspace=self.workspace_id,
+                        kind=row.artifact_json["kind"], key=UUID(row.artifact_json["id"]), expected=row.artifact_json)
                 actual_hash = digest(page.content)
                 if row.status == "accepted":
                     if actual_hash != row.result_hash or data.expected_page_hash not in {row.base_hash, row.result_hash}:

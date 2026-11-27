@@ -1,6 +1,6 @@
 @startuml default_chat_architecture
 !theme plain
-title TheDocAI - Kiến trúc Chat mặc định\nMã nguồn hiện hành 23/11/2026 | shared-turn:v1 / scoped-context:v2
+title TheDocAI - Kiến trúc Chat mặc định\nMã nguồn hiện hành 26/11/2026 | shared-turn:v1 / scoped-context:v2
 top to bottom direction
 skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 13
@@ -76,6 +76,10 @@ legend bottom
   **Điều phối**
   Chat mặc định không cần AgentDefinition hoặc nhóm giả.
   Chọn research khi router/yêu cầu nguồn cần workflow đó;
+  Ảnh đính kèm + học liệu chọn cụ thể, khi có ý định phân tích tài liệu,
+  chuyển P3 sau kiểm intent/cảnh báo tạo ảnh dù đầu vào RAG hoặc Auto thấp.
+  Bỏ response cache cho candidate này; giữ model, approval và budget caller.
+  Ảnh đơn lẻ, Study và tạo ảnh tường minh không bị ép qua nhánh này.
   đây là capability nội bộ, không phải ba mode giao diện.
   Có Agent được chọn thì chuyển sang kiến trúc 02/03,
   không gọi lồng một ChatPipeline để giả Agent.
@@ -83,7 +87,9 @@ legend bottom
   Ngữ cảnh dùng để hiểu lượt trao đổi, không tái sử dụng
   citation số cũ làm bằng chứng mới. Bundle có receipt;
   kiểm owner, branch, revision/hash trước publication.
-  document_ids=[] không cho tự đọc nguồn khác.
+  Entry Chat chuẩn hóa document_ids=[] thành None (Hybrid).
+  Danh sách ID cụ thể mới giới hạn whitelist nguồn theo ACL.
+  Không áp dụng quy tắc này cho page-only của Sổ tay.
   **Research không phải Agent Team**
   Research DAG cố định khác shared-task-team:v2.
   Recovery/approval/checkpoint của P3 không đồng nghĩa

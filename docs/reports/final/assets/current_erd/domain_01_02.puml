@@ -1,0 +1,42 @@
+@startuml
+!theme plain
+title Danh tính và quyền workspace
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "workspaces" as workspaces #EAF3F8 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  name : str
+  plan : str
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "workspace_users" as workspace_users #EAF3F8 {
+  workspace_id : UUID [PK,FK]
+  user_id : UUID [PK,FK]
+  role : str
+  joined_at : DATETIME
+}
+entity "user_preferences" as user_preferences #EAF3F8 {
+  user_id : UUID [PK,FK]
+  settings_json : JSONB
+  revision : INTEGER
+  .. thuộc tính chi tiết bên dưới ..
+}
+workspaces ||--o{ workspace_users : workspace_id
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem từ điển dữ liệu của miền.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

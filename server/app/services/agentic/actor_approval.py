@@ -1,4 +1,4 @@
-"""Explicit approval of a frozen, already granted Study action; never new authority."""
+"""Explicit approval of frozen, already granted local actions; never new authority."""
 from __future__ import annotations
 
 import hashlib
@@ -11,6 +11,8 @@ from app.services.agentic.adapters.actor_study import STUDY_TOOL
 from app.services.agentic.adapters.actor_workspace import remember_reads, source_query, source_receipt
 
 VERSION = "actor-action-approval:v1"
+FILE_TOOLS = frozenset({"create_text_file:v1", "create_document_file:v1"})
+APPROVAL_TOOLS = FILE_TOOLS | {STUDY_TOOL}
 
 
 def action_hash(action):
@@ -26,7 +28,7 @@ async def prepare(actor, action):
 
     # This allowlist is deliberately narrower than the registry. Approval cannot
     # authorize a new connector, a sibling's tool, or an unfinished team checkpoint.
-    if (action.tool != STUDY_TOOL or action.tool not in actor.agent.config.tool_ids
+    if (action.tool not in APPROVAL_TOOLS or action.tool not in actor.agent.config.tool_ids
             or not actor.registry.has_tool(action.tool) or capture(actor) is None
             or action.tool in getattr(actor.runtime, "action_decisions", {})):
         raise ValueError("AGENT_APPROVAL_UNAVAILABLE")
@@ -34,16 +36,27 @@ async def prepare(actor, action):
     if not validator_for(schema)(schema).is_valid(action.arguments):
         raise ValueError("TOOL_INPUT_INVALID")
     arguments = json.loads(json.dumps(action.arguments, allow_nan=False))
-    if actor.context.source_constraint or arguments["artifact_type"] not in {
-            kind for kind, _ in match_study_artifact_requests(actor.runtime.question)}:
-        raise ValueError("AGENT_STUDY_EXPLICIT_REQUEST_REQUIRED")
-    for key in ("title", "instruction"):
+    if action.tool == STUDY_TOOL:
+        if actor.context.source_constraint or arguments["artifact_type"] not in {
+                kind for kind, _ in match_study_artifact_requests(actor.runtime.question)}:
+            raise ValueError("AGENT_STUDY_EXPLICIT_REQUEST_REQUIRED")
+        safe_fields = ("title", "instruction")
+    else:
+        from app.services.study.document_files import filename_for, requested_file, blocks_from_markdown
+        extension = requested_file(actor.runtime.question)
+        if not extension or action.tool == "create_text_file:v1" and extension != "md":
+            raise ValueError("AGENT_FILE_EXPLICIT_REQUEST_REQUIRED")
+        if filename_for(arguments["filename"], extension) != arguments["filename"]:
+            raise ValueError("AGENT_FILE_INPUT_INVALID")
+        blocks_from_markdown(arguments["content"])
+        safe_fields = ("filename", "content")
+    for key in safe_fields:
         value, warnings = sanitize_output_content(arguments.get(key, ""))
         if warnings or value != arguments.get(key, ""):
-            raise ValueError("AGENT_STUDY_UNSAFE_INPUT")
+            raise ValueError("AGENT_APPROVAL_UNSAFE_INPUT")
     await ensure_dispatch_valid(actor.context, actor.runtime.session, lock=True)
     rows = (await actor.runtime.session.execute(source_query(actor.context).order_by(Document.id).limit(51))).all()
-    if not rows or len(rows) > 50:
+    if len(rows) > 50 or action.tool == STUDY_TOOL and not rows:
         raise ValueError("AGENT_STUDY_SOURCE_REQUIRED_OR_TOO_MANY")
     receipts = [source_receipt(*row) for row in rows]
     remember_reads(actor.context, receipts)
@@ -60,7 +73,7 @@ async def prepare(actor, action):
 
 
 async def validate_sources(session, context, pending):
-    if pending.get("version") != VERSION or pending.get("tool") != STUDY_TOOL or action_hash(pending) != pending.get("payload_hash"):
+    if pending.get("version") != VERSION or pending.get("tool") not in APPROVAL_TOOLS or action_hash(pending) != pending.get("payload_hash"):
         raise ValueError("AGENT_APPROVAL_PAYLOAD_CHANGED")
     if (pending["run_id"] != str(context.parent_run_id or context.run_id)
             or pending["actor_run_id"] != str(context.run_id) or pending["user_id"] != str(context.user_id)
@@ -95,7 +108,7 @@ async def resume_action(actor, pending, decision):
         actor.sequence += 1
         step, _ = await runtime.repository.start_step(actor.run_id, AgentStepPlan(
             step_key=f"actor:approved:{actor.context.actor_generation}", sequence=actor.sequence,
-            agent=str(actor.agent.agent_id), objective="Execute the explicitly approved Study action"))
+            agent=str(actor.agent.agent_id), objective="Execute the explicitly approved local action"))
         output = await actor.use_tool(ToolAction(action="tool", tool=pending["tool"], arguments=pending["arguments"]), step.id)
         await runtime.repository.complete_step(step.id, output_summary="Approved action evaluated; publication still required")
     else:

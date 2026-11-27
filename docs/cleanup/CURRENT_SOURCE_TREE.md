@@ -1,0 +1,149 @@
+# Current Source Inventory
+
+Generated after submission cleanup, 26/11/2026. Runtime source is unchanged.
+Excluded from counts: .git, environments, node_modules and runtime storage.
+
+| Tree | Files |
+| --- | ---: |
+| `.github/` | 7 |
+| `.gitignore/` | 1 |
+| `.pre-commit-config.yaml/` | 1 |
+| `AGENTS.md/` | 1 |
+| `README.md/` | 1 |
+| `docker-compose.fe.yml/` | 1 |
+| `docker-compose.yml/` | 1 |
+| `docs/` | 3258 |
+| `fe/` | 396 |
+| `run.bat/` | 1 |
+| `run.sh/` | 1 |
+| `scripts/` | 1 |
+| `server/` | 458 |
+
+## Documentation
+
+| Tree | Files |
+| --- | ---: |
+| `docs/agent-build-2026-11-09/BACKEND.md` | 1 |
+| `docs/agent-build-2026-11-09/BROWSER_VERIFICATION.md` | 1 |
+| `docs/agent-build-2026-11-09/DEEPTUTOR_REVIEW.md` | 1 |
+| `docs/agent-build-2026-11-09/FRONTEND.md` | 1 |
+| `docs/agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md` | 1 |
+| `docs/agent-build-2026-11-09/POLICY_AND_DOC_REVIEW.md` | 1 |
+| `docs/agent-build-2026-11-09/README.md` | 1 |
+| `docs/agent-build-2026-11-09/SOURCE_CONSTRAINT_VERIFICATION.md` | 1 |
+| `docs/agent-build-2026-11-09/VERIFICATION.md` | 1 |
+| `docs/agent-build-2026-11-09/evidence` | 21 |
+| `docs/agent-build-2026-11-13/AGENT_ACTIONS_2026_11_21.md` | 1 |
+| `docs/agent-build-2026-11-13/AGENT_DIRECTORY_FILES_UI_2026_11_23.md` | 1 |
+| `docs/agent-build-2026-11-13/AGENT_NOTEBOOK_COMPLETION_2026_11_21.md` | 1 |
+| `docs/agent-build-2026-11-13/AGENT_PANEL_RECALL_2026_11_22.md` | 1 |
+| `docs/agent-build-2026-11-13/AGENT_PROFILE_UI_2026_11_21.md` | 1 |
+| `docs/agent-build-2026-11-13/AGENT_TOOLS_2026_11_21.md` | 1 |
+| `docs/agent-build-2026-11-13/AGENT_VISION_2026_11_21.md` | 1 |
+| `docs/agent-build-2026-11-13/CHAT_FILE_LIVE_2026_11_22.md` | 1 |
+| `docs/agent-build-2026-11-13/CHAT_HEADER_CONTEXT_2026_11_16.md` | 1 |
+| `docs/agent-build-2026-11-13/CV_AGENT_UPDATE_2026_11_15.md` | 1 |
+| `docs/agent-build-2026-11-13/DOCUMENT_FILES_2026_11_22.md` | 1 |
+| `docs/agent-build-2026-11-13/FILE_LIBRARY_UI_2026_11_22.md` | 1 |
+| `docs/agent-build-2026-11-13/HUHUHU_FIXES_2026_11_17.md` | 1 |
+| `docs/agent-build-2026-11-13/HUHUHU_WORKSPACE_TEST_2026_11_16.md` | 1 |
+| `docs/agent-build-2026-11-13/NATURAL_SOURCE_RESPONSES_2026_11_16.md` | 1 |
+| `docs/agent-build-2026-11-13/PER_AGENT_COMPLETION_2026_11_15.md` | 1 |
+| `docs/agent-build-2026-11-13/PULL_REVIEW_THINKPAD_2026_11_14.md` | 1 |
+| `docs/agent-build-2026-11-13/README.md` | 1 |
+| `docs/agent-build-2026-11-13/RESPONSE_ACTIONS_2026_11_15.md` | 1 |
+| `docs/agent-build-2026-11-13/SCOPED_CONTEXT_2026_11_16.md` | 1 |
+| `docs/agent-build-2026-11-13/SHARED_TURN_RUNTIME_2026_11_14.md` | 1 |
+| `docs/agent-build-2026-11-13/SOURCE_POLICY_IMPLEMENTATION_2026_11_15.md` | 1 |
+| `docs/agent-build-2026-11-13/SOURCE_POLICY_RESEARCH_PLAN_2026_11_15.md` | 1 |
+| `docs/agent-build-2026-11-13/TEAM_CONTEXT_2026_11_15.md` | 1 |
+| `docs/agent-build-2026-11-13/TEAM_CONTINUATION_2026_11_17.md` | 1 |
+| `docs/agent-build-2026-11-13/UNIFIED_AI_CAPABILITIES_2026_11_16.md` | 1 |
+| `docs/agent-build-2026-11-13/UNIFIED_QUALITY_2026_11_20.md` | 1 |
+| `docs/agent-build-2026-11-13/VERIFICATION_2026_11_14.md` | 1 |
+| `docs/agent-build-2026-11-13/WORKSPACE_TEST_CONTINUATION_2026_11_16.md` | 1 |
+| `docs/cleanup/receipt.json` | 1 |
+| `docs/demo/DEMO_EVIDENCE_REVIEW_2026_11_26.json` | 1 |
+| `docs/demo/KET_QUA_KIEM_THU_WORKSPACE_DEMO_2026_11_26.json` | 1 |
+| `docs/demo/KET_QUA_KIEM_THU_WORKSPACE_DEMO_2026_11_26.md` | 1 |
+| `docs/demo/KE_HOACH_DEMO_BAO_VE_THEDOCAI_2026_11_26.docx` | 1 |
+| `docs/demo/KE_HOACH_DEMO_BAO_VE_THEDOCAI_2026_11_26.md` | 1 |
+| `docs/demo/KE_HOACH_DEMO_BAO_VE_THEDOCAI_2026_11_26.pdf` | 1 |
+| `docs/demo/README.md` | 1 |
+| `docs/demo/library-mini-v1` | 22 |
+| `docs/final/BANG_KIEM_THU_VA_THUC_NGHIEM_THEDOCAI.xlsx` | 1 |
+| `docs/final/BAN_GIAO_NOP_DU_AN_2026_11_26.md` | 1 |
+| `docs/final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.docx` | 1 |
+| `docs/final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md` | 1 |
+| `docs/final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.pdf` | 1 |
+| `docs/final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.uml-index.json` | 1 |
+| `docs/final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI_CHUYEN_SAU_2026_11_26.docx` | 1 |
+| `docs/final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI_CHUYEN_SAU_2026_11_26.pdf` | 1 |
+| `docs/final/evidence` | 18 |
+| `docs/final/study-guide-sections` | 5 |
+| `docs/reports/README.md` | 1 |
+| `docs/reports/SUBMISSION_STATUS_2026_10_23.docx` | 1 |
+| `docs/reports/acceptance` | 11 |
+| `docs/reports/archive` | 1 |
+| `docs/reports/final` | 509 |
+| `docs/reports/history` | 21 |
+| `docs/reports/midterm` | 222 |
+| `docs/reports/proposal` | 3 |
+| `docs/reports/submission` | 19 |
+| `docs/reports/weekly` | 11 |
+| `docs/reports/~$BMISSION_STATUS_2026_10_23.docx` | 1 |
+| `docs/research/52300082_52300065_52300038.docx` | 1 |
+| `docs/research/AI_REVIEW_LABELS_2026_10_21.json` | 1 |
+| `docs/research/BLIND_REVIEW_GUIDE_2026_10_21.md` | 1 |
+| `docs/research/FINAL_WEEK_DEMO_AND_DEFENSE.md` | 1 |
+| `docs/research/FinalReport (1).docx` | 1 |
+| `docs/research/LEARNING_DECISION_PROTOCOL.md` | 1 |
+| `docs/research/README.md` | 1 |
+| `docs/research/reference` | 7 |
+| `docs/research/reference-repo-reviews` | 1901 |
+| `docs/root` | 24 |
+| `docs/specifications/API_TABLES_FULL_VI.docx` | 1 |
+| `docs/specifications/API_TABLES_FULL_VI.md` | 1 |
+| `docs/specifications/README.md` | 1 |
+| `docs/specifications/USE_CASE_SPECIFICATIONS_VI.docx` | 1 |
+| `docs/specifications/USE_CASE_SPECIFICATIONS_VI.md` | 1 |
+| `docs/specifications/api_inventory.json` | 1 |
+| `docs/specifications/api_titles_vi.json` | 1 |
+| `docs/specifications/diagrams` | 54 |
+| `docs/specifications/openapi_snapshot.json` | 1 |
+| `docs/specifications/specification_manifest.json` | 1 |
+| `docs/specifications/use_cases_vi.json` | 1 |
+| `docs/uml/01_system_architecture_full.puml` | 1 |
+| `docs/uml/02_identity_workspace_admin_full_flow.puml` | 1 |
+| `docs/uml/03_ai_model_management_full_flow.puml` | 1 |
+| `docs/uml/04_knowledge_ingestion_full_flow.puml` | 1 |
+| `docs/uml/05_retrieval_rag_full_flow.puml` | 1 |
+| `docs/uml/06_chat_full_flow.puml` | 1 |
+| `docs/uml/07_agent_full_flow.puml` | 1 |
+| `docs/uml/08_memory_full_flow.puml` | 1 |
+| `docs/uml/09_study_tasks_full_flow.puml` | 1 |
+| `docs/uml/10_operations_analytics_full_flow.puml` | 1 |
+| `docs/uml/README.md` | 1 |
+| `docs/uml/agent_full_flow.png` | 1 |
+| `docs/uml/agent_full_flow.svg` | 1 |
+| `docs/uml/ai_model_management_full_flow.png` | 1 |
+| `docs/uml/chat_full_flow.png` | 1 |
+| `docs/uml/chat_full_flow.svg` | 1 |
+| `docs/uml/identity_workspace_admin_full_flow.png` | 1 |
+| `docs/uml/knowledge_ingestion_full_flow.png` | 1 |
+| `docs/uml/memory_full_flow.png` | 1 |
+| `docs/uml/operations_analytics_full_flow.png` | 1 |
+| `docs/uml/reference_repos` | 11 |
+| `docs/uml/report` | 237 |
+| `docs/uml/report_sources` | 30 |
+| `docs/uml/retrieval_rag_full_flow.png` | 1 |
+| `docs/uml/study_tasks_full_flow.png` | 1 |
+| `docs/uml/surfaces` | 13 |
+| `docs/uml/system_architecture.png` | 1 |
+| `docs/uml/targets` | 21 |
+
+Product modules: fe/src; server/app; server/alembic; server/config.
+Operational startup: docker-compose.yml, run.bat/run.sh, server/start*.
+Four opt-in maintenance scripts remain in server/scripts; package_submission.py remains in scripts.
+Tests, benchmark datasets and development scripts are recoverable from the external archive.
+See [cleanup record](CLEANUP_2026_11_26.md) and [every archived file](CLEANUP_FILES_2026_11_26.csv).

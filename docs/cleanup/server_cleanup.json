@@ -1,0 +1,148 @@
+﻿{
+    "completed_at_utc":  "2026-11-26T14:44:03.0032777Z",
+    "scope":  "User-approved Docker-only server cleanup, including server/scripts",
+    "targets":  [
+                    {
+                        "path":  "server/.venv",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "server/start_server.py",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "server/start_all.bat",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "server/start_celery.bat",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "server/scripts",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "server/storage/rag_storage_test",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "server/storage/agent-review-20261110-pre-agent-migration.dump",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "server/storage/agent-review-20261110-pre-group.dump",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "server/storage/agent-review-20261110-pre-markdown-skills.dump",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "server/storage/cl100k_base_verified.tiktoken",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "server/storage/o200k_base_verified.tiktoken",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "server/storage/o200k_base.tiktoken",
+                        "exists_after":  false
+                    }
+                ],
+    "errors":  [
+
+               ],
+    "runtime_source_and_config_unchanged":  true,
+    "preserved":  [
+                      {
+                          "path":  "server/storage/.credential_encryption_key",
+                          "exists":  true
+                      },
+                      {
+                          "path":  "server/storage/api_keys.json",
+                          "exists":  true
+                      },
+                      {
+                          "path":  "server/storage/cloudcode_accounts",
+                          "exists":  true
+                      },
+                      {
+                          "path":  "server/storage/documents",
+                          "exists":  true
+                      },
+                      {
+                          "path":  "server/storage/extracted_assets",
+                          "exists":  true
+                      },
+                      {
+                          "path":  "server/storage/rag_storage",
+                          "exists":  true
+                      },
+                      {
+                          "path":  "server/config/tokenizers/cl100k_base.tiktoken",
+                          "exists":  true
+                      },
+                      {
+                          "path":  "server/config/tokenizers/o200k_base.tiktoken",
+                          "exists":  true
+                      },
+                      {
+                          "path":  "server/sqlite.db",
+                          "exists":  true
+                      },
+                      {
+                          "path":  "server/faiss.index",
+                          "exists":  true
+                      },
+                      {
+                          "path":  "server/alembic.ini",
+                          "exists":  true
+                      },
+                      {
+                          "path":  "server/Dockerfile",
+                          "exists":  true
+                      },
+                      {
+                          "path":  "server/Dockerfile.security-patch",
+                          "exists":  true
+                      },
+                      {
+                          "path":  "server/requirements.txt",
+                          "exists":  true
+                      },
+                      {
+                          "path":  "server/requirements-extra.txt",
+                          "exists":  true
+                      },
+                      {
+                          "path":  "server/.env",
+                          "exists":  true
+                      }
+                  ],
+    "canonical_tokenizer_hashes_verified":  true,
+    "docker_volumes_deleted":  false,
+    "processes_stopped":  false,
+    "git_index_modified":  false,
+    "verification":  {
+                         "python_files_parsed":  424,
+                         "python_syntax_failures":  0,
+                         "compose_config_exit_code":  0,
+                         "initial_live_check":  "blocked: user had stopped Docker Desktop; engine pipe absent",
+                         "docker_engine_available":  true,
+                         "docker_server_version":  "27.5.1",
+                         "docker_desktop_start_requested_by_user":  true,
+                         "live_checks_status":  "passed after reopening Docker Desktop; all 13 expected containers running and healthy",
+                         "healthy_expected_containers":  13,
+                         "offline_tokenizer_runtime_check":  "passed: cl100k_base and o200k_base loaded inside backend container",
+                         "alembic_heads_runtime_check":  "passed: notebook_artifact_v1 (head); no migration executed",
+                         "frontend_health":  "HTTP 200: http://127.0.0.1:5173/healthz",
+                         "backend_health":  "HTTP 200: http://127.0.0.1:8000/api/health",
+                         "docker_or_container_restart_attempted":  true,
+                         "container_start_method":  "existing containers resumed automatically when Docker Desktop started; no compose recreate",
+                         "fresh_image_build_performed":  false,
+                         "ai_model_calls_performed":  false,
+                         "database_migrations_executed":  false
+                     }
+}

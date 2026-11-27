@@ -1,0 +1,26 @@
+@startuml domain_02
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Workspace
+left to right direction
+
+actor "Người dùng đã đăng nhập" as A0
+actor "OWNER; thành viên rời workspace" as A1
+actor "OWNER" as A2
+rectangle "TheDocAI" {
+  usecase "UC-008\nTạo, chọn và xem tổng quan workspace" as UC_008
+  usecase "UC-009\nQuản lý cấu hình và vòng đời workspace" as UC_009
+  usecase "UC-010\nQuản lý thành viên và vai trò workspace" as UC_010
+}
+A0 --> UC_008
+A1 --> UC_009
+A2 --> UC_010
+legend bottom
+No inferred include/extend relations. Authorization is enforced by API/services.
+Read use_cases.json for conditions, alternatives and UI availability.
+endlegend
+@enduml

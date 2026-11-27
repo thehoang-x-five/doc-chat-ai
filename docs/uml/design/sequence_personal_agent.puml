@@ -1,0 +1,37 @@
+@startuml sequence_personal_agent
+!theme plain
+skinparam defaultFontName Arial
+skinparam shadowing false
+title Independent Agent - scoped autonomous loop
+actor User
+participant "Chat API / dispatch" as API
+participant "IndependentAgentExecution / AgentActor" as Actor
+participant "TurnRuntime / provider" as Model
+participant "ToolRegistry / adapter" as Tools
+database "PostgreSQL / outbox" as DB
+User -> API : POST stream with actor and selected sources
+API -> API : session, workspace, room and Agent permissions
+API -> Actor : frozen snapshot, own context and root budget
+loop bounded actor actions
+  Actor -> Model : own history, skills, grants and remaining budget
+  Model --> Actor : typed action
+  alt authorized tool
+    Actor -> Tools : validate arguments, grant and source scope
+    Tools --> Actor : result / explicit error
+  else clarification or eligible approval
+    Actor -> DB : fenced checkpoint and frozen request
+    Actor --> User : question / review; no implicit execution
+  else final response
+    Actor -> Actor : evidence and output review
+  end
+end
+Actor -> DB : reviewed result, public outbox and publication
+DB --> API : committed result identity
+API --> User : saved answer, citations and actions
+note over API,DB
+Stop and changed permissions fence late publication.
+Recovery is explicit, conditional and uses remaining budget.
+Unknown side effects are not replayed.
+Independent Agent is not automatically a subagent.
+end note
+@enduml

@@ -54,13 +54,16 @@ def _attempt_time(raw: object, fallback: datetime) -> datetime:
 def quiz_trend(quiz, *, now: datetime) -> LearnerQuizTrend | None:
     """Compare saved attempts of the same quiz and possible marks, not global gains."""
     rows = []
-    for raw in (quiz.meta_json or {}).get("attempts", []) or []:
-        if not isinstance(raw, dict):
+    attempts = (quiz.meta_json or {}).get("attempts") or []
+    if not isinstance(attempts, list):
+        return None
+    for raw in attempts:
+        if not isinstance(raw, dict) or raw.get("assistance"):
             continue
         try:
-            if isinstance(raw.get("score"), bool) or isinstance(raw.get("total"), bool):
+            score, total = raw.get("score"), raw.get("total")
+            if type(score) is not int or type(total) is not int:
                 continue
-            score, total = float(raw["score"]), float(raw["total"])
             stamp = datetime.fromisoformat(str(raw.get("completed_at") or raw.get("completedAt") or "").replace("Z", "+00:00"))
             if not 0 <= score <= total or not total > 0 or stamp.tzinfo is None or stamp > now:
                 continue
@@ -87,6 +90,7 @@ class LearnerProfileService:
         return round((max(0.0, min(1.0, mean_score)) * count + 1.0) / (count + 2.0), 4)
 
     async def load(self, *, user_id: UUID, workspace_id: UUID) -> LearnerProfile:
+        now = datetime.now(timezone.utc)
         mastery_rows = list(
             (
                 await self.session.execute(
@@ -180,11 +184,23 @@ class LearnerProfileService:
         for quiz in quizzes:
             if quiz.id in canonical_source_ids:
                 continue
-            attempts = list((quiz.meta_json or {}).get("attempts") or [])
-            fallback = _aware(quiz.updated_at or quiz.created_at) or datetime.now(timezone.utc)
+            attempts = (quiz.meta_json or {}).get("attempts") or []
+            if not isinstance(attempts, list):
+                continue
             for attempt in attempts[-20:]:
-                total = max(1, int(attempt.get("total") or 0))
-                score = max(0, min(total, int(attempt.get("score") or 0)))
+                if not isinstance(attempt, dict) or attempt.get("assistance"):
+                    continue
+                score, total = attempt.get("score"), attempt.get("total")
+                if type(score) is not int or type(total) is not int or not 0 <= score <= total or total <= 0:
+                    continue
+                try:
+                    observed_at = datetime.fromisoformat(str(
+                        attempt.get("completed_at") or attempt.get("completedAt") or ""
+                    ).replace("Z", "+00:00"))
+                except ValueError:
+                    continue
+                if observed_at.tzinfo is None or observed_at > now:
+                    continue
                 signals.append(
                     LearningSignal(
                         source_type="quiz",
@@ -192,7 +208,7 @@ class LearnerProfileService:
                         concept_key=concept_key(quiz.title),
                         title=quiz.title,
                         score=score / total,
-                        observed_at=_attempt_time(attempt.get("completed_at"), fallback),
+                        observed_at=observed_at,
                     )
                 )
 
@@ -291,7 +307,7 @@ class LearnerProfileService:
                     title=goal.title,
                     target_date=_aware(goal.target_at),
                     available_minutes_per_day=goal.available_minutes_per_day,
-                    constraints=goal.constraints_json or {},
+                    constraints={key: value for key, value in (goal.constraints_json or {}).items() if key != "journey"},
                 )
                 for goal in goals
             ],

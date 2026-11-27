@@ -71,13 +71,13 @@ không restart Docker, không thay tiêu chí/gold và không xóa lỗi để l
 
 ## 5. Bằng chứng và tài nguyên giữ lại
 
-- [Sổ kết quả đủ 644 mã](../../../server/evaluation/results/final_verification_round1/20261024_round1/case_ledger.json)
-  và [summary máy đọc](../../../server/evaluation/results/final_verification_round1/20261024_round1/summary.json).
-- [API/ACL](../../../server/evaluation/results/final_verification_round1/20261024_round1/api/api.json),
-  [gửi email](../../../server/evaluation/results/final_verification_round1/20261024_round1/api/mail_receipt.json),
-  [JUnit](../../../server/evaluation/results/final_verification_round1/20261024_round1/contracts_cli_retry/backend.xml),
-  [browser](../../../server/evaluation/results/full_flow_55/20261024_round1_browser/probe.json).
-- [Audit replay độc lập](../../../server/evaluation/results/final_verification_round1/20261024_round1/learning_offline/independent_artifact_audit_v2.json).
+- [Sổ kết quả đủ 644 mã](../../cleanup/ARCHIVE.md#unavailable-908821fe1874bd4b)
+  và [summary máy đọc](../../cleanup/ARCHIVE.md#unavailable-1e939f703510e023).
+- [API/ACL](../../cleanup/ARCHIVE.md#unavailable-efa651896f8b9ae3),
+  [gửi email](../../cleanup/ARCHIVE.md#unavailable-37a0eb39800dbf76),
+  [JUnit](../../cleanup/ARCHIVE.md#unavailable-cdfa06f82236768f),
+  [browser](../../cleanup/ARCHIVE.md#unavailable-7351296a5cdf536d).
+- [Audit replay độc lập](../../cleanup/ARCHIVE.md#unavailable-26ff952732545cfd).
   Lỗi gọi Alembic ban đầu và giả định prior sai của script kiểm độc lập đều giữ
   trong evidence; sửa cách gọi/kiểm rồi chạy lại riêng, không sửa benchmark.
 

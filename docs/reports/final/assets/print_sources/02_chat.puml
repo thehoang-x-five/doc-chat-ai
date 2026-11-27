@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam shadowing false
+start
+:UI gửi câu hỏi / nguồn / model;
+:Auth, ACL, admission\nKhóa lượt và chống trùng;
+:Context đúng room / branch\nLiteral không phải evidence;
+if (Cần workflow?) then (Có)
+  :Typed plan / bounded DAG\nEvidence + learner khi cần;
+else (Không)
+  :Standard capability\nText / RAG / ảnh theo yêu cầu;
+endif
+:Model tạo draft trong budget;
+:Kiểm chất lượng theo nhánh\nClaim, citation, output safety;
+:Kiểm lại scope / context / nguồn\nTransaction lưu answer;
+:SSE saved / done và history\nStop / Edit có fence;
+stop
+@enduml

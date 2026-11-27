@@ -1,0 +1,38 @@
+@startuml
+!theme plain
+title Sổ tay và hội thoại theo trang
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "notebook_edit_proposals" as notebook_edit_proposals #EAF3F8 {
+  id : UUID [PK]
+  thread_id : UUID [FK]
+  turn_id : UUID [FK]
+  request_key : str
+  request_hash : str
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "notebook_page_states" as notebook_page_states #EAF3F8 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  workspace_id : UUID [FK]
+  page_key : str
+  revision : INTEGER
+  .. thuộc tính chi tiết bên dưới ..
+}
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem từ điển dữ liệu của miền.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

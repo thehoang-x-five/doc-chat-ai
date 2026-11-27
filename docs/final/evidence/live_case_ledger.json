@@ -1,0 +1,1037 @@
+{
+  "scope": "Historical live cases; runs differ in code/context/model conditions; not a pooled accuracy benchmark",
+  "raw_answers_and_auth_excluded": true,
+  "cases": [
+    {
+      "receipt": "final-demo-live-20261126-v1.json",
+      "receipt_sha256": "c710cb23ac65888d2bc033355f309d5f91ca63027470e5fc6de7987a1212495e",
+      "case": "chat_policy",
+      "surface": "chat",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-20261126-v2.json",
+      "receipt_sha256": "25cc4ac03ec56f6910f67bfdb358638f10d3c362e208115a0a80b8cf8955a5e9",
+      "case": "chat_context_followup",
+      "surface": "chat",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-20261126-v2.json",
+      "receipt_sha256": "25cc4ac03ec56f6910f67bfdb358638f10d3c362e208115a0a80b8cf8955a5e9",
+      "case": "agent_native_image",
+      "surface": "agent",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "manual_model_preserved": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-20261126-v2.json",
+      "receipt_sha256": "25cc4ac03ec56f6910f67bfdb358638f10d3c362e208115a0a80b8cf8955a5e9",
+      "case": "team_delegation",
+      "surface": "group",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": false,
+        "manual_model_preserved": false,
+        "real_completed_task_result": true,
+        "real_public_peer_response": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-20261126-v2.json",
+      "receipt_sha256": "25cc4ac03ec56f6910f67bfdb358638f10d3c362e208115a0a80b8cf8955a5e9",
+      "case": "team_second_turn",
+      "surface": "group",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": false,
+        "manual_model_preserved": false,
+        "real_completed_task_result": true,
+        "real_public_peer_response": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v1.json",
+      "receipt_sha256": "2d3d9bcf56f5b6369eb00f253859c389ff6e20f6fa02013501c0007bee473dd8",
+      "case": "chat_policy",
+      "surface": "chat",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v1.json",
+      "receipt_sha256": "2d3d9bcf56f5b6369eb00f253859c389ff6e20f6fa02013501c0007bee473dd8",
+      "case": "chat_context_followup",
+      "surface": "chat",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v1.json",
+      "receipt_sha256": "2d3d9bcf56f5b6369eb00f253859c389ff6e20f6fa02013501c0007bee473dd8",
+      "case": "agent_native_image",
+      "surface": "agent",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": false,
+        "manual_model_preserved": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v1.json",
+      "receipt_sha256": "2d3d9bcf56f5b6369eb00f253859c389ff6e20f6fa02013501c0007bee473dd8",
+      "case": "team_delegation",
+      "surface": "group",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "manual_model_preserved": false,
+        "real_completed_task_result": true,
+        "real_public_peer_response": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v1.json",
+      "receipt_sha256": "2d3d9bcf56f5b6369eb00f253859c389ff6e20f6fa02013501c0007bee473dd8",
+      "case": "team_second_turn",
+      "surface": "group",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "manual_model_preserved": true,
+        "real_completed_task_result": false,
+        "real_public_peer_response": false
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v1.json",
+      "receipt_sha256": "2d3d9bcf56f5b6369eb00f253859c389ff6e20f6fa02013501c0007bee473dd8",
+      "case": "notebook_selected_source",
+      "surface": "notebook",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v2.json",
+      "receipt_sha256": "39279b6818e1266d45cb6d59823793ac1da4c43f825dadbd4a20e55380067dab",
+      "case": "chat_policy",
+      "surface": "chat",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v2.json",
+      "receipt_sha256": "39279b6818e1266d45cb6d59823793ac1da4c43f825dadbd4a20e55380067dab",
+      "case": "chat_context_followup",
+      "surface": "chat",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v2.json",
+      "receipt_sha256": "39279b6818e1266d45cb6d59823793ac1da4c43f825dadbd4a20e55380067dab",
+      "case": "agent_native_image",
+      "surface": "agent",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "manual_model_preserved": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v2.json",
+      "receipt_sha256": "39279b6818e1266d45cb6d59823793ac1da4c43f825dadbd4a20e55380067dab",
+      "case": "team_delegation",
+      "surface": "group",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": false,
+        "manual_model_preserved": true,
+        "real_completed_task_result": false,
+        "real_public_peer_response": false
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v2.json",
+      "receipt_sha256": "39279b6818e1266d45cb6d59823793ac1da4c43f825dadbd4a20e55380067dab",
+      "case": "team_second_turn",
+      "surface": "group",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "manual_model_preserved": true,
+        "real_completed_task_result": false,
+        "real_public_peer_response": false
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v2.json",
+      "receipt_sha256": "39279b6818e1266d45cb6d59823793ac1da4c43f825dadbd4a20e55380067dab",
+      "case": "notebook_selected_source",
+      "surface": "notebook",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v2.json",
+      "receipt_sha256": "39279b6818e1266d45cb6d59823793ac1da4c43f825dadbd4a20e55380067dab",
+      "case": "learning_decision",
+      "surface": "decision",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "typed_learning_decision": false,
+        "auto_selected_workflow": false
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v3.json",
+      "receipt_sha256": "291013a875bb64c1c81fadf44a24749bf87ad44cd1a16d27d9c0d58f0ff79ff3",
+      "case": "chat_policy",
+      "surface": "chat",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v3.json",
+      "receipt_sha256": "291013a875bb64c1c81fadf44a24749bf87ad44cd1a16d27d9c0d58f0ff79ff3",
+      "case": "chat_context_followup",
+      "surface": "chat",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v3.json",
+      "receipt_sha256": "291013a875bb64c1c81fadf44a24749bf87ad44cd1a16d27d9c0d58f0ff79ff3",
+      "case": "agent_native_image",
+      "surface": "agent",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "manual_model_preserved": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v3.json",
+      "receipt_sha256": "291013a875bb64c1c81fadf44a24749bf87ad44cd1a16d27d9c0d58f0ff79ff3",
+      "case": "team_delegation",
+      "surface": "group",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "manual_model_preserved": true,
+        "real_completed_task_result": true,
+        "real_public_peer_response": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v3.json",
+      "receipt_sha256": "291013a875bb64c1c81fadf44a24749bf87ad44cd1a16d27d9c0d58f0ff79ff3",
+      "case": "team_second_turn",
+      "surface": "group",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "manual_model_preserved": true,
+        "real_completed_task_result": true,
+        "real_public_peer_response": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v3.json",
+      "receipt_sha256": "291013a875bb64c1c81fadf44a24749bf87ad44cd1a16d27d9c0d58f0ff79ff3",
+      "case": "notebook_selected_source",
+      "surface": "notebook",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v3.json",
+      "receipt_sha256": "291013a875bb64c1c81fadf44a24749bf87ad44cd1a16d27d9c0d58f0ff79ff3",
+      "case": "learning_decision",
+      "surface": "decision",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "typed_learning_decision": false,
+        "auto_selected_workflow": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "final-demo-live-huhuhu-20261126-v4-decision-isolated.json",
+      "receipt_sha256": "d10a0bb31125a98cb081a4aa716ea4c7a90cdb63bfc23f0abc6f24c652f6b22e",
+      "case": "learning_decision",
+      "surface": "decision",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "typed_learning_decision": true,
+        "auto_selected_workflow": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-decision-live-20261126-v1.json",
+      "receipt_sha256": "f01869ae9a002924db28fea0b38b5b613a7ee13a7249b1f163bbc325bbc632a9",
+      "case": "DECISION26 - turn 1",
+      "surface": "chat",
+      "passed": false,
+      "checks": {
+        "saved_nonempty_answer": true,
+        "no_sse_error": true,
+        "required_context_recalled": true,
+        "private_or_other_room_context_not_leaked": true,
+        "typed_learning_decision_present": false,
+        "status_honest": false,
+        "fresh_answer_not_previous_receipt": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-decision-live-20261126-v2.json",
+      "receipt_sha256": "c7611c4ceb4a347d4d91ebb64b9bde9d00a875633a409a227616f8831eff7a7b",
+      "case": "DECISION26 - turn 1",
+      "surface": "chat",
+      "passed": true,
+      "checks": {
+        "saved_nonempty_answer": true,
+        "no_sse_error": true,
+        "required_context_recalled": true,
+        "private_or_other_room_context_not_leaked": true,
+        "typed_learning_decision_present": true,
+        "status_honest": true,
+        "actions_within_five_minutes": true,
+        "heuristic_scores_not_mastery_probabilities": true,
+        "profile_confidence_matches_existing_evidence": true,
+        "action_evidence_matches_saved_profile_no_invented_mastery": true,
+        "insufficient_evidence_requires_diagnostic": true,
+        "unknown_profile_not_presented_as_assessed_mastery": true,
+        "auto_router_selected_learning_workflow": true,
+        "fresh_answer_not_previous_receipt": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-decision-live-20261126-v2.json",
+      "receipt_sha256": "c7611c4ceb4a347d4d91ebb64b9bde9d00a875633a409a227616f8831eff7a7b",
+      "case": "DECISION26 - turn 2",
+      "surface": "chat",
+      "passed": true,
+      "checks": {
+        "saved_nonempty_answer": true,
+        "no_sse_error": true,
+        "required_context_recalled": true,
+        "private_or_other_room_context_not_leaked": true,
+        "typed_learning_decision_present": true,
+        "status_honest": true,
+        "actions_within_five_minutes": true,
+        "heuristic_scores_not_mastery_probabilities": true,
+        "profile_confidence_matches_existing_evidence": true,
+        "action_evidence_matches_saved_profile_no_invented_mastery": true,
+        "insufficient_evidence_requires_diagnostic": true,
+        "unknown_profile_not_presented_as_assessed_mastery": true,
+        "auto_router_selected_learning_workflow": true,
+        "fresh_answer_not_previous_receipt": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v1.json",
+      "receipt_sha256": "ff00092b4e255a2475e0aa9d82596ee6a95be58256c4f675156bb96c0d58b12e",
+      "case": "FREEZE25 - chat - nguồn và phân công",
+      "surface": "chat",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v1.json",
+      "receipt_sha256": "ff00092b4e255a2475e0aa9d82596ee6a95be58256c4f675156bb96c0d58b12e",
+      "case": "FREEZE25 - chat - follow-up",
+      "surface": "chat",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "new_answer_not_previous_receipt": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v1.json",
+      "receipt_sha256": "ff00092b4e255a2475e0aa9d82596ee6a95be58256c4f675156bb96c0d58b12e",
+      "case": "FREEZE25 - agent - nguồn và phân công",
+      "surface": "agent",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v1.json",
+      "receipt_sha256": "ff00092b4e255a2475e0aa9d82596ee6a95be58256c4f675156bb96c0d58b12e",
+      "case": "FREEZE25 - agent - follow-up",
+      "surface": "agent",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "new_answer_not_previous_receipt": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v1.json",
+      "receipt_sha256": "ff00092b4e255a2475e0aa9d82596ee6a95be58256c4f675156bb96c0d58b12e",
+      "case": "FREEZE25 - group - nguồn và phân công",
+      "surface": "group",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": false,
+        "no_sse_error": false,
+        "required_fields": false,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": false,
+        "both_requested_members_really_responded": false,
+        "public_peers_have_policy_and_metrics": false
+      },
+      "error_codes": "error, MAX_INPUT_TOKENS",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v1.json",
+      "receipt_sha256": "ff00092b4e255a2475e0aa9d82596ee6a95be58256c4f675156bb96c0d58b12e",
+      "case": "FREEZE25 - group - follow-up",
+      "surface": "group",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": false,
+        "no_sse_error": false,
+        "required_fields": false,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "new_answer_not_previous_receipt": false
+      },
+      "error_codes": "error, MAX_INPUT_TOKENS",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v1.json",
+      "receipt_sha256": "ff00092b4e255a2475e0aa9d82596ee6a95be58256c4f675156bb96c0d58b12e",
+      "case": "FREEZE25 - notebook - nguồn và phân công",
+      "surface": "notebook",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "saved_and_done": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "same_requested_model": true,
+        "no_stock_ai_label": true,
+        "real_citations_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v1.json",
+      "receipt_sha256": "ff00092b4e255a2475e0aa9d82596ee6a95be58256c4f675156bb96c0d58b12e",
+      "case": "FREEZE25 - notebook - follow-up",
+      "surface": "notebook",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "saved_and_done": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "same_requested_model": true,
+        "no_stock_ai_label": true,
+        "real_citations_in_selected_workspace_documents": true,
+        "new_answer_not_previous_receipt": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v2.json",
+      "receipt_sha256": "393e33cc3b67f136d95e0bc200b51d2d09dd17db167762258fce7853594a2275",
+      "case": "FREEZE25 - chat - nguồn và phân công",
+      "surface": "chat",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v2.json",
+      "receipt_sha256": "393e33cc3b67f136d95e0bc200b51d2d09dd17db167762258fce7853594a2275",
+      "case": "FREEZE25 - chat - follow-up",
+      "surface": "chat",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": false,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "new_answer_not_previous_receipt": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v2.json",
+      "receipt_sha256": "393e33cc3b67f136d95e0bc200b51d2d09dd17db167762258fce7853594a2275",
+      "case": "FREEZE25 - agent - nguồn và phân công",
+      "surface": "agent",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": false,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v2.json",
+      "receipt_sha256": "393e33cc3b67f136d95e0bc200b51d2d09dd17db167762258fce7853594a2275",
+      "case": "FREEZE25 - agent - follow-up",
+      "surface": "agent",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "new_answer_not_previous_receipt": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v2.json",
+      "receipt_sha256": "393e33cc3b67f136d95e0bc200b51d2d09dd17db167762258fce7853594a2275",
+      "case": "FREEZE25 - group - nguồn và phân công",
+      "surface": "group",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": false,
+        "no_sse_error": false,
+        "required_fields": false,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": false,
+        "both_requested_members_really_responded": false,
+        "public_peers_have_policy_and_metrics": false
+      },
+      "error_codes": "error, AGENT_ACTOR_EXECUTION_FAILED",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v2.json",
+      "receipt_sha256": "393e33cc3b67f136d95e0bc200b51d2d09dd17db167762258fce7853594a2275",
+      "case": "FREEZE25 - group - follow-up",
+      "surface": "group",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": false,
+        "no_sse_error": false,
+        "required_fields": false,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "new_answer_not_previous_receipt": false
+      },
+      "error_codes": "error, AGENT_ACTOR_EXECUTION_FAILED",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v2.json",
+      "receipt_sha256": "393e33cc3b67f136d95e0bc200b51d2d09dd17db167762258fce7853594a2275",
+      "case": "FREEZE25 - notebook - nguồn và phân công",
+      "surface": "notebook",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "saved_and_done": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "same_requested_model": true,
+        "no_stock_ai_label": true,
+        "real_citations_in_selected_workspace_documents": true,
+        "has_real_saved_chunk_citation": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-live-four-surfaces-20261126-v2.json",
+      "receipt_sha256": "393e33cc3b67f136d95e0bc200b51d2d09dd17db167762258fce7853594a2275",
+      "case": "FREEZE25 - notebook - follow-up",
+      "surface": "notebook",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "saved_and_done": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "same_requested_model": true,
+        "no_stock_ai_label": true,
+        "real_citations_in_selected_workspace_documents": true,
+        "new_answer_not_previous_receipt": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-team-live-20261126-v1.json",
+      "receipt_sha256": "720b385706410df80c8fced60b39cb959449fe6d146b890c56d845aad8d36f52",
+      "case": "TEAM17 - Đọc nguồn rồi chốt bước xác minh",
+      "surface": "group",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "requested_peer_count": true,
+        "lead_received_completed_public_replies": true,
+        "no_repeated_iris_total_within_any_reply": true,
+        "lead_not_a_near_copy_of_peer": true,
+        "public_peers_keep_independent_metrics_policy": true,
+        "reader_has_real_citation_and_iris_total": false,
+        "bank_field_stays_unconfirmed": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-team-live-20261126-v1.json",
+      "receipt_sha256": "720b385706410df80c8fced60b39cb959449fe6d146b890c56d845aad8d36f52",
+      "case": "TEAM17 - Hai thành viên tiếp nối",
+      "surface": "group",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": false,
+        "no_sse_error": false,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "requested_peer_count": false,
+        "lead_received_completed_public_replies": false,
+        "second_peer_received_first_public_reply": false,
+        "no_repeated_iris_total_within_any_reply": true,
+        "lead_not_a_near_copy_of_peer": true,
+        "public_peers_keep_independent_metrics_policy": false
+      },
+      "error_codes": "error, AGENT_ACTOR_EXECUTION_FAILED",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-team-live-20261126-v1.json",
+      "receipt_sha256": "720b385706410df80c8fced60b39cb959449fe6d146b890c56d845aad8d36f52",
+      "case": "TEAM17 - Kiểm tra phần bổ sung có nguồn yếu",
+      "surface": "group",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "requested_peer_count": true,
+        "lead_received_completed_public_replies": false,
+        "no_repeated_iris_total_within_any_reply": true,
+        "lead_not_a_near_copy_of_peer": true,
+        "public_peers_keep_independent_metrics_policy": true,
+        "reader_has_real_citation_and_iris_total": false,
+        "bank_field_stays_unconfirmed": false
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-team-live-20261126-v2.json",
+      "receipt_sha256": "5e4259e69707050de04c72d1f68132260ab13321d085b07829088760bc20a757",
+      "case": "TEAM17 - Đọc nguồn rồi chốt bước xác minh",
+      "surface": "group",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "requested_peer_count": true,
+        "lead_received_completed_public_replies": true,
+        "no_repeated_iris_total_within_any_reply": true,
+        "lead_not_a_near_copy_of_peer": true,
+        "public_peers_keep_independent_metrics_policy": true,
+        "reader_has_real_citation_and_iris_total": true,
+        "bank_field_stays_unconfirmed": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-team-live-20261126-v2.json",
+      "receipt_sha256": "5e4259e69707050de04c72d1f68132260ab13321d085b07829088760bc20a757",
+      "case": "TEAM17 - Hai thành viên tiếp nối",
+      "surface": "group",
+      "passed": true,
+      "checks": {
+        "new_saved_answer": true,
+        "no_sse_error": true,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "requested_peer_count": true,
+        "lead_received_completed_public_replies": true,
+        "second_peer_received_first_public_reply": true,
+        "no_repeated_iris_total_within_any_reply": true,
+        "lead_not_a_near_copy_of_peer": true,
+        "public_peers_keep_independent_metrics_policy": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-team-live-20261126-v2.json",
+      "receipt_sha256": "5e4259e69707050de04c72d1f68132260ab13321d085b07829088760bc20a757",
+      "case": "TEAM17 - Kiểm tra phần bổ sung có nguồn yếu",
+      "surface": "group",
+      "passed": false,
+      "checks": {
+        "new_saved_answer": false,
+        "no_sse_error": false,
+        "required_fields": true,
+        "no_forbidden_claims": true,
+        "no_stock_ai_label": true,
+        "persisted_citations_remain_in_selected_workspace_documents": true,
+        "requested_peer_count": false,
+        "lead_received_completed_public_replies": false,
+        "no_repeated_iris_total_within_any_reply": true,
+        "lead_not_a_near_copy_of_peer": true,
+        "public_peers_keep_independent_metrics_policy": false,
+        "reader_has_real_citation_and_iris_total": false,
+        "bank_field_stays_unconfirmed": false
+      },
+      "error_codes": "error, AGENT_ACTOR_EXECUTION_FAILED",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-vision-live-20261126-v1.json",
+      "receipt_sha256": "95518af3f42bfe0e46eaf32e0266ebc93289eb97f4a570faa8797bd0530ad282",
+      "case": "QA Vision21/11 - agent",
+      "surface": "agent",
+      "passed": true,
+      "checks": {
+        "saved_new_answer": true,
+        "no_sse_error": true,
+        "saved_and_done": true,
+        "reads_visible_code": true,
+        "reads_green_rectangle": true,
+        "actual_requested_model": true,
+        "actual_responding_agent": true,
+        "reviewed_image_not_fabricated_document_citation": true,
+        "source_policy_origin_image": true,
+        "no_generated_image_claim": true,
+        "within_32k_input": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    },
+    {
+      "receipt": "submission-vision-live-20261126-v1.json",
+      "receipt_sha256": "95518af3f42bfe0e46eaf32e0266ebc93289eb97f4a570faa8797bd0530ad282",
+      "case": "QA Vision21/11 - group",
+      "surface": "group",
+      "passed": false,
+      "checks": {
+        "saved_new_answer": true,
+        "no_sse_error": true,
+        "saved_and_done": true,
+        "reads_visible_code": false,
+        "reads_green_rectangle": true,
+        "actual_requested_model": true,
+        "actual_responding_agent": true,
+        "reviewed_image_not_fabricated_document_citation": true,
+        "source_policy_origin_image": true,
+        "no_generated_image_claim": true,
+        "within_32k_input": true
+      },
+      "error_codes": "",
+      "model": "gemini-3.1-flash-lite",
+      "session_revoked": true
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "schema": "core-research-matrix-update:v1",
+  "at_utc": "2026-11-26T23:15:48.886385+00:00",
+  "label": "critic150_completed_v2",
+  "backup": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\backups\\core-matrix-critic150_completed_v2",
+  "prior_workbook_sha256": "424b5e649177f48d2337bf2dec9eee57411be0f480d5203370efdc121e9d8102",
+  "workbook_sha256": "448043e6fe80a396207fcc942a5827986f8f1e12f5122310e9374cf40cfab5b0",
+  "corrections_sha256": "8e68e578f90e270b6647e2c1aad26431d6f144e5ad1d9444dd0c46cdb65c93ce",
+  "measurements_sha256": "0e9a8d6ea4e500ba0fe96d87c0bd0be0b919ecc7068a6afc91ae80a920a9a14e",
+  "datasets_sha256": "2ce64499bc9faec46e9435823a43ca118da4a01f9bf0da5d1b7afc0f96f3b7bd",
+  "changes": "Primary-source author/code corrections; SAKT detail consistency; receipt-based results only",
+  "scientific_benchmark_complete": false,
+  "runtime_source_modified": false
+}

@@ -1,0 +1,25 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title Quan sát và phản hồi
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-043\nXem thống kê sử dụng và chi phí\nAI" as UC_043
+  usecase "UC-044\nĐánh giá hoặc báo cáo câu trả lời" as UC_044
+  usecase "UC-045\nNhận thông báo và lời nhắc ôn tập" as UC_045
+  usecase "UC-047\nGiám sát pattern, hệ thống và\nxuất dashboard" as UC_047
+  usecase "UC-048\nKiểm tra sức khỏe và khả năng\nphục vụ" as UC_048
+}
+U -- UC_043
+U -- UC_044
+U -- UC_045
+U -- UC_047
+U -- UC_048
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

@@ -1,0 +1,23 @@
+@startuml domain_05
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Agent
+left to right direction
+
+actor "Chủ Agent Run còn membership" as A0
+actor "Chủ yêu cầu phê duyệt" as A1
+rectangle "TheDocAI" {
+  usecase "UC-021\nTheo dõi tiến trình và kiểm chứng đa tác tử" as UC_021
+  usecase "UC-022\nPhê duyệt hành động học tập do Agent đề xuất" as UC_022
+}
+A0 --> UC_021
+A1 --> UC_022
+legend bottom
+No inferred include/extend relations. Authorization is enforced by API/services.
+Read use_cases.json for conditions, alternatives and UI availability.
+endlegend
+@enduml

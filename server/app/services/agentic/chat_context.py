@@ -62,6 +62,9 @@ def public_work_context(transcript, context, *, max_chars=8000):
             "kind": item["kind"], "recipient_id": item.get("recipient_id"), "content": content,
             "exchange_id": str(item.get("id", ""))[:100], "reply_to": str(item.get("reply_to") or "")[:100],
             "actor_run_id": str(item.get("actor_run_id") or "")[:100],
+            **({"reused_source_indices": [value for value in item["reused_source_indices"]
+                if type(value) is int and value > 0][:5]}
+               if isinstance(item.get("reused_source_indices"), list) else {}),
             **({"artifact_id": str(item["artifact"].get("artifact_id", ""))[:100]}
                if item["kind"] == "file" and isinstance(item.get("artifact"), dict) else {})})
         remaining -= len(content)

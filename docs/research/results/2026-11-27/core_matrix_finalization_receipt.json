@@ -1,0 +1,28 @@
+{
+  "schema": "core-research-matrix:v3",
+  "at_utc": "2026-11-26T22:37:44.543538+00:00",
+  "backup": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\backups\\core-workbook-20261126T223743Z",
+  "prior_workbook_sha256": "ddeb68459f445e8d7725ce29217839ab6d8219ee7a8c6fbd962051f49d6ced8b",
+  "workbook_sha256": "ae1862be2e96269b85dca2a3f26152490fece6dd76941e7d4421a3565e6bb623",
+  "bibliography_sha256": "b074e800966ca8b9ce61b26a7ecda63d4859ec7f60561a0225b45e7f6cfea6ef",
+  "counts": {
+    "papers": 60,
+    "detailed": 15,
+    "comparisons": 5,
+    "datasets": 3,
+    "core_experiment_groups": 9
+  },
+  "comparison_publication_years": [
+    2019,
+    2020,
+    2023,
+    2023,
+    2024
+  ],
+  "all_author_lists_complete": true,
+  "all_venue_publisher_year_filled": true,
+  "scientific_benchmark_complete": false,
+  "runtime_source_modified_by_this_script": false,
+  "old_experiment_rows_in_backup": 31,
+  "auxiliary_tests": "Existing acceptance plan; no separate new Notebook research benchmark"
+}

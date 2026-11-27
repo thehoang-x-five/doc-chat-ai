@@ -15,13 +15,42 @@ from app.api.deps import get_current_user, get_db
 from app.api.v1.chat import _check_rate_limit, _release_stream
 from app.db.models import User
 from app.db.session import AsyncSessionLocal
-from app.schemas.notebook_assistant import NotebookAssistantHistory, NotebookAssistantSend, NotebookThreadCreate, NotebookProposalCreate, NotebookProposalResolve
+from app.schemas.notebook_assistant import NotebookAssistantHistory, NotebookAssistantSend, NotebookThreadCreate, NotebookProposalCreate, NotebookProposalResolve, NotebookPromote, NotebookAnchorWrite
 from app.services.study.notebook_workspace import NotebookWorkspaceService
 from app.services.infrastructure.ai_providers.base_provider import QuotaExceededException, RateLimitException
 from app.services.study.notebook_assistant_service import NotebookAssistantError, NotebookAssistantService
 from app.services.agentic.budget import BudgetExceeded
 
 router = APIRouter(prefix="/study/notebook-assistant", tags=["Notebook Assistant"])
+
+
+@router.post("/{page_key}/promote")
+async def promote(page_key: str, request: Request, response: Response,
+                  data: NotebookPromote,
+                  db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.study.notebook_page_state import NotebookPageService
+    response.headers["Cache-Control"] = "no-store"
+    return await NotebookPageService(db, user_id=user.id, workspace_id=data.workspace_id,
+        page_key=page_key, session_id=_session_id(request)).promote(data)
+
+
+@router.get("/{page_key}/anchors")
+async def anchors(page_key: str, request: Request, response: Response, workspace_id: UUID,
+                  db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.study.notebook_page_state import NotebookPageService
+    response.headers["Cache-Control"] = "no-store"
+    return await NotebookPageService(db, user_id=user.id, workspace_id=workspace_id,
+        page_key=page_key, session_id=_session_id(request)).anchors()
+
+
+@router.put("/{page_key}/anchors")
+async def save_anchor(page_key: str, request: Request, response: Response,
+                      data: NotebookAnchorWrite,
+                      db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.study.notebook_page_state import NotebookPageService
+    response.headers["Cache-Control"] = "no-store"
+    return await NotebookPageService(db, user_id=user.id, workspace_id=data.workspace_id,
+        page_key=page_key, session_id=_session_id(request)).anchor(data)
 
 
 def _session_id(request: Request) -> UUID:

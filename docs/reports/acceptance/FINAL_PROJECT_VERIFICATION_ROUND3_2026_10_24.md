@@ -60,9 +60,9 @@ hộp thư thật, thu hồi khi SSE/job đang chạy, upload/Chat/Study mới v
 ## 4. Tra cứu
 
 - [Checklist](FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md),
-  [sổ 644 mã và summary](../../../server/evaluation/results/final_verification_round3/20261024_closeout/case_ledger.json).
-- [API workspace sau sửa](../../../server/evaluation/results/final_verification_round3/20261024_workspace_after/api.json),
-  [hồi quy cuối](../../../server/evaluation/results/final_verification_round3/20261024_workspace_regression/receipt.json),
-  [browser cuối](../../../server/evaluation/results/final_verification_round3/20261024_identity_browser_v8/probe.json).
-- [Scan Python](../../../server/evaluation/results/final_verification_round3/20261024_patch_image_regression/python_dependency_triage.json),
-  [image đã triển khai](../../../server/evaluation/results/final_verification_round3/20261024_security_identity/deployment_receipt.json).
+  [sổ 644 mã và summary](../../cleanup/ARCHIVE.md#unavailable-76f677832c1d0702).
+- [API workspace sau sửa](../../cleanup/ARCHIVE.md#unavailable-cec5781fe2f8f8a4),
+  [hồi quy cuối](../../cleanup/ARCHIVE.md#unavailable-6f1b488627ccf54d),
+  [browser cuối](../../cleanup/ARCHIVE.md#unavailable-c5a4420bd46dc5f0).
+- [Scan Python](../../cleanup/ARCHIVE.md#unavailable-3279230cd15bbcdc),
+  [image đã triển khai](../../cleanup/ARCHIVE.md#unavailable-3957f2162d79fc3d).

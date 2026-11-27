@@ -1,0 +1,189 @@
+{
+  "count": 70,
+  "domains": [
+    {
+      "group": "Danh tính",
+      "diagram": "domain_01",
+      "use_cases": [
+        "UC-001",
+        "UC-002",
+        "UC-003",
+        "UC-004",
+        "UC-005",
+        "UC-006",
+        "UC-007"
+      ]
+    },
+    {
+      "group": "Workspace",
+      "diagram": "domain_02",
+      "use_cases": [
+        "UC-008",
+        "UC-009",
+        "UC-010"
+      ]
+    },
+    {
+      "group": "Học liệu",
+      "diagram": "domain_03",
+      "use_cases": [
+        "UC-011",
+        "UC-012",
+        "UC-013",
+        "UC-014",
+        "UC-015",
+        "UC-016"
+      ]
+    },
+    {
+      "group": "Chat",
+      "diagram": "domain_04",
+      "use_cases": [
+        "UC-017",
+        "UC-018",
+        "UC-019",
+        "UC-020"
+      ]
+    },
+    {
+      "group": "Agent",
+      "diagram": "domain_05",
+      "use_cases": [
+        "UC-021",
+        "UC-022"
+      ]
+    },
+    {
+      "group": "AI và kết nối",
+      "diagram": "domain_06",
+      "use_cases": [
+        "UC-023",
+        "UC-024",
+        "UC-025",
+        "UC-026",
+        "UC-027"
+      ]
+    },
+    {
+      "group": "Study",
+      "diagram": "domain_07",
+      "use_cases": [
+        "UC-028",
+        "UC-029",
+        "UC-030",
+        "UC-031",
+        "UC-032",
+        "UC-033",
+        "UC-034",
+        "UC-035"
+      ]
+    },
+    {
+      "group": "Bộ nhớ",
+      "diagram": "domain_08",
+      "use_cases": [
+        "UC-036",
+        "UC-037",
+        "UC-038",
+        "UC-039",
+        "UC-040"
+      ]
+    },
+    {
+      "group": "Tra cứu",
+      "diagram": "domain_09",
+      "use_cases": [
+        "UC-041",
+        "UC-042"
+      ]
+    },
+    {
+      "group": "Quan sát và phản hồi",
+      "diagram": "domain_10",
+      "use_cases": [
+        "UC-043",
+        "UC-044",
+        "UC-045",
+        "UC-047",
+        "UC-048"
+      ]
+    },
+    {
+      "group": "Quản trị",
+      "diagram": "domain_11",
+      "use_cases": [
+        "UC-046",
+        "UC-051",
+        "UC-052"
+      ]
+    },
+    {
+      "group": "Tiện ích media",
+      "diagram": "domain_12",
+      "use_cases": [
+        "UC-049",
+        "UC-050"
+      ]
+    },
+    {
+      "group": "Tương thích legacy",
+      "diagram": "domain_13",
+      "use_cases": [
+        "UC-053",
+        "UC-054"
+      ]
+    },
+    {
+      "group": "Agent riêng",
+      "diagram": "domain_14",
+      "use_cases": [
+        "UC-055",
+        "UC-056",
+        "UC-057",
+        "UC-058"
+      ]
+    },
+    {
+      "group": "Nhóm Agent",
+      "diagram": "domain_15",
+      "use_cases": [
+        "UC-059",
+        "UC-060",
+        "UC-061",
+        "UC-062"
+      ]
+    },
+    {
+      "group": "Điều khiển lượt",
+      "diagram": "domain_16",
+      "use_cases": [
+        "UC-063",
+        "UC-064"
+      ]
+    },
+    {
+      "group": "Trợ lý Sổ tay",
+      "diagram": "domain_17",
+      "use_cases": [
+        "UC-065",
+        "UC-066",
+        "UC-067",
+        "UC-068"
+      ]
+    },
+    {
+      "group": "Hành trình học",
+      "diagram": "domain_18",
+      "use_cases": [
+        "UC-069"
+      ]
+    },
+    {
+      "group": "Tệp đã tạo",
+      "diagram": "domain_19",
+      "use_cases": [
+        "UC-070"
+      ]
+    }
+  ]
+}

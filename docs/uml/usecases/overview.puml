@@ -1,0 +1,50 @@
+@startuml overview
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Use-case domains: 70 use cases
+left to right direction
+
+actor "User / authorized role" as User
+usecase "Danh tính\n7 use cases" as G1
+User --> G1
+usecase "Workspace\n3 use cases" as G2
+User --> G2
+usecase "Học liệu\n6 use cases" as G3
+User --> G3
+usecase "Chat\n4 use cases" as G4
+User --> G4
+usecase "Agent\n2 use cases" as G5
+User --> G5
+usecase "AI và kết nối\n5 use cases" as G6
+User --> G6
+usecase "Study\n8 use cases" as G7
+User --> G7
+usecase "Bộ nhớ\n5 use cases" as G8
+User --> G8
+usecase "Tra cứu\n2 use cases" as G9
+User --> G9
+usecase "Quan sát và phản hồi\n5 use cases" as G10
+User --> G10
+usecase "Quản trị\n3 use cases" as G11
+User --> G11
+usecase "Tiện ích media\n2 use cases" as G12
+User --> G12
+usecase "Tương thích legacy\n2 use cases" as G13
+User --> G13
+usecase "Agent riêng\n4 use cases" as G14
+User --> G14
+usecase "Nhóm Agent\n4 use cases" as G15
+User --> G15
+usecase "Điều khiển lượt\n2 use cases" as G16
+User --> G16
+usecase "Trợ lý Sổ tay\n4 use cases" as G17
+User --> G17
+usecase "Hành trình học\n1 use cases" as G18
+User --> G18
+usecase "Tệp đã tạo\n1 use cases" as G19
+User --> G19
+@enduml

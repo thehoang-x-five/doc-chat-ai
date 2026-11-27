@@ -621,6 +621,7 @@ class StudyPracticeService:
         answers: list[Optional[int]],
         idempotency_key: str,
         duration_seconds: Optional[int] = None,
+        *, assistance: bool = False, commit: bool = True,
     ) -> StudyQuizSet:
         quiz = await self.db.scalar(
             select(StudyQuizSet)
@@ -650,14 +651,19 @@ class StudyPracticeService:
             )
         )
         if existing:
-            if (existing.metadata_json or {}).get("answers") != answers:
+            if (existing.metadata_json or {}).get("answers") != answers or assistance:
                 raise ValueError("Quiz attempt key was already used for different answers")
+            return quiz
+        meta = dict(quiz.meta_json or {})
+        attempts = list(meta.get("attempts") or [])
+        previous = next((item for item in attempts if item.get("idempotency_key") == idempotency_key), None)
+        if previous:
+            if previous.get("answers") != answers or previous.get("assistance", False) != assistance:
+                raise ValueError("Quiz attempt key was already used for different answers or assistance")
             return quiz
         quiz.last_score = score
         quiz.last_total = total
         quiz.best_score = max(quiz.best_score or 0, score)
-        meta = dict(quiz.meta_json or {})
-        attempts = list(meta.get("attempts") or [])
         attempts.append({
             "score": score,
             "total": total,
@@ -667,10 +673,11 @@ class StudyPracticeService:
             "idempotency_key": idempotency_key,
             "answers": answers,
             "grading_version": grading,
+            "assistance": assistance,
         })
         meta["attempts"] = attempts[-20:]
         quiz.meta_json = meta
-        if quiz.created_by:
+        if quiz.created_by and not assistance:
             await self._record_learning_observation(
                 user_id=quiz.created_by,
                 workspace_id=quiz.workspace_id,
@@ -681,8 +688,11 @@ class StudyPracticeService:
                 metadata={"score": score, "total": total, "answers": answers, "grading_version": grading},
                 idempotency_key=observation_key,
             )
-        await self.db.commit()
-        await self.db.refresh(quiz)
+        if commit:
+            await self.db.commit()
+            await self.db.refresh(quiz)
+        else:
+            await self.db.flush()
         return quiz
 
     async def update_flashcard_status(

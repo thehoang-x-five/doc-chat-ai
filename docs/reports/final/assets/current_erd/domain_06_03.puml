@@ -1,0 +1,33 @@
+@startuml
+!theme plain
+title Hồ sơ người học và quyết định
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "learning_calendar_events" as learning_calendar_events #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  task_id : UUID [FK] ?
+  parent_id : UUID [FK] ?
+  title : str
+  notes : TEXT
+  .. thuộc tính chi tiết bên dưới ..
+}
+learning_calendar_events |o--o{ learning_calendar_events : parent_id
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem từ điển dữ liệu của miền.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

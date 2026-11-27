@@ -1,0 +1,30 @@
+@startuml domain_08
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Bộ nhớ
+left to right direction
+
+actor "Người dùng sở hữu bộ nhớ" as A0
+actor "Chủ bộ nhớ" as A1
+actor "Người dùng sở hữu hồ sơ" as A2
+rectangle "TheDocAI" {
+  usecase "UC-036\nDuyệt ứng viên bộ nhớ trước khi sử dụng" as UC_036
+  usecase "UC-037\nThêm, sửa và dọn dữ kiện bộ nhớ" as UC_037
+  usecase "UC-038\nGợi nhớ và xem đồ thị tri thức cá nhân" as UC_038
+  usecase "UC-039\nQuản lý tùy chọn và thuộc tính cá nhân" as UC_039
+  usecase "UC-040\nXem thống kê và sức khỏe bộ nhớ" as UC_040
+}
+A0 --> UC_036
+A1 --> UC_037
+A1 --> UC_038
+A2 --> UC_039
+A1 --> UC_040
+legend bottom
+No inferred include/extend relations. Authorization is enforced by API/services.
+Read use_cases.json for conditions, alternatives and UI availability.
+endlegend
+@enduml

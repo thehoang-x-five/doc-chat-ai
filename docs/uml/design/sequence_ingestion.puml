@@ -1,0 +1,33 @@
+@startuml sequence_ingestion
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam shadowing false
+skinparam legendFontSize 19
+actor "UI" as U
+participant "API" as A
+database "DB / MinIO" as D
+participant "Workers" as W
+U -> A : upload / URL
+A -> A : auth/ACL/type/size/checksum
+A -> D : gốc + version + Job
+D --> A : commit
+A -> W : dispatch sau commit
+A --> U : Document ID / trạng thái
+W -> D : đọc gốc, kiểm version/hủy/xóa
+W -> W : OCR/parser/ASR + clean/gate
+alt không đạt
+  W -> D : ERROR / FAILED
+else đạt
+  W -> D : canonical + Jobs tiếp
+  W -> W : index và enrichment riêng
+  W -> D : chunk/vector/assets\ngraph staging/fence/publish
+end
+U -> A : poll / mở nguồn
+A --> U : trạng thái/version chuẩn
+legend bottom
+Workers gộp các hàng đợi riêng để dễ đọc.
+DB/MinIO không phải một giao dịch xuyên kho.
+Broker lỗi giữ Job pending; strict có thể chờ graph.
+endlegend
+@enduml

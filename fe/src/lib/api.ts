@@ -3110,7 +3110,7 @@ class ApiClient {
   }
 
   async suggestNotebookEdit(pageKey: string, payload: { workspace_id: string; thread_id?: string; message_id: string; operation: NoteEditOperation;
-    page_hash: string; start: number; end: number; idempotency_key: string }, signal?: AbortSignal): Promise<NoteProposal> {
+    page_hash: string; start: number; end: number; idempotency_key: string; artifact_id?: string; artifact_kind?: 'quiz' | 'flashcards' | 'artifact' }, signal?: AbortSignal): Promise<NoteProposal> {
     return this.notebookWorkspaceRequest(`${encodeURIComponent(pageKey)}/proposals`, { method: 'POST', signal, body: JSON.stringify(payload) });
   }
 

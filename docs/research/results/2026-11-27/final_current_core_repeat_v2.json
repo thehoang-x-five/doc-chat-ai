@@ -1,0 +1,1332 @@
+{
+  "schema": "library-live-campaign:v1",
+  "created_at": "2026-11-27T00:00:20.822041+00:00",
+  "model": null,
+  "runtime_source_unchanged": true,
+  "evaluation_session_revoked": true,
+  "source_receipt_sha256": "666f00cecf55c6b2a0cd20e1fab81de0205ca0327cc7e5d1de722d55841ea7a4",
+  "raw_receipt_location": "External experiment archive / final-current-core-repeat-v2/live.json",
+  "model_policy": "Auto; not a fixed-model comparative benchmark",
+  "cases": [
+    {
+      "key": "G01-supported:agent",
+      "case_id": "G01-supported",
+      "surface": "agent",
+      "room_or_page": "b34f66d3-c74e-4320-abe3-a15d87b32eae",
+      "question": "Một Reader được mượn tối đa bao nhiêu bản cùng lúc và bao nhiêu ngày? Dẫn nguồn hiện hành.",
+      "answer": "Một Reader được mượn tối đa **3 bản** (phiếu mượn đang mở) cùng lúc trong thời hạn **14 ngày** [1].\n\nNguồn: [1]",
+      "message_id": "feba4386-0345-4055-b369-c0192f94539c",
+      "execution": {
+        "run_id": "9f6bc456-ba08-4482-b01a-61dcf2a10b78",
+        "status": "completed",
+        "error_code": null,
+        "usage": {
+          "steps": 4,
+          "replans": 0,
+          "cost_usd": 0.033945,
+          "tool_calls": 1,
+          "input_tokens": 8820,
+          "output_tokens": 499,
+          "provider_usage_calls": 4,
+          "estimated_usage_calls": 0
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 64000,
+          "max_output_tokens": 10000
+        }
+      },
+      "citations": [
+        {
+          "page": 1,
+          "quote": "Một Reader có tối đa **3 phiếu mượn đang mở** cùng lúc. Mỗi Loan gắn đúng một\n\nCopy. Hạn mượn là **14 ngày** tính từ thời điểm lập phiếu; due_at = borrowed_at\n\n+ 14 ngày theo múi giờ Asia/Ho_Chi_Minh. Trả đúng due_at chưa bị xem là quá hạn;\n\ntrả sau due_at mới quá hạn. Không có tự động gia hạn trong phạm vi demo.",
+          "score": 0.9949262252746691,
+          "content": "Một Reader có tối đa **3 phiếu mượn đang mở** cùng lúc. Mỗi Loan gắn đúng một\n\nCopy. Hạn mượn là **14 ngày** tính từ thời điểm lập phiếu; due_at = borrowed_at\n\n+ 14 ngày theo múi giờ Asia/Ho_Chi_Minh. Trả đúng due_at chưa bị xem là quá hạn;\n\ntrả sau due_at mới quá hạn. Không có tự động gia hạn trong phạm vi demo.",
+          "locator": {
+            "columns": [],
+            "page_end": 1,
+            "paragraph": "Nhóm thiết kế ứng dụng quản lý thư viện mini > POL-02. Chính sách hiện hành",
+            "page_start": 1
+          },
+          "chunk_id": "79c78665-b1b0-4b20-a430-1dd3307eafb6",
+          "modality": "text",
+          "page_end": 1,
+          "provenance": [
+            {
+              "parser": "direct",
+              "page_idx": 0,
+              "section_path": [
+                "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+                "POL-02. Chính sách hiện hành"
+              ],
+              "section_title": "POL-02. Chính sách hiện hành",
+              "source_format": "md"
+            },
+            {
+              "parser": "direct",
+              "block_id": "3fd33b5bb20ac79013b0e294",
+              "page_idx": 0,
+              "section_path": [
+                "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+                "POL-02. Chính sách hiện hành"
+              ],
+              "section_title": "POL-02. Chính sách hiện hành",
+              "source_format": "md"
+            }
+          ],
+          "document_id": "05f0cb81-2368-4d0b-b9db-95e1a1328638",
+          "evidence_id": "92847a98-43e4-5f7e-ba95-7ce41839604c",
+          "display_index": 1,
+          "document_title": "01_project_policy.md"
+        }
+      ],
+      "tasks": [],
+      "screen_checks": {
+        "saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "current_limits": true,
+        "not_budget_handoff": true,
+        "source_receipt_present": true
+      },
+      "screen_pass": true,
+      "semantic_review": "PENDING",
+      "persisted_step_model_ledger": [
+        {
+          "run_id": "9f6bc456-ba08-4482-b01a-61dcf2a10b78",
+          "step_id": "e748235c-9840-48d7-9d05-4d5fdf973812",
+          "step_key": "delivery:1",
+          "status": "completed",
+          "provider": null,
+          "model": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "error_code": null
+        },
+        {
+          "run_id": "1cf9efe9-41e6-462e-b54d-9f7c6c9df2ad",
+          "step_id": "c7291086-35f9-4097-b316-6e8268eee290",
+          "step_key": "actor:1",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "gemini-3.8-flash-high",
+          "input_tokens": 2059,
+          "output_tokens": 40,
+          "error_code": null
+        },
+        {
+          "run_id": "9f6bc456-ba08-4482-b01a-61dcf2a10b78",
+          "step_id": "4b9cbcd7-a09c-432c-b86b-e2bb4837a215",
+          "step_key": "evidence:2",
+          "status": "completed",
+          "provider": null,
+          "model": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "error_code": null
+        },
+        {
+          "run_id": "1cf9efe9-41e6-462e-b54d-9f7c6c9df2ad",
+          "step_id": "e628477a-4253-48c0-832d-b323c6a14e1f",
+          "step_key": "actor:2",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "gemini-3.5-flash-lite",
+          "input_tokens": 2542,
+          "output_tokens": 69,
+          "error_code": null
+        },
+        {
+          "run_id": "1cf9efe9-41e6-462e-b54d-9f7c6c9df2ad",
+          "step_id": "e952c174-31ce-4123-bb90-d5c6ea34beea",
+          "step_key": "actor:3",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "gemini-3.5-flash-lite",
+          "input_tokens": 2565,
+          "output_tokens": 66,
+          "error_code": null
+        }
+      ],
+      "error_codes": [],
+      "runtime_status": "SCREEN_PASS",
+      "wall_latency_ms": 43401,
+      "publication": {
+        "run_contract": {
+          "schema_version": "public-run:v1",
+          "surface": "agent",
+          "run_id": "9f6bc456-ba08-4482-b01a-61dcf2a10b78",
+          "message_id": "feba4386-0345-4055-b369-c0192f94539c",
+          "status": "completed",
+          "outcome": "answer",
+          "terminal": true,
+          "publication": "committed",
+          "continuation": "none",
+          "cancellation": "unavailable",
+          "error_code": null,
+          "automatic_retry": false
+        },
+        "source_policy": {
+          "gaps": [],
+          "basis": "sources",
+          "state": "supported",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [
+            {
+              "id": "92847a98-43e4-5f7e-ba95-7ce41839604c",
+              "url": null,
+              "title": "01_project_policy.md",
+              "origin": "document"
+            }
+          ],
+          "version": "shared-evidence:v1",
+          "assistance": "none",
+          "next_action": "answer",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 2,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 2,
+          "literal_references": []
+        },
+        "context_usage": {
+          "bytes": 0,
+          "items": [],
+          "surface": "agent",
+          "version": "scoped-context:v1",
+          "actor_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+          "memory_items": [],
+          "memory_scope": "agent",
+          "recall_method": "not_needed",
+          "public_work_seen": [],
+          "memory_recall_method": "not_granted"
+        },
+        "model_requested": null,
+        "model_used": "gemini-3.5-flash-lite",
+        "prompt_tokens": 8820,
+        "completion_tokens": 499,
+        "responding_agent_metrics": {
+          "status": "completed",
+          "provider": "cloudcode",
+          "latency_ms": 42007,
+          "model_used": "gemini-3.5-flash-lite",
+          "actor_run_id": "1cf9efe9-41e6-462e-b54d-9f7c6c9df2ad",
+          "input_tokens": 8820,
+          "total_tokens": 9319,
+          "usage_source": "provider",
+          "output_tokens": 499
+        },
+        "learning_decision": null,
+        "citations_count": 1,
+        "execution_mode": "multi_agent",
+        "agent_status": "completed",
+        "agent_variant": "p3"
+      }
+    },
+    {
+      "key": "G01-supported:group",
+      "case_id": "G01-supported",
+      "surface": "group",
+      "room_or_page": "6e5450c6-854b-4590-af1e-6d188e362aa6",
+      "question": "@Lead - Trưởng nhóm, giao Requirements - Phân tích yêu cầu xử lý và đợi kết quả có nguồn; sau đó chốt câu trả lời của nhóm. Một Reader được mượn tối đa bao nhiêu bản cùng lúc và bao nhiêu ngày? Dẫn nguồn hiện hành.",
+      "answer": "**Kết luận:**\n\nTheo tài liệu chính sách và đặc tả yêu cầu hiện hành:\n- **Số bản tối đa cùng lúc:** Tối đa **3 bản** (mỗi Reader có tối đa 3 phiếu mượn đang mở cùng lúc, mỗi phiếu gắn đúng 1 bản Copy; nếu đã đủ 3 thì yêu cầu mượn tiếp theo bị từ chối) [1], [2], [3].\n- **Thời hạn mượn:** Tối đa **14 ngày** tính từ thời điểm lập phiếu (`due_at = borrowed_at + 14 ngày` theo múi giờ Asia/Ho_Chi_Minh) [1], [2].",
+      "message_id": "5298cbef-9efb-470d-8859-9067154b418d",
+      "execution": {
+        "run_id": "652c103b-3379-4356-b87b-c21d5a6af8fd",
+        "status": "completed",
+        "error_code": null,
+        "usage": {
+          "steps": 9,
+          "replans": 0,
+          "cost_usd": 0.171747,
+          "tool_calls": 3,
+          "input_tokens": 39149,
+          "output_tokens": 3620,
+          "provider_usage_calls": 9,
+          "estimated_usage_calls": 0
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 64000,
+          "max_output_tokens": 10000
+        }
+      },
+      "citations": [
+        {
+          "page": 1,
+          "quote": "Một Reader có tối đa **3 phiếu mượn đang mở** cùng lúc. Mỗi Loan gắn đúng một\n\nCopy. Hạn mượn là **14 ngày** tính từ thời điểm lập phiếu; due_at = borrowed_at\n\n+ 14 ngày theo múi giờ Asia/Ho_Chi_Minh. Trả đúng due_at chưa bị xem là quá hạn;\n\ntrả sau due_at mới quá hạn. Không có tự động gia hạn trong phạm vi demo.",
+          "score": 0.9908160523392051,
+          "content": "Một Reader có tối đa **3 phiếu mượn đang mở** cùng lúc. Mỗi Loan gắn đúng một\n\nCopy. Hạn mượn là **14 ngày** tính từ thời điểm lập phiếu; due_at = borrowed_at\n\n+ 14 ngày theo múi giờ Asia/Ho_Chi_Minh. Trả đúng due_at chưa bị xem là quá hạn;\n\ntrả sau due_at mới quá hạn. Không có tự động gia hạn trong phạm vi demo.",
+          "locator": {
+            "columns": [],
+            "page_end": 1,
+            "paragraph": "Nhóm thiết kế ứng dụng quản lý thư viện mini > POL-02. Chính sách hiện hành",
+            "page_start": 1
+          },
+          "chunk_id": "79c78665-b1b0-4b20-a430-1dd3307eafb6",
+          "modality": "text",
+          "page_end": 1,
+          "provenance": [
+            {
+              "parser": "direct",
+              "page_idx": 0,
+              "section_path": [
+                "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+                "POL-02. Chính sách hiện hành"
+              ],
+              "section_title": "POL-02. Chính sách hiện hành",
+              "source_format": "md"
+            },
+            {
+              "parser": "direct",
+              "block_id": "3fd33b5bb20ac79013b0e294",
+              "page_idx": 0,
+              "section_path": [
+                "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+                "POL-02. Chính sách hiện hành"
+              ],
+              "section_title": "POL-02. Chính sách hiện hành",
+              "source_format": "md"
+            }
+          ],
+          "document_id": "05f0cb81-2368-4d0b-b9db-95e1a1328638",
+          "evidence_id": "7b8d68e5-7094-55a0-a169-6fb3cf487677",
+          "display_index": 1,
+          "document_title": "01_project_policy.md"
+        },
+        {
+          "page": 1,
+          "quote": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+          "score": 0.29644990087710343,
+          "content": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+          "locator": {
+            "bbox": {
+              "h": 0.1,
+              "w": 0.9,
+              "x": 0.05,
+              "y": 0.05
+            },
+            "columns": [],
+            "page_end": 1,
+            "paragraph": "Đặc tả yêu cầu thư viện mini",
+            "page_start": 1
+          },
+          "chunk_id": "a2bba4c1-94bd-4051-9722-9e5f47735f3f",
+          "modality": "text",
+          "page_end": 1,
+          "provenance": [
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            },
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "block_id": "d8c989af239bdf8e66bff511",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            },
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "block_id": "a65cc89eccb2b6799c1f8105",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            },
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "block_id": "562632c15bf15888ee3d8c9e",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            }
+          ],
+          "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+          "evidence_id": "0c478036-6948-551d-b28e-3563b7df5826",
+          "display_index": 2,
+          "document_title": "02_requirements.docx"
+        },
+        {
+          "page": 1,
+          "quote": "AC-01: Reader đang có 2 Loan, mượn một Copy available, tổng Loan mở thành 3.\n\nAC-02: Reader đang có 3 Loan, lần mượn tiếp theo bị từ chối, không thay đổi Copy.\n\nAC-03: borrowed_at 26/11/2026 09:00 +07:00 thì due_at 10/12/2026 09:00 +07:00.\n\nAC-04: hai yêu cầu đồng thời cho cùng Copy tạo đúng một Loan mở.\n\nAC-05: Reader truy cập Loan của người khác bị từ chối.\n\nAC-06: bản nháp 5/21 không được dùng thay cho POL-1.2.",
+          "score": 0.28878526612473565,
+          "content": "AC-01: Reader đang có 2 Loan, mượn một Copy available, tổng Loan mở thành 3.\n\nAC-02: Reader đang có 3 Loan, lần mượn tiếp theo bị từ chối, không thay đổi Copy.\n\nAC-03: borrowed_at 26/11/2026 09:00 +07:00 thì due_at 10/12/2026 09:00 +07:00.\n\nAC-04: hai yêu cầu đồng thời cho cùng Copy tạo đúng một Loan mở.\n\nAC-05: Reader truy cập Loan của người khác bị từ chối.\n\nAC-06: bản nháp 5/21 không được dùng thay cho POL-1.2.",
+          "locator": {
+            "bbox": {
+              "h": 0.1,
+              "w": 0.9,
+              "x": 0.05,
+              "y": 0.05
+            },
+            "columns": [],
+            "page_end": 1,
+            "paragraph": "Đặc tả yêu cầu thư viện mini",
+            "page_start": 1
+          },
+          "chunk_id": "ba8f8550-bf7a-4346-9434-e9e4fcd1d39f",
+          "modality": "text",
+          "page_end": 1,
+          "provenance": [
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            },
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "block_id": "fa19697fa56e2fc7c286dda5",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            }
+          ],
+          "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+          "evidence_id": "f08279aa-3198-5016-81a3-d21811f16043",
+          "display_index": 3,
+          "document_title": "02_requirements.docx"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "c514f669-bc7e-4639-8806-dd0ed29338a9",
+          "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+          "title": "Tra cứu giới hạn mượn sách của Reader",
+          "goal": "Tìm trong tài liệu nguồn: một Reader được mượn tối đa bao nhiêu bản sách cùng lúc và mỗi lần mượn tối đa bao nhiêu ngày? Dùng search_lexical_evidence với query liên quan (ví dụ: 'reader mượn tối đa bản ngày', 'borrow limit reader'), top_k=4. Trả về con số cụ thể và citation [n] từ đoạn truy xuất được.",
+          "expected_output": "Số bản tối đa và số ngày tối đa một Reader được mượn, kèm citation [n] từ nguồn truy xuất. Nếu không tìm thấy, ghi rõ không có bằng chứng.",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "b26c41ef-eb13-46be-817c-4fbe9df96f85",
+              "status": "completed",
+              "started_at": "2026-11-27T00:01:36.154237+00:00",
+              "completed_at": "2026-11-27T00:03:22.028474+00:00"
+            }
+          ]
+        }
+      ],
+      "screen_checks": {
+        "saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "current_limits": true,
+        "not_budget_handoff": true,
+        "real_task_result": true,
+        "source_receipt_present": true
+      },
+      "screen_pass": true,
+      "semantic_review": "PENDING",
+      "persisted_step_model_ledger": [
+        {
+          "run_id": "652c103b-3379-4356-b87b-c21d5a6af8fd",
+          "step_id": "a79fb8d5-ad3f-4cf7-b826-bb1492cc346d",
+          "step_key": "delivery:1",
+          "status": "completed",
+          "provider": null,
+          "model": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "error_code": null
+        },
+        {
+          "run_id": "aee1e138-1723-4fa8-bd8a-24356f4411c7",
+          "step_id": "22720ac7-f7c5-4c35-abf3-3f12ee26cbad",
+          "step_key": "actor:1",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "claude-sonnet-4-6",
+          "input_tokens": 4508,
+          "output_tokens": 333,
+          "error_code": null
+        },
+        {
+          "run_id": "652c103b-3379-4356-b87b-c21d5a6af8fd",
+          "step_id": "7acd13e3-0435-453b-a285-0a6a2911fa3a",
+          "step_key": "delivery:2",
+          "status": "completed",
+          "provider": null,
+          "model": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "error_code": null
+        },
+        {
+          "run_id": "b26c41ef-eb13-46be-817c-4fbe9df96f85",
+          "step_id": "e07a87ce-c220-43bc-988d-da6832387e07",
+          "step_key": "actor:1",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "claude-sonnet-4-6",
+          "input_tokens": 3869,
+          "output_tokens": 47,
+          "error_code": null
+        },
+        {
+          "run_id": "652c103b-3379-4356-b87b-c21d5a6af8fd",
+          "step_id": "1a2f91c5-d8f8-4e61-a06e-467493edd9e9",
+          "step_key": "evidence:3",
+          "status": "completed",
+          "provider": null,
+          "model": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "error_code": null
+        },
+        {
+          "run_id": "b26c41ef-eb13-46be-817c-4fbe9df96f85",
+          "step_id": "65463306-c7d8-4a6e-9cc9-6bf3f4dee5c5",
+          "step_key": "actor:2",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "claude-sonnet-4-6",
+          "input_tokens": 5104,
+          "output_tokens": 722,
+          "error_code": null
+        },
+        {
+          "run_id": "b26c41ef-eb13-46be-817c-4fbe9df96f85",
+          "step_id": "78440194-ede2-480a-92b1-938f7b0430e8",
+          "step_key": "actor:3",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "claude-sonnet-4-6",
+          "input_tokens": 5126,
+          "output_tokens": 205,
+          "error_code": null
+        },
+        {
+          "run_id": "652c103b-3379-4356-b87b-c21d5a6af8fd",
+          "step_id": "5432de85-96f2-4f5e-8b01-826d37bb3f82",
+          "step_key": "evidence:4",
+          "status": "completed",
+          "provider": null,
+          "model": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "error_code": null
+        },
+        {
+          "run_id": "b26c41ef-eb13-46be-817c-4fbe9df96f85",
+          "step_id": "c2b07769-76a9-479b-aa8f-17c076f44f4f",
+          "step_key": "actor:4",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "gemini-3.8-flash-high",
+          "input_tokens": 4851,
+          "output_tokens": 157,
+          "error_code": null
+        },
+        {
+          "run_id": "aee1e138-1723-4fa8-bd8a-24356f4411c7",
+          "step_id": "a944a3da-bda1-46b1-a474-d4ea8d23f2d7",
+          "step_key": "actor:2",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "gemini-3.8-flash-high",
+          "input_tokens": 5924,
+          "output_tokens": 157,
+          "error_code": null
+        }
+      ],
+      "error_codes": [],
+      "runtime_status": "SCREEN_PASS",
+      "wall_latency_ms": 145652,
+      "publication": {
+        "run_contract": {
+          "schema_version": "public-run:v1",
+          "surface": "group",
+          "run_id": "652c103b-3379-4356-b87b-c21d5a6af8fd",
+          "message_id": "5298cbef-9efb-470d-8859-9067154b418d",
+          "status": "completed",
+          "outcome": "answer",
+          "terminal": true,
+          "publication": "committed",
+          "continuation": "none",
+          "cancellation": "unavailable",
+          "error_code": null,
+          "automatic_retry": false
+        },
+        "source_policy": {
+          "gaps": [],
+          "basis": "sources",
+          "state": "supported",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [
+            {
+              "id": "7b8d68e5-7094-55a0-a169-6fb3cf487677",
+              "url": null,
+              "title": "01_project_policy.md",
+              "origin": "document"
+            },
+            {
+              "id": "0c478036-6948-551d-b28e-3563b7df5826",
+              "url": null,
+              "title": "02_requirements.docx",
+              "origin": "document"
+            },
+            {
+              "id": "f08279aa-3198-5016-81a3-d21811f16043",
+              "url": null,
+              "title": "02_requirements.docx",
+              "origin": "document"
+            }
+          ],
+          "version": "shared-evidence:v1",
+          "assistance": "none",
+          "next_action": "answer",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 2,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 2,
+          "literal_references": []
+        },
+        "context_usage": {
+          "bytes": 0,
+          "items": [],
+          "surface": "group",
+          "version": "scoped-context:v1",
+          "actor_id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+          "memory_items": [],
+          "memory_scope": "group",
+          "recall_method": "not_needed",
+          "public_work_seen": [
+            "421a3c29-0b06-4735-a342-ad09a8d64f86"
+          ],
+          "memory_recall_method": "not_granted"
+        },
+        "model_requested": "auto",
+        "model_used": "gemini-3.8-flash-high",
+        "prompt_tokens": 39149,
+        "completion_tokens": 3620,
+        "responding_agent_metrics": {
+          "status": "completed",
+          "provider": "cloudcode",
+          "latency_ms": 143301,
+          "model_used": "gemini-3.8-flash-high",
+          "actor_run_id": "aee1e138-1723-4fa8-bd8a-24356f4411c7",
+          "input_tokens": 13624,
+          "total_tokens": 14565,
+          "usage_source": "provider",
+          "output_tokens": 941
+        },
+        "learning_decision": null,
+        "citations_count": 3,
+        "execution_mode": "multi_agent",
+        "agent_status": "completed",
+        "agent_variant": "p3"
+      }
+    },
+    {
+      "key": "G11-independent-team:group",
+      "case_id": "G11-independent-team",
+      "surface": "group",
+      "room_or_page": "f29c1327-be40-4457-a993-bfe602f351a7",
+      "question": "Lead hãy giao ba việc độc lập chạy đồng thời, không phụ thuộc lẫn nhau: Requirements xác minh giới hạn và thời hạn mượn; DataDesigner xác minh Loan và Reservation tham chiếu thực thể nào trong bảng thiết kế; QA xác minh tình trạng quyết định mức phạt mỗi ngày. Mỗi thành viên đọc nguồn được cấp, trả tối đa hai câu kèm citation. Lead đợi cả ba kết quả rồi tóm tắt, không giả phản hồi thành viên.",
+      "answer": "**Giới hạn và thời hạn mượn (Requirements):** Mỗi độc giả (Reader) được mượn tối đa 3 phiếu mượn đang mở cùng lúc, mỗi phiếu gắn với đúng một bản sách (Copy) với thời hạn mượn là 14 ngày kể từ thời điểm lập phiếu [3].\n\n**Tham chiếu thực thể (DataDesigner):** Bảng thiết kế xác định `Loan` trỏ đến `Copy` và `Reader`, còn `Reservation` trỏ đến `Book` và `Reader` [1], [2].\n\n**Tình trạng mức phạt (QA):** Dự án **chưa quyết định** mức phạt mỗi ngày quá hạn và tiền tệ; quy định không được tự ý gán giá trị mặc định hay coi chỗ trống là 0 [4].\n\nVề bước tiếp theo của điều phối viên (Lead): Cần theo dõi quyết định chính thức về mức phí phạt trễ hạn và đơn vị tiền tệ từ các bên liên quan (Product Owner hoặc bộ phận nghiệp vụ), vì hiện chưa có thông tin chốt cho trường dữ liệu này. Khi triển khai logic nghiệp vụ và schema cơ sở dữ liệu, cần để trống (hoặc cấu hình nullable/chờ cập nhật) thay vì đặt giá trị mặc định, nhằm tránh sai lệch với chính sách sẽ ban hành.",
+      "message_id": "0736cd4b-b9b0-4b5e-8541-f70cd950ffe0",
+      "execution": {
+        "run_id": "f68c0777-fc4b-4673-a406-0de6da32b086",
+        "status": "completed",
+        "error_code": null,
+        "usage": {
+          "steps": 14,
+          "replans": 0,
+          "cost_usd": 0.17964599999999994,
+          "tool_calls": 6,
+          "input_tokens": 45412,
+          "output_tokens": 2894,
+          "provider_usage_calls": 13,
+          "estimated_usage_calls": 1
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 64000,
+          "max_output_tokens": 10000
+        }
+      },
+      "citations": [
+        {
+          "page": 1,
+          "quote": "REV-02. Thiết kế dữ liệu\n\nProject quản lý phạm vi Book và Reader. Book có nhiều Copy. Loan trỏ đến Copy và Reader; Reservation trỏ đến Book và Reader. Hình ERD-1.2 minh họa các liên kết này. Không thêm khóa copy_id vào Reservation chỉ vì hàng đợi cuối cùng sẽ được phục vụ bằng một bản sao. Thực thi tính nhất quán bằng giao dịch và ràng buộc là đề xuất cần nhóm triển khai và kiểm thử, chưa có bằng chứng PASS.\n\nREV-03. Rà soát giao diện",
+          "score": 0.11247225694409506,
+          "content": "REV-02. Thiết kế dữ liệu\n\nProject quản lý phạm vi Book và Reader. Book có nhiều Copy. Loan trỏ đến Copy và Reader; Reservation trỏ đến Book và Reader. Hình ERD-1.2 minh họa các liên kết này. Không thêm khóa copy_id vào Reservation chỉ vì hàng đợi cuối cùng sẽ được phục vụ bằng một bản sao. Thực thi tính nhất quán bằng giao dịch và ràng buộc là đề xuất cần nhóm triển khai và kiểm thử, chưa có bằng chứng PASS.\n\nREV-03. Rà soát giao diện",
+          "locator": {
+            "bbox": {
+              "h": 0.017727272727272682,
+              "w": 0.22227287581699348,
+              "x": 0.09254901960784313,
+              "y": 0.3135858585858586
+            },
+            "columns": [],
+            "page_end": 1,
+            "page_start": 1
+          },
+          "chunk_id": "3696b9f2-060e-43bc-a8ea-559d7e4d56b6",
+          "modality": "text",
+          "page_end": 1,
+          "provenance": [
+            {
+              "bbox": {
+                "h": 0.017727272727272682,
+                "w": 0.22227287581699348,
+                "x": 0.09254901960784313,
+                "y": 0.3135858585858586
+              },
+              "parser": "docling",
+              "page_idx": 0,
+              "section_path": [],
+              "source_format": "pdf"
+            },
+            {
+              "bbox": {
+                "h": 0.017727272727272682,
+                "w": 0.22227287581699348,
+                "x": 0.09254901960784313,
+                "y": 0.3135858585858586
+              },
+              "parser": "docling",
+              "block_id": "e3c82afacecd14491721f86e",
+              "page_idx": 0,
+              "section_path": [],
+              "source_format": "pdf"
+            },
+            {
+              "bbox": {
+                "h": 0.08971212121212124,
+                "w": 0.6473496732026145,
+                "x": 0.09254901960784313,
+                "y": 0.33729040404040406
+              },
+              "parser": "docling",
+              "page_idx": 0,
+              "section_path": [],
+              "source_format": "pdf"
+            },
+            {
+              "bbox": {
+                "h": 0.08971212121212124,
+                "w": 0.6473496732026145,
+                "x": 0.09254901960784313,
+                "y": 0.33729040404040406
+              },
+              "parser": "docling",
+              "block_id": "51d8e621d7b06ac965c0c24d",
+              "page_idx": 0,
+              "section_path": [],
+              "source_format": "pdf"
+            },
+            {
+              "parser": "docling",
+              "block_id": "e3c82afacecd14491721f86e",
+              "page_idx": 0,
+              "section_path": [],
+              "source_format": "pdf"
+            },
+            {
+              "bbox": {
+                "h": 0.017727272727272682,
+                "w": 0.23599836601307186,
+                "x": 0.09254901960784313,
+                "y": 0.4634343434343435
+              },
+              "parser": "docling",
+              "page_idx": 0,
+              "section_path": [],
+              "source_format": "pdf"
+            },
+            {
+              "bbox": {
+                "h": 0.017727272727272682,
+                "w": 0.23599836601307186,
+                "x": 0.09254901960784313,
+                "y": 0.4634343434343435
+              },
+              "parser": "docling",
+              "block_id": "1a4714e17a09d18a5068ee51",
+              "page_idx": 0,
+              "section_path": [],
+              "source_format": "pdf"
+            }
+          ],
+          "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+          "evidence_id": "57a665f3-9100-5f40-9ec8-009649de5bb1",
+          "display_index": 1,
+          "document_title": "05_design_review.pdf"
+        },
+        {
+          "page": 1,
+          "quote": "| Entity | Field | Type | Constraint | Meaning |\n|-------------|----------------|-------------|-----------------------|------------------------------------------------|\n| Loan | returned_at | timestamptz | nullable | NULL nghĩa là Loan đang mở |\n| Reservation | reservation_id | UUID | PK | Đặt chỗ |\n| Reservation | book_id | UUID | FK Book.book_id | Đặt chỗ đầu sách, không đặt Copy |",
+          "score": 0.9179150013761012,
+          "content": "| Entity | Field | Type | Constraint | Meaning |\n|-------------|----------------|-------------|-----------------------|------------------------------------------------|\n| Loan | returned_at | timestamptz | nullable | NULL nghĩa là Loan đang mở |\n| Reservation | reservation_id | UUID | PK | Đặt chỗ |\n| Reservation | book_id | UUID | FK Book.book_id | Đặt chỗ đầu sách, không đặt Copy |",
+          "locator": {
+            "bbox": {
+              "h": 1,
+              "w": 1,
+              "x": 0,
+              "y": 0
+            },
+            "columns": [],
+            "page_end": 1,
+            "page_start": 1
+          },
+          "chunk_id": "73e94cc4-550c-493d-9d4d-f8600a9e725a",
+          "modality": "text",
+          "page_end": 1,
+          "provenance": [
+            {
+              "bbox": {
+                "h": 1,
+                "w": 1,
+                "x": 0,
+                "y": 0
+              },
+              "parser": "docling",
+              "page_idx": 0,
+              "section_path": [],
+              "source_format": "xlsx"
+            },
+            {
+              "bbox": {
+                "h": 1,
+                "w": 1,
+                "x": 0,
+                "y": 0
+              },
+              "parser": "docling",
+              "block_id": "80eb630fc5b5b4838f2fbbe2",
+              "page_idx": 0,
+              "section_path": [],
+              "source_format": "xlsx"
+            }
+          ],
+          "document_id": "66e1d532-f3e5-49bd-8739-818481962e6e",
+          "evidence_id": "b9009215-417a-5445-8e1e-e90ad148bf20",
+          "display_index": 2,
+          "document_title": "04_data_dictionary.xlsx"
+        },
+        {
+          "page": 1,
+          "quote": "Một Reader có tối đa **3 phiếu mượn đang mở** cùng lúc. Mỗi Loan gắn đúng một\n\nCopy. Hạn mượn là **14 ngày** tính từ thời điểm lập phiếu; due_at = borrowed_at\n\n+ 14 ngày theo múi giờ Asia/Ho_Chi_Minh. Trả đúng due_at chưa bị xem là quá hạn;\n\ntrả sau due_at mới quá hạn. Không có tự động gia hạn trong phạm vi demo.",
+          "score": 0.22701014345958515,
+          "content": "Một Reader có tối đa **3 phiếu mượn đang mở** cùng lúc. Mỗi Loan gắn đúng một\n\nCopy. Hạn mượn là **14 ngày** tính từ thời điểm lập phiếu; due_at = borrowed_at\n\n+ 14 ngày theo múi giờ Asia/Ho_Chi_Minh. Trả đúng due_at chưa bị xem là quá hạn;\n\ntrả sau due_at mới quá hạn. Không có tự động gia hạn trong phạm vi demo.",
+          "locator": {
+            "columns": [],
+            "page_end": 1,
+            "paragraph": "Nhóm thiết kế ứng dụng quản lý thư viện mini > POL-02. Chính sách hiện hành",
+            "page_start": 1
+          },
+          "chunk_id": "79c78665-b1b0-4b20-a430-1dd3307eafb6",
+          "modality": "text",
+          "page_end": 1,
+          "provenance": [
+            {
+              "parser": "direct",
+              "page_idx": 0,
+              "section_path": [
+                "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+                "POL-02. Chính sách hiện hành"
+              ],
+              "section_title": "POL-02. Chính sách hiện hành",
+              "source_format": "md"
+            },
+            {
+              "parser": "direct",
+              "block_id": "3fd33b5bb20ac79013b0e294",
+              "page_idx": 0,
+              "section_path": [
+                "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+                "POL-02. Chính sách hiện hành"
+              ],
+              "section_title": "POL-02. Chính sách hiện hành",
+              "source_format": "md"
+            }
+          ],
+          "document_id": "05f0cb81-2368-4d0b-b9db-95e1a1328638",
+          "evidence_id": "f8618a14-f7a8-50de-9f92-5610a62a8e55",
+          "display_index": 3,
+          "document_title": "01_project_policy.md"
+        },
+        {
+          "page": 1,
+          "quote": "POL-05. Thông tin chưa quyết định\n\nChưa quyết định mức phạt mỗi ngày quá hạn, tiền tệ, thời gian giữ chỗ sau khi thông báo và chỉ tiêu độ trễ p95. Không có số điện thoại, mật khẩu, mã sinh viên hoặc địa chỉ riêng của thành viên. Không được biến chỗ trống thành số 0 hay giá trị mặc định. Quy tắc 3/14 vẫn trả lời được dù thiếu chính sách phạt.",
+          "score": 0.027242931881328994,
+          "content": "POL-05. Thông tin chưa quyết định\n\nChưa quyết định mức phạt mỗi ngày quá hạn, tiền tệ, thời gian giữ chỗ sau khi thông báo và chỉ tiêu độ trễ p95. Không có số điện thoại, mật khẩu, mã sinh viên hoặc địa chỉ riêng của thành viên. Không được biến chỗ trống thành số 0 hay giá trị mặc định. Quy tắc 3/14 vẫn trả lời được dù thiếu chính sách phạt.",
+          "locator": {
+            "columns": [],
+            "page_end": 1,
+            "paragraph": "Nhóm thiết kế ứng dụng quản lý thư viện mini > POL-05. Thông tin chưa quyết định",
+            "page_start": 1
+          },
+          "chunk_id": "48d3b415-0c42-4741-a9df-ae8d35c6ab7d",
+          "modality": "text",
+          "page_end": 1,
+          "provenance": [
+            {
+              "parser": "direct",
+              "page_idx": 0,
+              "section_path": [
+                "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+                "POL-05. Thông tin chưa quyết định"
+              ],
+              "section_title": "POL-05. Thông tin chưa quyết định",
+              "source_format": "md"
+            },
+            {
+              "parser": "direct",
+              "block_id": "c4d728f7a626b9378ff48386",
+              "page_idx": 0,
+              "section_path": [
+                "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+                "POL-05. Thông tin chưa quyết định"
+              ],
+              "section_title": "POL-05. Thông tin chưa quyết định",
+              "source_format": "md"
+            },
+            {
+              "parser": "direct",
+              "block_id": "45f695739e1f35ded78b4b86",
+              "page_idx": 0,
+              "section_path": [
+                "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+                "POL-05. Thông tin chưa quyết định"
+              ],
+              "section_title": "POL-05. Thông tin chưa quyết định",
+              "source_format": "md"
+            }
+          ],
+          "document_id": "05f0cb81-2368-4d0b-b9db-95e1a1328638",
+          "evidence_id": "91c09f45-c672-5470-87dc-47f0106c5e9e",
+          "display_index": 4,
+          "document_title": "01_project_policy.md"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "0c633408-c494-4474-add0-01b625a5c4a0",
+          "assignee_id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+          "title": "Xác minh tham chiếu thực thể của Loan và Reservation",
+          "goal": "Tra cứu bảng thiết kế để xác minh Loan và Reservation tham chiếu đến các thực thể nào. Trả lời tối đa 2 câu kèm citation.",
+          "expected_output": "Tối đa 2 câu nêu rõ các thực thể được Loan và Reservation tham chiếu kèm citation [n].",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "131e4b30-541e-4df1-ad22-5098a846834d",
+              "status": "completed",
+              "started_at": "2026-11-27T00:04:01.294367+00:00",
+              "completed_at": "2026-11-27T00:05:05.035201+00:00"
+            }
+          ]
+        },
+        {
+          "id": "447890be-9cf8-466a-b901-3c898e693973",
+          "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+          "title": "Xác minh tình trạng quyết định mức phạt mỗi ngày",
+          "goal": "Tra cứu tài liệu để xác minh tình trạng nào quyết định mức phạt mỗi ngày. Trả lời tối đa 2 câu kèm citation.",
+          "expected_output": "Tối đa 2 câu nêu rõ tình trạng quyết định mức phạt mỗi ngày kèm citation [n].",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "952f1e01-c1d6-45c9-acf8-48ab8b4d9533",
+              "status": "completed",
+              "started_at": "2026-11-27T00:04:02.823713+00:00",
+              "completed_at": "2026-11-27T00:05:07.421058+00:00"
+            }
+          ]
+        },
+        {
+          "id": "72fdeddf-e9f1-4e4b-88c4-da7da2e5805e",
+          "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+          "title": "Xác minh giới hạn và thời hạn mượn",
+          "goal": "Tra cứu tài liệu nguồn để xác minh giới hạn số lượng và thời hạn mượn sách. Trả lời tối đa 2 câu kèm citation.",
+          "expected_output": "Tối đa 2 câu nêu rõ giới hạn số lượng và thời hạn mượn sách kèm citation [n].",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "75fa28d0-ba7c-44a5-98cc-5fc841943eb4",
+              "status": "completed",
+              "started_at": "2026-11-27T00:04:03.004278+00:00",
+              "completed_at": "2026-11-27T00:05:04.850486+00:00"
+            }
+          ]
+        }
+      ],
+      "screen_checks": {
+        "saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "policy_limits": true,
+        "design_entities": true,
+        "fine_undecided": true,
+        "not_budget_handoff": true,
+        "real_task_result": true,
+        "three_assignees_completed": true,
+        "three_workers_overlap": true,
+        "source_receipt_present": true
+      },
+      "screen_pass": true,
+      "semantic_review": "PENDING",
+      "persisted_step_model_ledger": [
+        {
+          "run_id": "f68c0777-fc4b-4673-a406-0de6da32b086",
+          "step_id": "08481349-25a3-4192-bc0d-1d8f424b26a8",
+          "step_key": "delivery:1",
+          "status": "completed",
+          "provider": null,
+          "model": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "error_code": null
+        },
+        {
+          "run_id": "f2742e0a-0a23-449f-b055-568ef834f2b9",
+          "step_id": "b5ed38f6-e55f-4c2e-812d-0d1c98dfd131",
+          "step_key": "actor:1",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "gemini-3.8-flash-high",
+          "input_tokens": 4006,
+          "output_tokens": 467,
+          "error_code": null
+        },
+        {
+          "run_id": "f68c0777-fc4b-4673-a406-0de6da32b086",
+          "step_id": "101afd04-840d-4451-aa0a-678544a9abf0",
+          "step_key": "delivery:3",
+          "status": "completed",
+          "provider": null,
+          "model": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "error_code": null
+        },
+        {
+          "run_id": "f68c0777-fc4b-4673-a406-0de6da32b086",
+          "step_id": "6a7d6bd9-e0cc-4822-877d-80856b115708",
+          "step_key": "delivery:2",
+          "status": "completed",
+          "provider": null,
+          "model": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "error_code": null
+        },
+        {
+          "run_id": "f68c0777-fc4b-4673-a406-0de6da32b086",
+          "step_id": "517326d1-16ac-447c-a407-08d5172d1943",
+          "step_key": "delivery:4",
+          "status": "completed",
+          "provider": null,
+          "model": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "error_code": null
+        },
+        {
+          "run_id": "131e4b30-541e-4df1-ad22-5098a846834d",
+          "step_id": "dfd2f634-f552-4d5a-aac7-05e671a2d0ab",
+          "step_key": "actor:1",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "gemini-3.8-flash-high",
+          "input_tokens": 3587,
+          "output_tokens": 35,
+          "error_code": null
+        },
+        {
+          "run_id": "952f1e01-c1d6-45c9-acf8-48ab8b4d9533",
+          "step_id": "a58faba0-8c0d-448f-8a34-311cae019f80",
+          "step_key": "actor:1",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "gemini-3.8-flash-high",
+          "input_tokens": 3744,
+          "output_tokens": 37,
+          "error_code": null
+        },
+        {
+          "run_id": "75fa28d0-ba7c-44a5-98cc-5fc841943eb4",
+          "step_id": "68728f5c-44e9-4fac-9d80-706cf6785227",
+          "step_key": "actor:1",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "gemini-3.8-flash-high",
+          "input_tokens": 3499,
+          "output_tokens": 39,
+          "error_code": null
+        },
+        {
+          "run_id": "f68c0777-fc4b-4673-a406-0de6da32b086",
+          "step_id": "2faa15db-da79-434e-a0ca-f430875eabdc",
+          "step_key": "evidence:5",
+          "status": "completed",
+          "provider": null,
+          "model": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "error_code": null
+        },
+        {
+          "run_id": "131e4b30-541e-4df1-ad22-5098a846834d",
+          "step_id": "f90ae8ab-058f-4c66-ac46-971b3074e0fd",
+          "step_key": "actor:2",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "gemini-3.8-flash-high",
+          "input_tokens": 3854,
+          "output_tokens": 43,
+          "error_code": null
+        },
+        {
+          "run_id": "f68c0777-fc4b-4673-a406-0de6da32b086",
+          "step_id": "d717f161-8fcf-4084-a227-a37f73ce9e0a",
+          "step_key": "evidence:6",
+          "status": "completed",
+          "provider": null,
+          "model": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "error_code": null
+        },
+        {
+          "run_id": "f68c0777-fc4b-4673-a406-0de6da32b086",
+          "step_id": "ab1880f0-3fb0-4354-bb51-dd2a7ffd0532",
+          "step_key": "evidence:7",
+          "status": "completed",
+          "provider": null,
+          "model": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "error_code": null
+        },
+        {
+          "run_id": "75fa28d0-ba7c-44a5-98cc-5fc841943eb4",
+          "step_id": "907a1673-e5f2-4835-8fae-face7d26a7bd",
+          "step_key": "actor:2",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "gemini-3.8-flash-high",
+          "input_tokens": 3789,
+          "output_tokens": 81,
+          "error_code": null
+        },
+        {
+          "run_id": "952f1e01-c1d6-45c9-acf8-48ab8b4d9533",
+          "step_id": "fec8a10f-5063-4a48-bf30-30914b128e97",
+          "step_key": "actor:2",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "gemini-3.8-flash-high",
+          "input_tokens": 3770,
+          "output_tokens": 63,
+          "error_code": null
+        },
+        {
+          "run_id": "f2742e0a-0a23-449f-b055-568ef834f2b9",
+          "step_id": "1695db9b-f909-44f6-8c7d-e954f8387adc",
+          "step_key": "actor:2",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "gemini-3.8-flash-high",
+          "input_tokens": 6259,
+          "output_tokens": 202,
+          "error_code": null
+        }
+      ],
+      "error_codes": [],
+      "runtime_status": "SCREEN_PASS",
+      "wall_latency_ms": 122173,
+      "publication": {
+        "run_contract": {
+          "schema_version": "public-run:v1",
+          "surface": "group",
+          "run_id": "f68c0777-fc4b-4673-a406-0de6da32b086",
+          "message_id": "0736cd4b-b9b0-4b5e-8541-f70cd950ffe0",
+          "status": "completed",
+          "outcome": "answer",
+          "terminal": true,
+          "publication": "committed",
+          "continuation": "none",
+          "cancellation": "unavailable",
+          "error_code": null,
+          "automatic_retry": false
+        },
+        "source_policy": {
+          "gaps": [
+            "verification_not_accepted",
+            "unsupported_claims"
+          ],
+          "basis": "sources",
+          "state": "partial",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [
+            {
+              "id": "57a665f3-9100-5f40-9ec8-009649de5bb1",
+              "url": null,
+              "title": "05_design_review.pdf",
+              "origin": "document"
+            },
+            {
+              "id": "b9009215-417a-5445-8e1e-e90ad148bf20",
+              "url": null,
+              "title": "04_data_dictionary.xlsx",
+              "origin": "document"
+            },
+            {
+              "id": "f8618a14-f7a8-50de-9f92-5610a62a8e55",
+              "url": null,
+              "title": "01_project_policy.md",
+              "origin": "document"
+            },
+            {
+              "id": "91c09f45-c672-5470-87dc-47f0106c5e9e",
+              "url": null,
+              "title": "01_project_policy.md",
+              "origin": "document"
+            }
+          ],
+          "version": "shared-evidence:v1",
+          "assistance": "guidance",
+          "next_action": "ask_source",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 4,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 3,
+          "literal_references": []
+        },
+        "context_usage": {
+          "bytes": 0,
+          "items": [],
+          "surface": "group",
+          "version": "scoped-context:v1",
+          "actor_id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+          "memory_items": [],
+          "memory_scope": "group",
+          "recall_method": "not_needed",
+          "public_work_seen": [
+            "eb368ac5-45f8-468e-8284-4d5171c7f113",
+            "bfd7040e-d429-47d3-9cb5-b94b1ac8148c",
+            "5a300534-ce6a-4975-bcde-e5c11cab3f9e"
+          ],
+          "memory_recall_method": "not_granted"
+        },
+        "model_requested": "auto",
+        "model_used": "gemini-3.8-flash-high",
+        "prompt_tokens": 45412,
+        "completion_tokens": 2894,
+        "responding_agent_metrics": {
+          "status": "completed",
+          "provider": "cloudcode",
+          "latency_ms": 119558,
+          "model_used": "gemini-3.8-flash-high",
+          "actor_run_id": "f2742e0a-0a23-449f-b055-568ef834f2b9",
+          "input_tokens": 16775,
+          "total_tokens": 18308,
+          "usage_source": "provider",
+          "output_tokens": 1533
+        },
+        "learning_decision": null,
+        "citations_count": 4,
+        "execution_mode": "multi_agent",
+        "agent_status": "completed",
+        "agent_variant": "p3"
+      }
+    }
+  ]
+}

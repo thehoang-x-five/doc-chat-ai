@@ -1,0 +1,28 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+top to bottom direction
+title Ranh giới giao diện lập trình
+component "React / HTTP + SSE" as UI
+component "FastAPI router\nSchema / JWT / rate limit" as API
+component "Admission + resource services\nWorkspace / owner / revision\nIdempotency / writer lock" as AUTH
+component "Chat / actor / Notebook / Study\nRuntime theo tài nguyên" as TURN
+component "Publication và transaction\nRecheck quyền / nguồn / trạng thái" as PUB
+database "PostgreSQL\nNghiệp vụ / run / task / outbox" as DB
+queue "Celery / broker\nDispatch sau commit" as Q
+component "AI adapters\nGrant / usage / deadline" as AI
+UI --> API
+API --> AUTH
+AUTH --> TURN
+TURN -right-> AI
+TURN --> PUB
+PUB --> DB
+PUB --> Q
+legend bottom
+HTTP 200/SSE mở chưa phải thành công.
+Kết quả: HTTP hoặc SSE saved/done theo nhánh.
+OpenAPI không thay kiểm quyền tại service.
+endlegend
+@enduml

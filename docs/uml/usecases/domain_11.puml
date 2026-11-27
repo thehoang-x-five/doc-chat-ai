@@ -1,0 +1,25 @@
+@startuml domain_11
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Quản trị
+left to right direction
+
+actor "ADMIN" as A0
+actor "ADMIN đang hoạt động" as A1
+rectangle "TheDocAI" {
+  usecase "UC-046\nTạo thông báo quản trị" as UC_046
+  usecase "UC-051\nQuản trị người dùng và bảo vệ tài khoản quản trị cuối" as UC_051
+  usecase "UC-052\nQuản trị workspace và chuyển chủ sở hữu" as UC_052
+}
+A0 --> UC_046
+A1 --> UC_051
+A0 --> UC_052
+legend bottom
+No inferred include/extend relations. Authorization is enforced by API/services.
+Read use_cases.json for conditions, alternatives and UI availability.
+endlegend
+@enduml

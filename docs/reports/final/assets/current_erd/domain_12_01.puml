@@ -1,0 +1,47 @@
+@startuml
+!theme plain
+title Bộ nhớ Agent và nhóm có duyệt
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "agent_memory_entries" as agent_memory_entries #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  agent_id : UUID [FK] ?
+  conversation_id : UUID [FK] ?
+  revision : INTEGER
+  status : str
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "agent_memory_audit" as agent_memory_audit #EAF3F8 {
+  id : UUID [PK]
+  entry_id : UUID [FK]
+  revision : INTEGER
+  action : str
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "agent_memory_embeddings" as agent_memory_embeddings #EAF3F8 {
+  entry_id : UUID [PK,FK]
+  revision : INTEGER
+  content_hash : str
+  .. thuộc tính chi tiết bên dưới ..
+}
+agent_memory_entries ||--o{ agent_memory_audit : entry_id
+agent_memory_entries ||--o| agent_memory_embeddings : entry_id
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem từ điển dữ liệu của miền.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

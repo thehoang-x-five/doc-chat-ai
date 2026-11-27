@@ -1,0 +1,19 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:Login / đăng ký / OTP / Google / tài khoản\nChuẩn input, rate limit; Redis lỗi fail-closed;
+:Mật khẩu: hash; OTP: email/intent/TTL\nAttempts/cooldown và consume một lần;
+:Google: state một lần, origin và browser nonce\nVerified email + subject; exchange code ngắn hạn;
+:JWT sid gắn refresh session active\nRefresh khóa row chống replay; revoke khi cần;
+:Workspace mutation khóa và kiểm lại role\nOwner/editor/viewer; không mất owner cuối;
+:Admin mutation kiểm role active\nKhông vô hiệu admin cuối; avatar kiểm object scope;
+:Frontend bỏ response stale khi đổi user\nChat/Study/Memory tiếp tục kiểm ACL riêng;
+stop
+legend bottom
+Email trùng không đủ chiếm tài khoản hoặc chia sẻ AI credential.
+Run/approval còn kiểm owner; không lộ OTP, token hoặc secret.
+endlegend
+@enduml

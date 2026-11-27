@@ -1,0 +1,42 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title Ca sử dụng tổng quan
+actor "Người dùng" as U
+actor "Quản trị viên" as A
+actor "Nhà cung cấp AI" as P
+actor "Google OAuth" as G
+rectangle "TheDocAI" {
+  usecase "Danh tính / workspace / quyền" as ID
+  usecase "Nạp / đọc học liệu đa phương thức" as DOC
+  usecase "Chat / nguồn / sửa nhánh" as CHAT
+  usecase "Agent riêng / kỹ năng / bộ nhớ" as ACTOR
+  usecase "Nhóm / phân công / trao đổi / nhiệm vụ" as TEAM
+  usecase "Sổ tay / trợ lý / vùng chọn" as NOTE
+  usecase "Study / luyện tập / hành trình chỉ xem" as STUDY
+  usecase "Phê duyệt / dừng / tiếp tục có điều kiện" as CONTROL
+  usecase "Model / tài khoản AI / thống kê" as CONFIG
+  usecase "Quản trị người dùng / workspace" as ADMIN
+}
+A --|> U
+U -- ID
+U -- DOC
+U -- CHAT
+U -- ACTOR
+U -- TEAM
+U -- NOTE
+U -- STUDY
+U -- CONTROL
+U -- CONFIG
+A -- ADMIN
+P -- CHAT
+P -- ACTOR
+P -- TEAM
+P -- NOTE
+P -- STUDY
+G -- ID
+G -- CONFIG
+@enduml

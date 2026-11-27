@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:Nạp model, credential và grant đúng người dùng;
+:Model cụ thể: giữ đúng provider/upstream ID\nKhông tự đổi model khi Chat yêu cầu cố định;
+:Auto: lọc account/model theo capability\nQuyền, quota, cooldown, token và ứng viên đã thử;
+:CloudCode ưu tiên theo chính sách provider\nXếp Fit, Speed, Cost, Reliability theo difficulty;
+:Gọi trong retry và deadline\nGhi nhận usage và outcome theo credential;
+:Chỉ fallback khi chính sách cho phép\n403/429 xử lý ở model/account tương ứng;
+:Đã stream: không nối token của model khác;
+:Ghi model thực, lý do và lỗi; reset scope;
+stop
+legend bottom
+Auto execution, Auto model và Auto ảnh là ba quyết định khác nhau.
+Fit là prior, không phải chất lượng benchmark; listing không chứng minh generation.
+endlegend
+@enduml

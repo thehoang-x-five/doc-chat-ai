@@ -1,0 +1,136 @@
+{
+  "python_files_parsed": 431,
+  "syntax_failures": [],
+  "runtime_changed": [],
+  "required_docs_missing": [],
+  "verified_at_utc": "2026-11-26T13:29:25.290763+00:00",
+  "scope": "Source/build/health cleanup verification only; not a new AI quality acceptance run",
+  "observed_command_results": {
+    "npm run typecheck": {
+      "exit_code": 0,
+      "cwd": "fe",
+      "after_cleanup": true
+    },
+    "npm run lint": {
+      "exit_code": 0,
+      "cwd": "fe",
+      "after_cleanup": true
+    },
+    "npm run build": {
+      "exit_code": 0,
+      "cwd": "fe",
+      "after_cleanup": true,
+      "warnings": [
+        "Large minified chunks",
+        "Vite plugin callback timings"
+      ]
+    },
+    "docker compose config --quiet": {
+      "exit_code": 0,
+      "after_cleanup": true
+    }
+  },
+  "health": {
+    "http://127.0.0.1:5173/healthz": 200,
+    "http://127.0.0.1:8000/api/health": 200
+  },
+  "services": [
+    {
+      "Service": "backend",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "celery-worker-agentic",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "celery-worker-enrichment",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "celery-worker-index",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "celery-worker-memori",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "celery-worker-ocr",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "celery-worker-study",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "frontend",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "minio",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "neo4j",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "postgres",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "redis",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "redis-broker",
+      "State": "running",
+      "Health": "healthy"
+    }
+  ],
+  "agents_original_lines": 1591,
+  "agents_current_lines": 1603,
+  "agents_removed_sections": [],
+  "agents_diff": [
+    {
+      "kind": "insert",
+      "old_lines": 0,
+      "new_lines": 12
+    },
+    {
+      "kind": "replace",
+      "old_lines": 1,
+      "new_lines": 1
+    }
+  ],
+  "final_report_unchanged": {
+    "docx": true,
+    "pdf": true
+  },
+  "removed_examples": {
+    ".pytest_cache": true,
+    ".ruff_cache": true,
+    ".deepeval": true,
+    "server/e2e_after.log": true,
+    "server/e2e_latency.log": true,
+    "server/tests": true,
+    "server/evaluation": true,
+    "fe/test-results": true,
+    "fe/scripts": true
+  },
+  "git_index_unchanged": true,
+  "documentation_policy": "2705 documents restored; no directory-name-only mass deletion; preserve content and update in place"
+}

@@ -1,0 +1,41 @@
+@startuml
+!theme plain
+title Agent, trạng thái và dấu vết bền vững
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "agent_runs" as agent_runs #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  user_id : UUID [FK]
+  conversation_id : UUID [FK] ?
+  request_message_id : UUID [FK] ?
+  response_message_id : UUID [FK] ?
+  goal : TEXT
+  route : str
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "agent_steps" as agent_steps #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  step_key : str
+  sequence : INTEGER
+  .. thuộc tính chi tiết bên dưới ..
+}
+agent_runs ||--o{ agent_steps : run_id
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem từ điển dữ liệu của miền.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

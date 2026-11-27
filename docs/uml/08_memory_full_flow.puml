@@ -201,8 +201,8 @@ legend right
   | Graph relation | Yes when evidence-linked | Enrichment or direct scoped API |
   ----
   Source:
-  frontend/src/routes/MemoryManagement.tsx
-  frontend/src/components/memori/*
+  fe/src/components/settings/*
+  fe/src/components/memori/*
   server/app/api/v1/memori.py
   server/app/services/memori/*
   server/app/queue/tasks/memori_tasks.py

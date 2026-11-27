@@ -1,0 +1,32 @@
+@startuml sequence_chat_research
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam shadowing false
+skinparam legendFontSize 19
+actor "UI" as U
+participant "Chat API / Pipeline" as P
+participant "Workflow P3" as A
+database "PostgreSQL" as D
+U -> P : POST stream
+P -> P : auth / ACL / writer lock
+P -> D : USER một lần
+P -> A : context / budget
+A -> D : run / plan / evidence
+A -> A : provider draft / Critic\nreplan có giới hạn
+alt lỗi hoặc hủy
+  A -> D : terminalize / cleanup
+  P --> U : failed/cancelled, không SAVED giả
+else kết quả qua gate
+  A --> P : result, chưa terminal commit
+  P -> D : atomic finalizer\nanswer/citations/run/outbox
+  D --> P : COMMIT
+  P --> U : status / SAVED / DONE
+end
+P -> P : finally trả khóa và scope
+legend bottom
+Lifeline P3 gộp các lời gọi provider để dễ đọc.
+Chỉ Send P3; Edit staging có sơ đồ riêng.
+Từ chối có kiểm soát không phải workflow failed.
+endlegend
+@enduml

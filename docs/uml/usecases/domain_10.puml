@@ -1,0 +1,32 @@
+@startuml domain_10
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Quan sát và phản hồi
+left to right direction
+
+actor "Người dùng có quyền thống kê" as A0
+actor "Thành viên có quyền đọc câu trả lời" as A1
+actor "Người dùng đã đăng nhập" as A2
+actor "Người dùng / ADMIN theo dependency từng API" as A3
+actor "Client giám sát; người gọi theo quyền từng probe" as A4
+rectangle "TheDocAI" {
+  usecase "UC-043\nXem thống kê sử dụng và chi phí AI" as UC_043
+  usecase "UC-044\nĐánh giá hoặc báo cáo câu trả lời" as UC_044
+  usecase "UC-045\nNhận thông báo và lời nhắc ôn tập" as UC_045
+  usecase "UC-047\nGiám sát pattern, hệ thống và xuất dashboard" as UC_047
+  usecase "UC-048\nKiểm tra sức khỏe và khả năng phục vụ" as UC_048
+}
+A0 --> UC_043
+A1 --> UC_044
+A2 --> UC_045
+A3 --> UC_047
+A4 --> UC_048
+legend bottom
+No inferred include/extend relations. Authorization is enforced by API/services.
+Read use_cases.json for conditions, alternatives and UI availability.
+endlegend
+@enduml

@@ -1,0 +1,75 @@
+@startuml domain_12
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Data domain 12
+hide circle
+entity "agent_memory_entries" as agent_memory_entries #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  agent_id : UUID [FK] ?
+  conversation_id : UUID [FK] ?
+  revision : INTEGER
+  status : VARCHAR(20)
+  content : TEXT
+  content_hash : VARCHAR(64)
+  provenance_json : JSONB
+  expires_at : DATETIME ?
+  created_at : DATETIME
+  updated_at : DATETIME
+}
+entity "agent_memory_audit" as agent_memory_audit #EAF3F8 {
+  id : UUID [PK]
+  entry_id : UUID [FK]
+  revision : INTEGER
+  action : VARCHAR(20)
+  content_hash : VARCHAR(64)
+  snapshot_json : JSONB
+  occurred_at : DATETIME
+}
+entity "agent_memory_embeddings" as agent_memory_embeddings #EAF3F8 {
+  entry_id : UUID [PK,FK]
+  revision : INTEGER
+  content_hash : VARCHAR(64)
+  model_key : VARCHAR(250)
+  embedding : VECTOR(768)
+  entities_json : JSONB
+}
+entity "agent_definitions" as agent_definitions #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "conversations" as conversations #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "users" as users #F3F4F6 {
+  id : UUID [PK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workspaces" as workspaces #F3F4F6 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+agent_memory_entries ||--o{ agent_memory_audit : "entry_id -> id / CASCADE"
+agent_memory_entries ||--o| agent_memory_embeddings : "entry_id -> id / CASCADE"
+agent_definitions |o--o{ agent_memory_entries : "agent_id,workspace_id -> id,workspace_id / CASCADE"
+conversations |o--o{ agent_memory_entries : "conversation_id,workspace_id -> id,workspace_id / CASCADE"
+users ||--o{ agent_memory_entries : "owner_id -> id / CASCADE"
+workspaces ||--o{ agent_memory_entries : "workspace_id -> id / CASCADE"
+legend bottom
+PK: primary key | FK: foreign key | UQ: unique column | ?: nullable
+Composite FK columns stay one constraint. Cross-domain entities are grey.
+JSON/ARRAY IDs are not invented SQL relationships.
+endlegend
+@enduml

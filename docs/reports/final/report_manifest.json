@@ -1,0 +1,830 @@
+{
+  "schema": "full-report-revision:v1",
+  "generated_at_utc": "2026-11-26T12:37:02.502834+00:00",
+  "docx": "docs/reports/final/BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx",
+  "docx_sha256": "4d602c2bc3481effe64df543febe0c54ed4a44ed8089b5af703b64a9557ee040",
+  "original": "docs/reports/midterm/BAO_CAO_GIUA_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065_BIEN_TAP_V6.docx",
+  "original_sha256": "8a5cacb5605370486c661d50ff42f6cd994a54271e77d7c5dae9c60b182a2a3d",
+  "source_stats": {
+    "paragraphs": 1661,
+    "tables": 199,
+    "images": 76
+  },
+  "source_unchanged": true,
+  "preserved_use_cases": 54,
+  "current_use_cases": 70,
+  "architecture_audit": {
+    "path": "docs/reports/final/architecture_consistency.json",
+    "figures": 99,
+    "use_cases": 70
+  },
+  "tables": 241,
+  "inline_shapes": 105,
+  "current_database_tables": 78,
+  "current_database_columns": 871,
+  "current_api_operations": 328,
+  "captions": {
+    "Bảng 1.1": "Câu hỏi nghiên cứu và bằng chứng cần thu thập",
+    "Bảng 2.1": "Vị trí của đề tài so với các hướng liên quan",
+    "Bảng 2.2": "Phạm vi đối chiếu năm phương pháp nghiên cứu",
+    "Bảng 3.1": "Tác nhân và phạm vi trách nhiệm",
+    "Hình 3.1": "Sơ đồ ca sử dụng tổng quan và các tác nhân của TheDocAI",
+    "Bảng 3.2": "Các nhóm yêu cầu chức năng",
+    "Bảng 3.3": "Ranh giới chia sẻ và sở hữu tài nguyên",
+    "Bảng 3.4": "Các miền dữ liệu chính",
+    "Bảng 3.5": "Danh mục các ca sử dụng",
+    "Hình 3.2": "Ca sử dụng nhóm danh tính",
+    "Bảng 3.6": "UC-001 – đặc tả chi tiết",
+    "Bảng 3.7": "UC-002 – đặc tả chi tiết",
+    "Bảng 3.8": "UC-003 – đặc tả chi tiết",
+    "Bảng 3.9": "UC-004 – đặc tả chi tiết",
+    "Bảng 3.10": "UC-005 – đặc tả chi tiết",
+    "Bảng 3.11": "UC-006 – đặc tả chi tiết",
+    "Bảng 3.12": "UC-007 – đặc tả chi tiết",
+    "Hình 3.3": "Ca sử dụng nhóm workspace",
+    "Bảng 3.13": "UC-008 – đặc tả chi tiết",
+    "Bảng 3.14": "UC-009 – đặc tả chi tiết",
+    "Bảng 3.15": "UC-010 – đặc tả chi tiết",
+    "Hình 3.4": "Ca sử dụng nhóm học liệu",
+    "Bảng 3.16": "UC-011 – đặc tả chi tiết",
+    "Bảng 3.17": "UC-012 – đặc tả chi tiết",
+    "Bảng 3.18": "UC-013 – đặc tả chi tiết",
+    "Bảng 3.19": "UC-014 – đặc tả chi tiết",
+    "Bảng 3.20": "UC-015 – đặc tả chi tiết",
+    "Bảng 3.21": "UC-016 – đặc tả chi tiết",
+    "Hình 3.5": "Ca sử dụng nhóm chat",
+    "Bảng 3.22": "UC-017 – đặc tả chi tiết",
+    "Bảng 3.23": "UC-018 – đặc tả chi tiết",
+    "Bảng 3.24": "UC-019 – đặc tả chi tiết",
+    "Bảng 3.25": "UC-020 – đặc tả chi tiết",
+    "Hình 3.6": "Ca sử dụng nhóm agent",
+    "Bảng 3.26": "UC-021 – đặc tả chi tiết",
+    "Bảng 3.27": "UC-022 – đặc tả chi tiết",
+    "Hình 3.7": "Ca sử dụng nhóm ai và kết nối",
+    "Bảng 3.28": "UC-023 – đặc tả chi tiết",
+    "Bảng 3.29": "UC-024 – đặc tả chi tiết",
+    "Bảng 3.30": "UC-025 – đặc tả chi tiết",
+    "Bảng 3.31": "UC-026 – đặc tả chi tiết",
+    "Bảng 3.32": "UC-027 – đặc tả chi tiết",
+    "Hình 3.8": "Ca sử dụng nhóm study",
+    "Bảng 3.33": "UC-028 – đặc tả chi tiết",
+    "Bảng 3.34": "UC-029 – đặc tả chi tiết",
+    "Bảng 3.35": "UC-030 – đặc tả chi tiết",
+    "Bảng 3.36": "UC-031 – đặc tả chi tiết",
+    "Bảng 3.37": "UC-032 – đặc tả chi tiết",
+    "Bảng 3.38": "UC-033 – đặc tả chi tiết",
+    "Bảng 3.39": "UC-034 – đặc tả chi tiết",
+    "Bảng 3.40": "UC-035 – đặc tả chi tiết",
+    "Hình 3.9": "Ca sử dụng nhóm bộ nhớ",
+    "Bảng 3.41": "UC-036 – đặc tả chi tiết",
+    "Bảng 3.42": "UC-037 – đặc tả chi tiết",
+    "Bảng 3.43": "UC-038 – đặc tả chi tiết",
+    "Bảng 3.44": "UC-039 – đặc tả chi tiết",
+    "Bảng 3.45": "UC-040 – đặc tả chi tiết",
+    "Hình 3.10": "Ca sử dụng nhóm tra cứu",
+    "Bảng 3.46": "UC-041 – đặc tả chi tiết",
+    "Bảng 3.47": "UC-042 – đặc tả chi tiết",
+    "Hình 3.11": "Ca sử dụng nhóm quan sát và phản hồi",
+    "Bảng 3.48": "UC-043 – đặc tả chi tiết",
+    "Bảng 3.49": "UC-044 – đặc tả chi tiết",
+    "Bảng 3.50": "UC-045 – đặc tả chi tiết",
+    "Bảng 3.51": "UC-047 – đặc tả chi tiết",
+    "Bảng 3.52": "UC-048 – đặc tả chi tiết",
+    "Hình 3.12": "Ca sử dụng nhóm quản trị",
+    "Bảng 3.53": "UC-046 – đặc tả chi tiết",
+    "Bảng 3.54": "UC-051 – đặc tả chi tiết",
+    "Bảng 3.55": "UC-052 – đặc tả chi tiết",
+    "Hình 3.13": "Ca sử dụng nhóm tiện ích media",
+    "Bảng 3.56": "UC-049 – đặc tả chi tiết",
+    "Bảng 3.57": "UC-050 – đặc tả chi tiết",
+    "Hình 3.14": "Ca sử dụng nhóm tương thích legacy",
+    "Bảng 3.58": "UC-053 – đặc tả chi tiết",
+    "Bảng 3.59": "UC-054 – đặc tả chi tiết",
+    "Bảng 3.60": "Điều kiện riêng của từng loại sản phẩm",
+    "Hình 3.15": "Ca sử dụng agent riêng",
+    "Bảng 3.61": "Đặc tả UC-055",
+    "Bảng 3.62": "Đặc tả UC-056",
+    "Bảng 3.63": "Đặc tả UC-057",
+    "Bảng 3.64": "Đặc tả UC-058",
+    "Hình 3.16": "Ca sử dụng nhóm agent",
+    "Bảng 3.65": "Đặc tả UC-059",
+    "Bảng 3.66": "Đặc tả UC-060",
+    "Bảng 3.67": "Đặc tả UC-061",
+    "Bảng 3.68": "Đặc tả UC-062",
+    "Hình 3.17": "Ca sử dụng điều khiển lượt",
+    "Bảng 3.69": "Đặc tả UC-063",
+    "Bảng 3.70": "Đặc tả UC-064",
+    "Hình 3.18": "Ca sử dụng trợ lý sổ tay",
+    "Bảng 3.71": "Đặc tả UC-065",
+    "Bảng 3.72": "Đặc tả UC-066",
+    "Bảng 3.73": "Đặc tả UC-067",
+    "Bảng 3.74": "Đặc tả UC-068",
+    "Hình 3.19": "Ca sử dụng hành trình học",
+    "Bảng 3.75": "Đặc tả UC-069",
+    "Hình 3.20": "Ca sử dụng tệp đã tạo",
+    "Bảng 3.76": "Đặc tả UC-070",
+    "Hình 4.1": "Kiến trúc tổng thể và các bộ thực thi của TheDocAI",
+    "Bảng 4.1": "Phạm vi nguồn đầu vào và biểu diễn bằng chứng",
+    "Hình 4.2": "Luồng tiếp nhận, trích xuất và chuẩn hóa học liệu",
+    "Hình 4.3": "Luồng lập chỉ mục văn bản và asset ảnh/bảng độc lập",
+    "Hình 4.4": "Chuẩn bị, kiểm tra và công bố chỉ mục đồ thị",
+    "Bảng 4.2": "Cơ chế tiếp nhận và xác nhận học liệu",
+    "Bảng 4.3": "Đầu ra chuẩn hóa và ví dụ định vị nguồn",
+    "Bảng 4.4": "Hợp đồng Evidence và ý nghĩa kiểm chứng",
+    "Hình 4.5": "Truy hồi đa kênh, trích dẫn và kiểm chất lượng trong Standard RAG",
+    "Bảng 4.5": "Kênh truy hồi và loại tín hiệu xếp hạng",
+    "Hình 4.6": "Từ truy vấn đến tập bằng chứng top-k và câu trả lời có nguồn",
+    "Bảng 4.6": "Chín pattern và hành vi thực thi trong chế độ evidence-first",
+    "Hình 4.7": "Kế hoạch pattern và xử lý chung một tập bằng chứng ở Standard RAG",
+    "Bảng 4.7": "Các loại điểm trong vòng đời câu trả lời",
+    "Bảng 4.8": "Các đường thực thi và trách nhiệm chính",
+    "Hình 4.8": "Luồng tiếp nhận, phân tuyến và công bố kết quả Chat",
+    "Bảng 4.9": "Vai trò quyết định và giới hạn của các thành phần",
+    "Hình 4.9": "Các lớp chọn lọc và hợp đồng dữ liệu của workflow P0–P3",
+    "Hình 4.10": "P3: xác thực kế hoạch và thu thập bằng chứng theo dependency",
+    "Hình 4.11": "Kiểm chứng claim, sửa có giới hạn và phát hành full/partial/refusal",
+    "Hình 4.12": "Vòng lặp từ quan sát học tập đến chẩn đoán hoặc quyết định được kiểm chứng",
+    "Hình 4.13": "Bộ nhớ cá nhân: duyệt ứng viên, recall và đồng bộ graph",
+    "Bảng 4.10": "Phân biệt các lớp ngữ cảnh của người sử dụng",
+    "Hình 4.14": "Trích xuất, duyệt và làm giàu fact cá nhân từ hội thoại",
+    "Bảng 4.11": "Vai trò bộ nhớ trong Chat thống nhất",
+    "Hình 4.15": "Recall bộ nhớ cá nhân, xếp hạng và quản lý cache trong Chat thống nhất",
+    "Hình 4.16": "Trình tự Chat P3 và ranh giới commit kết quả",
+    "Hình 4.17": "Thay thế nhánh hội thoại khi chỉnh sửa câu hỏi",
+    "Hình 4.18": "Phục hồi lượt chạy P3 bằng quyền giữ xử lý và điểm khôi phục",
+    "Hình 4.19": "Vòng đời workflow P0–P3 và HumanApproval",
+    "Hình 4.20": "Lựa chọn mô hình thủ công, tự động và dự phòng",
+    "Bảng 4.12": "Các bảng thuộc miền danh tính và quyền workspace",
+    "Hình 4.21": "Mô hình dữ liệu miền danh tính và quyền workspace: users, refresh_tokens, notifications",
+    "Hình 4.22": "Mô hình dữ liệu miền danh tính và quyền workspace: workspaces, workspace_users, user_preferences",
+    "Bảng 4.13": "Thuộc tính bảng users",
+    "Bảng 4.14": "Thuộc tính bảng refresh_tokens",
+    "Bảng 4.15": "Thuộc tính bảng notifications",
+    "Bảng 4.16": "Thuộc tính bảng workspaces",
+    "Bảng 4.17": "Thuộc tính bảng workspace_users",
+    "Bảng 4.18": "Thuộc tính bảng user_preferences",
+    "Bảng 4.19": "Quan hệ tham chiếu miền danh tính và quyền workspace",
+    "Bảng 4.20": "Các bảng thuộc miền học liệu, phiên bản và neo trích dẫn",
+    "Hình 4.23": "Mô hình dữ liệu miền học liệu, phiên bản và neo trích dẫn: document_categories, documents",
+    "Hình 4.24": "Mô hình dữ liệu miền học liệu, phiên bản và neo trích dẫn: document_versions, chunks",
+    "Hình 4.25": "Mô hình dữ liệu miền học liệu, phiên bản và neo trích dẫn: graph_chunk_mappings",
+    "Bảng 4.21": "Thuộc tính bảng document_categories",
+    "Bảng 4.22": "Thuộc tính bảng documents",
+    "Bảng 4.23": "Thuộc tính bảng document_versions",
+    "Bảng 4.24": "Thuộc tính bảng chunks",
+    "Bảng 4.25": "Thuộc tính bảng graph_chunk_mappings",
+    "Bảng 4.26": "Quan hệ tham chiếu miền học liệu, phiên bản và neo trích dẫn",
+    "Bảng 4.27": "Các bảng thuộc miền chỉ mục đa phương thức và xuất bản graph",
+    "Hình 4.26": "Mô hình dữ liệu miền chỉ mục đa phương thức và xuất bản graph: multimodal_assets, multimodal_asset_embeddings, document_index_capabilities",
+    "Hình 4.27": "Mô hình dữ liệu miền chỉ mục đa phương thức và xuất bản graph: embedding_models, chunk_embeddings, workspace_graph_publications",
+    "Bảng 4.28": "Thuộc tính bảng multimodal_assets",
+    "Bảng 4.29": "Thuộc tính bảng multimodal_asset_embeddings",
+    "Bảng 4.30": "Thuộc tính bảng document_index_capabilities",
+    "Bảng 4.31": "Thuộc tính bảng embedding_models",
+    "Bảng 4.32": "Thuộc tính bảng chunk_embeddings",
+    "Bảng 4.33": "Thuộc tính bảng workspace_graph_publications",
+    "Bảng 4.34": "Quan hệ tham chiếu miền chỉ mục đa phương thức và xuất bản graph",
+    "Bảng 4.35": "Các bảng thuộc miền hội thoại, thông điệp và trích dẫn",
+    "Hình 4.28": "Mô hình dữ liệu miền hội thoại, thông điệp và trích dẫn: conversations, messages",
+    "Hình 4.29": "Mô hình dữ liệu miền hội thoại, thông điệp và trích dẫn: citations, conversation_summaries, summaries",
+    "Bảng 4.36": "Thuộc tính bảng conversations",
+    "Bảng 4.37": "Thuộc tính bảng messages",
+    "Bảng 4.38": "Thuộc tính bảng citations",
+    "Bảng 4.39": "Thuộc tính bảng conversation_summaries",
+    "Bảng 4.40": "Thuộc tính bảng summaries",
+    "Bảng 4.41": "Quan hệ tham chiếu miền hội thoại, thông điệp và trích dẫn",
+    "Bảng 4.42": "Các bảng thuộc miền agent, trạng thái và dấu vết bền vững",
+    "Hình 4.30": "Mô hình dữ liệu miền agent, trạng thái và dấu vết bền vững: agent_runs, agent_steps",
+    "Hình 4.31": "Mô hình dữ liệu miền agent, trạng thái và dấu vết bền vững: agent_tool_calls, agent_evidence, agent_decisions",
+    "Hình 4.32": "Mô hình dữ liệu miền agent, trạng thái và dấu vết bền vững: human_approvals, workflow_outbox, agent_team_tasks",
+    "Hình 4.33": "Mô hình dữ liệu miền agent, trạng thái và dấu vết bền vững: agent_team_task_attempts",
+    "Bảng 4.43": "Thuộc tính bảng agent_runs",
+    "Bảng 4.44": "Thuộc tính bảng agent_steps",
+    "Bảng 4.45": "Thuộc tính bảng agent_tool_calls",
+    "Bảng 4.46": "Thuộc tính bảng agent_evidence",
+    "Bảng 4.47": "Thuộc tính bảng agent_decisions",
+    "Bảng 4.48": "Thuộc tính bảng human_approvals",
+    "Bảng 4.49": "Thuộc tính bảng workflow_outbox",
+    "Bảng 4.50": "Thuộc tính bảng agent_team_tasks",
+    "Bảng 4.51": "Thuộc tính bảng agent_team_task_attempts",
+    "Bảng 4.52": "Quan hệ tham chiếu miền agent, trạng thái và dấu vết bền vững",
+    "Bảng 4.53": "Các bảng thuộc miền hồ sơ người học và quyết định",
+    "Hình 4.34": "Mô hình dữ liệu miền hồ sơ người học và quyết định: learning_concepts, learner_mastery, learning_observations",
+    "Hình 4.35": "Mô hình dữ liệu miền hồ sơ người học và quyết định: learning_goals, study_recommendations, learning_tasks",
+    "Hình 4.36": "Mô hình dữ liệu miền hồ sơ người học và quyết định: learning_calendar_events",
+    "Bảng 4.54": "Thuộc tính bảng learning_concepts",
+    "Bảng 4.55": "Thuộc tính bảng learner_mastery",
+    "Bảng 4.56": "Thuộc tính bảng learning_observations",
+    "Bảng 4.57": "Thuộc tính bảng learning_goals",
+    "Bảng 4.58": "Thuộc tính bảng study_recommendations",
+    "Bảng 4.59": "Thuộc tính bảng learning_tasks",
+    "Bảng 4.60": "Thuộc tính bảng learning_calendar_events",
+    "Bảng 4.61": "Quan hệ tham chiếu miền hồ sơ người học và quyết định",
+    "Bảng 4.62": "Các bảng thuộc miền tác vụ học tập và sử dụng ai",
+    "Hình 4.37": "Mô hình dữ liệu miền tác vụ học tập và sử dụng ai: jobs, study_quiz_sets, study_flashcard_decks",
+    "Hình 4.38": "Mô hình dữ liệu miền tác vụ học tập và sử dụng ai: study_artifacts, ai_usage, function_calls",
+    "Bảng 4.63": "Thuộc tính bảng jobs",
+    "Bảng 4.64": "Thuộc tính bảng study_quiz_sets",
+    "Bảng 4.65": "Thuộc tính bảng study_flashcard_decks",
+    "Bảng 4.66": "Thuộc tính bảng study_artifacts",
+    "Bảng 4.67": "Thuộc tính bảng ai_usage",
+    "Bảng 4.68": "Thuộc tính bảng function_calls",
+    "Bảng 4.69": "Quan hệ tham chiếu miền tác vụ học tập và sử dụng ai",
+    "Bảng 4.70": "Các bảng thuộc miền bộ nhớ cá nhân và bằng chứng đồ thị",
+    "Hình 4.39": "Mô hình dữ liệu miền bộ nhớ cá nhân và bằng chứng đồ thị: memori_entities, memori_entity_facts, memori_pending_facts",
+    "Hình 4.40": "Mô hình dữ liệu miền bộ nhớ cá nhân và bằng chứng đồ thị: memori_entity_preferences, memori_entity_attributes, memori_knowledge_graph",
+    "Hình 4.41": "Mô hình dữ liệu miền bộ nhớ cá nhân và bằng chứng đồ thị: memori_fact_graph_links",
+    "Bảng 4.71": "Thuộc tính bảng memori_entities",
+    "Bảng 4.72": "Thuộc tính bảng memori_entity_facts",
+    "Bảng 4.73": "Thuộc tính bảng memori_pending_facts",
+    "Bảng 4.74": "Thuộc tính bảng memori_entity_preferences",
+    "Bảng 4.75": "Thuộc tính bảng memori_entity_attributes",
+    "Bảng 4.76": "Thuộc tính bảng memori_knowledge_graph",
+    "Bảng 4.77": "Thuộc tính bảng memori_fact_graph_links",
+    "Bảng 4.78": "Quan hệ tham chiếu miền bộ nhớ cá nhân và bằng chứng đồ thị",
+    "Bảng 4.79": "Các bảng thuộc miền phiên và bản ghi xử lý bộ nhớ",
+    "Hình 4.42": "Mô hình dữ liệu miền phiên và bản ghi xử lý bộ nhớ: memori_processes, memori_process_attributes, memori_sessions",
+    "Hình 4.43": "Mô hình dữ liệu miền phiên và bản ghi xử lý bộ nhớ: memori_conversations, memori_conversation_messages",
+    "Bảng 4.80": "Thuộc tính bảng memori_processes",
+    "Bảng 4.81": "Thuộc tính bảng memori_process_attributes",
+    "Bảng 4.82": "Thuộc tính bảng memori_sessions",
+    "Bảng 4.83": "Thuộc tính bảng memori_conversations",
+    "Bảng 4.84": "Thuộc tính bảng memori_conversation_messages",
+    "Bảng 4.85": "Quan hệ tham chiếu miền phiên và bản ghi xử lý bộ nhớ",
+    "Bảng 4.86": "Các bảng thuộc miền trích xuất và thống kê pattern",
+    "Hình 4.44": "Mô hình dữ liệu miền trích xuất và thống kê pattern: extraction_templates, extraction_results, pattern_feedback",
+    "Hình 4.45": "Mô hình dữ liệu miền trích xuất và thống kê pattern: pattern_metrics, routing_adjustments, meta_pattern_usage",
+    "Bảng 4.87": "Thuộc tính bảng extraction_templates",
+    "Bảng 4.88": "Thuộc tính bảng extraction_results",
+    "Bảng 4.89": "Thuộc tính bảng pattern_feedback",
+    "Bảng 4.90": "Thuộc tính bảng pattern_metrics",
+    "Bảng 4.91": "Thuộc tính bảng routing_adjustments",
+    "Bảng 4.92": "Thuộc tính bảng meta_pattern_usage",
+    "Bảng 4.93": "Quan hệ tham chiếu miền trích xuất và thống kê pattern",
+    "Bảng 4.94": "Các bảng thuộc miền agent riêng, nhóm và kỹ năng",
+    "Hình 4.46": "Mô hình dữ liệu miền agent riêng, nhóm và kỹ năng: agent_definitions, agent_config_revisions, conversation_agent_memberships",
+    "Hình 4.47": "Mô hình dữ liệu miền agent riêng, nhóm và kỹ năng: conversation_agent_groups, agent_skills",
+    "Bảng 4.95": "Thuộc tính bảng agent_definitions",
+    "Bảng 4.96": "Thuộc tính bảng agent_config_revisions",
+    "Bảng 4.97": "Thuộc tính bảng conversation_agent_memberships",
+    "Bảng 4.98": "Thuộc tính bảng conversation_agent_groups",
+    "Bảng 4.99": "Thuộc tính bảng agent_skills",
+    "Bảng 4.100": "Quan hệ tham chiếu miền agent riêng, nhóm và kỹ năng",
+    "Bảng 4.101": "Các bảng thuộc miền bộ nhớ agent và nhóm có duyệt",
+    "Hình 4.48": "Mô hình dữ liệu miền bộ nhớ agent và nhóm có duyệt: agent_memory_entries, agent_memory_audit, agent_memory_embeddings",
+    "Bảng 4.102": "Thuộc tính bảng agent_memory_entries",
+    "Bảng 4.103": "Thuộc tính bảng agent_memory_audit",
+    "Bảng 4.104": "Thuộc tính bảng agent_memory_embeddings",
+    "Bảng 4.105": "Quan hệ tham chiếu miền bộ nhớ agent và nhóm có duyệt",
+    "Bảng 4.106": "Các bảng thuộc miền sổ tay và hội thoại theo trang",
+    "Hình 4.49": "Mô hình dữ liệu miền sổ tay và hội thoại theo trang: notebook_assistant_threads, notebook_assistant_turns",
+    "Hình 4.50": "Mô hình dữ liệu miền sổ tay và hội thoại theo trang: notebook_edit_proposals, notebook_page_states",
+    "Bảng 4.107": "Thuộc tính bảng notebook_assistant_threads",
+    "Bảng 4.108": "Thuộc tính bảng notebook_assistant_turns",
+    "Bảng 4.109": "Thuộc tính bảng notebook_edit_proposals",
+    "Bảng 4.110": "Thuộc tính bảng notebook_page_states",
+    "Bảng 4.111": "Quan hệ tham chiếu miền sổ tay và hội thoại theo trang",
+    "Bảng 4.112": "Các bảng thuộc miền quan sát thực thi",
+    "Hình 4.51": "Mô hình dữ liệu miền quan sát thực thi: ai_execution_alerts, ai_execution_instances, ai_execution_maintenance",
+    "Hình 4.52": "Mô hình dữ liệu miền quan sát thực thi: ai_execution_spans",
+    "Bảng 4.113": "Thuộc tính bảng ai_execution_alerts",
+    "Bảng 4.114": "Thuộc tính bảng ai_execution_instances",
+    "Bảng 4.115": "Thuộc tính bảng ai_execution_maintenance",
+    "Bảng 4.116": "Thuộc tính bảng ai_execution_spans",
+    "Hình 4.53": "Vòng lặp độc lập của Agent riêng",
+    "Bảng 4.117": "Minh họa thứ tự công việc có phụ thuộc",
+    "Hình 4.54": "Phân công, thực thi độc lập và tổng hợp của nhóm Agent",
+    "Hình 4.55": "Phạm vi trang, bằng chứng và lịch sử của Trợ lý Sổ tay",
+    "Hình 4.56": "Dữ liệu và ranh giới lưu trữ",
+    "Hình 4.57": "Vòng đời Agent độc lập và nhóm",
+    "Bảng 5.1": "Trách nhiệm của các lớp hiện thực",
+    "Hình 5.1": "Xác thực, quản lý phiên và quyền tài nguyên",
+    "Hình 5.2": "Sơ đồ triển khai theo các dịch vụ Docker Compose",
+    "Hình 5.3": "Trình tự tiếp nhận và các nhánh lập chỉ mục học liệu",
+    "Hình 5.4": "Trạng thái tài liệu trong tiếp nhận và lập chỉ mục",
+    "Hình 5.5": "Kho học liệu đa định dạng của bài toán thư viện mini",
+    "Hình 5.6": "Chat với câu trả lời và trích dẫn đã lưu",
+    "Hình 5.7": "Hội thoại với Agent có vai trò phân tích dữ liệu",
+    "Hình 5.8": "Hội thoại nhóm và thông tin phân công nhiệm vụ",
+    "Bảng 5.2": "Các nhóm sản phẩm và yêu cầu kiểm tra",
+    "Hình 5.9": "Quy trình tạo sản phẩm học tập và công bố kết quả",
+    "Hình 5.10": "Vòng đời tác vụ sinh học liệu",
+    "Hình 5.11": "Luyện tập, chấm điểm và ghi nhận quan sát",
+    "Hình 5.12": "Không gian học tập và các nội dung tự luyện",
+    "Hình 5.13": "Tách kiểm ảnh, lời dẫn và tệp media đầu ra",
+    "Hình 5.14": "Đề xuất chẩn đoán khi hồ sơ chưa có đủ quan sát",
+    "Hình 5.15": "Trang Sổ tay và lịch sử trao đổi theo trang",
+    "Hình 5.16": "Quản lý danh mục mô hình và trạng thái kết nối",
+    "Hình 5.17": "Theo dõi hoạt động, thống kê và thông báo",
+    "Bảng 5.3": "Liên hệ chức năng với mục tiêu sử dụng",
+    "Bảng 5.4": "API điểm truy cập dịch vụ",
+    "Bảng 5.5": "API quản trị và giám sát hệ thống",
+    "Bảng 5.6": "API lượt thực thi và nhiệm vụ",
+    "Bảng 5.7": "API agent, nhóm và cấu hình",
+    "Bảng 5.8": "API thống kê sử dụng",
+    "Bảng 5.9": "API khóa truy cập mô hình",
+    "Bảng 5.10": "API xác thực và phiên",
+    "Bảng 5.11": "API danh mục học liệu",
+    "Bảng 5.12": "API hội thoại và truyền theo luồng",
+    "Bảng 5.13": "API tài khoản mô hình cloudcode",
+    "Bảng 5.14": "API tổng quan hoạt động",
+    "Bảng 5.15": "API học liệu và phiên bản",
+    "Bảng 5.16": "API phản hồi chất lượng",
+    "Bảng 5.17": "API tình trạng dịch vụ",
+    "Bảng 5.18": "API sinh và quản lý ảnh",
+    "Bảng 5.19": "API hồ sơ, quan sát và tư vấn học tập",
+    "Bảng 5.20": "API bộ nhớ cá nhân",
+    "Bảng 5.21": "API danh mục mô hình",
+    "Bảng 5.22": "API thông báo",
+    "Bảng 5.23": "API liên kết xác thực",
+    "Bảng 5.24": "API tùy chọn cá nhân",
+    "Bảng 5.25": "API nhà cung cấp mô hình",
+    "Bảng 5.26": "API truy hồi học liệu",
+    "Bảng 5.27": "API sản phẩm học tập",
+    "Bảng 5.28": "API công cụ đọc dữ liệu nội bộ",
+    "Bảng 5.29": "API nhập giọng nói",
+    "Bảng 5.30": "API workspace và thành viên",
+    "Hình 5.18": "Kiến trúc và ranh giới API",
+    "Bảng 6.1": "Dữ liệu và mục tiêu đánh giá",
+    "Bảng 6.2": "Thiết lập và phạm vi các phép đo đã thực hiện",
+    "Bảng 6.3": "Phạm vi đối sánh và giới hạn kết luận",
+    "Bảng 6.4": "MultiModalQA development: truy hồi trong candidate set",
+    "Hình 6.1": "Kết quả truy hồi MultiModalQA trên 140 câu dev; biểu đồ từ artifact lưu ngày 23/10",
+    "Bảng 6.5": "RAGTruth: phép kiểm Critic mức response",
+    "Hình 6.2": "Ma trận nhầm lẫn của Critic trên 30 response test đã khóa",
+    "Bảng 6.6": "Smoke đối sánh cục bộ cùng ba câu",
+    "Hình 6.3": "Đối sánh smoke chất lượng proxy và latency; cỡ mẫu ba câu mỗi cấu hình",
+    "Bảng 6.7": "Dự đoán kết quả tiếp theo trên 3.200 tương tác test",
+    "Bảng 6.8": "Đối sánh trên 32 tình huống ràng buộc development",
+    "Hình 6.4": "Hai loại đánh giá: dự đoán trạng thái và tuân thủ quyết định; kết quả lịch sử có phạm vi riêng",
+    "Bảng 6.9": "Kết quả kiểm thử kỹ thuật ngày 26/11/2026",
+    "Bảng 6.10": "Bất biến kỹ thuật theo bốn bề mặt tương tác",
+    "Bảng 6.11": "Mức bằng chứng của các câu hỏi nghiên cứu",
+    "Bảng 6.12": "Đợt đánh giá đầu: 36 tình huống với bốn lần gọi công cụ",
+    "Bảng 6.13": "Các đợt nhóm bổ sung với tám lần gọi công cụ",
+    "Bảng 7.1": "Kết quả theo ba trọng tâm và giới hạn đánh giá"
+  },
+  "new_figures": [
+    {
+      "title": "Ca sử dụng agent riêng",
+      "source": "docs/reports/final/assets/current_flows/uc_agent.png",
+      "sha256": "cee5c6358cc9a8a824dff7d1c118922842b9a646e576785ab6e521deaf2e07ab"
+    },
+    {
+      "title": "Ca sử dụng nhóm agent",
+      "source": "docs/reports/final/assets/current_flows/uc_team.png",
+      "sha256": "b9fbc766a0ba16689681d8e634976b07d5eddb866ddc1604e3e31bb938d79024"
+    },
+    {
+      "title": "Ca sử dụng điều khiển lượt",
+      "source": "docs/reports/final/assets/current_flows/uc_control.png",
+      "sha256": "98e44ccde9cb7dfdc41195c922f7012c45923bee3bc97a75c2b537c23f157c63"
+    },
+    {
+      "title": "Ca sử dụng trợ lý sổ tay",
+      "source": "docs/reports/final/assets/current_flows/uc_notebook.png",
+      "sha256": "100f763e6cc40365457ae35bafc91f6a7d0bd9ae724c691fcb73a727e48bc7d3"
+    },
+    {
+      "title": "Ca sử dụng hành trình học",
+      "source": "docs/reports/final/assets/current_flows/uc_journey.png",
+      "sha256": "8b738bf91bea2dc74075ff7abaade720ec8bf7bbdc6beb1b1dc5a48a5e539278"
+    },
+    {
+      "title": "Ca sử dụng tệp đã tạo",
+      "source": "docs/reports/final/assets/current_flows/uc_files.png",
+      "sha256": "e35c6bad9c3fb3558d9482c2893bcc1675ae6b38bda74672fd35d5d8cb714265"
+    },
+    {
+      "title": "Kiến trúc tổng thể và các bộ thực thi của TheDocAI",
+      "source": "docs/reports/final/assets/diagram_01_system.png",
+      "sha256": "738b287df4ca0098c66b95235625bbb4b18487ad7bc6f695d63fa651ef8872cb"
+    },
+    {
+      "title": "Luồng tiếp nhận, phân tuyến và công bố kết quả Chat",
+      "source": "docs/reports/final/assets/diagram_02_chat.png",
+      "sha256": "8b3e945d4de8abdd9c4e3cb6575daab6cc79115bd3bb67925540391a191bf83f"
+    },
+    {
+      "title": "Mô hình dữ liệu miền danh tính và quyền workspace: users, refresh_tokens, notifications",
+      "source": "docs/reports/final/assets/current_erd/domain_01_01.png",
+      "sha256": "8758e7cb1758f4d8414f82b4379bbd75992067c07436dd1bbad75870036b7732"
+    },
+    {
+      "title": "Mô hình dữ liệu miền danh tính và quyền workspace: workspaces, workspace_users, user_preferences",
+      "source": "docs/reports/final/assets/current_erd/domain_01_02.png",
+      "sha256": "9d9b97350e86dba5cebe1ac58854d7f9fae5769bff12ac4fed9f5af8996ff118"
+    },
+    {
+      "title": "Mô hình dữ liệu miền học liệu, phiên bản và neo trích dẫn: document_categories, documents",
+      "source": "docs/reports/final/assets/current_erd/domain_02_01.png",
+      "sha256": "db6eae61ef66c2b1f4f5bd1d44adc2c8c922762d227f40050190f9240a09e17f"
+    },
+    {
+      "title": "Mô hình dữ liệu miền học liệu, phiên bản và neo trích dẫn: document_versions, chunks",
+      "source": "docs/reports/final/assets/current_erd/domain_02_02.png",
+      "sha256": "622e264930ba9b7eb4575233413fd95954dcdadc6b4c7561ec48b18567d24c2d"
+    },
+    {
+      "title": "Mô hình dữ liệu miền học liệu, phiên bản và neo trích dẫn: graph_chunk_mappings",
+      "source": "docs/reports/final/assets/current_erd/domain_02_03.png",
+      "sha256": "c77e03a15d87b9f46a2d8dfbb14e91c174c1578e9c7856027a59f1129b2e673d"
+    },
+    {
+      "title": "Mô hình dữ liệu miền chỉ mục đa phương thức và xuất bản graph: multimodal_assets, multimodal_asset_embeddings, document_index_capabilities",
+      "source": "docs/reports/final/assets/current_erd/domain_03_01.png",
+      "sha256": "77b1297803ad56a4e91750363ed3cfdadfe7c7871520840b8a788d20d13654f1"
+    },
+    {
+      "title": "Mô hình dữ liệu miền chỉ mục đa phương thức và xuất bản graph: embedding_models, chunk_embeddings, workspace_graph_publications",
+      "source": "docs/reports/final/assets/current_erd/domain_03_02.png",
+      "sha256": "df03ff0fbf8c0157ab0239811c047bdacd43ce4066cf186f2f23d654035f07e3"
+    },
+    {
+      "title": "Mô hình dữ liệu miền hội thoại, thông điệp và trích dẫn: conversations, messages",
+      "source": "docs/reports/final/assets/current_erd/domain_04_01.png",
+      "sha256": "5f566b2cb3b941a2357836f2334502088c76132b2c6e2d4756bafb26d32ad055"
+    },
+    {
+      "title": "Mô hình dữ liệu miền hội thoại, thông điệp và trích dẫn: citations, conversation_summaries, summaries",
+      "source": "docs/reports/final/assets/current_erd/domain_04_02.png",
+      "sha256": "c087e40b5a7aa698167214cf0ded01247cdd9554c15e1b27c3c5dd850f08d60e"
+    },
+    {
+      "title": "Mô hình dữ liệu miền agent, trạng thái và dấu vết bền vững: agent_runs, agent_steps",
+      "source": "docs/reports/final/assets/current_erd/domain_05_01.png",
+      "sha256": "5e58b207ad35270cd30a9e9f4fd93e9ec8f5a82e74020291517e287278754983"
+    },
+    {
+      "title": "Mô hình dữ liệu miền agent, trạng thái và dấu vết bền vững: agent_tool_calls, agent_evidence, agent_decisions",
+      "source": "docs/reports/final/assets/current_erd/domain_05_02.png",
+      "sha256": "d3064cf74f1fbb4a4e1faec766fa0863cd4df7ccd7078c332fe724fe0048470b"
+    },
+    {
+      "title": "Mô hình dữ liệu miền agent, trạng thái và dấu vết bền vững: human_approvals, workflow_outbox, agent_team_tasks",
+      "source": "docs/reports/final/assets/current_erd/domain_05_03.png",
+      "sha256": "29f68b6024c63ff476ecb2e2f1ba8529387e751b610e0756427ebf39b5e38c86"
+    },
+    {
+      "title": "Mô hình dữ liệu miền agent, trạng thái và dấu vết bền vững: agent_team_task_attempts",
+      "source": "docs/reports/final/assets/current_erd/domain_05_04.png",
+      "sha256": "920298f34b43bb24ca671f54669db11e4a39c1ce7009249342b43f9b9c6b5220"
+    },
+    {
+      "title": "Mô hình dữ liệu miền hồ sơ người học và quyết định: learning_concepts, learner_mastery, learning_observations",
+      "source": "docs/reports/final/assets/current_erd/domain_06_01.png",
+      "sha256": "51f74551cf03162965850d0f8fdc8775e46c93e75250fc44ef781a4f0447ea24"
+    },
+    {
+      "title": "Mô hình dữ liệu miền hồ sơ người học và quyết định: learning_goals, study_recommendations, learning_tasks",
+      "source": "docs/reports/final/assets/current_erd/domain_06_02.png",
+      "sha256": "de4acc655a4f4574537afccbe92d314a0f99dc177ba3ce9bf713d22c3973eb11"
+    },
+    {
+      "title": "Mô hình dữ liệu miền hồ sơ người học và quyết định: learning_calendar_events",
+      "source": "docs/reports/final/assets/current_erd/domain_06_03.png",
+      "sha256": "d128bc0c10b706222f0264f8b7445baa15d5df719fbe3024e91814b781c1e633"
+    },
+    {
+      "title": "Mô hình dữ liệu miền tác vụ học tập và sử dụng ai: jobs, study_quiz_sets, study_flashcard_decks",
+      "source": "docs/reports/final/assets/current_erd/domain_07_01.png",
+      "sha256": "781a82ae5bacc7590cf8b7eaad49a1ab3f6c85cbba3338a32376b375c1b64df5"
+    },
+    {
+      "title": "Mô hình dữ liệu miền tác vụ học tập và sử dụng ai: study_artifacts, ai_usage, function_calls",
+      "source": "docs/reports/final/assets/current_erd/domain_07_02.png",
+      "sha256": "84f084a75418753d5051f6d4db4730d6633664fb7672e972721723df1a787537"
+    },
+    {
+      "title": "Mô hình dữ liệu miền bộ nhớ cá nhân và bằng chứng đồ thị: memori_entities, memori_entity_facts, memori_pending_facts",
+      "source": "docs/reports/final/assets/current_erd/domain_08_01.png",
+      "sha256": "6a59a32a4113e2890d4d69e16044eb9392e785be47a6043ebf1b45df4574db18"
+    },
+    {
+      "title": "Mô hình dữ liệu miền bộ nhớ cá nhân và bằng chứng đồ thị: memori_entity_preferences, memori_entity_attributes, memori_knowledge_graph",
+      "source": "docs/reports/final/assets/current_erd/domain_08_02.png",
+      "sha256": "ea8eee64f9b07452d1855135f87294f04a4c41c3ce32cf7b5b85f239f01d8a46"
+    },
+    {
+      "title": "Mô hình dữ liệu miền bộ nhớ cá nhân và bằng chứng đồ thị: memori_fact_graph_links",
+      "source": "docs/reports/final/assets/current_erd/domain_08_03.png",
+      "sha256": "75548ee1be9d4d2d13f14ed64884ea8e0d255dd3f747540a61c741e11f4c58e3"
+    },
+    {
+      "title": "Mô hình dữ liệu miền phiên và bản ghi xử lý bộ nhớ: memori_processes, memori_process_attributes, memori_sessions",
+      "source": "docs/reports/final/assets/current_erd/domain_09_01.png",
+      "sha256": "9e0e41ad4bd3e948e8daf9734aa5578f0ae8642d6d8146d24c499f6e1542180a"
+    },
+    {
+      "title": "Mô hình dữ liệu miền phiên và bản ghi xử lý bộ nhớ: memori_conversations, memori_conversation_messages",
+      "source": "docs/reports/final/assets/current_erd/domain_09_02.png",
+      "sha256": "8829bfdad37ac1a1717122051794cabea07d670c518bc1c64f552c05bc8c8cab"
+    },
+    {
+      "title": "Mô hình dữ liệu miền trích xuất và thống kê pattern: extraction_templates, extraction_results, pattern_feedback",
+      "source": "docs/reports/final/assets/current_erd/domain_10_01.png",
+      "sha256": "794935e2fdd3e038e474855fefa286e9a8f2d5acfed9c1ae0f20ffb29dbabb7c"
+    },
+    {
+      "title": "Mô hình dữ liệu miền trích xuất và thống kê pattern: pattern_metrics, routing_adjustments, meta_pattern_usage",
+      "source": "docs/reports/final/assets/current_erd/domain_10_02.png",
+      "sha256": "2468a10883a447a0dc1578c718ad80fa19cebaffb5fbe30a14c83e5fefd85a82"
+    },
+    {
+      "title": "Mô hình dữ liệu miền agent riêng, nhóm và kỹ năng: agent_definitions, agent_config_revisions, conversation_agent_memberships",
+      "source": "docs/reports/final/assets/current_erd/domain_11_01.png",
+      "sha256": "e1dea18cce7b7bce3f976a06d35885a71e283a16737202cce721e6826d656870"
+    },
+    {
+      "title": "Mô hình dữ liệu miền agent riêng, nhóm và kỹ năng: conversation_agent_groups, agent_skills",
+      "source": "docs/reports/final/assets/current_erd/domain_11_02.png",
+      "sha256": "67138e51ddd11a654f618891ddf8389e8b4b5e3b098a10586d4936d8870225e3"
+    },
+    {
+      "title": "Mô hình dữ liệu miền bộ nhớ agent và nhóm có duyệt: agent_memory_entries, agent_memory_audit, agent_memory_embeddings",
+      "source": "docs/reports/final/assets/current_erd/domain_12_01.png",
+      "sha256": "9694aface72a6b99f2b160f808add7aae43c4decccc37aae8e157958d332cac1"
+    },
+    {
+      "title": "Mô hình dữ liệu miền sổ tay và hội thoại theo trang: notebook_assistant_threads, notebook_assistant_turns",
+      "source": "docs/reports/final/assets/current_erd/domain_13_01.png",
+      "sha256": "7d22a350530d79af87e60c8ee633de251ad45dfd9687ef5d6a6de3de8f012929"
+    },
+    {
+      "title": "Mô hình dữ liệu miền sổ tay và hội thoại theo trang: notebook_edit_proposals, notebook_page_states",
+      "source": "docs/reports/final/assets/current_erd/domain_13_02.png",
+      "sha256": "21655b9d96d19c95e6904c6c28bb880e3e999b7324c7bd9bda26e79ba88d3432"
+    },
+    {
+      "title": "Mô hình dữ liệu miền quan sát thực thi: ai_execution_alerts, ai_execution_instances, ai_execution_maintenance",
+      "source": "docs/reports/final/assets/current_erd/domain_14_01.png",
+      "sha256": "99b94d97359a69dceefb0929e557f768f0041ba15513d02d138a571c5e2bf3e0"
+    },
+    {
+      "title": "Mô hình dữ liệu miền quan sát thực thi: ai_execution_spans",
+      "source": "docs/reports/final/assets/current_erd/domain_14_02.png",
+      "sha256": "b8789aef8ef58530068b8ddb1ee3b7dc62e65e9903c57dedcdf8202b693ae059"
+    },
+    {
+      "title": "Vòng lặp độc lập của Agent riêng",
+      "source": "docs/reports/final/assets/diagram_03_personal.png",
+      "sha256": "1cd3c8b61818d0eaf5a59116896a734e75166e89be766b505600b525e5a5da6c"
+    },
+    {
+      "title": "Phân công, thực thi độc lập và tổng hợp của nhóm Agent",
+      "source": "docs/reports/final/assets/diagram_04_team.png",
+      "sha256": "0469317fe22816f2bbd1f6a88314d05936ccd91fc939aa4c677d68638bbda0d7"
+    },
+    {
+      "title": "Phạm vi trang, bằng chứng và lịch sử của Trợ lý Sổ tay",
+      "source": "docs/reports/final/assets/diagram_05_notebook.png",
+      "sha256": "bc157a55d4b22f9b6110b1b045730a765ea02f731de6f20cd84b7a76cb4237f0"
+    },
+    {
+      "title": "Xác thực, quản lý phiên và quyền tài nguyên",
+      "source": "docs/uml/report/figures/report_18_identity.png",
+      "sha256": "638575ec39b6feaffaa60b71b8b31cf506aded1a5b87fe47e5c017f101c6eb85"
+    },
+    {
+      "title": "Trình tự tiếp nhận và các nhánh lập chỉ mục học liệu",
+      "source": "docs/uml/report/figures/report_24_sequence_upload.png",
+      "sha256": "f9d5f6873093649e363794af31ba6906d92efcea1b91ea8a9b783f9764f15604"
+    },
+    {
+      "title": "Trạng thái tài liệu trong tiếp nhận và lập chỉ mục",
+      "source": "docs/uml/report/figures/report_25_document_states.png",
+      "sha256": "4addfcba1f83df36fd16ad7a7e7406a74d72925f8fca8d121f5ca9954c443725"
+    },
+    {
+      "title": "Kho học liệu đa định dạng của bài toán thư viện mini",
+      "source": "docs/reports/final/assets/01_sources.png",
+      "sha256": "11de41ebc41fa5c5d110e04c9bc5d8afc8fadf9bff10383db008d7143bde8661"
+    },
+    {
+      "title": "Chat với câu trả lời và trích dẫn đã lưu",
+      "source": "docs/reports/final/assets/02_chat.png",
+      "sha256": "d383895d14f1cd22f75d8df34cb434ba366e54c520df4811ae1dce4dd7581cb0"
+    },
+    {
+      "title": "Hội thoại với Agent có vai trò phân tích dữ liệu",
+      "source": "docs/reports/final/assets/03_agent.png",
+      "sha256": "7cf11d51e517d869f54867f5cf085c338ae2ddeaa593a1720efc2501e89950db"
+    },
+    {
+      "title": "Hội thoại nhóm và thông tin phân công nhiệm vụ",
+      "source": "docs/reports/final/assets/04_team.png",
+      "sha256": "6c01bfb612c884772bd4a677317f82a9c3b3af26ec2ce66435ae357841d276df"
+    },
+    {
+      "title": "Quy trình tạo sản phẩm học tập và công bố kết quả",
+      "source": "docs/uml/report/figures/report_05_study.png",
+      "sha256": "80bb46dd400ff56eca0a7e288e9cab38940b96bbb47e6f293c3e6157d541f33b"
+    },
+    {
+      "title": "Vòng đời tác vụ sinh học liệu",
+      "source": "docs/uml/report/figures/report_27_study_states.png",
+      "sha256": "fa34b5e4178891a983739b1302a40814715c53502a3841afd588c46e3382a49f"
+    },
+    {
+      "title": "Luyện tập, chấm điểm và ghi nhận quan sát",
+      "source": "docs/uml/report/figures/report_13_practice.png",
+      "sha256": "1ac90e6af4450ca7206c4e98d00f71cbce81ad6656f0cbdb5c109e1c7d95256a"
+    },
+    {
+      "title": "Không gian học tập và các nội dung tự luyện",
+      "source": "docs/reports/final/assets/06_learning.png",
+      "sha256": "1f42b38c8428559a25dcb9dc28bd6aef16fcfc1013b66dd01341b216776d9aa0"
+    },
+    {
+      "title": "Tách kiểm ảnh, lời dẫn và tệp media đầu ra",
+      "source": "docs/uml/report/figures/report_14_media.png",
+      "sha256": "678cd3f6466f40d09cb7cf90f77a89f5ed7e9858305bed52e9d05d8114f06540"
+    },
+    {
+      "title": "Đề xuất chẩn đoán khi hồ sơ chưa có đủ quan sát",
+      "source": "docs/reports/final/assets/07_decision.png",
+      "sha256": "f4645b4152aa7015ea03ac569e265eb540243175d63867207dab5e05d798ed2a"
+    },
+    {
+      "title": "Trang Sổ tay và lịch sử trao đổi theo trang",
+      "source": "docs/reports/final/assets/05_notebook.png",
+      "sha256": "143372a4621c2a802008edb711af273debdaefa894c9ec22bd571886d0c6b7a5"
+    },
+    {
+      "title": "Quản lý danh mục mô hình và trạng thái kết nối",
+      "source": "docs/uml/report/figures/report_15_catalog.png",
+      "sha256": "03b2ae32a6f47d0c966bf88b6af91fc14d91e2a17caf9d69cd6223d1bbe0add8"
+    },
+    {
+      "title": "Theo dõi hoạt động, thống kê và thông báo",
+      "source": "docs/uml/report/figures/report_19_operations.png",
+      "sha256": "538ba7a22888562c1b1608f37c90b2f71af409c101c00266583049034a821c91"
+    },
+    {
+      "title": "Dữ liệu và ranh giới lưu trữ",
+      "source": "docs/reports/final/assets/current_flows/data_architecture.png",
+      "sha256": "cab5fe91fc62afb487a56b6071f32bac4bda17a18e6cc9111cb5a63e79390a36"
+    },
+    {
+      "title": "Vòng đời Agent độc lập và nhóm",
+      "source": "docs/reports/final/assets/current_flows/actor_states.png",
+      "sha256": "3bb2604303936dafe76e05e91cf2e7b99c61fea737b71a778dc84fca69ed00ee"
+    },
+    {
+      "title": "Kiến trúc và ranh giới API",
+      "source": "docs/reports/final/assets/current_flows/api_architecture.png",
+      "sha256": "145a7c78c9a4b30ba3b3fb8ea2ad0ae53ad853edf59c8670a345c0815e10d3cf"
+    }
+  ],
+  "changes": [
+    {
+      "operation": "replace_section",
+      "heading": "3.7.",
+      "old_blocks": 2
+    },
+    {
+      "operation": "insert_before",
+      "heading": "CHƯƠNG 3."
+    },
+    {
+      "operation": "insert_before",
+      "heading": "CHƯƠNG 4."
+    },
+    {
+      "operation": "replace_section",
+      "heading": "4.1.",
+      "old_blocks": 5
+    },
+    {
+      "operation": "replace_section",
+      "heading": "4.4.",
+      "old_blocks": 10
+    },
+    {
+      "operation": "replace_section",
+      "heading": "4.13.",
+      "old_blocks": 366
+    },
+    {
+      "operation": "insert_before",
+      "heading": "CHƯƠNG 5."
+    },
+    {
+      "operation": "replace_section",
+      "heading": "5.1.",
+      "old_blocks": 12
+    },
+    {
+      "operation": "replace_section",
+      "heading": "5.3.",
+      "old_blocks": 10
+    },
+    {
+      "operation": "replace_section",
+      "heading": "5.4.",
+      "old_blocks": 12
+    },
+    {
+      "operation": "replace_section",
+      "heading": "5.5.",
+      "old_blocks": 27
+    },
+    {
+      "operation": "replace_section",
+      "heading": "5.6.",
+      "old_blocks": 6
+    },
+    {
+      "operation": "replace_section",
+      "heading": "5.7.",
+      "old_blocks": 15
+    },
+    {
+      "operation": "replace_section",
+      "heading": "5.8.",
+      "old_blocks": 11
+    },
+    {
+      "operation": "replace_section",
+      "heading": "5.9.",
+      "old_blocks": 102
+    },
+    {
+      "operation": "replace_section",
+      "heading": "6.2.3.",
+      "old_blocks": 6
+    },
+    {
+      "operation": "replace_section",
+      "heading": "6.7.",
+      "old_blocks": 14
+    },
+    {
+      "operation": "replace_section",
+      "heading": "6.8.",
+      "old_blocks": 6
+    },
+    {
+      "operation": "replace_section",
+      "heading": "6.10.",
+      "old_blocks": 3
+    },
+    {
+      "operation": "insert_before",
+      "heading": "CHƯƠNG 7."
+    },
+    {
+      "operation": "replace_section",
+      "heading": "CHƯƠNG 7.",
+      "old_blocks": 39
+    },
+    {
+      "operation": "insert_before",
+      "heading": "CHƯƠNG 5."
+    },
+    {
+      "operation": "insert_before",
+      "heading": "CHƯƠNG 6."
+    }
+  ],
+  "word_fields_updated": true,
+  "publication_target_before_sha256": "9c1ffe2765db75864169bbd1a20ea8af999e0cc4dacbbb01e96e4e55c1cb63f2",
+  "publication_target_pdf_before_sha256": "84fcb2c07a8ed6c9a78c55fb6863ac0c7aded999c5627c6707e9336060f1ba06",
+  "scope": "Full Word midterm retained and revised; no product or business-data changes",
+  "word_version": "16.0",
+  "pages": 375,
+  "pdf_sha256": "1ba710d66901e5576f2a80830124ee0ba1cb3577479065bfe846f93f9d7d6d64",
+  "publication": {
+    "target": "docs/reports/midterm/BAO_CAO_GIUA_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx",
+    "sha256": "4d602c2bc3481effe64df543febe0c54ed4a44ed8089b5af703b64a9557ee040",
+    "pdf_sha256": "1ba710d66901e5576f2a80830124ee0ba1cb3577479065bfe846f93f9d7d6d64",
+    "backup": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Submission_Backup_2026_11_26\\report_revision_preserve_midterm",
+    "published_at_utc": "2026-11-26T12:56:15.495566+00:00"
+  },
+  "cleanup_archive": {
+    "location": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Submission_Backup_2026_11_26\\source_cleanup_20261126",
+    "scope": "Original report inputs/generators retained externally; final Word/PDF unchanged",
+    "retained_measurements": [
+      {
+        "original": "docs/reports/submission/submission_figures_20261023/multimodalqa_dev_retrieval.png",
+        "retained": "docs/reports/final/assets/measurements/multimodalqa_dev_retrieval.png",
+        "sha256": "c0d8d80d433626ce2d08876e890b482a99224a94c53c2ff88d70252a23aee8e6"
+      },
+      {
+        "original": "docs/reports/submission/submission_figures_20261023/ragtruth_test_confusion.png",
+        "retained": "docs/reports/final/assets/measurements/ragtruth_test_confusion.png",
+        "sha256": "31c88d8dc353b04c0fc7ee51789d0b50b2240740289f4e139f886a9df7fa2140"
+      },
+      {
+        "original": "docs/reports/submission/submission_figures_20261023/local_smoke_quality_latency.png",
+        "retained": "docs/reports/final/assets/measurements/local_smoke_quality_latency.png",
+        "sha256": "d58059c1fd5aebfdbb97e82e8dfd89547da8379e90de1330cb64cab9d3137b06"
+      },
+      {
+        "original": "docs/reports/submission/submission_figures_decision_20261023/learning_state_and_decision_constraints.png",
+        "retained": "docs/reports/final/assets/measurements/learning_state_and_decision_constraints.png",
+        "sha256": "6afed28fe353cb9e8b0452233cb92ae28a3a2848f406736c8d4467b67e32dc95"
+      }
+    ]
+  }
+}

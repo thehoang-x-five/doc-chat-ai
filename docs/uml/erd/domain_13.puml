@@ -1,0 +1,91 @@
+@startuml domain_13
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Data domain 13
+hide circle
+entity "notebook_assistant_threads" as notebook_assistant_threads #EAF3F8 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  workspace_id : UUID [FK]
+  page_key : VARCHAR(42)
+  is_default : BOOLEAN
+  title : VARCHAR(120)
+  revision : BIGINT
+  reset_revision : BIGINT
+  page_hash : VARCHAR(64) ?
+  summary_json : JSONB
+  created_at : DATETIME
+  updated_at : DATETIME
+}
+entity "notebook_assistant_turns" as notebook_assistant_turns #EAF3F8 {
+  id : UUID [PK]
+  user_message_id : UUID
+  thread_id : UUID [FK]
+  revision : BIGINT
+  idempotency_hash : VARCHAR(64)
+  request_hash : VARCHAR(64)
+  question : TEXT ?
+  answer : TEXT ?
+  page_hash : VARCHAR(64)
+  model : VARCHAR(200)
+  provider : VARCHAR(200)
+  evidence_json : JSONB
+  attached_image : TEXT ?
+  attachment_hash : VARCHAR(64) ?
+  created_at : DATETIME
+}
+entity "notebook_edit_proposals" as notebook_edit_proposals #EAF3F8 {
+  id : UUID [PK]
+  thread_id : UUID [FK]
+  turn_id : UUID [FK]
+  request_key : VARCHAR(64)
+  request_hash : VARCHAR(64)
+  operation : VARCHAR(12)
+  base_hash : VARCHAR(64)
+  start : INTEGER
+  end : INTEGER
+  original : TEXT
+  replacement : TEXT
+  artifact_json : JSONB
+  status : VARCHAR(12)
+  result_hash : VARCHAR(64) ?
+  created_at : DATETIME
+  resolved_at : DATETIME ?
+}
+entity "notebook_page_states" as notebook_page_states #EAF3F8 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  workspace_id : UUID [FK]
+  page_key : VARCHAR(42)
+  revision : INTEGER
+  page_hash : VARCHAR(64)
+  anchors_json : JSONB
+  promotion_json : JSONB
+}
+entity "users" as users #F3F4F6 {
+  id : UUID [PK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workspaces" as workspaces #F3F4F6 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+users ||--o{ notebook_assistant_threads : "owner_id -> id / CASCADE"
+workspaces ||--o{ notebook_assistant_threads : "workspace_id -> id / CASCADE"
+notebook_assistant_threads ||--o{ notebook_assistant_turns : "thread_id -> id / CASCADE"
+notebook_assistant_threads ||--o{ notebook_edit_proposals : "thread_id -> id / CASCADE"
+notebook_assistant_turns ||--o{ notebook_edit_proposals : "turn_id -> id / CASCADE"
+users ||--o{ notebook_page_states : "owner_id -> id / CASCADE"
+workspaces ||--o{ notebook_page_states : "workspace_id -> id / CASCADE"
+legend bottom
+PK: primary key | FK: foreign key | UQ: unique column | ?: nullable
+Composite FK columns stay one constraint. Cross-domain entities are grey.
+JSON/ARRAY IDs are not invented SQL relationships.
+endlegend
+@enduml

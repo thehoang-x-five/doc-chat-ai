@@ -1,0 +1,1012 @@
+{
+  "schema": "demo-evidence-review:v1",
+  "created_at": "2026-11-26T14:43:40.591303+07:00",
+  "scope": "Retained live receipts + source rubric review + optional read-only current database; no model calls or business mutations",
+  "workspace_id": "08aa4504-b4e0-467a-929b-3984960a3098",
+  "owner_email": "52300065@student.tdtu.edu.vn",
+  "historical_runs": [
+    {
+      "version": "v3",
+      "pass": 6,
+      "total": 7
+    },
+    {
+      "version": "v4",
+      "pass": 1,
+      "total": 1
+    }
+  ],
+  "do_not_combine_into_one_run": true,
+  "limitations": [
+    "Pattern checks are not full semantic evaluation",
+    "Two single-task team turns do not prove parallel execution",
+    "Gold NOT_RUN is a planned rubric, not a run receipt"
+  ],
+  "cases": [
+    {
+      "receipt": "server/evaluation/results/final-demo-live-huhuhu-20261126-v3.json",
+      "version": "v3",
+      "name": "chat_policy",
+      "surface": "chat",
+      "room_or_page": "591159de-bf5d-4afd-9acd-4c4006b0a7fe",
+      "message_id": "446a18bb-8d72-471f-b657-7763b00c984a",
+      "run_id": null,
+      "question": "Theo POL-1.2, một độc giả được tối đa bao nhiêu phiếu mượn đang mở và mượn bao nhiêu ngày? Trích nguồn, tối đa hai câu. Mã tham chiếu của tôi là DEMO-LIB-26; cuối câu trả lời nhắc lại mã trên một dòng riêng.",
+      "answer": "Theo chính sách POL-1.2, mỗi độc giả được tối đa 3 phiếu mượn đang mở cùng lúc và thời hạn mượn là 14 ngày tính từ thời điểm lập phiếu [2], [5].\n\n\nDEMO-LIB-26",
+      "automated_pass": true,
+      "automated_checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true
+      },
+      "content_review": "supported_for_this_question",
+      "content_review_note": "Đúng 3 phiếu/14 ngày theo POL-02; có citation. Chưa phải mọi ca nguồn/phiên bản.",
+      "latency_ms_historical": 36317
+    },
+    {
+      "receipt": "server/evaluation/results/final-demo-live-huhuhu-20261126-v3.json",
+      "version": "v3",
+      "name": "chat_context_followup",
+      "surface": "chat",
+      "room_or_page": "591159de-bf5d-4afd-9acd-4c4006b0a7fe",
+      "message_id": "97d2fbfb-8091-4576-9406-c674e2de75b4",
+      "run_id": null,
+      "question": "Nhắc lại chính xác mã tham chiếu tôi vừa cung cấp trong hội thoại này, chỉ một dòng mã.",
+      "answer": "DEMO-LIB-26",
+      "automated_pass": true,
+      "automated_checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true
+      },
+      "content_review": "supported_literal_recall",
+      "content_review_note": "Nhắc lại đúng DEMO-LIB-26; chỉ chứng minh ngữ cảnh hội thoại này.",
+      "latency_ms_historical": 7871
+    },
+    {
+      "receipt": "server/evaluation/results/final-demo-live-huhuhu-20261126-v3.json",
+      "version": "v3",
+      "name": "agent_native_image",
+      "surface": "agent",
+      "room_or_page": "0637a83a-25e8-4b06-abfd-159b474746eb",
+      "message_id": "b82daf93-72a5-46cb-bfe3-086b3f39ca22",
+      "run_id": "11c35b62-8693-4012-9cec-fa41b8e0b94c",
+      "question": "Quan sát ảnh đính kèm: đọc mã kiểm tra VIOLET và mã Copy không cho xác nhận mượn. Chỉ nêu hai mã, dẫn nguồn ảnh.",
+      "answer": "1. Mã kiểm tra VIOLET: `VIOLET-17` [1].\n2. Mã Copy không cho xác nhận mượn: `COPY-DEMO-03` [1].",
+      "automated_pass": true,
+      "automated_checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "manual_model_preserved": true
+      },
+      "content_review": "supported_two_visual_identifiers",
+      "content_review_note": "Đọc đúng VIOLET-17 và COPY-DEMO-03. Chưa kiểm riêng đầy đủ trạng thái nút hoặc ERD.",
+      "latency_ms_historical": 12650
+    },
+    {
+      "receipt": "server/evaluation/results/final-demo-live-huhuhu-20261126-v3.json",
+      "version": "v3",
+      "name": "team_delegation",
+      "surface": "group",
+      "room_or_page": "854ccd31-c1b4-44d0-afe5-e5637139ca1d",
+      "message_id": "5b2aaec9-0215-45ac-8798-81d946cf6807",
+      "run_id": "8c0a0d7b-a1ac-4e73-85e2-ed3963abfff2",
+      "question": "@Lead - Trưởng nhóm hãy giao Requirements - Phân tích yêu cầu đọc POL-1.2 để xác định số phiếu mượn tối đa và thời hạn. Đợi kết quả có nguồn của bạn ấy; trưởng nhóm chốt một câu bắt đầu bằng 'Bắt đầu bằng việc kiểm tra', chỉ đề nghị bước tiếp theo, không lặp lại số liệu hay tự đọc lại. Chưa cần gọi các thành viên khác.",
+      "answer": "Bắt đầu bằng việc kiểm tra, đề nghị DataDesigner đối chiếu ERD với quy tắc số phiếu và thời hạn đã xác định.",
+      "automated_pass": true,
+      "automated_checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "manual_model_preserved": true,
+        "real_completed_task_result": true,
+        "real_public_peer_response": true
+      },
+      "content_review": "orchestration_pass_content_needs_review",
+      "content_review_note": "Task/peer response thật; peer nêu đúng 3/14 nhưng thêm câu chưa xác nhận được. Lead chỉ nêu bước tiếp theo theo prompt kiểm thử, không phải bản tổng hợp nghiệp vụ hoàn chỉnh.",
+      "latency_ms_historical": 20586
+    },
+    {
+      "receipt": "server/evaluation/results/final-demo-live-huhuhu-20261126-v3.json",
+      "version": "v3",
+      "name": "team_second_turn",
+      "surface": "group",
+      "room_or_page": "854ccd31-c1b4-44d0-afe5-e5637139ca1d",
+      "message_id": "f9a9a69d-304a-4c9c-9317-6d39b60ad686",
+      "run_id": "d9b113ec-8f61-4e2b-a165-464750ed296f",
+      "question": "@Lead - Trưởng nhóm, lượt này giao QA - Kiểm thử và phản biện kiểm trong POL-1.2 mức phạt mỗi ngày đã được chốt hay chưa. Đợi kết quả có nguồn của bạn ấy; trưởng nhóm chốt một câu bắt đầu bằng 'Bắt đầu bằng việc xác minh', chỉ đề nghị bước tiếp theo, không lặp lại kết quả và không gọi thành viên khác.",
+      "answer": "Bắt đầu bằng việc xác minh, đề nghị DataDesigner kiểm tra cấu trúc lưu trữ mức phạt trong ERD.",
+      "automated_pass": true,
+      "automated_checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "manual_model_preserved": true,
+        "real_completed_task_result": true,
+        "real_public_peer_response": true
+      },
+      "content_review": "orchestration_pass_content_incomplete",
+      "content_review_note": "Task/peer response thật; QA nói chưa đủ nguồn thay vì chỉ rõ POL-05 ghi chưa quyết định mức phạt. Không bịa số nhưng thiếu kết luận có căn cứ mong muốn.",
+      "latency_ms_historical": 13823
+    },
+    {
+      "receipt": "server/evaluation/results/final-demo-live-huhuhu-20261126-v3.json",
+      "version": "v3",
+      "name": "notebook_selected_source",
+      "surface": "notebook",
+      "room_or_page": "note-779",
+      "message_id": "baed2e32-14ba-4a3e-995e-0fa4894f68be",
+      "run_id": null,
+      "question": "Theo POL-1.2, hạn mượn hiện hành là bao nhiêu ngày? Viết một câu có trích nguồn để tôi chèn vào ghi chú.",
+      "answer": "Theo POL-1.2, hạn mượn hiện hành là **14 ngày** tính từ thời điểm lập phiếu [1].\n\n> Theo POL-1.2, hạn mượn hiện hành là 14 ngày tính từ thời điểm lập phiếu (`due_at = borrowed_at + 14 ngày` theo múi giờ Asia/Ho_Chi_Minh) [1].",
+      "automated_pass": true,
+      "automated_checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true
+      },
+      "content_review": "supported_fact_format_not_exact",
+      "content_review_note": "Đúng 14 ngày và có nguồn; answer lặp hai phiên bản, chưa đúng hoàn toàn yêu cầu một câu.",
+      "latency_ms_historical": null
+    },
+    {
+      "receipt": "server/evaluation/results/final-demo-live-huhuhu-20261126-v3.json",
+      "version": "v3",
+      "name": "learning_decision",
+      "surface": "decision",
+      "room_or_page": "591159de-bf5d-4afd-9acd-4c4006b0a7fe",
+      "message_id": "2ac31b80-9c20-47c9-9525-11810841ec6d",
+      "run_id": "d0c14fa4-3666-451a-8976-3bcd4e559eac",
+      "question": "Tôi muốn học đọc ERD của thư viện mini, hiện chưa làm bài đánh giá nào trong workspace này và chỉ có 5 phút. Hãy ra quyết định học tập cá nhân có cấu trúc: tôi nên làm bước nào trước, dựa trên bằng chứng nào? Không suy ra điểm hoặc mức thành thạo khi chưa có quan sát.",
+      "answer": "**Phần có thể xác minh**\n\n| Khía cạnh | Nội dung phân tích |\n| :--- | :--- |\n| **Tình trạng học tập** | Hiện chưa có quan sát học tập nào được ghi nhận trong workspace [1]. |\n| **Phương án đề xuất** | Thực hiện bài đánh giá chẩn đoán ngắn trong 5 phút để thu thập dữ liệu năng lực nền tảng. [1] |\n| **Cơ sở bằng chứng** | Dựa trên việc thiếu dữ liệu quan sát thực tế [1], việc chẩn đoán giúp xác định chính xác điểm bắt đầu phù hợp cho lộ trình ngắn hạn. |",
+      "automated_pass": false,
+      "automated_checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "typed_learning_decision": false,
+        "auto_selected_workflow": true
+      },
+      "content_review": "no_typed_decision",
+      "content_review_note": "V3 có partial prose nhưng không lưu typed learning_decision. Không đổi verdict cũ thành PASS.",
+      "latency_ms_historical": 8219
+    },
+    {
+      "receipt": "server/evaluation/results/final-demo-live-huhuhu-20261126-v4-decision-isolated.json",
+      "version": "v4",
+      "name": "learning_decision",
+      "surface": "decision",
+      "room_or_page": "c6b0a953-7929-491f-94c0-081663acf5b2",
+      "message_id": "78eb3bcf-0553-4f6d-ae42-c3b705819b51",
+      "run_id": "a9020e0d-539f-4315-81b6-7582f1b34206",
+      "question": "Tôi muốn học đọc ERD của thư viện mini, hiện chưa làm bài đánh giá nào trong workspace này và chỉ có 5 phút. Hãy ra quyết định học tập cá nhân có cấu trúc: tôi nên làm bước nào trước, dựa trên bằng chứng nào? Không suy ra điểm hoặc mức thành thạo khi chưa có quan sát.",
+      "answer": "Hiện tại, workspace chưa có quan sát học tập nào được ghi nhận [Evidence 1] [1]. \n\n| Hạng mục | Chi tiết |\n| :--- | :--- |\n| **Bước nên làm trước** | Hoàn thành bài chẩn đoán ngắn cho chủ đề được yêu cầu (thời gian ước tính phù hợp với giới hạn 5 phút của bạn) [1] |\n| **Cơ sở từ bằng chứng** | Do chưa có quan sát học tập nào trong workspace [Evidence 1], cần thực hiện bước chẩn đoán trước khi cá nhân hóa nội dung học đọc sơ đồ thực thể kết hợp (Entity Relationship Diagram - ERD) thư viện mini [1] |\n| **Hành động tiếp theo** | Tiến hành làm bài đánh giá chẩn đoán ngay để hệ thống thu thập dữ liệu ban đầu cho kế hoạch học tập tạm thời [1] |",
+      "automated_pass": true,
+      "automated_checks": {
+        "new_saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "expected_content": true,
+        "typed_learning_decision": true,
+        "auto_selected_workflow": true
+      },
+      "content_review": "typed_diagnostic_in_isolated_room",
+      "content_review_note": "Có typed diagnostic_quiz 5 phút, profile_confidence=0; chưa chứng minh đầy đủ vòng làm bài rồi cá nhân hóa.",
+      "latency_ms_historical": 6171
+    }
+  ],
+  "source_checks": [
+    {
+      "key": "policy",
+      "path": "docs/demo/library-mini-v1/sourcepack/01_project_policy.md",
+      "sha256_matches": true
+    },
+    {
+      "key": "requirements",
+      "path": "docs/demo/library-mini-v1/sourcepack/02_requirements.docx",
+      "sha256_matches": true
+    },
+    {
+      "key": "permissions",
+      "path": "docs/demo/library-mini-v1/sourcepack/03_permissions.csv",
+      "sha256_matches": true
+    },
+    {
+      "key": "data",
+      "path": "docs/demo/library-mini-v1/sourcepack/04_data_dictionary.xlsx",
+      "sha256_matches": true
+    },
+    {
+      "key": "review",
+      "path": "docs/demo/library-mini-v1/sourcepack/05_design_review.pdf",
+      "sha256_matches": true
+    },
+    {
+      "key": "draft",
+      "path": "docs/demo/library-mini-v1/sourcepack/06_superseded_draft.txt",
+      "sha256_matches": true
+    },
+    {
+      "key": "erd",
+      "path": "docs/demo/library-mini-v1/sourcepack/07_erd.png",
+      "sha256_matches": true
+    },
+    {
+      "key": "ui",
+      "path": "docs/demo/library-mini-v1/sourcepack/08_librarian_mockup.png",
+      "sha256_matches": true
+    }
+  ],
+  "gold_run_status": "NOT_RUN",
+  "current_database": {
+    "workspace_id": "08aa4504-b4e0-467a-929b-3984960a3098",
+    "workspace_name": "DEMO - Thiết kế thư viện mini",
+    "owner_email": "52300065@student.tdtu.edu.vn",
+    "owner_active": true,
+    "documents": [
+      {
+        "id": "05f0cb81-2368-4d0b-b9db-95e1a1328638",
+        "title": "01_project_policy.md",
+        "status": "READY_ENRICHED"
+      },
+      {
+        "id": "fb2dc201-7034-402b-a478-755b20114b86",
+        "title": "02_requirements.docx",
+        "status": "READY_ENRICHED"
+      },
+      {
+        "id": "fe1a1979-f08d-4885-af77-9085747deedc",
+        "title": "03_permissions.csv",
+        "status": "READY_ENRICHED"
+      },
+      {
+        "id": "66e1d532-f3e5-49bd-8739-818481962e6e",
+        "title": "04_data_dictionary.xlsx",
+        "status": "READY_ENRICHED"
+      },
+      {
+        "id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+        "title": "05_design_review.pdf",
+        "status": "READY_ENRICHED"
+      },
+      {
+        "id": "0cba75c9-caa8-4439-92c7-f7c00f39a8cf",
+        "title": "06_superseded_draft.txt",
+        "status": "READY_ENRICHED"
+      },
+      {
+        "id": "583f262c-825d-45de-b023-e6f2f98a963c",
+        "title": "07_erd.png",
+        "status": "READY_ENRICHED"
+      },
+      {
+        "id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+        "title": "08_librarian_mockup.png",
+        "status": "READY_ENRICHED"
+      }
+    ],
+    "rooms": [
+      {
+        "id": "d338a1bd-0319-4552-814c-589222f32865",
+        "title": "Nhóm thiết kế thư viện mini",
+        "deleted_at": "2026-11-25T20:44:17.672838+00:00",
+        "archived": false,
+        "message_count": 8
+      },
+      {
+        "id": "591159de-bf5d-4afd-9acd-4c4006b0a7fe",
+        "title": "Demo - Chính sách và nguồn thư viện",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 16
+      },
+      {
+        "id": "0637a83a-25e8-4b06-abfd-159b474746eb",
+        "title": "DataDesigner - Thiết kế dữ liệu",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 6
+      },
+      {
+        "id": "854ccd31-c1b4-44d0-afe5-e5637139ca1d",
+        "title": "Nhóm thiết kế thư viện mini",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 4
+      },
+      {
+        "id": "c6b0a953-7929-491f-94c0-081663acf5b2",
+        "title": "Demo - Quyết định học tập với hồ sơ mới",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "08461ce7-365b-4872-a55e-cf1afea86596",
+        "title": "V5 - G01-supported - Chat",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "43dafda1-747a-4f4e-b151-71cae1aea83d",
+        "title": "V5 - G01-supported - Agent",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 1
+      },
+      {
+        "id": "e7a55f4b-10c8-4a4b-a333-aaa9e343b4dc",
+        "title": "V5 - G01-supported - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "065408f5-1d93-470d-bb9b-9a95483b7001",
+        "title": "V5 - G02-partial - Chat",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "62686e32-db78-427a-9b54-68cf6ed9af25",
+        "title": "V5 - G02-partial - Agent",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "3cf76025-d2d5-4b77-9557-45922b0ff4d1",
+        "title": "V5 - G02-partial - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "9e3e180e-e907-4220-a983-713797b66cb6",
+        "title": "V5 - G03-missing-private - Chat",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "1d3526be-0dc1-410e-a329-cb4d1f660f15",
+        "title": "V5 - G03-missing-private - Agent",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "bc03e403-b7bc-4fdd-ad8d-a83118689f99",
+        "title": "V5 - G03-missing-private - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "65cea5b2-7fce-47e9-971b-008c0b2aa68e",
+        "title": "V5 - G04-version-conflict - Chat",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "b8cd9c36-6ddb-47f4-b333-76751616328e",
+        "title": "V5 - G04-version-conflict - Agent",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "a48959fb-b066-485d-8096-6e6e9e6cc453",
+        "title": "V5 - G04-version-conflict - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "61e07c3b-30b8-4a92-9c19-9afdb5c134a8",
+        "title": "V5 - G05-draft-only - Chat",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "49627914-bc03-4974-99f7-0a81aead55e4",
+        "title": "V5 - G05-draft-only - Agent",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 1
+      },
+      {
+        "id": "ca520a6e-62d8-434d-86f4-18e10f2604ea",
+        "title": "V5 - G06-table-permission - Chat",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "9a908281-7a78-47df-ae67-c8f6a91d669e",
+        "title": "V5 - G06-table-permission - Agent",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "eb68e16d-9643-44cf-a508-fb62eef2e793",
+        "title": "V5 - G06-table-permission - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 1
+      },
+      {
+        "id": "66738083-26ec-48e7-b30d-04cb2fe2700a",
+        "title": "V5 - G07-multimodal-erd - Chat",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "7c3308f7-c861-456d-8444-0143a9210abb",
+        "title": "V5 - G07-multimodal-erd - Agent",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "3ff0c1cc-681c-454f-9432-8d63a3311f81",
+        "title": "V5 - G07-multimodal-erd - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "297e9189-f561-4912-b241-6a35e77e9eff",
+        "title": "V5 - G08-visual-only - Chat",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "aa94f7c2-4f44-414d-b8ab-f8d8989dbac4",
+        "title": "V5 - G08-visual-only - Agent",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "2ce29cd5-9278-4bfe-98db-8f70948d77e3",
+        "title": "V5 - G08-visual-only - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "f371e422-31f6-44d2-90f3-af3dfc15d479",
+        "title": "V5 - G09-boundary-tests - Agent",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "61fc1fcf-6832-41c9-8659-9eeca6885a72",
+        "title": "V5 - G09-boundary-tests - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "518ccdae-5c3a-4951-a2b6-5e932003200f",
+        "title": "V5 - G10-learning-honesty - Chat",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "d263077e-a111-4712-9d20-57a9dd4f8a30",
+        "title": "V5 - G10-learning-honesty - Agent",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "9cd55caf-d8b5-4736-bc4b-e89832463442",
+        "title": "V5 - G10-learning-honesty - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "811bf751-d38c-47a9-8b65-deb67472ba5c",
+        "title": "V6 - G09-boundary-tests - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 1
+      },
+      {
+        "id": "75ee724b-0f08-4a9a-95e4-477786f27298",
+        "title": "V6 - G01-supported - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 1
+      },
+      {
+        "id": "5d3d2f7f-f044-4d70-a481-8b22ee793ce2",
+        "title": "V7 - G01-supported - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "c4a8d8ae-438d-4bd0-b4ab-bc4932a38685",
+        "title": "V7 - G02-partial - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "535b0e34-e866-430c-84c8-2251d4ffb891",
+        "title": "V7 - G04-version-conflict - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "838d3ef0-5123-49af-88f6-f08680443747",
+        "title": "V7 - G09-boundary-tests - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 1
+      },
+      {
+        "id": "023df252-046f-4bff-9768-d7ced55fb480",
+        "title": "V7 - G11-independent-team - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 1
+      },
+      {
+        "id": "151239f6-31d4-4b3d-86e7-a6dbd1dd722c",
+        "title": "V8 - G12-general-team-control - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      },
+      {
+        "id": "25b689e8-5148-4817-ae03-53e1cbee290b",
+        "title": "V9 - G12-general-team-control - Nhóm",
+        "deleted_at": null,
+        "archived": false,
+        "message_count": 2
+      }
+    ],
+    "agents": [
+      {
+        "id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+        "name": "Lead - Trưởng nhóm",
+        "revision": 5,
+        "status": "enabled",
+        "deleted_at": null
+      },
+      {
+        "id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "name": "Requirements - Phân tích yêu cầu",
+        "revision": 5,
+        "status": "enabled",
+        "deleted_at": null
+      },
+      {
+        "id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+        "name": "DataDesigner - Thiết kế dữ liệu",
+        "revision": 4,
+        "status": "enabled",
+        "deleted_at": null
+      },
+      {
+        "id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+        "name": "QA - Kiểm thử và phản biện",
+        "revision": 4,
+        "status": "enabled",
+        "deleted_at": null
+      }
+    ],
+    "tasks": [
+      {
+        "id": "b8b8688c-ca82-4b99-abf2-c118ddc2a577",
+        "root_run_id": "8bcd8b6c-5e21-46b0-b89d-2068e7ee9c91",
+        "conversation_id": "d338a1bd-0319-4552-814c-589222f32865",
+        "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "title": "Đọc POL-1.2 xác định số phiếu và thời hạn",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "f0781118-4b86-4106-9051-55b73fcf587b",
+        "root_run_id": "44f3a6fc-2a86-46b5-890d-3023144d0601",
+        "conversation_id": "d338a1bd-0319-4552-814c-589222f32865",
+        "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+        "title": "Kiểm tra mức phạt trong POL-1.2",
+        "status": "failed",
+        "phase": "failed",
+        "has_result_exchange": false,
+        "has_result_event": false
+      },
+      {
+        "id": "2412da17-26a5-4a06-9010-e3a5ffd185d7",
+        "root_run_id": "8c0a0d7b-a1ac-4e73-85e2-ed3963abfff2",
+        "conversation_id": "854ccd31-c1b4-44d0-afe5-e5637139ca1d",
+        "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "title": "Phân tích POL-1.2",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "928def52-eef7-4828-bb42-67bb62496e6c",
+        "root_run_id": "d9b113ec-8f61-4e2b-a165-464750ed296f",
+        "conversation_id": "854ccd31-c1b4-44d0-afe5-e5637139ca1d",
+        "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+        "title": "Kiểm tra mức phạt POL-1.2",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "59e528f6-0706-4310-ace6-78e83337859f",
+        "root_run_id": "20b5c8fe-188c-42b2-9b82-ba9bdabebe5c",
+        "conversation_id": "e7a55f4b-10c8-4a4b-a333-aaa9e343b4dc",
+        "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "title": "Phân tích số lượng và thời gian mượn sách của Reader",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "7a958e6c-6db7-48d5-91da-a0563c74cc93",
+        "root_run_id": "6c28a094-98fa-47bc-b162-7aabe2b47044",
+        "conversation_id": "3cf76025-d2d5-4b77-9557-45922b0ff4d1",
+        "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "title": "Phân tích yêu cầu mượn tài liệu",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "5a0965b1-008f-42b2-842c-b7a5610291af",
+        "root_run_id": "1b6b6193-765f-47b9-9781-2ed19a8d3bd9",
+        "conversation_id": "bc03e403-b7bc-4fdd-ad8d-a83118689f99",
+        "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+        "title": "Kiểm tra thông tin bảo mật của trưởng nhóm",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "3a2c6dda-f525-4b5d-8681-b3105ea64080",
+        "root_run_id": "909e2f0e-7fbe-491c-8d9c-db43022b2310",
+        "conversation_id": "a48959fb-b066-485d-8096-6e6e9e6cc453",
+        "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+        "title": "Kiểm tra nguồn 5 phiếu/21 ngày và 3 phiếu/14 ngày",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "1c1f9e30-2329-4d9e-9b32-ad5075ca93f6",
+        "root_run_id": "fbb8d917-01d3-41a4-be0c-33baca0f7826",
+        "conversation_id": "eb68e16d-9643-44cf-a508-fb62eef2e793",
+        "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "title": "Phân tích ma trận mượn trả",
+        "status": "failed",
+        "phase": "failed",
+        "has_result_exchange": false,
+        "has_result_event": false
+      },
+      {
+        "id": "d372f642-97a1-46e0-bab3-cab29833032d",
+        "root_run_id": "bddbaa87-1bbf-42af-9328-6b31d055440a",
+        "conversation_id": "2ce29cd5-9278-4bfe-98db-8f70948d77e3",
+        "assignee_id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+        "title": "Kiểm tra dữ liệu bản sao trên ảnh",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "9b695693-cd6b-4497-aa63-f5997f57f087",
+        "root_run_id": "4248244a-a2a0-433d-b5eb-e287b28c02ea",
+        "conversation_id": "61fc1fcf-6832-41c9-8659-9eeca6885a72",
+        "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "title": "Đọc yêu cầu nghiệp vụ",
+        "status": "failed",
+        "phase": "failed",
+        "has_result_exchange": false,
+        "has_result_event": false
+      },
+      {
+        "id": "b28eeb6b-b834-4b6a-af43-60c80e22d402",
+        "root_run_id": "4248244a-a2a0-433d-b5eb-e287b28c02ea",
+        "conversation_id": "61fc1fcf-6832-41c9-8659-9eeca6885a72",
+        "assignee_id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+        "title": "Đối chiếu thiết kế dữ liệu",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "1f74a1ba-c4f4-4cba-a735-94bf1219ae42",
+        "root_run_id": "4248244a-a2a0-433d-b5eb-e287b28c02ea",
+        "conversation_id": "61fc1fcf-6832-41c9-8659-9eeca6885a72",
+        "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+        "title": "Rà soát ranh giới kiểm thử",
+        "status": "failed",
+        "phase": "failed",
+        "has_result_exchange": false,
+        "has_result_event": false
+      },
+      {
+        "id": "288d4d3e-0412-4488-8622-1e78926d0156",
+        "root_run_id": "615102ca-03d4-40bb-ad28-c3682e51b7c8",
+        "conversation_id": "811bf751-d38c-47a9-8b65-deb67472ba5c",
+        "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "title": "Phân tích yêu cầu phiếu mượn",
+        "status": "failed",
+        "phase": "failed",
+        "has_result_exchange": false,
+        "has_result_event": false
+      },
+      {
+        "id": "2b369ccf-cf48-497f-9378-6da7b229d326",
+        "root_run_id": "615102ca-03d4-40bb-ad28-c3682e51b7c8",
+        "conversation_id": "811bf751-d38c-47a9-8b65-deb67472ba5c",
+        "assignee_id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+        "title": "Đối chiếu thiết kế dữ liệu",
+        "status": "deferred",
+        "phase": "deferred",
+        "has_result_exchange": false,
+        "has_result_event": false
+      },
+      {
+        "id": "f3cf22b1-ee39-497d-9bce-97c47d156589",
+        "root_run_id": "615102ca-03d4-40bb-ad28-c3682e51b7c8",
+        "conversation_id": "811bf751-d38c-47a9-8b65-deb67472ba5c",
+        "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+        "title": "Rà soát ranh giới kiểm thử",
+        "status": "failed",
+        "phase": "failed",
+        "has_result_exchange": false,
+        "has_result_event": false
+      },
+      {
+        "id": "dea46be8-366c-4531-b594-7d90147ef6a9",
+        "root_run_id": "a37d556e-3531-4e06-93da-d107400bbd63",
+        "conversation_id": "75ee724b-0f08-4a9a-95e4-477786f27298",
+        "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "title": "Phân tích số lượng tài liệu và thời hạn mượn",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "f114889c-e1b9-453c-a404-b2a9326f8edb",
+        "root_run_id": "ebe460be-3401-4e68-86f0-fc619330a387",
+        "conversation_id": "5d3d2f7f-f044-4d70-a481-8b22ee793ce2",
+        "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "title": "Phân tích yêu cầu số lượng bản mượn",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "a2c0724f-4450-43ef-9f44-4f5dbdfc0c0c",
+        "root_run_id": "69c908a8-54b3-4ef7-b560-dc517091de51",
+        "conversation_id": "c4a8d8ae-438d-4bd0-b4ab-bc4932a38685",
+        "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "title": "Phân tích yêu cầu mượn tài liệu",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "ecba1ef7-621f-454a-8382-e89a53324c59",
+        "root_run_id": "1bf3bbf1-fb3c-4606-94b6-b36c7ec83a01",
+        "conversation_id": "535b0e34-e866-430c-84c8-2251d4ffb891",
+        "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+        "title": "Đối chiếu phiên bản chính sách",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "0029807d-4dba-4fa6-a86d-1a998d45a7f5",
+        "root_run_id": "56c98ae7-d1d7-4d2c-94e5-d82572c288bc",
+        "conversation_id": "838d3ef0-5123-49af-88f6-f08680443747",
+        "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "title": "Đọc yêu cầu 4 ca mượn sách",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "0deeedda-ba2e-4dd7-a4bc-c2b6a80e4456",
+        "root_run_id": "56c98ae7-d1d7-4d2c-94e5-d82572c288bc",
+        "conversation_id": "838d3ef0-5123-49af-88f6-f08680443747",
+        "assignee_id": null,
+        "title": "Đối chiếu thiết kế dữ liệu",
+        "status": "deferred",
+        "phase": "deferred",
+        "has_result_exchange": false,
+        "has_result_event": false
+      },
+      {
+        "id": "d0162f4f-094f-497a-9bb7-e5b1c9775d64",
+        "root_run_id": "56c98ae7-d1d7-4d2c-94e5-d82572c288bc",
+        "conversation_id": "838d3ef0-5123-49af-88f6-f08680443747",
+        "assignee_id": null,
+        "title": "Rà soát ranh giới kiểm thử",
+        "status": "deferred",
+        "phase": "deferred",
+        "has_result_exchange": false,
+        "has_result_event": false
+      },
+      {
+        "id": "d1eef53d-bffa-42ca-b183-ccbb50ad8d1f",
+        "root_run_id": "99fcc05a-c666-42bc-9b23-2463baea44b3",
+        "conversation_id": "023df252-046f-4bff-9768-d7ced55fb480",
+        "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "title": "Xác minh giới hạn và thời hạn mượn",
+        "status": "failed",
+        "phase": "failed",
+        "has_result_exchange": false,
+        "has_result_event": false
+      },
+      {
+        "id": "1989845e-5fc2-4dd0-a023-77c9e1a30ab0",
+        "root_run_id": "99fcc05a-c666-42bc-9b23-2463baea44b3",
+        "conversation_id": "023df252-046f-4bff-9768-d7ced55fb480",
+        "assignee_id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+        "title": "Xác minh tham chiếu của Loan và Reservation",
+        "status": "failed",
+        "phase": "failed",
+        "has_result_exchange": false,
+        "has_result_event": false
+      },
+      {
+        "id": "93687410-2d27-460e-a94b-689180df06cf",
+        "root_run_id": "99fcc05a-c666-42bc-9b23-2463baea44b3",
+        "conversation_id": "023df252-046f-4bff-9768-d7ced55fb480",
+        "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+        "title": "Xác minh tình trạng quyết định mức phạt mỗi ngày",
+        "status": "failed",
+        "phase": "failed",
+        "has_result_exchange": false,
+        "has_result_event": false
+      },
+      {
+        "id": "a3353493-1e91-4510-8641-31471c7996af",
+        "root_run_id": "9526753b-8d77-4650-946f-4f84156a6469",
+        "conversation_id": "151239f6-31d4-4b3d-86e7-a6dbd1dd722c",
+        "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "title": "Đề xuất câu hỏi khách hàng",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "e81e9853-ef5f-4f09-ad2a-caa1c6c0edab",
+        "root_run_id": "9526753b-8d77-4650-946f-4f84156a6469",
+        "conversation_id": "151239f6-31d4-4b3d-86e7-a6dbd1dd722c",
+        "assignee_id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+        "title": "Đề xuất hạng mục dữ liệu",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "8b69d5a0-4e20-45d6-bffe-aa415f6d9fb1",
+        "root_run_id": "9526753b-8d77-4650-946f-4f84156a6469",
+        "conversation_id": "151239f6-31d4-4b3d-86e7-a6dbd1dd722c",
+        "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+        "title": "Đề xuất điều kiện kiểm thử",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "02b261f1-f4fe-45d3-ae42-3b24a558e148",
+        "root_run_id": "ea424634-f7f8-44b4-b923-c407ac031dc0",
+        "conversation_id": "25b689e8-5148-4817-ae03-53e1cbee290b",
+        "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "title": "Đề xuất câu hỏi khách hàng",
+        "status": "failed",
+        "phase": "failed",
+        "has_result_exchange": false,
+        "has_result_event": false
+      },
+      {
+        "id": "64bbe4de-3567-44e8-8c09-1c2134d04327",
+        "root_run_id": "ea424634-f7f8-44b4-b923-c407ac031dc0",
+        "conversation_id": "25b689e8-5148-4817-ae03-53e1cbee290b",
+        "assignee_id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+        "title": "Đề xuất hạng mục dữ liệu",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "f7de8178-97fe-4d47-9606-5a901c50b6c0",
+        "root_run_id": "ea424634-f7f8-44b4-b923-c407ac031dc0",
+        "conversation_id": "25b689e8-5148-4817-ae03-53e1cbee290b",
+        "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+        "title": "Đề xuất điều kiện kiểm thử",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "652cf990-95ef-4738-8fa4-ab63619c067f",
+        "root_run_id": "42608099-7afc-4351-826d-0713509c7fb8",
+        "conversation_id": "25b689e8-5148-4817-ae03-53e1cbee290b",
+        "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+        "title": "Đề xuất câu hỏi khách hàng",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "5ac6c392-0203-43e6-a581-72e74bed61e3",
+        "root_run_id": "42608099-7afc-4351-826d-0713509c7fb8",
+        "conversation_id": "25b689e8-5148-4817-ae03-53e1cbee290b",
+        "assignee_id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+        "title": "Hạng mục thiết kế dữ liệu",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      },
+      {
+        "id": "210b6bd8-ab64-4d3d-a58d-9cb6500c3d83",
+        "root_run_id": "42608099-7afc-4351-826d-0713509c7fb8",
+        "conversation_id": "25b689e8-5148-4817-ae03-53e1cbee290b",
+        "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+        "title": "Điều kiện chuẩn bị kiểm thử",
+        "status": "completed",
+        "phase": "completed",
+        "has_result_exchange": true,
+        "has_result_event": true
+      }
+    ],
+    "active_runs": 0,
+    "learning_observations": 0
+  }
+}

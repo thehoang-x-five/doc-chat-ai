@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam shadowing false
+start
+:Snapshot Agent / revision / model\nPrivate context và grant;
+repeat
+  :Model chọn typed action\nTrừ budget và kiểm cancel;
+  if (Gọi công cụ?) then (Có)
+    :Registry kiểm schema / ACL / risk\nApproval nếu hợp đồng yêu cầu;
+    :Thực thi, trả observation\nGiữ evidence và usage;
+  else (Không)
+    :Finish / làm rõ / lỗi\nKhông giả kết quả công cụ;
+  endif
+repeat while (Tiếp tục và còn budget?) is (Có) not (Không)
+:Review draft và citation;
+:Publication recheck / transaction\nAnswer hoặc trạng thái chờ/lỗi;
+stop
+@enduml

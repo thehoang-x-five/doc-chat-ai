@@ -1,0 +1,437 @@
+{
+  "schema_version": "public-dataset-pilot:v1",
+  "started_at": "2026-11-26T17:48:58.351663+00:00",
+  "completed_at": "2026-11-26T18:40:52.280379+00:00",
+  "development_only": true,
+  "multimodalqa": {
+    "dataset": "MultiModalQA",
+    "split": "dev",
+    "sample_count": 420,
+    "sampling": "up to 60 cases per modality signature",
+    "seed": 20261127,
+    "candidate_scope": "official per-question candidate contexts",
+    "image_representation": "native CLIP image embedding plus title/path text baseline",
+    "embedding_model": "paraphrase-multilingual-mpnet-base-v2",
+    "visual_embedding_model": "clip-ViT-B-32",
+    "native_image_count": 3266,
+    "missing_image_count": 0,
+    "selection_sha256": "987402d4244eb31ba4f2da08bd3e7c5f3944ab838bc0ed705a3ea7431196972e",
+    "metrics": {
+      "bm25": {
+        "overall": {
+          "recall_at_1": 0.40113378684807255,
+          "hit_at_1": 0.5476190476190477,
+          "recall_at_5": 0.6862528344671202,
+          "hit_at_5": 0.8404761904761905
+        },
+        "by_modality": {
+          "image": {
+            "count": 60,
+            "recall_at_1": 0.3,
+            "hit_at_1": 0.3,
+            "recall_at_5": 0.5666666666666667,
+            "hit_at_5": 0.5666666666666667
+          },
+          "image+table": {
+            "count": 60,
+            "recall_at_1": 0.14404761904761904,
+            "hit_at_1": 0.3,
+            "recall_at_5": 0.34404761904761905,
+            "hit_at_5": 0.7
+          },
+          "image+text": {
+            "count": 60,
+            "recall_at_1": 0.18888888888888888,
+            "hit_at_1": 0.43333333333333335,
+            "recall_at_5": 0.4513888888888889,
+            "hit_at_5": 0.9
+          },
+          "table": {
+            "count": 60,
+            "recall_at_1": 0.6666666666666666,
+            "hit_at_1": 0.6666666666666666,
+            "recall_at_5": 0.9166666666666666,
+            "hit_at_5": 0.9166666666666666
+          },
+          "table+table": {
+            "count": 60,
+            "recall_at_1": 0.7333333333333333,
+            "hit_at_1": 0.7333333333333333,
+            "recall_at_5": 0.9333333333333333,
+            "hit_at_5": 0.9333333333333333
+          },
+          "table+text": {
+            "count": 60,
+            "recall_at_1": 0.35,
+            "hit_at_1": 0.75,
+            "recall_at_5": 0.75,
+            "hit_at_5": 0.9666666666666667
+          },
+          "text": {
+            "count": 60,
+            "recall_at_1": 0.425,
+            "hit_at_1": 0.65,
+            "recall_at_5": 0.8416666666666667,
+            "hit_at_5": 0.9
+          }
+        }
+      },
+      "dense": {
+        "overall": {
+          "recall_at_1": 0.4361111111111111,
+          "hit_at_1": 0.5666666666666667,
+          "recall_at_5": 0.6862528344671202,
+          "hit_at_5": 0.8571428571428571
+        },
+        "by_modality": {
+          "image": {
+            "count": 60,
+            "recall_at_1": 0.48333333333333334,
+            "hit_at_1": 0.48333333333333334,
+            "recall_at_5": 0.6333333333333333,
+            "hit_at_5": 0.65
+          },
+          "image+table": {
+            "count": 60,
+            "recall_at_1": 0.20833333333333334,
+            "hit_at_1": 0.4166666666666667,
+            "recall_at_5": 0.42738095238095236,
+            "hit_at_5": 0.85
+          },
+          "image+text": {
+            "count": 60,
+            "recall_at_1": 0.13333333333333333,
+            "hit_at_1": 0.2833333333333333,
+            "recall_at_5": 0.4375,
+            "hit_at_5": 0.75
+          },
+          "table": {
+            "count": 60,
+            "recall_at_1": 0.6333333333333333,
+            "hit_at_1": 0.6333333333333333,
+            "recall_at_5": 0.9166666666666666,
+            "hit_at_5": 0.9166666666666666
+          },
+          "table+table": {
+            "count": 60,
+            "recall_at_1": 0.7666666666666667,
+            "hit_at_1": 0.7666666666666667,
+            "recall_at_5": 0.9666666666666667,
+            "hit_at_5": 0.9666666666666667
+          },
+          "table+text": {
+            "count": 60,
+            "recall_at_1": 0.3111111111111111,
+            "hit_at_1": 0.6666666666666666,
+            "recall_at_5": 0.6472222222222223,
+            "hit_at_5": 0.95
+          },
+          "text": {
+            "count": 60,
+            "recall_at_1": 0.5166666666666667,
+            "hit_at_1": 0.7166666666666667,
+            "recall_at_5": 0.775,
+            "hit_at_5": 0.9166666666666666
+          }
+        }
+      },
+      "hybrid_rrf": {
+        "overall": {
+          "recall_at_1": 0.43293650793650795,
+          "hit_at_1": 0.5738095238095238,
+          "recall_at_5": 0.7112528344671202,
+          "hit_at_5": 0.8666666666666667
+        },
+        "by_modality": {
+          "image": {
+            "count": 60,
+            "recall_at_1": 0.43333333333333335,
+            "hit_at_1": 0.43333333333333335,
+            "recall_at_5": 0.6166666666666667,
+            "hit_at_5": 0.6166666666666667
+          },
+          "image+table": {
+            "count": 60,
+            "recall_at_1": 0.19166666666666668,
+            "hit_at_1": 0.38333333333333336,
+            "recall_at_5": 0.39404761904761904,
+            "hit_at_5": 0.8
+          },
+          "image+text": {
+            "count": 60,
+            "recall_at_1": 0.18333333333333332,
+            "hit_at_1": 0.4,
+            "recall_at_5": 0.4263888888888889,
+            "hit_at_5": 0.8166666666666667
+          },
+          "table": {
+            "count": 60,
+            "recall_at_1": 0.6666666666666666,
+            "hit_at_1": 0.6666666666666666,
+            "recall_at_5": 0.95,
+            "hit_at_5": 0.95
+          },
+          "table+table": {
+            "count": 60,
+            "recall_at_1": 0.7833333333333333,
+            "hit_at_1": 0.7833333333333333,
+            "recall_at_5": 0.9666666666666667,
+            "hit_at_5": 0.9666666666666667
+          },
+          "table+text": {
+            "count": 60,
+            "recall_at_1": 0.3138888888888889,
+            "hit_at_1": 0.6833333333333333,
+            "recall_at_5": 0.775,
+            "hit_at_5": 0.9833333333333333
+          },
+          "text": {
+            "count": 60,
+            "recall_at_1": 0.4583333333333333,
+            "hit_at_1": 0.6666666666666666,
+            "recall_at_5": 0.85,
+            "hit_at_5": 0.9333333333333333
+          }
+        }
+      },
+      "weighted_text_rrf": {
+        "overall": {
+          "recall_at_1": 0.4301587301587302,
+          "hit_at_1": 0.569047619047619,
+          "recall_at_5": 0.7124433106575964,
+          "hit_at_5": 0.8761904761904762
+        },
+        "by_modality": {
+          "image": {
+            "count": 60,
+            "recall_at_1": 0.4666666666666667,
+            "hit_at_1": 0.4666666666666667,
+            "recall_at_5": 0.6333333333333333,
+            "hit_at_5": 0.6333333333333333
+          },
+          "image+table": {
+            "count": 60,
+            "recall_at_1": 0.175,
+            "hit_at_1": 0.35,
+            "recall_at_5": 0.41904761904761906,
+            "hit_at_5": 0.85
+          },
+          "image+text": {
+            "count": 60,
+            "recall_at_1": 0.175,
+            "hit_at_1": 0.38333333333333336,
+            "recall_at_5": 0.4236111111111111,
+            "hit_at_5": 0.8
+          },
+          "table": {
+            "count": 60,
+            "recall_at_1": 0.6,
+            "hit_at_1": 0.6,
+            "recall_at_5": 0.9666666666666667,
+            "hit_at_5": 0.9666666666666667
+          },
+          "table+table": {
+            "count": 60,
+            "recall_at_1": 0.75,
+            "hit_at_1": 0.75,
+            "recall_at_5": 0.9833333333333333,
+            "hit_at_5": 0.9833333333333333
+          },
+          "table+text": {
+            "count": 60,
+            "recall_at_1": 0.3277777777777778,
+            "hit_at_1": 0.7,
+            "recall_at_5": 0.7527777777777778,
+            "hit_at_5": 0.9833333333333333
+          },
+          "text": {
+            "count": 60,
+            "recall_at_1": 0.5166666666666667,
+            "hit_at_1": 0.7333333333333333,
+            "recall_at_5": 0.8083333333333333,
+            "hit_at_5": 0.9166666666666666
+          }
+        }
+      },
+      "native_visual": {
+        "overall": {
+          "recall_at_1": 0.1576814058956916,
+          "hit_at_1": 0.2261904761904762,
+          "recall_at_5": 0.24580498866213152,
+          "hit_at_5": 0.36904761904761907
+        },
+        "by_modality": {
+          "image": {
+            "count": 60,
+            "recall_at_1": 0.6944444444444444,
+            "hit_at_1": 0.7166666666666667,
+            "recall_at_5": 0.925,
+            "hit_at_5": 0.9666666666666667
+          },
+          "image+table": {
+            "count": 60,
+            "recall_at_1": 0.21071428571428572,
+            "hit_at_1": 0.43333333333333335,
+            "recall_at_5": 0.4011904761904762,
+            "hit_at_5": 0.8
+          },
+          "image+text": {
+            "count": 60,
+            "recall_at_1": 0.1986111111111111,
+            "hit_at_1": 0.43333333333333335,
+            "recall_at_5": 0.39444444444444443,
+            "hit_at_5": 0.8166666666666667
+          },
+          "table": {
+            "count": 60,
+            "recall_at_1": 0.0,
+            "hit_at_1": 0.0,
+            "recall_at_5": 0.0,
+            "hit_at_5": 0.0
+          },
+          "table+table": {
+            "count": 60,
+            "recall_at_1": 0.0,
+            "hit_at_1": 0.0,
+            "recall_at_5": 0.0,
+            "hit_at_5": 0.0
+          },
+          "table+text": {
+            "count": 60,
+            "recall_at_1": 0.0,
+            "hit_at_1": 0.0,
+            "recall_at_5": 0.0,
+            "hit_at_5": 0.0
+          },
+          "text": {
+            "count": 60,
+            "recall_at_1": 0.0,
+            "hit_at_1": 0.0,
+            "recall_at_5": 0.0,
+            "hit_at_5": 0.0
+          }
+        }
+      },
+      "native_table": {
+        "overall": {
+          "recall_at_1": 0.4237528344671202,
+          "hit_at_1": 0.5714285714285714,
+          "recall_at_5": 0.4237528344671202,
+          "hit_at_5": 0.5714285714285714
+        },
+        "by_modality": {
+          "image": {
+            "count": 60,
+            "recall_at_1": 0.0,
+            "hit_at_1": 0.0,
+            "recall_at_5": 0.0,
+            "hit_at_5": 0.0
+          },
+          "image+table": {
+            "count": 60,
+            "recall_at_1": 0.49404761904761907,
+            "hit_at_1": 1.0,
+            "recall_at_5": 0.49404761904761907,
+            "hit_at_5": 1.0
+          },
+          "image+text": {
+            "count": 60,
+            "recall_at_1": 0.0,
+            "hit_at_1": 0.0,
+            "recall_at_5": 0.0,
+            "hit_at_5": 0.0
+          },
+          "table": {
+            "count": 60,
+            "recall_at_1": 1.0,
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "hit_at_5": 1.0
+          },
+          "table+table": {
+            "count": 60,
+            "recall_at_1": 1.0,
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "hit_at_5": 1.0
+          },
+          "table+text": {
+            "count": 60,
+            "recall_at_1": 0.4722222222222222,
+            "hit_at_1": 1.0,
+            "recall_at_5": 0.4722222222222222,
+            "hit_at_5": 1.0
+          },
+          "text": {
+            "count": 60,
+            "recall_at_1": 0.0,
+            "hit_at_1": 0.0,
+            "recall_at_5": 0.0,
+            "hit_at_5": 0.0
+          }
+        }
+      },
+      "native_hybrid_rrf": {
+        "overall": {
+          "recall_at_1": 0.5090702947845805,
+          "hit_at_1": 0.6571428571428571,
+          "recall_at_5": 0.6582482993197278,
+          "hit_at_5": 0.8380952380952381
+        },
+        "by_modality": {
+          "image": {
+            "count": 60,
+            "recall_at_1": 0.65,
+            "hit_at_1": 0.65,
+            "recall_at_5": 0.8277777777777777,
+            "hit_at_5": 0.8333333333333334
+          },
+          "image+table": {
+            "count": 60,
+            "recall_at_1": 0.4607142857142857,
+            "hit_at_1": 0.9333333333333333,
+            "recall_at_5": 0.7035714285714286,
+            "hit_at_5": 1.0
+          },
+          "image+text": {
+            "count": 60,
+            "recall_at_1": 0.04722222222222222,
+            "hit_at_1": 0.1,
+            "recall_at_5": 0.3986111111111111,
+            "hit_at_5": 0.7833333333333333
+          },
+          "table": {
+            "count": 60,
+            "recall_at_1": 0.95,
+            "hit_at_1": 0.95,
+            "recall_at_5": 1.0,
+            "hit_at_5": 1.0
+          },
+          "table+table": {
+            "count": 60,
+            "recall_at_1": 1.0,
+            "hit_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "hit_at_5": 1.0
+          },
+          "table+text": {
+            "count": 60,
+            "recall_at_1": 0.44722222222222224,
+            "hit_at_1": 0.95,
+            "recall_at_5": 0.5027777777777778,
+            "hit_at_5": 1.0
+          },
+          "text": {
+            "count": 60,
+            "recall_at_1": 0.008333333333333333,
+            "hit_at_1": 0.016666666666666666,
+            "recall_at_5": 0.175,
+            "hit_at_5": 0.25
+          }
+        }
+      }
+    }
+  },
+  "ragtruth": null,
+  "runtime_source_unchanged": false
+}

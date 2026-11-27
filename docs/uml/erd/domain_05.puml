@@ -1,0 +1,261 @@
+@startuml domain_05
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Data domain 5
+hide circle
+entity "agent_runs" as agent_runs #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  user_id : UUID [FK]
+  conversation_id : UUID [FK] ?
+  request_message_id : UUID [FK] ?
+  response_message_id : UUID [FK] ?
+  goal : TEXT
+  route : VARCHAR(30)
+  variant : VARCHAR(20)
+  status : VARCHAR(30)
+  workflow_version : VARCHAR(100)
+  state_version : INTEGER
+  event_sequence : INTEGER
+  state_json : JSONB
+  plan_json : JSONB
+  budget_json : JSONB
+  provenance_json : JSONB
+  trace_id : VARCHAR(100) ?
+  error_code : VARCHAR(100) ?
+  recovery_lease_owner : VARCHAR(160) ?
+  recovery_lease_token : UUID ?
+  recovery_lease_expires_at : DATETIME ?
+  recovery_heartbeat_at : DATETIME ?
+  created_at : DATETIME
+  updated_at : DATETIME
+  completed_at : DATETIME ?
+}
+entity "agent_steps" as agent_steps #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  step_key : VARCHAR(160)
+  sequence : INTEGER
+  agent : VARCHAR(100)
+  objective : TEXT
+  status : VARCHAR(30)
+  attempt : INTEGER
+  input_summary : TEXT ?
+  output_summary : TEXT ?
+  confidence : FLOAT ?
+  provider_used : VARCHAR(50) ?
+  model_used : VARCHAR(160) ?
+  input_tokens : INTEGER
+  output_tokens : INTEGER
+  cost_usd : NUMERIC(12, 6)
+  retry_count : INTEGER
+  lease_owner : VARCHAR(160) ?
+  lease_token : UUID ?
+  lease_expires_at : DATETIME ?
+  heartbeat_at : DATETIME ?
+  error_code : VARCHAR(100) ?
+  created_at : DATETIME
+  started_at : DATETIME ?
+  completed_at : DATETIME ?
+}
+entity "agent_tool_calls" as agent_tool_calls #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  step_id : UUID [FK]
+  tool_name : VARCHAR(120)
+  tool_version : VARCHAR(50)
+  risk : VARCHAR(30)
+  normalized_input_hash : VARCHAR(64)
+  input_json : JSONB
+  output_summary : TEXT ?
+  status : VARCHAR(30)
+  latency_ms : INTEGER
+  input_tokens : INTEGER
+  output_tokens : INTEGER
+  cost_usd : NUMERIC(12, 6)
+  idempotency_key : VARCHAR(64) [UQ]
+  error_code : VARCHAR(100) ?
+  created_at : DATETIME
+  completed_at : DATETIME ?
+}
+entity "agent_evidence" as agent_evidence #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  source_type : VARCHAR(30)
+  modality : VARCHAR(20)
+  document_id : UUID [FK] ?
+  chunk_id : UUID [FK] ?
+  artifact_id : UUID ?
+  title : VARCHAR(500)
+  excerpt : TEXT
+  locator_json : JSONB
+  retrieval_score : FLOAT
+  rerank_score : FLOAT ?
+  provenance_json : JSONB
+  content_hash : VARCHAR(64)
+  access_scope : VARCHAR(160)
+  tool_name : VARCHAR(120)
+  tool_version : VARCHAR(50)
+  created_at : DATETIME
+}
+entity "agent_decisions" as agent_decisions #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  step_id : UUID [FK] ?
+  decision_type : VARCHAR(50)
+  options_json : JSONB
+  selected_option : VARCHAR(50)
+  rationale_summary : TEXT
+  confidence : FLOAT
+  evidence_ids : ARRAY
+  approval_required : BOOLEAN
+  status : VARCHAR(30)
+  idempotency_key : VARCHAR(64) [UQ] ?
+  created_at : DATETIME
+}
+entity "human_approvals" as human_approvals #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  decision_id : UUID [FK]
+  requested_action : TEXT
+  status : VARCHAR(30)
+  resolved_by : UUID [FK] ?
+  execution_job_id : UUID [FK] ?
+  comment : TEXT ?
+  requested_at : DATETIME
+  resolved_at : DATETIME ?
+}
+entity "workflow_outbox" as workflow_outbox #EAF3F8 {
+  event_id : UUID [PK]
+  aggregate_type : VARCHAR(50)
+  aggregate_id : UUID
+  run_id : UUID [FK]
+  step_id : UUID [FK] ?
+  event_type : VARCHAR(60)
+  schema_version : VARCHAR(50)
+  sequence : INTEGER
+  payload_json : JSONB
+  status : VARCHAR(30)
+  attempts : INTEGER
+  available_at : DATETIME
+  published_at : DATETIME ?
+  last_error : TEXT ?
+  created_at : DATETIME
+}
+entity "agent_team_tasks" as agent_team_tasks #EAF3F8 {
+  id : UUID [PK]
+  root_run_id : UUID [FK]
+  task_key : VARCHAR(40) ?
+  requester_id : UUID
+  requested_assignee_id : UUID ?
+  assignee_id : UUID ?
+  title : VARCHAR(160)
+  goal : TEXT
+  expected_output : VARCHAR(1000)
+  depends_on : ARRAY
+  status : VARCHAR(20)
+  phase : VARCHAR(24)
+  reason : VARCHAR(64) ?
+  result_exchange_id : UUID ?
+  result_event_id : UUID ?
+  revision : INTEGER
+  created_at : DATETIME
+  updated_at : DATETIME
+  completed_at : DATETIME ?
+}
+entity "agent_team_task_attempts" as agent_team_task_attempts #EAF3F8 {
+  id : UUID [PK]
+  task_id : UUID [FK]
+  actor_run_id : UUID [FK]
+  attempt : INTEGER
+  lease_token : UUID [UQ]
+  lease_expires_at : DATETIME
+  heartbeat_at : DATETIME
+  status : VARCHAR(20)
+  started_at : DATETIME
+  completed_at : DATETIME ?
+  error_code : VARCHAR(64) ?
+}
+entity "chunks" as chunks #F3F4F6 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "conversations" as conversations #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "documents" as documents #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  category_id : UUID [FK] ?
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "jobs" as jobs #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  document_version_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "messages" as messages #F3F4F6 {
+  id : UUID [PK]
+  conversation_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "study_recommendations" as study_recommendations #F3F4F6 {
+  id : UUID [PK]
+  run_id : UUID [FK] ?
+  decision_id : UUID [FK] ?
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "users" as users #F3F4F6 {
+  id : UUID [PK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workspaces" as workspaces #F3F4F6 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+agent_runs ||--o{ agent_decisions : "run_id -> id / CASCADE"
+agent_steps |o--o{ agent_decisions : "step_id -> id / SET NULL"
+chunks |o--o{ agent_evidence : "chunk_id -> id / SET NULL"
+documents |o--o{ agent_evidence : "document_id -> id / SET NULL"
+agent_runs ||--o{ agent_evidence : "run_id -> id / CASCADE"
+conversations |o--o{ agent_runs : "conversation_id -> id / SET NULL"
+messages |o--o{ agent_runs : "request_message_id -> id / SET NULL"
+messages |o--o| agent_runs : "response_message_id -> id / SET NULL"
+users ||--o{ agent_runs : "user_id -> id / CASCADE"
+workspaces ||--o{ agent_runs : "workspace_id -> id / CASCADE"
+agent_runs ||--o{ agent_steps : "run_id -> id / CASCADE"
+agent_runs ||--o| agent_team_task_attempts : "actor_run_id -> id / CASCADE"
+agent_team_tasks ||--o{ agent_team_task_attempts : "task_id -> id / CASCADE"
+agent_runs ||--o{ agent_team_tasks : "root_run_id -> id / CASCADE"
+agent_runs ||--o{ agent_tool_calls : "run_id -> id / CASCADE"
+agent_steps ||--o{ agent_tool_calls : "step_id -> id / CASCADE"
+agent_decisions ||--o{ human_approvals : "decision_id -> id / CASCADE"
+jobs |o--o{ human_approvals : "execution_job_id -> id / SET NULL"
+users |o--o{ human_approvals : "resolved_by -> id / SET NULL"
+agent_runs ||--o{ human_approvals : "run_id -> id / CASCADE"
+agent_decisions |o--o{ study_recommendations : "decision_id -> id / SET NULL"
+agent_runs |o--o{ study_recommendations : "run_id -> id / SET NULL"
+agent_runs ||--o{ workflow_outbox : "run_id -> id / CASCADE"
+agent_steps |o--o{ workflow_outbox : "step_id -> id / SET NULL"
+legend bottom
+PK: primary key | FK: foreign key | UQ: unique column | ?: nullable
+Composite FK columns stay one constraint. Cross-domain entities are grey.
+JSON/ARRAY IDs are not invented SQL relationships.
+endlegend
+@enduml

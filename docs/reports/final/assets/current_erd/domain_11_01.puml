@@ -1,0 +1,51 @@
+@startuml
+!theme plain
+title Agent riêng, nhóm và kỹ năng
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "agent_definitions" as agent_definitions #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  name : str
+  description : str
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "agent_config_revisions" as agent_config_revisions #EAF3F8 {
+  id : UUID [PK]
+  agent_id : UUID [FK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  revision : INTEGER
+  snapshot_json : JSONB
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "conversation_agent_memberships" as conversation_agent_memberships #EAF3F8 {
+  id : UUID [PK]
+  conversation_id : UUID [FK]
+  agent_id : UUID [FK]
+  workspace_id : UUID [FK]
+  added_by : UUID [FK] ?
+  status : str
+  version : INTEGER
+  .. thuộc tính chi tiết bên dưới ..
+}
+agent_definitions ||--o{ agent_config_revisions : agent_id, workspace_id
+agent_definitions ||--o{ conversation_agent_memberships : agent_id, workspace_id
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem từ điển dữ liệu của miền.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

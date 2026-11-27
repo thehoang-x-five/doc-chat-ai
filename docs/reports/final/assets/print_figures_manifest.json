@@ -1,0 +1,41 @@
+{
+  "scope": "Condensed print views; canonical diagrams contain full detail",
+  "figures": [
+    {
+      "source": "docs/reports/final/assets/print_sources/01_system.puml",
+      "canonical": "docs/uml/01_system_architecture_full.puml",
+      "canonical_sha256": "3b3f123b9cd71192bd96a0733849cfe0cd1be21400412a5292f93a2a524622c8",
+      "minimum_print_font_pt": 10.08
+    },
+    {
+      "source": "docs/reports/final/assets/print_sources/02_chat.puml",
+      "canonical": "docs/uml/surfaces/01_default_chat_architecture.puml",
+      "canonical_sha256": "03a3c0c359f7fe6092793c886440324328a4b66254f1f6948bf56a3e844e3a81",
+      "minimum_print_font_pt": 12.5
+    },
+    {
+      "source": "docs/reports/final/assets/print_sources/03_personal.puml",
+      "canonical": "docs/uml/surfaces/02_personal_agent_architecture.puml",
+      "canonical_sha256": "7aa5d9acdb0a3cee98dcbb2b5e87181deaa0f6c372894d6adca4ecbaa22c219c",
+      "minimum_print_font_pt": 13.17
+    },
+    {
+      "source": "docs/reports/final/assets/print_sources/04_team.puml",
+      "canonical": "docs/uml/surfaces/03_agent_team_architecture.puml",
+      "canonical_sha256": "0979e39c9ae50d36307ceb855b7940739aba8cfcd2a3fe2797067a0d996d5622",
+      "minimum_print_font_pt": 9.0
+    },
+    {
+      "source": "docs/reports/final/assets/print_sources/05_notebook.puml",
+      "canonical": "docs/uml/surfaces/04_notebook_assistant_architecture.puml",
+      "canonical_sha256": "d8e38fc0e2152b629fdb96d994520c7c4d0b855edab1e036f4c76df93363732e",
+      "minimum_print_font_pt": 9.88
+    },
+    {
+      "source": "docs/reports/final/assets/print_sources/06_workflow.puml",
+      "canonical": "docs/uml/07_agent_full_flow.puml",
+      "canonical_sha256": "8b11287f8dfd2b75329220a3d7fccf23012271416396b4b055eaaf3568c14923",
+      "minimum_print_font_pt": 11.47
+    }
+  ]
+}

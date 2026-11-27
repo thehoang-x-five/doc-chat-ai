@@ -1,0 +1,26 @@
+{
+  "product_beta": {
+    "unit": "student; equal learner weight",
+    "students": 118,
+    "metric": "candidate minus baseline Brier; negative favors candidate",
+    "mean": -0.03213800625107501,
+    "ci95": [
+      -0.04307047652999205,
+      -0.018918996255029134
+    ],
+    "seed": 20261127,
+    "resamples": 10000
+  },
+  "logistic_history": {
+    "unit": "student; equal learner weight",
+    "students": 118,
+    "metric": "candidate minus baseline Brier; negative favors candidate",
+    "mean": -0.012796733523581044,
+    "ci95": [
+      -0.022600678524307544,
+      -9.619303222017042e-08
+    ],
+    "seed": 20261127,
+    "resamples": 10000
+  }
+}

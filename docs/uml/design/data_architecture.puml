@@ -1,0 +1,29 @@
+@startuml data_architecture
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam shadowing false
+top to bottom direction
+skinparam legendFontSize 19
+title Dữ liệu và ranh giới nguồn chuẩn
+component "Services và workers\nKiểm owner, workspace, version\nIdempotency và namespace" as S
+rectangle "Các kho có trách nhiệm riêng" as STORES {
+database "PostgreSQL / pgvector\n78 bảng nghiệp vụ\nNguồn / quyền / run / task / kết quả" as PG
+database "MinIO\nBytes gốc / canonical artifacts\nẢnh / tệp / bản xuất" as OBJ
+database "Neo4j / LightRAG\nGraph học liệu theo workspace\nProvenance và publication fence" as KG
+queue "Redis cache\nTTL / invalidation\nKhông là nguồn chuẩn" as CACHE
+queue "Redis broker / Celery\nDispatch / retry\nKhông thay giao dịch nghiệp vụ" as Q
+PG -[hidden]right-> OBJ
+OBJ -[hidden]down-> KG
+KG -[hidden]left-> CACHE
+CACHE -[hidden]down-> Q
+}
+S --> STORES : Kiểm quyền và version tại từng biên
+legend bottom
+Không atomic xuyên PostgreSQL/MinIO/Neo4j.
+Task/attempt có bảng riêng; cache không là nguồn chuẩn.
+Object theo namespace; graph có publication fence.
+Commit dữ liệu chuẩn rồi dispatch công việc nền.
+ERD chi tiết: đủ bảng và khóa theo metadata.
+endlegend
+@enduml

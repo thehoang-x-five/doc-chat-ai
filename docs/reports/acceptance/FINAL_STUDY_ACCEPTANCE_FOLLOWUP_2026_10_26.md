@@ -537,7 +537,7 @@ scanner production và soak/load không thể thay bằng các test phía trên.
 
 **Bằng chứng và giới hạn:**
 
-- Gate cuối [review v3](../../../server/evaluation/results/final_verification_campaign/20261101_to170_review_v3/review.json)
+- Gate cuối [review v3](../../cleanup/ARCHIVE.md#unavailable-a3f72dcd9c53dd2a)
   liên kết từng mã tới receipt và selector; mười mã là chuẩn bị/inventory.
   Đợt tính đầu phát hiện SETUP-03 đã PASS từ trước nên chỉ tăng 24 mã. Giữ review
   cũ; sau kiểm backup ENV-10 mới đủ **25 mã tăng thực**, không tính trùng.
@@ -590,7 +590,7 @@ scanner production và soak/load không thể thay bằng các test phía trên.
 - Các mã mới: `MODEL-05/07/08/10/14/15/16`, `UPLOAD-04/06/12`,
   `PIPE-01/04/07/08/10/13`, `INDEX-01`, `RAG-05/08`, `TOOL-03/06`,
   `MEM-16/17`, `OAUTH-02/07/09/10`, `RESEARCH-01/02`.
-- [Review v2](../../../server/evaluation/results/final_verification_campaign/20261101_to200_review_v2/review.json)
+- [Review v2](../../cleanup/ARCHIVE.md#unavailable-3e46ff741289a57b)
   ánh xạ từng điều kiện gốc tới assertion/receipt và hash source. Hai mã RESEARCH
   chỉ xác nhận đã xác định bài toán, protocol và cách phát biểu đóng góp; không
   phải đã chứng minh tính mới, hiệu quả hay có gold chuyên gia. Danh sách kiểm
@@ -652,7 +652,7 @@ scanner production và soak/load không thể thay bằng các test phía trên.
   `STUDY-09`, `FINAL-05/12`. **210 PASS, 3 FAIL, 7 BLOCKED, 424 NOT_RUN**;
   trong NOT_RUN có 207 mã kiểm một phần. Plan có **644 ID, 210 ô tích, 434 ô
   trống**. Không tính checkbox công việc hoặc số test thành số mã nghiệm thu.
-- [Review từng mã](../../../server/evaluation/results/final_verification_campaign/20261101_to255_review_v1/review.json)
+- [Review từng mã](../../cleanup/ARCHIVE.md#unavailable-36acf5c55904f4e0)
   lưu assertion, phạm vi và hash receipt. Preflight có 74 ứng viên, không có
   nghĩa đã thực thi đủ 74 điều kiện. 27 mã có kiểm bổ sung nhưng vẫn partial.
   FINAL-12 xác nhận kết luận tách ba gate, không phải ba gate đã đạt.

@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:Draft + Evidence ID + quyết định học nếu có;
+:P0 kiểm citation; P1–P3 gọi Critic\nTách claim ổn định, kiểm typed contract;
+:SUPPORTED phải có evidence hợp lệ\nKiểm decision, rationale và approval policy;
+:Lưu checkpoint kiểm chứng an toàn;
+:Nếu cần và đủ ngân sách trọn chu kỳ\nRetrieve/revise rồi kiểm lại mọi claim cuối;
+:Gate: full / partial / refused\nKhông bịa citation; bỏ factual chưa hỗ trợ;
+:Critic từ chối: không phát decision/approval sai\nHết budget chỉ dùng checkpoint đã kiểm;
+:Finalizer atomic trong PostgreSQL\nMessage, citations, run, decision, approval, outbox;
+stop
+legend bottom
+Đường workflow P0–P3, không phải actor tool loop.
+Chỉ phát hành sau commit; lỗi/hủy không giả SAVED thành công.
+endlegend
+@enduml

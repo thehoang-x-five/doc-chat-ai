@@ -1,0 +1,154 @@
+@startuml domain_07
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Data domain 7
+hide circle
+entity "jobs" as jobs #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  document_version_id : UUID [FK] ?
+  type : VARCHAR(20)
+  status : VARCHAR(20)
+  progress : INTEGER
+  step : VARCHAR(100)
+  error_message : TEXT ?
+  config_json : JSONB ?
+  result_json : JSONB ?
+  runtime_metadata_json : JSONB ?
+  idempotency_key : VARCHAR(100) ?
+  celery_task_id : VARCHAR(100) ?
+  attempt : INTEGER
+  max_attempts : INTEGER
+  started_at : DATETIME ?
+  finished_at : DATETIME ?
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "study_quiz_sets" as study_quiz_sets #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  title : VARCHAR(500)
+  source_mode : VARCHAR(50)
+  document_ids : ARRAY ?
+  questions_json : JSONB
+  source_chunks_json : JSONB ?
+  best_score : INTEGER ?
+  last_score : INTEGER ?
+  last_total : INTEGER ?
+  meta_json : JSONB ?
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "study_flashcard_decks" as study_flashcard_decks #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  title : VARCHAR(500)
+  source_mode : VARCHAR(50)
+  document_ids : ARRAY ?
+  cards_json : JSONB
+  source_chunks_json : JSONB ?
+  meta_json : JSONB ?
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "study_artifacts" as study_artifacts #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  artifact_type : VARCHAR(80)
+  title : VARCHAR(500)
+  content_markdown : TEXT
+  source_mode : VARCHAR(50)
+  document_ids : ARRAY ?
+  source_chunks_json : JSONB ?
+  meta_json : JSONB ?
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "ai_usage" as ai_usage #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  job_id : UUID [FK] ?
+  message_id : UUID [FK] ?
+  provider : VARCHAR(50)
+  model : VARCHAR(100)
+  tokens_in : INTEGER
+  tokens_out : INTEGER
+  cost_usd : NUMERIC(12, 6)
+  created_at : DATETIME
+}
+entity "function_calls" as function_calls #EAF3F8 {
+  id : UUID [PK]
+  message_id : UUID [FK] ?
+  workspace_id : UUID [FK]
+  function_name : VARCHAR(255)
+  arguments : JSONB
+  result : JSONB ?
+  status : VARCHAR(50)
+  error_message : TEXT ?
+  execution_time_ms : INTEGER ?
+  created_at : DATETIME
+}
+entity "document_versions" as document_versions #F3F4F6 {
+  id : UUID [PK]
+  document_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "human_approvals" as human_approvals #F3F4F6 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  decision_id : UUID [FK]
+  resolved_by : UUID [FK] ?
+  execution_job_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "messages" as messages #F3F4F6 {
+  id : UUID [PK]
+  conversation_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "users" as users #F3F4F6 {
+  id : UUID [PK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workspace_graph_publications" as workspace_graph_publications #F3F4F6 {
+  workspace_id : UUID [PK,FK]
+  publishing_job_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workspaces" as workspaces #F3F4F6 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+jobs |o--o{ ai_usage : "job_id -> id / SET NULL"
+messages |o--o{ ai_usage : "message_id -> id / SET NULL"
+workspaces ||--o{ ai_usage : "workspace_id -> id / CASCADE"
+messages |o--o{ function_calls : "message_id -> id / SET NULL"
+workspaces ||--o{ function_calls : "workspace_id -> id / CASCADE"
+jobs |o--o{ human_approvals : "execution_job_id -> id / SET NULL"
+users |o--o{ jobs : "created_by -> id / SET NULL"
+document_versions |o--o{ jobs : "document_version_id -> id / SET NULL"
+workspaces ||--o{ jobs : "workspace_id -> id / CASCADE"
+users |o--o{ study_artifacts : "created_by -> id / SET NULL"
+workspaces ||--o{ study_artifacts : "workspace_id -> id / CASCADE"
+users |o--o{ study_flashcard_decks : "created_by -> id / SET NULL"
+workspaces ||--o{ study_flashcard_decks : "workspace_id -> id / CASCADE"
+users |o--o{ study_quiz_sets : "created_by -> id / SET NULL"
+workspaces ||--o{ study_quiz_sets : "workspace_id -> id / CASCADE"
+jobs |o--o{ workspace_graph_publications : "publishing_job_id -> id / SET NULL"
+legend bottom
+PK: primary key | FK: foreign key | UQ: unique column | ?: nullable
+Composite FK columns stay one constraint. Cross-domain entities are grey.
+JSON/ARRAY IDs are not invented SQL relationships.
+endlegend
+@enduml

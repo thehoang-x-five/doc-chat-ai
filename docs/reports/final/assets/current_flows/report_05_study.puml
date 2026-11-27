@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:Chọn loại tác vụ, nguồn/text, ngôn ngữ và model;
+:Chụp cấu hình, kiểm owner/ACL/capacity\nIdempotency trùng trả Job đã có;
+:Commit QUEUED rồi dispatch\nEdit chỉ dispatch sau thay nhánh thành công;
+:Worker khôi phục provider scope của chủ Job\nCheckpoint hợp lệ tránh gọi sinh lại;
+:Retrieve whitelist, fallback Chunk READY\nGhép context trong budget rồi sinh nội dung;
+:Chuẩn hóa loại, ngôn ngữ và nguồn\nSource review; sửa có giới hạn;
+:Không qua gate: ERROR có lý do\nQua gate: lưu artifact/quiz/deck và citation map;
+:DONE và notification; UI đọc lại đúng workspace;
+stop
+legend bottom
+16 loại học liệu; kết quả Job và export media có vòng đời riêng.
+DONE của kịch bản không chứng minh MP4/MP3 đã tồn tại.
+endlegend
+@enduml

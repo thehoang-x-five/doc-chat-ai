@@ -1,0 +1,30 @@
+@startuml
+!theme plain
+title Agent, trạng thái và dấu vết bền vững
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "agent_team_task_attempts" as agent_team_task_attempts #EAF3F8 {
+  id : UUID [PK]
+  task_id : UUID [FK]
+  actor_run_id : UUID [FK]
+  attempt : INTEGER
+  lease_token : UUID [UQ]
+  .. thuộc tính chi tiết bên dưới ..
+}
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem từ điển dữ liệu của miền.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

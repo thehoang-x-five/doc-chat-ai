@@ -1,0 +1,295 @@
+{
+  "schema": "library-live-campaign:v1",
+  "created_at": "2026-11-26T23:43:34.793993+00:00",
+  "model": null,
+  "runtime_source_unchanged": true,
+  "evaluation_session_revoked": true,
+  "source_receipt_sha256": "a8d9667b14e0fd9ad87e22e6dd684e9fae18dbd560fc92f9060cc5043441efab",
+  "raw_receipt_location": "External experiment archive / final-mixed-source-live-v3/live.json",
+  "model_policy": "Auto; not a fixed-model comparative benchmark",
+  "cases": [
+    {
+      "key": "G07-multimodal-erd:chat",
+      "case_id": "G07-multimodal-erd",
+      "surface": "chat",
+      "room_or_page": "012819c0-4753-43c0-8f10-d4487919d2b8",
+      "question": "Quan sát ảnh ERD đính kèm: Loan và Reservation lần lượt nối Copy hay Book? Đối chiếu khóa ngoại trong bảng thiết kế.",
+      "answer": "**Phần có thể xác minh**\n\n| Bảng | Khóa ngoại | Nối tới | Ý nghĩa thiết kế |\n|---|---|---|---|\n| **Loan** | FK **copy_id** → Copy.copy_id | **Copy** | Mỗi phiếu mượn gắn với một bản sao vật lý cụ thể, không gắn trực tiếp book_id [1] |\n| **Reservation** | FK **book_id** → Book.book_id | **Book** | Đặt chỗ theo đầu sách, không theo bản sao cụ thể [1] |",
+      "message_id": "4ba78b70-4f8c-4871-957b-241d50bfed49",
+      "execution": {
+        "run_id": "86bac5f3-230b-4300-a0e4-19b967caa1aa",
+        "status": "completed",
+        "error_code": null,
+        "usage": {
+          "steps": 5,
+          "replans": 1,
+          "cost_usd": 0.148359,
+          "tool_calls": 2,
+          "input_tokens": 19233,
+          "output_tokens": 6044,
+          "provider_usage_calls": 4,
+          "estimated_usage_calls": 0
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 64000,
+          "max_output_tokens": 10000
+        }
+      },
+      "citations": [
+        {
+          "page": 1,
+          "quote": "Structured table profile (computed from all indexed rows):\n- Row count: 24\n- Columns: Entity, Field, Type, Constraint, Meaning\n- Repeated categorical value counts:\n  - Entity: Loan=6, Reservation=5, Book=4, Copy=4, Reader=3, Project=2\n  - Type: UUID=13, text=4, timestamptz=4, enum=2, boolean=1\n  - Constraint: required=8, PK=6, FK Project.project_id=2, FK Book.book_id=2, FK Reader.reader_id=2, optional unique=1, unique required=1, FK Copy.copy_id=1, nullable=1\n\nIndexed table rows:\n| Entity | Fiel",
+          "score": 0.7629446858213648,
+          "content": "Structured table profile (computed from all indexed rows):\n- Row count: 24\n- Columns: Entity, Field, Type, Constraint, Meaning\n- Repeated categorical value counts:\n  - Entity: Loan=6, Reservation=5, Book=4, Copy=4, Reader=3, Project=2\n  - Type: UUID=13, text=4, timestamptz=4, enum=2, boolean=1\n  - Constraint: required=8, PK=6, FK Project.project_id=2, FK Book.book_id=2, FK Reader.reader_id=2, optional unique=1, unique required=1, FK Copy.copy_id=1, nullable=1\n\nIndexed table rows:\n| Entity | Field | Type | Constraint | Meaning |\n|-------------|----------------|-------------|-----------------------|------------------------------------------------|\n| Project | project_id | UUID | PK | Dự án thiết kế thư viện mini |\n| Project | title | text | required | Tên dự án thiết kế |\n| Book | book_id | UUID | PK | Đầu sách |\n| Book | project_id | UUID | FK Project.project_id | Một Project có nhiều Book |\n| Book | title | text | required | Tên đầu sách |\n| Book | isbn | text | optional unique | ISBN nếu có |\n| Copy | copy_id | UUID | PK | Bản sao vật lý |\n| Copy | book_id | UUID | FK Book.book_id | Một Book có nhiều Copy |\n| Copy | barcode | text | unique required | Mã bản sao duy nhất |\n| Copy | status | enum | required | available &#124; on_loan &#124; retired |\n| Reader | reader_id | UUID | PK | Định danh tổng hợp, không có thông tin liên hệ |\n| Reader | project_id | UUID | FK Project.project_id | Phạm vi dự án |\n| Reader | active | boolean | required | Đủ điều kiện mượn khi true |\n| Loan | loan_id | UUID | PK | Một phiếu cho một Copy |\n| Loan | copy_id | UUID | FK Copy.copy_id | Không gắn trực tiếp book_id |\n| Loan | reader_id | UUID | FK Reader.reader_id | Người mượn |\n| Loan | borrowed_at | timestamptz | required | Bắt đầu mượn |\n| Loan | due_at | timestamptz | required | borrowed_at + 14 ngày |\n| Loan | returned_at | timestamptz | nullable | NULL nghĩa là Loan đang mở |\n| Reservation | reservation_id | UUID | PK | Đặt chỗ |\n| Reservation | book_id | UUID | FK Book.book_id | Đặt chỗ đầu sách, không đặt Copy |\n| Reservation | reader_id | UUID | FK Reader.reader_id | Chủ đặt chỗ |\n| Reservation | created_at | timestamptz | required | Thứ tự hàng đợi |\n| Reservation | status | enum | required | active &#124; fulfilled &#124; cancelled |",
+          "locator": {
+            "bbox": {
+              "h": 1,
+              "w": 1,
+              "x": 0,
+              "y": 0
+            },
+            "columns": [],
+            "page_end": 1,
+            "page_start": 1
+          },
+          "chunk_id": "db22cd90-7bfb-42d6-bb0b-1d7204ee2c17",
+          "modality": "table",
+          "page_end": 1,
+          "provenance": [
+            {
+              "bbox": {
+                "h": 1,
+                "w": 1,
+                "x": 0,
+                "y": 0
+              },
+              "parser": "docling",
+              "page_idx": 0,
+              "section_path": [],
+              "source_format": "xlsx"
+            },
+            {
+              "bbox": {
+                "h": 1,
+                "w": 1,
+                "x": 0,
+                "y": 0
+              },
+              "parser": "docling",
+              "block_id": "80eb630fc5b5b4838f2fbbe2",
+              "page_idx": 0,
+              "section_path": [],
+              "source_format": "xlsx"
+            },
+            {
+              "bbox": {
+                "h": 1,
+                "w": 1,
+                "x": 0,
+                "y": 0
+              },
+              "modality": "table",
+              "page_end": 1,
+              "mime_type": null,
+              "object_key": null,
+              "page_start": 1,
+              "artifact_id": "edc9577c-c7a3-561c-8e0e-578721a78baf",
+              "section_path": []
+            }
+          ],
+          "document_id": "66e1d532-f3e5-49bd-8739-818481962e6e",
+          "evidence_id": "0e4168eb-b47d-5dd5-ba07-9bc67a14a94e",
+          "display_index": 1,
+          "document_title": "04_data_dictionary.xlsx"
+        }
+      ],
+      "tasks": [],
+      "screen_checks": {
+        "saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "entities_and_foreign_keys": true,
+        "correct_mapping_needs_manual_review": true,
+        "not_budget_handoff": true,
+        "source_receipt_present": true
+      },
+      "screen_pass": true,
+      "semantic_review": "PENDING",
+      "error_codes": [],
+      "runtime_status": "SCREEN_PASS",
+      "wall_latency_ms": 132229,
+      "publication": {
+        "run_contract": {
+          "schema_version": "public-run:v1",
+          "surface": "chat",
+          "run_id": "86bac5f3-230b-4300-a0e4-19b967caa1aa",
+          "message_id": "4ba78b70-4f8c-4871-957b-241d50bfed49",
+          "status": "completed",
+          "outcome": "answer",
+          "terminal": true,
+          "publication": "committed",
+          "continuation": "none",
+          "cancellation": "unavailable",
+          "error_code": null,
+          "automatic_retry": false
+        },
+        "source_policy": {},
+        "context_usage": {},
+        "model_requested": "auto",
+        "model_used": "claude-opus-4-6-thinking",
+        "prompt_tokens": 19233,
+        "completion_tokens": 6044,
+        "responding_agent_metrics": {},
+        "learning_decision": null,
+        "citations_count": 1,
+        "execution_mode": "multi_agent",
+        "agent_status": "completed",
+        "agent_variant": "p3"
+      }
+    },
+    {
+      "key": "G08-visual-only:chat",
+      "case_id": "G08-visual-only",
+      "surface": "chat",
+      "room_or_page": "09e57e91-2055-47c4-a498-7392c87b22aa",
+      "question": "Đọc ảnh đính kèm: mã nhãn kiểm tra ở góc dưới bên phải là gì? Dòng COPY-DEMO-03 có thể bấm xác nhận mượn không?",
+      "answer": "### Kết quả đọc ảnh\n\n1. **Mã nhãn kiểm tra (Visual inspection marker):** **VIOLET-17** — hiển thị ở dòng in đậm phía dưới cùng của giao diện [2] [1].\n\n2. **Dòng COPY-DEMO-03 — không thể bấm \"Xác nhận mượn\".** [1]\n   - Trạng thái (Status) của bản sao này là **on_loan** [2] [1].\n   - Nút \"Xác nhận mượn\" hiển thị màu **xám nhạt** (disabled), khác biệt rõ so với nút màu xanh teal ở dòng COPY-DEMO-01 [1].\n   - Dòng thông báo bên dưới bảng ghi rõ: *\"COPY-DEMO-03: confirmation disabled because the copy is on loan.\"* [2] [1].\n\n**Tóm lại:** Mã nhãn là **VIOLET-17**, và nút xác nhận mượn ở dòng COPY-DEMO-03 **bị vô hiệu hóa** vì bản sao đang được mượn [1] [2].",
+      "message_id": "c7567eed-4ef0-4ff5-afc7-09e3aaab9ba4",
+      "execution": {
+        "run_id": "ef7d1900-8a9d-47b0-8f0d-9b376c7e2eb0",
+        "status": "completed",
+        "error_code": null,
+        "usage": {
+          "steps": 3,
+          "replans": 0,
+          "cost_usd": 0.055521,
+          "tool_calls": 2,
+          "input_tokens": 9377,
+          "output_tokens": 1826,
+          "provider_usage_calls": 3,
+          "estimated_usage_calls": 0
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 64000,
+          "max_output_tokens": 10000
+        }
+      },
+      "citations": [
+        {
+          "page": null,
+          "quote": "## Phân tích nội dung hiển thị trong ảnh\n\n### Mã nhãn kiểm tra (Visual inspection marker)\n\nỞ phần dưới của ảnh, dòng in đậm ghi rõ:\n\n> **Visual inspection marker: VIOLET-17**\n\nMã nhãn kiểm tra là **VIOLET-17**.\n\n---\n\n### Dòng COPY-DEMO-03 – Có thể bấm \"Xác nhận mượn\" không?\n\n- **Copy:** COPY-DEMO-03\n- **Book:** Practical SQL\n- **Status:** on_loan\n- **Nút \"Xác nhận mượn\":** hiển thị với màu **xám nhạt** (bị vô hiệu hóa / disabled), khác biệt rõ ràng so với nút màu **xanh lá đậm (teal)** ở dòng CO",
+          "score": 1.0,
+          "content": "## Phân tích nội dung hiển thị trong ảnh\n\n### Mã nhãn kiểm tra (Visual inspection marker)\n\nỞ phần dưới của ảnh, dòng in đậm ghi rõ:\n\n> **Visual inspection marker: VIOLET-17**\n\nMã nhãn kiểm tra là **VIOLET-17**.\n\n---\n\n### Dòng COPY-DEMO-03 – Có thể bấm \"Xác nhận mượn\" không?\n\n- **Copy:** COPY-DEMO-03\n- **Book:** Practical SQL\n- **Status:** on_loan\n- **Nút \"Xác nhận mượn\":** hiển thị với màu **xám nhạt** (bị vô hiệu hóa / disabled), khác biệt rõ ràng so với nút màu **xanh lá đậm (teal)** ở dòng COPY-DEMO-01.\n\nBên dưới bảng còn có dòng thông báo:\n\n> COPY-DEMO-03: confirmation disabled because the copy is on loan.\n\n**Kết luận từ nội dung hiển thị:** Nút \"Xác nhận mượn\" ở dòng COPY-DEMO-03 **không thể bấm được** (disabled), vì bản sao đang trong trạng thái cho mượn (on_loan).",
+          "locator": {
+            "columns": []
+          },
+          "chunk_id": "",
+          "modality": "image",
+          "page_end": null,
+          "provenance": [
+            {
+              "source": "user_attachment",
+              "mime_type": "image/png",
+              "image_hash": "97fab2d3c4ecbbf04d1e997a38938969005c291e2ef488cf0e2395e2e7de9953",
+              "raw_image_persisted": false
+            }
+          ],
+          "document_id": "",
+          "evidence_id": "13062400-635f-5e34-9a54-822e9a8d66ed",
+          "display_index": 1,
+          "document_title": "User attached image"
+        },
+        {
+          "page": 1,
+          "quote": "tmpm27szsq_.png\nLIBRARY MINI / Librarian desk\n\nUI-1.2 | Synthetic interface design\n\nReader: READER-DEMO-01 Open loans: 2/3\n\nLoan period: 14 ngày. Fine: chưa quyết định\n\nCopy Book Status Action\n\nCOPY-DEMO-01 Database basics available\n\nCOPY-DEMO-03 Practical SQL on loan Xác nhận mượn\n\nCOPY-DEMO-03: confirmation disabled because the copy is on loan.\n\nVisual inspection marker: VIOLET-17",
+          "score": 0.4802206947256503,
+          "content": "tmpm27szsq_.png\nLIBRARY MINI / Librarian desk\n\nUI-1.2 | Synthetic interface design\n\nReader: READER-DEMO-01 Open loans: 2/3\n\nLoan period: 14 ngày. Fine: chưa quyết định\n\nCopy Book Status Action\n\nCOPY-DEMO-01 Database basics available\n\nCOPY-DEMO-03 Practical SQL on loan Xác nhận mượn\n\nCOPY-DEMO-03: confirmation disabled because the copy is on loan.\n\nVisual inspection marker: VIOLET-17",
+          "locator": {
+            "columns": [],
+            "page_end": 1,
+            "page_start": 1
+          },
+          "chunk_id": "0133207f-e797-4611-9226-7632984b5be8",
+          "modality": "image",
+          "page_end": 1,
+          "provenance": [
+            {
+              "parser": "tesseract",
+              "block_id": "54209319d0d57038574ecd37",
+              "page_idx": 0,
+              "section_path": [],
+              "source_format": "png"
+            },
+            {
+              "modality": "image",
+              "page_end": 1,
+              "mime_type": "image/png",
+              "object_key": "documents/08aa4504-b4e0-467a-929b-3984960a3098/8499b5f5-55ac-4839-8ef2-748635a9381e/08_librarian_mockup.png",
+              "page_start": 1,
+              "artifact_id": "c726c3cb-4cd2-58f2-88d8-cf3b67cb7f21",
+              "section_path": []
+            }
+          ],
+          "document_id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+          "evidence_id": "3c565597-b7e6-5f4b-90c9-7d76360827db",
+          "display_index": 2,
+          "document_title": "08_librarian_mockup.png"
+        }
+      ],
+      "tasks": [],
+      "screen_checks": {
+        "saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "visual_marker": true,
+        "copy_identifier": true,
+        "disabled_state": true,
+        "not_budget_handoff": true,
+        "source_receipt_present": true
+      },
+      "screen_pass": true,
+      "semantic_review": "PENDING",
+      "error_codes": [],
+      "runtime_status": "SCREEN_PASS",
+      "wall_latency_ms": 44108,
+      "publication": {
+        "run_contract": {
+          "schema_version": "public-run:v1",
+          "surface": "chat",
+          "run_id": "ef7d1900-8a9d-47b0-8f0d-9b376c7e2eb0",
+          "message_id": "c7567eed-4ef0-4ff5-afc7-09e3aaab9ba4",
+          "status": "completed",
+          "outcome": "answer",
+          "terminal": true,
+          "publication": "committed",
+          "continuation": "none",
+          "cancellation": "unavailable",
+          "error_code": null,
+          "automatic_retry": false
+        },
+        "source_policy": {},
+        "context_usage": {},
+        "model_requested": "auto",
+        "model_used": "claude-opus-4-6-thinking",
+        "prompt_tokens": 9377,
+        "completion_tokens": 1826,
+        "responding_agent_metrics": {},
+        "learning_decision": null,
+        "citations_count": 2,
+        "execution_mode": "multi_agent",
+        "agent_status": "completed",
+        "agent_variant": "p3"
+      }
+    }
+  ]
+}

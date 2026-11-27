@@ -1,0 +1,46 @@
+@startuml sequence_default_chat
+!theme plain
+skinparam defaultFontName Arial
+skinparam shadowing false
+title Default Chat - capability routing and committed streaming
+actor User
+participant "Chat controller / API" as API
+participant ChatPipeline as Pipeline
+participant "Context / scoped retrieval" as Context
+participant "TurnRuntime / provider" as Model
+participant "Evidence / output review" as Review
+database "PostgreSQL / publication" as DB
+User -> API : Send / Edit, selected model and source IDs
+API -> API : session, workspace, room and turn admission
+API -> DB : acquire writer ownership / branch check
+API -> Pipeline : admitted request and cancellation scope
+Pipeline -> Context : bounded history, authorized memory and sources
+Context --> Pipeline : scoped context
+alt addressed Agent or group
+  Pipeline -> Pipeline : independent actor dispatch (separate sequence)
+else selected fixed research capability
+  Pipeline -> Pipeline : bounded P0-P3 workflow (separate sequence)
+else ordinary Chat
+  alt source-grounded question
+    Pipeline -> Context : retrieve / rerank selected authorized evidence
+    Context --> Pipeline : source-bound evidence
+  else explicit image or supported action
+    Pipeline -> Pipeline : dedicated capability and permission checks
+  else conversational response
+    Pipeline -> Pipeline : use relevant authorized context only
+  end
+  Pipeline -> Model : selected capability, model and remaining budget
+  Model --> Pipeline : bounded output
+  Pipeline -> Review : output safety and evidence policy
+  Review --> Pipeline : supported / partial / limited / refused
+end
+Pipeline -> DB : recheck scope, atomic publication / Edit CAS
+DB --> Pipeline : committed response identity
+Pipeline --> API : saved result and terminal events
+API --> User : response, citations, file actions and final status
+note over API,DB
+Output transport is not permission to publish an obsolete branch.
+Stop requires acknowledgement; callbacks remain session/turn fenced.
+Reconnect reads state/events, never repeats the POST or model call.
+end note
+@enduml

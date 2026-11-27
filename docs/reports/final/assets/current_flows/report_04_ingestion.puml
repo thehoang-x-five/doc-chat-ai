@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:File / URL / YouTube / văn bản\nJWT, workspace, MIME, size, mã độc và SSRF;
+:Lưu gốc, checksum và DocumentVersion\nCommit Job trước dispatch; broker lỗi giữ pending;
+:Worker kiểm version, hủy và xóa\nURL kiểm lại redirect lúc tải;
+:Chọn parser theo loại\nText / ASR timestamp / OCR / PDF-Office cấu trúc;
+:Làm sạch và chuẩn canonical v2\nGiữ block, trang, bbox, sheet/cell, timestamp;
+:Quality gate: không đạt thì FAILED\nKhông xuất bản nguồn chưa đạt;
+:Lưu text, Markdown, structured và ảnh gốc;
+:Commit rồi dispatch index và enrichment\nText/native assets và graph có trạng thái riêng;
+stop
+legend bottom
+Video upload mới bị chặn; YouTube dùng transcript.
+Audio không có waveform embedding; không có native video embedding.
+endlegend
+@enduml

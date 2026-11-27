@@ -26,7 +26,8 @@ MAX_CHECKPOINT_BYTES = 262144
 TTL_SECONDS = 86400
 ENGINE_HASH = hashlib.sha256(b"".join((Path(__file__).parent / name).read_bytes() for name in (
     "actor_execution.py", "actor_wait.py", "actor_approval.py", "adapters/actor_study.py",
-    "team_scheduler.py", "contracts.py"))).hexdigest()
+    "team_scheduler.py", "contracts.py", "actor_recovery.py", "action_journal.py",
+    "team_reuse.py"))).hexdigest()
 
 
 def now():
@@ -59,26 +60,31 @@ class ActorApprovalRequest(BaseModel):
     decision: Literal["approve", "reject"]
 
 
-def capture(actor):
+def capture(actor, *, active=False):
     runtime = actor.runtime
     # A quiescent checkpoint has no unfinished peer/tool or staged media work.
     if (actor.ancestors or runtime.context.request_message_id is None or runtime.context.actor_generation >= 3
             or runtime.group and actor.agent.agent_id != runtime.coordinator.agent_id
             or runtime.context.request_source == "edit_reprocess"
             or runtime.context.web_research_id or runtime.context.has_image or runtime.image_generation_mode
-            or runtime.study_requests or runtime.generated_images
-            or any(row["kind"] == "file" for row in runtime.transcript)
-            or any(item != actor.run_id for item in runtime.open_children)
-            or runtime.team_scheduler and any(task.state != "completed" for task in runtime.team_scheduler.tasks.values())):
+            or runtime.generated_images
+            or not active and (runtime.study_requests or any(row["kind"] == "file" for row in runtime.transcript)
+                or any(item != actor.run_id for item in runtime.open_children)
+                or runtime.team_scheduler and any(task.state != "completed" for task in runtime.team_scheduler.tasks.values()))):
         return None
-    if runtime.team_scheduler and any(not future.done() for future in runtime.team_scheduler.running.values()):
+    if not active and runtime.team_scheduler and any(not future.done() for future in runtime.team_scheduler.running.values()):
         return None
     checkpoint = jsonable_encoder({
         "version": VERSION, "engine_hash": ENGINE_HASH, "actor_run_id": actor.run_id,
-        "actor_context": actor.context.model_copy(update={"actor_resume_token": None, "actor_reply_message_id": None}),
-        "context": runtime.context.model_copy(update={"actor_resume_token": None, "actor_reply_message_id": None}),
+        "actor_context": actor.context.model_copy(update={"actor_resume_token": None,
+            "actor_reply_message_id": actor.context.actor_reply_message_id if active else None}),
+        "context": runtime.context.model_copy(update={"actor_resume_token": None,
+            "actor_reply_message_id": runtime.context.actor_reply_message_id if active else None}),
         "question": runtime.question, "task": actor.task,
         "pending_action": getattr(actor, "pending_approval", None),
+        "actor_files": actor.files, "source_policy": actor.source_policy,
+        "study_requests": runtime.study_requests,
+        "verification": actor.verification.model_dump(mode="json") if actor.verification else None,
         "action_decisions": getattr(runtime, "action_decisions", {}),
         "goal_question": runtime.goal_question, "history": actor.history,
         "visible_evidence": sorted(actor.visible_evidence), "evidence": runtime.evidence,
@@ -89,6 +95,7 @@ def capture(actor):
         "usage": asdict(runtime.tracker.usage),
         "active_seconds": time.monotonic() - runtime.tracker.started,
         "models": runtime.models, "counters": runtime.counters, "child_runs": runtime.child_runs,
+        "root_sequence": runtime.sequence,
         "legacy_delegation": runtime.legacy_delegation,
         "woken": list(runtime.team_scheduler.woken) if runtime.team_scheduler else [],
         "transcript": runtime.transcript, "prior_public_work": runtime.prior_public_work,
@@ -138,6 +145,7 @@ def public_wait(run, wait_id=None):
         "expires_at": record["expires_at"], "automatic_retry": False,
         **({"kind": "approval", "proposed_action": record["proposed_action"], "decision": record.get("decision")}
             if record.get("kind") == "approval" else {}),
+        **({"kind": "recovery", "recovery": record["recovery"]} if record.get("kind") == "recovery" else {}),
     }.items()}
 
 
@@ -233,7 +241,7 @@ async def submit_reply(session, run_id, wait_id, user_id, data):
 
 
 async def submit_decision(session, run_id, wait_id, user_id, data):
-    content = "Approve the proposed Study task." if data.decision == "approve" else "Reject the proposed Study task."
+    content = "Approve the proposed action." if data.decision == "approve" else "Reject the proposed action."
     reply = ActorReplyRequest(expected_revision=data.expected_revision, idempotency_key=data.idempotency_key, content=content)
     return await _submit_response(session, run_id, wait_id, user_id, reply, approval=data)
 
@@ -377,6 +385,7 @@ async def restore(runtime, token):
     runtime.goal_question, runtime.conversation_context = checkpoint["goal_question"], checkpoint["conversation_context"]
     runtime.prior_public_work, runtime.transcript = checkpoint["prior_public_work"], checkpoint["transcript"]
     runtime.models, runtime.counters, runtime.child_runs = checkpoint["models"], checkpoint["counters"], checkpoint["child_runs"]
+    runtime.sequence = checkpoint.get("root_sequence", 0)
     runtime.legacy_delegation = checkpoint["legacy_delegation"]
     runtime.context_bundle = SimpleNamespace(receipt=lambda: checkpoint["context_receipt"], continuation_goal=None)
     runtime.anchor = await runtime.session.get(Message, runtime.context.request_message_id) if runtime.context.request_message_id else None
@@ -387,6 +396,11 @@ async def restore(runtime, token):
         "actor_reply_message_id": str(reply.id)})
     actor.history = [*checkpoint["history"], {"role": "user", "content": reply.content}]
     runtime.action_decisions = checkpoint.get("action_decisions", {})
+    runtime.study_requests = checkpoint.get("study_requests", [])
+    actor.files, actor.source_policy = checkpoint.get("actor_files", []), checkpoint.get("source_policy")
+    if checkpoint.get("verification"):
+        from app.services.agentic.contracts import VerificationResult
+        actor.verification = VerificationResult.model_validate(checkpoint["verification"])
     if record.get("kind") == "approval":
         if record.get("decision") not in {"approve", "reject"}:
             raise ValueError("AGENT_APPROVAL_PAYLOAD_CHANGED")
@@ -403,12 +417,20 @@ async def restore(runtime, token):
         scheduler = runtime.team_scheduler
         scheduler.woken = {UUID(value) for value in checkpoint["woken"]}
         for row in checkpoint["tasks"]:
-            requester = SimpleNamespace(agent=runtime.members[UUID(row["requester_id"])])
+            requester = actor if row["requester_id"] == str(actor.agent.agent_id) else SimpleNamespace(
+                agent=runtime.members[UUID(row["requester_id"])], run_id=actor.run_id,
+                context=actor.context.model_copy(update={"agent_snapshot": runtime.members[UUID(row["requester_id"])]}))
             task = TeamTask(row["id"], row["key"], row["title"], row["task"], row["expected_output"],
                 UUID(row["requested_owner"]) if row["requested_owner"] else None, row["depends_on"], requester,
-                state="completed", owner=UUID(row["owner"]), result=row["result"])
+                state=row["state"], owner=UUID(row["owner"]) if row["owner"] else None, result=row["result"])
             scheduler.tasks[task.id], scheduler.keys[task.key] = task, task.id
         scheduler.contexts = {UUID(key): (history, set(evidence)) for key, (history, evidence) in checkpoint["worker_contexts"].items()}
+        if record.get("kind") == "recovery":
+            from app.services.agentic.actor_recovery import resume_tasks
+            await resume_tasks(runtime, root, actor)
+    if record.get("kind") == "recovery":
+        actor.history.append({"role": "user", "content": "Continue saved work and committed public results. "
+            "Do not repeat an action whose outcome is unknown. No task or provider action has been automatically replayed."})
     await ensure_dispatch_valid(actor.context, runtime.session)
     return actor
 

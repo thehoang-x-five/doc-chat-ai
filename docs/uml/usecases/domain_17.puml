@@ -1,0 +1,26 @@
+@startuml domain_17
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Trợ lý Sổ tay
+left to right direction
+
+actor "Người dùng có quyền trong workspace" as A0
+rectangle "TheDocAI" {
+  usecase "UC-065\nQuản lý trang Sổ tay và phạm vi hội thoại" as UC_065
+  usecase "UC-066\nHỏi theo trang và quản lý luồng trao đổi" as UC_066
+  usecase "UC-067\nHỏi về vùng chọn và neo đoạn văn" as UC_067
+  usecase "UC-068\nChèn, sao chép hoặc xuất câu trả lời" as UC_068
+}
+A0 --> UC_065
+A0 --> UC_066
+A0 --> UC_067
+A0 --> UC_068
+legend bottom
+No inferred include/extend relations. Authorization is enforced by API/services.
+Read use_cases.json for conditions, alternatives and UI availability.
+endlegend
+@enduml

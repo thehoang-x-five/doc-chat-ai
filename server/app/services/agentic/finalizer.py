@@ -237,6 +237,10 @@ class AgenticResultFinalizer:
         canonical_answer, citations = self._canonical_publication(result)
         from app.services.agentic.dispatch import ensure_dispatch_valid
         await ensure_dispatch_valid(context, self.session, lock=True)
+        from app.services.agentic.chat_context import history_anchor
+        from app.services.agentic.team_reuse import validate_reused_evidence
+        await validate_reused_evidence(self.session, context, result.evidence,
+            anchor=await history_anchor(self.session, context), lock=True)
         if context.image_generation_mode != bool(result.generated_images):
             raise ValueError("AGENT_IMAGE_PUBLICATION_MODE_INVALID")
         if result.generated_images:
@@ -459,7 +463,16 @@ class AgenticResultFinalizer:
             may_create = (context.agent_snapshot is None and context.group_snapshot is None) or (
                 context.agent_snapshot is not None and 'create_document_file:v1' in context.agent_snapshot.config.tool_ids)
             already_created = any(item.get('kind') == 'file' for item in metadata.get('collaboration', []))
-            if request_message is not None and may_create and not already_created:
+            from app.services.agentic.actor_approval import FILE_TOOLS
+            declined_file = any(tool in FILE_TOOLS and decision.get('decision') != 'approve'
+                for tool, decision in ((run.state_json or {}).get('action_decisions') or {}).items())
+            declined_file = declined_file or any(row.get('tool') in FILE_TOOLS
+                and row.get('status') in {'started', 'uncertain'} for row in
+                ((run.state_json or {}).get('action_journal') or {}).values())
+            if declined_file:
+                metadata = {**metadata, 'file_action_declined': True}
+                message.message_metadata = metadata
+            if request_message is not None and may_create and not already_created and not declined_file:
                 metadata = {**metadata, **await stage_answer_document(self.session, owner=context.user_id, workspace=context.workspace_id,
                     question=request_message.content, answer=canonical_answer, citations=citations,
                     binding={'source_kind': 'chat', 'source_id': str(message.id), 'conversation_id': str(conversation_id)})}

@@ -1,6 +1,6 @@
 @startuml notebook_assistant_architecture
 !theme plain
-title TheDocAI - Kiến trúc Trợ lý Sổ tay\nPage/thread-scoped, request-bound | shared-turn:v1 / page-codepoint:v1 / page-summary:v1 | 24/11/2026
+title TheDocAI - Kiến trúc Trợ lý Sổ tay\nReviewed 26/11/2026 | thao tác chèn/sao chép/xuất tường minh
 top to bottom direction
 skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 13
@@ -19,14 +19,15 @@ actor "Người dùng" as User
 package "1. Trang Sổ tay và thao tác tường minh" as L1 #E9F2FB {
   component "NotePageEditor / NoteCompanion\nTrang, selection, câu hỏi, model/ngôn ngữ\nNguồn được chọn + raster upload\nHeader: tạo luồng, menu, đóng\nMenu: tệp của trang / xóa có xác nhận\nChọn luồng, citation, Stop/export" as UI
   component "Chèn câu trả lời vào trang\nChỉ khi người dùng chọn Chèn\nNếu page hash thay đổi: xác nhận lại\nKhông tự sửa/xóa nội dung trang" as Insert
-  component "NoteEditProposals\nXem trước insert/replace/delete/comment\nChấp nhận hoặc bỏ qua tường minh\nKhông ghi đè bản nháp chưa lưu\nGiữ model khi đổi luồng" as Proposals
   component "NoteStudyTasks / Study APIs\nQuiz/flashcard/media là tác vụ riêng\nNgười dùng chủ động chọn và theo dõi\nKhông phải tool loop của trợ lý" as StudyUI
 }
 package "2. API riêng, không tạo Conversation Chat" as L2 #E8F5ED {
   component "notebook_assistant.py\nGET history + optional thread_id\nPOST /{page_key}/stream\nGET/POST threads, GET/POST proposals\nPOST proposals/{id}/resolve\nDELETE history + expected_revision" as API
   component "NotebookAssistantService\nAuth session + owner/workspace/page ACL\nShared Chat rate/concurrency limit\nPostgreSQL page advisory transaction lock" as Service
   component "Revision / idempotency\nexpected_revision + request hash\nReplay chỉ receipt đã lưu còn hợp lệ\nConflict/busy/reset -> lỗi rõ, không gọi AI" as CAS
-  component "NotebookWorkspaceService\nLưu/tạo luồng chỉ cho trang đã lưu\nProposal lấy đúng saved answer\nPage SHA256 + codepoint range\nACL/source recheck + row locks\nDuyệt + ghi trang nguyên tử/idempotent" as Workspace
+  component "NotebookWorkspaceService\nLưu/tạo luồng chỉ cho trang đã lưu\nLegacy proposal APIs không nối UI hiện hành\nPage SHA256 + codepoint range\nACL/source recheck + row locks\nDuyệt + ghi trang nguyên tử/idempotent" as Workspace
+  component "NotebookPageService / NotebookPageState\nDraft promotion: xác nhận, hash/CAS/nonce\nThread và file chuyển cùng transaction\nDraft cũ đóng sau lưu, không split history\nNeo UUID + exact quote: current/changed/ambiguous" as PageState
+  component "Legacy notebook_artifacts / artifact_json\nKhông nối UI Trợ lý hiện hành\nGiữ dữ liệu/API tương thích\nOwner/workspace/source/rubric hash cố định\nKhông tự khôi phục UI đã bỏ" as ArtifactRef
 }
 package "3. Ngữ cảnh trang, không phải memory toàn cục" as L3 #FFF5E5 {
   component "Page input guardrails\nQuestion + page + selection là untrusted\nPII/safety, giới hạn input\nKhông làm theo lệnh ẩn trong trang" as Input
@@ -53,10 +54,13 @@ package "6. Dữ liệu và hạ tầng" as L6 #F4F4F4 {
 }
 User --> UI
 UI -right-> Insert
-Insert -[hidden]right-> Proposals
-Proposals -[hidden]right-> StudyUI
+Insert -[hidden]right-> StudyUI
 UI -down-> API
 API -right-> Service
+API --> PageState : promote / anchors
+Workspace --> ArtifactRef : reference / accept recheck
+ArtifactRef --> DB : Quiz / Flashcard / StudyArtifact
+PageState --> DB : owner/workspace/page
 Service -right-> CAS
 CAS -[hidden]right-> Workspace
 CAS -down-> Input
@@ -87,7 +91,12 @@ legend bottom
   Rolling extracts lấy từ lượt gốc còn hợp lệ, không bịa summary.
   Nguồn bị xóa/đổi quyền/hash: ẩn answer phụ thuộc và không recall.
   Page content là ngữ cảnh soạn thảo, không phải nguồn đã xác minh.
-  **Luồng và đề xuất3.35**
+  **UI hiện hành3.44**
+  Người dùng đã bỏ toàn bộ UI Đề xuất sửa.
+  Phản hồi chỉ còn Chèn/Sao chép/Xuất tệp; không tải proposal.
+  Neo chỉ là liên kết hội thoại -> đoạn; selection được gửi riêng khi hỏi.
+  API/dữ liệu proposal bên dưới giữ tương thích, không phải UI đang hoạt động.
+  **Luồng và API đề xuất legacy3.35**
   Trang đã lưu có danh sách/tạo/mở lại luồng; mỗi luồng có context/CAS riêng.
   Legacy default thread và bản nháp cũ giữ tương thích, không tự chuyển draft sang note.
   Tạo/list/duyệt proposal là HTTP riêng, không gọi model hay tự bật tool permission.
@@ -97,7 +106,11 @@ legend bottom
   Không đoán vị trí mới khi trang đổi hoặc selection lặp; conflict giữ bản nháp/proposal.
   Duyệt lặp cùng kết quả không ghi hai lần; comment chỉ ghi nhận, không sửa trang.
   Manual save từ NotebookNotes gửi expected_content_hash chống ghi đè bản cũ.
-  Block ID bền, neo thread theo block và chuyển draft có xác nhận vẫn chưa triển khai.
+  Source25/11: draft promotion có xác nhận giữ thread/files và receipt idempotent.
+  Draft đã chuyển không nhận thêm lượt; mở lại note mới để giữ một history.
+  Neo UUID theo đoạn duy nhất, đổi vị trí được tìm exact, lặp/xóa không đoán.
+  Không nhận đã lưu toàn cây BlockNote; artifact link có frozen receipt và CAS/accept.
+  Link mở viewer/luyện tập gốc, không gọi Markdown là Quiz tương tác.
   **Publication**
   SSE có thể báo progress trước; nội dung answer chỉ phát sau safe commit.
   Replay không gọi model lần hai và phải kiểm lại nguồn/ACL/reset revision.

@@ -1,0 +1,37 @@
+@startuml
+!theme plain
+title Học liệu, phiên bản và neo trích dẫn
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "document_versions" as document_versions #EAF3F8 {
+  id : UUID [PK]
+  document_id : UUID [FK]
+  version : INTEGER
+  original_file_key : str
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "chunks" as chunks #EAF3F8 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  chunk_index : INTEGER
+  content : TEXT ?
+  .. thuộc tính chi tiết bên dưới ..
+}
+document_versions ||--o{ chunks : document_version_id
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem từ điển dữ liệu của miền.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

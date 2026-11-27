@@ -7,6 +7,19 @@ export interface NoteProposal {
   base_hash?: string; start?: number; end?: number; original?: string; replacement?: string;
   status: 'pending' | 'accepted' | 'rejected' | 'unavailable'; result_hash?: string | null;
   created_at?: string; resolved_at?: string | null; anchor_version?: 'page-codepoint:v1';
+  artifact?: { version: 'notebook-artifact-ref:v1'; kind: 'quiz' | 'flashcards' | 'artifact'; id: string; title: string; href: string; resource_hash: string } | null;
+}
+
+export function notebookLearningLink(href: string, workspaceId?: string): string | null {
+  if (!workspaceId || !href.startsWith('/learning?')) return null;
+  const url = new URL(href, 'https://notebook.invalid');
+  const keys = [...url.searchParams.keys()];
+  const kind = ['quiz', 'deck', 'artifact'].filter(key => url.searchParams.has(key));
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (url.origin !== 'https://notebook.invalid' || url.pathname !== '/learning' || url.hash || kind.length !== 1 || keys.length !== 2
+    || !keys.every(key => key === 'workspace_id' || key === kind[0]) || url.searchParams.get('workspace_id') !== workspaceId
+    || !uuid.test(url.searchParams.get(kind[0]) || '')) return null;
+  return url.pathname + url.search;
 }
 
 // Python offsets count Unicode codepoints, not JavaScript's UTF-16 code units.

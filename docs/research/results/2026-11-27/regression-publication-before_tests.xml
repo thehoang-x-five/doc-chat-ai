@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="6" time="16.723" timestamp="2026-11-26T18:37:39.724378+00:00" hostname="466a3dfe7631"><testcase classname="publication_regression_test" name="test_supported_facts_keep_trailing_citations_and_bold_content[A Reader can borrow 3 copies for 14 days. [1]]" time="0.497"><failure message="assert False&#10; +  where False = all(&lt;generator object test_supported_facts_keep_trailing_citations_and_bold_content.&lt;locals&gt;.&lt;genexpr&gt; at 0x7e65ba6fc9e0&gt;)">draft = 'A Reader can borrow 3 copies for 14 days. [1]'
+
+    @pytest.mark.parametrize("draft", [
+        "A Reader can borrow 3 copies for 14 days. [1]",
+        "**A Reader can borrow 3 copies for 14 days [1].**",
+        "A Reader can borrow 3 copies. [1] The loan term is 14 days. [1]",
+        "A Reader can borrow 3 copies. [1][1] The loan term is 14 days [1].",
+    ])
+    def test_supported_facts_keep_trailing_citations_and_bold_content(draft):
+        evidence = sources()
+        claims = CriticVerificationAgent.draft_claims(draft, evidence)
+        assert claims, "Formatting must not erase factual claims"
+&gt;       assert all(claim.evidence_ids == [evidence[0].id] for claim in claims)
+E       assert False
+E        +  where False = all(&lt;generator object test_supported_facts_keep_trailing_citations_and_bold_content.&lt;locals&gt;.&lt;genexpr&gt; at 0x7e65ba6fc9e0&gt;)
+
+publication_regression_test.py:29: AssertionError</failure></testcase><testcase classname="publication_regression_test" name="test_supported_facts_keep_trailing_citations_and_bold_content[**A Reader can borrow 3 copies for 14 days [1].**]" time="0.006"><failure message="AssertionError: Formatting must not erase factual claims&#10;assert []">draft = '**A Reader can borrow 3 copies for 14 days [1].**'
+
+    @pytest.mark.parametrize("draft", [
+        "A Reader can borrow 3 copies for 14 days. [1]",
+        "**A Reader can borrow 3 copies for 14 days [1].**",
+        "A Reader can borrow 3 copies. [1] The loan term is 14 days. [1]",
+        "A Reader can borrow 3 copies. [1][1] The loan term is 14 days [1].",
+    ])
+    def test_supported_facts_keep_trailing_citations_and_bold_content(draft):
+        evidence = sources()
+        claims = CriticVerificationAgent.draft_claims(draft, evidence)
+&gt;       assert claims, "Formatting must not erase factual claims"
+E       AssertionError: Formatting must not erase factual claims
+E       assert []
+
+publication_regression_test.py:28: AssertionError</failure></testcase><testcase classname="publication_regression_test" name="test_supported_facts_keep_trailing_citations_and_bold_content[A Reader can borrow 3 copies. [1] The loan term is 14 days. [1]]" time="0.009"><failure message="assert False&#10; +  where False = all(&lt;generator object test_supported_facts_keep_trailing_citations_and_bold_content.&lt;locals&gt;.&lt;genexpr&gt; at 0x7e65ba771cb0&gt;)">draft = 'A Reader can borrow 3 copies. [1] The loan term is 14 days. [1]'
+
+    @pytest.mark.parametrize("draft", [
+        "A Reader can borrow 3 copies for 14 days. [1]",
+        "**A Reader can borrow 3 copies for 14 days [1].**",
+        "A Reader can borrow 3 copies. [1] The loan term is 14 days. [1]",
+        "A Reader can borrow 3 copies. [1][1] The loan term is 14 days [1].",
+    ])
+    def test_supported_facts_keep_trailing_citations_and_bold_content(draft):
+        evidence = sources()
+        claims = CriticVerificationAgent.draft_claims(draft, evidence)
+        assert claims, "Formatting must not erase factual claims"
+&gt;       assert all(claim.evidence_ids == [evidence[0].id] for claim in claims)
+E       assert False
+E        +  where False = all(&lt;generator object test_supported_facts_keep_trailing_citations_and_bold_content.&lt;locals&gt;.&lt;genexpr&gt; at 0x7e65ba771cb0&gt;)
+
+publication_regression_test.py:29: AssertionError</failure></testcase><testcase classname="publication_regression_test" name="test_supported_facts_keep_trailing_citations_and_bold_content[A Reader can borrow 3 copies. [1][1] The loan term is 14 days [1].]" time="0.008"><failure message="assert False&#10; +  where False = all(&lt;generator object test_supported_facts_keep_trailing_citations_and_bold_content.&lt;locals&gt;.&lt;genexpr&gt; at 0x7e65ba772260&gt;)">draft = 'A Reader can borrow 3 copies. [1][1] The loan term is 14 days [1].'
+
+    @pytest.mark.parametrize("draft", [
+        "A Reader can borrow 3 copies for 14 days. [1]",
+        "**A Reader can borrow 3 copies for 14 days [1].**",
+        "A Reader can borrow 3 copies. [1] The loan term is 14 days. [1]",
+        "A Reader can borrow 3 copies. [1][1] The loan term is 14 days [1].",
+    ])
+    def test_supported_facts_keep_trailing_citations_and_bold_content(draft):
+        evidence = sources()
+        claims = CriticVerificationAgent.draft_claims(draft, evidence)
+        assert claims, "Formatting must not erase factual claims"
+&gt;       assert all(claim.evidence_ids == [evidence[0].id] for claim in claims)
+E       assert False
+E        +  where False = all(&lt;generator object test_supported_facts_keep_trailing_citations_and_bold_content.&lt;locals&gt;.&lt;genexpr&gt; at 0x7e65ba772260&gt;)
+
+publication_regression_test.py:29: AssertionError</failure></testcase><testcase classname="publication_regression_test" name="test_trailing_citation_does_not_authorize_the_following_uncited_fact" time="0.009"><failure message="assert set() == {1}&#10;  &#10;  Extra items in the right set:&#10;  1&#10;  Use -v to get more diff">def test_trailing_citation_does_not_authorize_the_following_uncited_fact():
+        evidence = sources()
+        claims = CriticVerificationAgent.draft_claims(
+            "A Reader can borrow 3 copies. [1] The fine is 999 dollars.", evidence)
+        assert len(claims) == 2
+&gt;       assert citation_indices(claims[0].text) == {1}
+E       assert set() == {1}
+E         
+E         Extra items in the right set:
+E         1
+E         Use -v to get more diff
+
+publication_regression_test.py:44: AssertionError</failure></testcase><testcase classname="publication_regression_test" name="test_bold_unsupported_fact_is_not_hidden_from_the_critic" time="0.003"><failure message="assert 0 == 1&#10; +  where 0 = len([])">def test_bold_unsupported_fact_is_not_hidden_from_the_critic():
+        claims = CriticVerificationAgent.draft_claims("**The fine is 999 dollars.**", sources())
+&gt;       assert len(claims) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+publication_regression_test.py:51: AssertionError</failure></testcase></testsuite></testsuites>

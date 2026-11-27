@@ -1,0 +1,26 @@
+@startuml domain_15
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Nhóm Agent
+left to right direction
+
+actor "Người dùng có quyền trong workspace" as A0
+rectangle "TheDocAI" {
+  usecase "UC-059\nTạo nhóm và cấu hình trưởng nhóm, thành viên" as UC_059
+  usecase "UC-060\nPhân công và thực thi nhiệm vụ phụ thuộc" as UC_060
+  usecase "UC-061\nTrao đổi giữa các thành viên và tổng hợp kết quả" as UC_061
+  usecase "UC-062\nTheo dõi nhiệm vụ và kết quả thành viên" as UC_062
+}
+A0 --> UC_059
+A0 --> UC_060
+A0 --> UC_061
+A0 --> UC_062
+legend bottom
+No inferred include/extend relations. Authorization is enforced by API/services.
+Read use_cases.json for conditions, alternatives and UI availability.
+endlegend
+@enduml

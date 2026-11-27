@@ -1,0 +1,26 @@
+{
+  "root": "C:\\Users\\THINKPAD\\Documents\\GitHub\\doc-chat-ai",
+  "archive": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Submission_Backup_2026_11_26\\source_cleanup_20261126\\files",
+  "runtime_source_unchanged": true,
+  "runtime_files_verified": 682,
+  "git_index_changed": false,
+  "index_sha256": "44fedd00b43bdfd675c5474686b5a8ef91a570439f4ee5c79b669ec9bc646ba6",
+  "file_count": 69843,
+  "bytes": 5976278150,
+  "documents_restored": 2705,
+  "document_retirement": "Deferred: user requires selective in-place updates, not bulk removal",
+  "bulk_verification": "Same-volume atomic directory rename, not per-file content hashing",
+  "applied_at_utc": "2026-11-26T13:26:27.070266+00:00",
+  "categories": {
+    "development_tests_or_evaluation": 62857,
+    "obsolete_test_or_upstream_release_configuration": 6,
+    "generated_test_or_cache_output": 6805,
+    "legacy_upstream_readme_illustration": 2,
+    "frontend_test_or_browser_harness": 62,
+    "development_test_or_document_generator": 76,
+    "old_local_log": 2,
+    "unapplied_historical_draft": 8,
+    "legacy_debug_or_management_script": 25
+  },
+  "locked_files_preserved": []
+}

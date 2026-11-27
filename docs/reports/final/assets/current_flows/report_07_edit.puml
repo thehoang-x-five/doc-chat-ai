@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:PUT edit: ACL, USER target, rate limit\nGiữ cùng writer lock như Send;
+:Chụp ID nhánh; giữ nội dung cũ khi sinh\nHistory trước target, bỏ summary tương lai;
+:Pipeline dùng flush-only/edit_staged\nKhông dispatch Study hoặc tác dụng phụ sớm;
+:Giữ SAVED tới khi biết terminal hợp lệ;
+:Lỗi/hủy/disconnect: rollback, giữ nhánh cũ\nKhông thêm bubble thành công hoặc lỗi thứ hai;
+:Thành công: CAS snapshot và staging\nXung đột thì rollback, không thay nhánh;
+:Sửa USER, xóa nhánh cũ, prune summary\nCommit answer/citation/run/outbox/Job cùng transaction;
+:Sau commit dispatch và phát SAVED/DONE\nUI nạp history chuẩn; finally trả khóa/scope;
+stop
+legend bottom
+DONE riêng lẻ không đủ điều kiện thay nhánh.
+Không tự hồi phục Edit như P3 non-edit.
+endlegend
+@enduml

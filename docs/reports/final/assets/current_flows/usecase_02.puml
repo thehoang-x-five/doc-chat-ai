@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title Workspace
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-008\nTạo, chọn và xem tổng quan\nworkspace" as UC_008
+  usecase "UC-009\nQuản lý cấu hình và vòng đời\nworkspace" as UC_009
+  usecase "UC-010\nQuản lý thành viên và vai trò\nworkspace" as UC_010
+}
+U -- UC_008
+U -- UC_009
+U -- UC_010
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

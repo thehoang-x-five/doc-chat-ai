@@ -1,0 +1,24 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam shadowing false
+start
+:ExecutionContext, AgentRun\nRoot budget và tool registry;
+:Coordinator tạo typed plan\nPlanValidator, DagScheduler;
+fork
+  :EvidenceAgent\nNguồn đúng ACL, locator, hash;
+fork again
+  :LearningDecision khi cần\nHồ sơ đúng người / workspace;
+  :Rank action hoặc diagnostic\nKhông suy mastery khi thiếu dữ liệu;
+end fork
+:Merge evidence, draft có nguồn;
+:Critic kiểm claim / citation\nRationale và decision issues;
+if (Đạt hợp đồng công bố?) then (Có)
+  :Recheck, commit answer / decision;
+else (Không)
+  :Sửa hữu hạn rồi kiểm lại\nHoặc partial / từ chối an toàn;
+endif
+:Sự kiện, usage và kết quả đã lưu;
+stop
+@enduml

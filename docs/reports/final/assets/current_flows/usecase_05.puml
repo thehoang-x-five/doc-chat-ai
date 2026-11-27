@@ -1,0 +1,19 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title Agent
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-021\nTheo dõi tiến trình và kiểm chứng\nđa tác tử" as UC_021
+  usecase "UC-022\nPhê duyệt hành động học tập do\nAgent đề xuất" as UC_022
+}
+U -- UC_021
+U -- UC_022
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

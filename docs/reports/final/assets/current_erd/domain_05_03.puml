@@ -1,0 +1,47 @@
+@startuml
+!theme plain
+title Agent, trạng thái và dấu vết bền vững
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "human_approvals" as human_approvals #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  decision_id : UUID [FK]
+  resolved_by : UUID [FK] ?
+  execution_job_id : UUID [FK] ?
+  requested_action : TEXT
+  status : str
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "workflow_outbox" as workflow_outbox #EAF3F8 {
+  event_id : UUID [PK]
+  run_id : UUID [FK]
+  step_id : UUID [FK] ?
+  aggregate_type : str
+  aggregate_id : UUID
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "agent_team_tasks" as agent_team_tasks #EAF3F8 {
+  id : UUID [PK]
+  root_run_id : UUID [FK]
+  task_key : str ?
+  requester_id : UUID
+  .. thuộc tính chi tiết bên dưới ..
+}
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem từ điển dữ liệu của miền.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

@@ -40,7 +40,7 @@ export function GeneratedFilesPanel({ workspaceId, pageKey, conversationId, agen
     queryFn: () => apiClient.getWorkspaceImages(workspaceId, conversationId, agentId) });
   const content = useQuery({ queryKey: ['generated-file-content', ...key, selectedFile?.id], enabled: Boolean(user && selectedFile),
     staleTime: 0, gcTime: 0, retry: false, queryFn: () => apiClient.getStudyArtifact(selectedFile!.id) });
-  const origin = (file: GeneratedFile) => `${file.source_kind === 'notebook' || file.page_key ? (vi ? 'Sổ tay' : 'Notebook') : (vi ? 'Hội thoại' : 'Conversation')} · ${file.source_title || file.page_key || (vi ? 'Chưa có tên' : 'Untitled')}`;
+  const origin = (file: GeneratedFile) => `${file.source_kind === 'internal_research' ? (vi ? 'Nghiên cứu nội bộ' : 'Internal research') : file.source_kind === 'notebook' || file.page_key ? (vi ? 'Sổ tay' : 'Notebook') : (vi ? 'Hội thoại' : 'Conversation')} · ${file.source_title || file.page_key || (vi ? 'Chưa có tên' : 'Untitled')}`;
   const openConversation = (id: string, messageId?: string) => {
     if (messageId) localStorage.setItem('scrollToMessageId', messageId);
     onConversation?.(id); onClose?.();

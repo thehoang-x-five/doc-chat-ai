@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:Nạp kết quả đúng workspace; bỏ response stale;
+:Quiz: answers + idempotency key\nKhóa, kiểm số lượng/index, chấm theo DB;
+:Lưu attempt, observation và mastery một lần\nCùng key khác answers bị từ chối;
+:Flashcard: Known/Review theo key\nLưu lịch; reset cả lịch thẻ và next_review_at;
+:Artifact: renderer theo loại\nChecklist/tiến độ được lưu bền vững;
+:Lưu sổ học tập type=study hoặc xuất theo quyền;
+:Cancel tại checkpoint; retry còn attempt/capacity\nXóa terminal và kiểm namespace từng item;
+:Invalidate đúng workspace, không ghi vào trang mới;
+stop
+legend bottom
+Quiz tự học không phải hệ thống coi thi.
+Điểm tổng do client cũ gửi không thay kết quả chấm phía server.
+endlegend
+@enduml

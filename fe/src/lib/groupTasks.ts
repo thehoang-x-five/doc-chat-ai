@@ -82,6 +82,10 @@ export function groupTaskTurns(messages: TaskMessage[], participants: AgentIdent
     let state: TaskState = message.isLocalStreaming || message.status === 'pending' ? 'thinking' : 'not_recorded';
     const terminal = [...events].reverse().find(event => event.event_type === 'completed' || event.event_type === 'failed');
     if (meta.agent_status === 'completed' || terminal?.event_type === 'completed') state = 'completed';
+    const contract = meta.run_contract;
+    if (contract && typeof contract === 'object' && 'schema_version' in contract && contract.schema_version === 'public-run:v1'
+        && 'outcome' in contract && contract.outcome === 'budget_handoff'
+        && 'terminal' in contract && contract.terminal === true && state === 'completed') state = 'deferred';
     if (meta.agent_status === 'waiting_human') state = 'waiting_human';
     if (meta.agent_status === 'failed' || terminal?.event_type === 'failed' || message.status === 'error') state = 'failed';
     if (message.status === 'cancelled') state = 'cancelled';
@@ -102,6 +106,7 @@ export function groupTaskTurns(messages: TaskMessage[], participants: AgentIdent
       if (taskState === 'completed' && !answer) taskState = 'not_recorded';
       if (answer) taskState = answer.kind === 'question' ? 'waiting_human' : 'completed';
       else if (state === 'failed' || state === 'cancelled') taskState = state;
+      else if (state === 'deferred' && activeStates.has(taskState)) taskState = 'deferred';
       else if (state === 'completed' && activeStates.has(taskState)) taskState = 'not_recorded';
       return { id: assignment.id, assignment, assignee, title: details?.title, expectedOutput: details?.expected_output,
         dependsOn: details?.depends_on || [], reason: details?.reason || undefined,
@@ -113,7 +118,7 @@ export function groupTaskTurns(messages: TaskMessage[], participants: AgentIdent
           tool: typeof event.payload.tool === 'string' ? event.payload.tool : undefined })) } satisfies TeamTask;
     });
     turns.push({ id: message.id, runId: meta.agent_run_id, goal, lead: meta.group_coordinator || coordinator,
-      state, answer: state === 'completed' ? message.content : '', tasks });
+      state, answer: state === 'completed' || state === 'deferred' ? message.content : '', tasks });
   }
   return turns.reverse();
 }

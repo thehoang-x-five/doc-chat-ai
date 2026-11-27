@@ -842,7 +842,7 @@ class AgenticWorkflowExecution:
             return f"{text} {markers}"
 
         sections.append(
-            f"**{labels[0]}**\n"
+            f"### {labels[0]}\n"
             + "\n".join(
                 f"- {cited_fact(text, indices)}"
                 for text, indices in facts
@@ -850,7 +850,7 @@ class AgenticWorkflowExecution:
         )
         if limitations:
             sections.append(
-                f"**{labels[1]}**\n"
+                f"### {labels[1]}\n"
                 + "\n".join(
                     f"- {cited_fact(text, indices) if indices else text}"
                     for text, indices in limitations
@@ -858,7 +858,7 @@ class AgenticWorkflowExecution:
             )
         if recommendations:
             sections.append(
-                f"**{labels[2]}**\n"
+                f"### {labels[2]}\n"
                 + "\n".join(
                     f"- {cited_fact(text, indices) if indices else text}"
                     for text, indices in recommendations
@@ -1674,7 +1674,14 @@ class AgenticWorkflowExecution:
                 tool_results.append((
                     "analyze_attached_image:v1",
                     image_result,
-                    f"image:{image_tool_input.get('image_hash', '')}",
+                    self._hash(json.dumps({
+                        "run_id": str(self.context.run_id),
+                        "user_id": str(self.context.user_id),
+                        "workspace_id": str(self.context.workspace_id),
+                        "step_key": evidence_step.step_key,
+                        "tool": "analyze_attached_image:v1",
+                        "input": image_tool_input,
+                    }, sort_keys=True, separators=(",", ":"))),
                     image_tool_input,
                 ))
                 evidence = evidence_agent._merge(bundle.evidence, image_result.evidence)[:self.top_k]

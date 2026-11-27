@@ -48,6 +48,22 @@
 .learning-profile-section > summary:focus-visible, .learning-profile-topic > summary:focus-visible { outline: 1px solid hsl(var(--ring)); outline-offset: 1px; }
 .learning-profile-section > summary:hover, .learning-profile-topic > summary:hover { color: hsl(var(--primary)); }
 .learning-profile-section-body { padding-top: 10px; }
+.learning-journey { margin-top: 20px; font-size: 12px; }
+.learning-profile-body .learning-journey > h3 { margin-bottom: 0; }
+.learning-journey-goal { margin: 0 0 6px; overflow-wrap: anywhere; }
+.learning-journey-module { margin-top: 12px; }
+.learning-journey-module h4 { margin: 0 0 5px; font-size: 12px; font-weight: 400; overflow-wrap: anywhere; }
+.learning-journey-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.learning-journey-list > li { display: flex; align-items: flex-start; gap: 7px; min-width: 0; line-height: 1.6; }
+.learning-journey-list > li > svg { flex-shrink: 0; margin-top: 3px; }
+.learning-journey-list > li > div { flex: 1; min-width: 0; }
+.learning-journey-list p { margin: 0; overflow-wrap: anywhere; }
+.learning-journey-list span, .learning-journey-list time { display: block; color: hsl(var(--muted-foreground)); font-size: 11px; overflow-wrap: anywhere; }
+.learning-journey-history { margin-top: 12px; }
+.learning-journey-history > summary { cursor: pointer; color: hsl(var(--muted-foreground)); }
+.learning-journey-history > ol { margin-top: 8px; }
+.learning-journey-draft { padding-left: 18px; overflow-wrap: anywhere; }
+.learning-journey .learning-secondary { width: fit-content; max-width: 100%; border: 1px solid hsl(var(--border)); color: hsl(var(--foreground)); }
 .learning-profile-topic-body { padding: 5px 0 0 19px; }
 .learning-profile-chevron { flex-shrink: 0; margin-top: 2px; }
 details[open] > summary > :is(h3, h4) > .learning-profile-chevron { transform: rotate(90deg); }

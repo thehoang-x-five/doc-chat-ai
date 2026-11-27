@@ -1,0 +1,47 @@
+[
+  {
+    "candidate": "beta_smoothed",
+    "baseline": "skill_prior",
+    "metric": "Brier candidate minus baseline; negative favors candidate",
+    "mean": 0.011403277678638402,
+    "ci95": [
+      0.0013747057495415128,
+      0.02054568040838075
+    ],
+    "unit": "learner; equal learner weight",
+    "learners": 118,
+    "resamples": 10000,
+    "seed": 20261127,
+    "analysis_status": "post-analysis; no model/config changes after test"
+  },
+  {
+    "candidate": "beta_smoothed",
+    "baseline": "logistic_history",
+    "metric": "Brier candidate minus baseline; negative favors candidate",
+    "mean": 0.019341272727493964,
+    "ci95": [
+      0.012679564889181325,
+      0.025365780439019957
+    ],
+    "unit": "learner; equal learner weight",
+    "learners": 118,
+    "resamples": 10000,
+    "seed": 20261127,
+    "analysis_status": "post-analysis; no model/config changes after test"
+  },
+  {
+    "candidate": "beta_smoothed",
+    "baseline": "product_empirical",
+    "metric": "Brier candidate minus baseline; negative favors candidate",
+    "mean": -0.04548845723484562,
+    "ci95": [
+      -0.05261761324834338,
+      -0.03902615515001234
+    ],
+    "unit": "learner; equal learner weight",
+    "learners": 118,
+    "resamples": 10000,
+    "seed": 20261127,
+    "analysis_status": "post-analysis; no model/config changes after test"
+  }
+]

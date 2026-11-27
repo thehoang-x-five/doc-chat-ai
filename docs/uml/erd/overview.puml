@@ -1,0 +1,602 @@
+@startuml overview
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - All tables and FK (key columns)
+hide circle
+entity "agent_config_revisions" as agent_config_revisions #EAF3F8 {
+  id : UUID [PK]
+  agent_id : UUID [FK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "agent_decisions" as agent_decisions #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  step_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "agent_definitions" as agent_definitions #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "agent_evidence" as agent_evidence #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  document_id : UUID [FK] ?
+  chunk_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "agent_memory_audit" as agent_memory_audit #EAF3F8 {
+  id : UUID [PK]
+  entry_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "agent_memory_embeddings" as agent_memory_embeddings #EAF3F8 {
+  entry_id : UUID [PK,FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "agent_memory_entries" as agent_memory_entries #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  agent_id : UUID [FK] ?
+  conversation_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "agent_runs" as agent_runs #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  user_id : UUID [FK]
+  conversation_id : UUID [FK] ?
+  request_message_id : UUID [FK] ?
+  response_message_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "agent_skills" as agent_skills #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "agent_steps" as agent_steps #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "agent_team_task_attempts" as agent_team_task_attempts #EAF3F8 {
+  id : UUID [PK]
+  task_id : UUID [FK]
+  actor_run_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "agent_team_tasks" as agent_team_tasks #EAF3F8 {
+  id : UUID [PK]
+  root_run_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "agent_tool_calls" as agent_tool_calls #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  step_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "ai_execution_alerts" as ai_execution_alerts #EAF3F8 {
+  alert_key : VARCHAR(120) [PK]
+  .. detail: schema_dictionary.md ..
+}
+entity "ai_execution_instances" as ai_execution_instances #EAF3F8 {
+  instance_id : VARCHAR(32) [PK]
+  .. detail: schema_dictionary.md ..
+}
+entity "ai_execution_maintenance" as ai_execution_maintenance #EAF3F8 {
+  key : VARCHAR(16) [PK]
+  .. detail: schema_dictionary.md ..
+}
+entity "ai_execution_spans" as ai_execution_spans #EAF3F8 {
+  span_id : VARCHAR(32) [PK]
+  .. detail: schema_dictionary.md ..
+}
+entity "ai_usage" as ai_usage #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  job_id : UUID [FK] ?
+  message_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "chunk_embeddings" as chunk_embeddings #EAF3F8 {
+  id : UUID [PK]
+  chunk_id : UUID [FK]
+  embedding_model_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "chunks" as chunks #EAF3F8 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "citations" as citations #EAF3F8 {
+  id : UUID [PK]
+  message_id : UUID [FK]
+  chunk_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "conversation_agent_groups" as conversation_agent_groups #EAF3F8 {
+  conversation_id : UUID [PK,FK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "conversation_agent_memberships" as conversation_agent_memberships #EAF3F8 {
+  id : UUID [PK]
+  conversation_id : UUID [FK]
+  agent_id : UUID [FK]
+  workspace_id : UUID [FK]
+  added_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "conversation_summaries" as conversation_summaries #EAF3F8 {
+  id : UUID [PK]
+  conversation_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "conversations" as conversations #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "document_categories" as document_categories #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "document_index_capabilities" as document_index_capabilities #EAF3F8 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "document_versions" as document_versions #EAF3F8 {
+  id : UUID [PK]
+  document_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "documents" as documents #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  category_id : UUID [FK] ?
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "embedding_models" as embedding_models #EAF3F8 {
+  id : UUID [PK]
+  .. detail: schema_dictionary.md ..
+}
+entity "extraction_results" as extraction_results #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  template_id : UUID [FK]
+  document_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "extraction_templates" as extraction_templates #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "function_calls" as function_calls #EAF3F8 {
+  id : UUID [PK]
+  message_id : UUID [FK] ?
+  workspace_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "graph_chunk_mappings" as graph_chunk_mappings #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  document_id : UUID [FK]
+  document_version_id : UUID [FK]
+  chunk_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "human_approvals" as human_approvals #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  decision_id : UUID [FK]
+  resolved_by : UUID [FK] ?
+  execution_job_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "jobs" as jobs #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  document_version_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "learner_mastery" as learner_mastery #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  concept_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "learning_calendar_events" as learning_calendar_events #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  task_id : UUID [FK] ?
+  parent_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "learning_concepts" as learning_concepts #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "learning_goals" as learning_goals #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "learning_observations" as learning_observations #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  concept_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "learning_tasks" as learning_tasks #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_conversation_messages" as memori_conversation_messages #EAF3F8 {
+  id : INTEGER [PK]
+  conversation_id : INTEGER [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_conversations" as memori_conversations #EAF3F8 {
+  id : INTEGER [PK]
+  session_id : INTEGER [FK]
+  conversation_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_entities" as memori_entities #EAF3F8 {
+  id : INTEGER [PK]
+  workspace_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_entity_attributes" as memori_entity_attributes #EAF3F8 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_entity_facts" as memori_entity_facts #EAF3F8 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK]
+  conversation_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_entity_preferences" as memori_entity_preferences #EAF3F8 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_fact_graph_links" as memori_fact_graph_links #EAF3F8 {
+  fact_id : INTEGER [PK,FK]
+  graph_id : INTEGER [PK,FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_knowledge_graph" as memori_knowledge_graph #EAF3F8 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK]
+  conversation_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_pending_facts" as memori_pending_facts #EAF3F8 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK]
+  conversation_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_process_attributes" as memori_process_attributes #EAF3F8 {
+  id : INTEGER [PK]
+  process_id : INTEGER [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_processes" as memori_processes #EAF3F8 {
+  id : INTEGER [PK]
+  workspace_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_sessions" as memori_sessions #EAF3F8 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK] ?
+  process_id : INTEGER [FK] ?
+  workspace_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "messages" as messages #EAF3F8 {
+  id : UUID [PK]
+  conversation_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "meta_pattern_usage" as meta_pattern_usage #EAF3F8 {
+  id : UUID [PK]
+  .. detail: schema_dictionary.md ..
+}
+entity "multimodal_asset_embeddings" as multimodal_asset_embeddings #EAF3F8 {
+  id : UUID [PK]
+  asset_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "multimodal_assets" as multimodal_assets #EAF3F8 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  parent_chunk_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "notebook_assistant_threads" as notebook_assistant_threads #EAF3F8 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  workspace_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "notebook_assistant_turns" as notebook_assistant_turns #EAF3F8 {
+  id : UUID [PK]
+  thread_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "notebook_edit_proposals" as notebook_edit_proposals #EAF3F8 {
+  id : UUID [PK]
+  thread_id : UUID [FK]
+  turn_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "notebook_page_states" as notebook_page_states #EAF3F8 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  workspace_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "notifications" as notifications #EAF3F8 {
+  id : UUID [PK]
+  recipient_user_id : UUID [FK]
+  sender_user_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "pattern_feedback" as pattern_feedback #EAF3F8 {
+  id : UUID [PK]
+  .. detail: schema_dictionary.md ..
+}
+entity "pattern_metrics" as pattern_metrics #EAF3F8 {
+  id : UUID [PK]
+  .. detail: schema_dictionary.md ..
+}
+entity "refresh_tokens" as refresh_tokens #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "routing_adjustments" as routing_adjustments #EAF3F8 {
+  id : UUID [PK]
+  .. detail: schema_dictionary.md ..
+}
+entity "study_artifacts" as study_artifacts #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "study_flashcard_decks" as study_flashcard_decks #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "study_quiz_sets" as study_quiz_sets #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "study_recommendations" as study_recommendations #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK] ?
+  decision_id : UUID [FK] ?
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "summaries" as summaries #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "user_preferences" as user_preferences #EAF3F8 {
+  user_id : UUID [PK,FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "users" as users #EAF3F8 {
+  id : UUID [PK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workflow_outbox" as workflow_outbox #EAF3F8 {
+  event_id : UUID [PK]
+  run_id : UUID [FK]
+  step_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workspace_graph_publications" as workspace_graph_publications #EAF3F8 {
+  workspace_id : UUID [PK,FK]
+  publishing_job_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workspace_users" as workspace_users #EAF3F8 {
+  workspace_id : UUID [PK,FK]
+  user_id : UUID [PK,FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "workspaces" as workspaces #EAF3F8 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+agent_definitions ||--o{ agent_config_revisions : "agent_id,workspace_id -> id,workspace_id / CASCADE"
+users |o--o{ agent_config_revisions : "created_by -> id / SET NULL"
+agent_runs ||--o{ agent_decisions : "run_id -> id / CASCADE"
+agent_steps |o--o{ agent_decisions : "step_id -> id / SET NULL"
+users ||--o{ agent_definitions : "owner_id -> id / CASCADE"
+workspaces ||--o{ agent_definitions : "workspace_id -> id / CASCADE"
+chunks |o--o{ agent_evidence : "chunk_id -> id / SET NULL"
+documents |o--o{ agent_evidence : "document_id -> id / SET NULL"
+agent_runs ||--o{ agent_evidence : "run_id -> id / CASCADE"
+agent_memory_entries ||--o{ agent_memory_audit : "entry_id -> id / CASCADE"
+agent_memory_entries ||--o| agent_memory_embeddings : "entry_id -> id / CASCADE"
+agent_definitions |o--o{ agent_memory_entries : "agent_id,workspace_id -> id,workspace_id / CASCADE"
+conversations |o--o{ agent_memory_entries : "conversation_id,workspace_id -> id,workspace_id / CASCADE"
+users ||--o{ agent_memory_entries : "owner_id -> id / CASCADE"
+workspaces ||--o{ agent_memory_entries : "workspace_id -> id / CASCADE"
+conversations |o--o{ agent_runs : "conversation_id -> id / SET NULL"
+messages |o--o{ agent_runs : "request_message_id -> id / SET NULL"
+messages |o--o| agent_runs : "response_message_id -> id / SET NULL"
+users ||--o{ agent_runs : "user_id -> id / CASCADE"
+workspaces ||--o{ agent_runs : "workspace_id -> id / CASCADE"
+users ||--o{ agent_skills : "owner_id -> id / CASCADE"
+workspaces ||--o{ agent_skills : "workspace_id -> id / CASCADE"
+agent_runs ||--o{ agent_steps : "run_id -> id / CASCADE"
+agent_runs ||--o| agent_team_task_attempts : "actor_run_id -> id / CASCADE"
+agent_team_tasks ||--o{ agent_team_task_attempts : "task_id -> id / CASCADE"
+agent_runs ||--o{ agent_team_tasks : "root_run_id -> id / CASCADE"
+agent_runs ||--o{ agent_tool_calls : "run_id -> id / CASCADE"
+agent_steps ||--o{ agent_tool_calls : "step_id -> id / CASCADE"
+jobs |o--o{ ai_usage : "job_id -> id / SET NULL"
+messages |o--o{ ai_usage : "message_id -> id / SET NULL"
+workspaces ||--o{ ai_usage : "workspace_id -> id / CASCADE"
+chunks ||--o{ chunk_embeddings : "chunk_id -> id / CASCADE"
+embedding_models ||--o{ chunk_embeddings : "embedding_model_id -> id"
+document_versions ||--o{ chunks : "document_version_id -> id / CASCADE"
+chunks ||--o{ citations : "chunk_id -> id / CASCADE"
+messages ||--o{ citations : "message_id -> id / CASCADE"
+conversations ||--o{ conversation_agent_groups : "conversation_id,workspace_id -> id,workspace_id / CASCADE"
+users ||--o{ conversation_agent_groups : "owner_id -> id / CASCADE"
+users |o--o{ conversation_agent_memberships : "added_by -> id / SET NULL"
+agent_definitions ||--o{ conversation_agent_memberships : "agent_id,workspace_id -> id,workspace_id / CASCADE"
+conversations ||--o{ conversation_agent_memberships : "conversation_id,workspace_id -> id,workspace_id / CASCADE"
+conversations ||--o{ conversation_summaries : "conversation_id -> id / CASCADE"
+users |o--o{ conversations : "created_by -> id"
+workspaces ||--o{ conversations : "workspace_id -> id / CASCADE"
+workspaces ||--o{ document_categories : "workspace_id -> id / CASCADE"
+document_versions ||--o{ document_index_capabilities : "document_version_id -> id / CASCADE"
+documents ||--o{ document_versions : "document_id -> id / CASCADE"
+document_categories |o--o{ documents : "category_id -> id / SET NULL"
+users |o--o{ documents : "created_by -> id"
+workspaces ||--o{ documents : "workspace_id -> id / CASCADE"
+users |o--o{ extraction_results : "created_by -> id"
+documents ||--o{ extraction_results : "document_id -> id / CASCADE"
+extraction_templates ||--o{ extraction_results : "template_id -> id / CASCADE"
+workspaces ||--o{ extraction_results : "workspace_id -> id / CASCADE"
+users |o--o{ extraction_templates : "created_by -> id"
+workspaces ||--o{ extraction_templates : "workspace_id -> id / CASCADE"
+messages |o--o{ function_calls : "message_id -> id / SET NULL"
+workspaces ||--o{ function_calls : "workspace_id -> id / CASCADE"
+chunks ||--o{ graph_chunk_mappings : "chunk_id -> id / CASCADE"
+documents ||--o{ graph_chunk_mappings : "document_id -> id / CASCADE"
+document_versions ||--o{ graph_chunk_mappings : "document_version_id -> id / CASCADE"
+workspaces ||--o{ graph_chunk_mappings : "workspace_id -> id / CASCADE"
+agent_decisions ||--o{ human_approvals : "decision_id -> id / CASCADE"
+jobs |o--o{ human_approvals : "execution_job_id -> id / SET NULL"
+users |o--o{ human_approvals : "resolved_by -> id / SET NULL"
+agent_runs ||--o{ human_approvals : "run_id -> id / CASCADE"
+users |o--o{ jobs : "created_by -> id / SET NULL"
+document_versions |o--o{ jobs : "document_version_id -> id / SET NULL"
+workspaces ||--o{ jobs : "workspace_id -> id / CASCADE"
+learning_concepts ||--o{ learner_mastery : "concept_id -> id / CASCADE"
+users ||--o{ learner_mastery : "user_id -> id / CASCADE"
+workspaces ||--o{ learner_mastery : "workspace_id -> id / CASCADE"
+learning_calendar_events |o--o{ learning_calendar_events : "parent_id -> id / CASCADE"
+learning_tasks |o--o{ learning_calendar_events : "task_id -> id / SET NULL"
+users ||--o{ learning_calendar_events : "user_id -> id / CASCADE"
+workspaces ||--o{ learning_calendar_events : "workspace_id -> id / CASCADE"
+workspaces ||--o{ learning_concepts : "workspace_id -> id / CASCADE"
+users ||--o{ learning_goals : "user_id -> id / CASCADE"
+workspaces ||--o{ learning_goals : "workspace_id -> id / CASCADE"
+learning_concepts |o--o{ learning_observations : "concept_id -> id / SET NULL"
+users ||--o{ learning_observations : "user_id -> id / CASCADE"
+workspaces ||--o{ learning_observations : "workspace_id -> id / CASCADE"
+users ||--o{ learning_tasks : "user_id -> id / CASCADE"
+workspaces ||--o{ learning_tasks : "workspace_id -> id / CASCADE"
+memori_conversations ||--o{ memori_conversation_messages : "conversation_id -> id / CASCADE"
+conversations |o--o{ memori_conversations : "conversation_id -> id / SET NULL"
+memori_sessions ||--o{ memori_conversations : "session_id -> id / CASCADE"
+workspaces |o--o{ memori_entities : "workspace_id -> id / CASCADE"
+memori_entities ||--o{ memori_entity_attributes : "entity_id -> id / CASCADE"
+conversations |o--o{ memori_entity_facts : "conversation_id -> id / SET NULL"
+memori_entities ||--o{ memori_entity_facts : "entity_id -> id / CASCADE"
+memori_entities ||--o{ memori_entity_preferences : "entity_id -> id / CASCADE"
+memori_entity_facts ||--o{ memori_fact_graph_links : "fact_id -> id / CASCADE"
+memori_knowledge_graph ||--o{ memori_fact_graph_links : "graph_id -> id / CASCADE"
+conversations |o--o{ memori_knowledge_graph : "conversation_id -> id / SET NULL"
+memori_entities ||--o{ memori_knowledge_graph : "entity_id -> id / CASCADE"
+conversations |o--o{ memori_pending_facts : "conversation_id -> id / CASCADE"
+memori_entities ||--o{ memori_pending_facts : "entity_id -> id / CASCADE"
+memori_processes ||--o{ memori_process_attributes : "process_id -> id / CASCADE"
+workspaces |o--o{ memori_processes : "workspace_id -> id / CASCADE"
+memori_entities |o--o{ memori_sessions : "entity_id -> id / SET NULL"
+memori_processes |o--o{ memori_sessions : "process_id -> id / SET NULL"
+workspaces |o--o{ memori_sessions : "workspace_id -> id / CASCADE"
+conversations ||--o{ messages : "conversation_id -> id / CASCADE"
+users |o--o{ messages : "created_by -> id / SET NULL"
+multimodal_assets ||--o{ multimodal_asset_embeddings : "asset_id -> id / CASCADE"
+document_versions ||--o{ multimodal_assets : "document_version_id -> id / CASCADE"
+chunks ||--o{ multimodal_assets : "parent_chunk_id -> id / CASCADE"
+users ||--o{ notebook_assistant_threads : "owner_id -> id / CASCADE"
+workspaces ||--o{ notebook_assistant_threads : "workspace_id -> id / CASCADE"
+notebook_assistant_threads ||--o{ notebook_assistant_turns : "thread_id -> id / CASCADE"
+notebook_assistant_threads ||--o{ notebook_edit_proposals : "thread_id -> id / CASCADE"
+notebook_assistant_turns ||--o{ notebook_edit_proposals : "turn_id -> id / CASCADE"
+users ||--o{ notebook_page_states : "owner_id -> id / CASCADE"
+workspaces ||--o{ notebook_page_states : "workspace_id -> id / CASCADE"
+users ||--o{ notifications : "recipient_user_id -> id / CASCADE"
+users |o--o{ notifications : "sender_user_id -> id / SET NULL"
+users ||--o{ refresh_tokens : "user_id -> id / CASCADE"
+users |o--o{ study_artifacts : "created_by -> id / SET NULL"
+workspaces ||--o{ study_artifacts : "workspace_id -> id / CASCADE"
+users |o--o{ study_flashcard_decks : "created_by -> id / SET NULL"
+workspaces ||--o{ study_flashcard_decks : "workspace_id -> id / CASCADE"
+users |o--o{ study_quiz_sets : "created_by -> id / SET NULL"
+workspaces ||--o{ study_quiz_sets : "workspace_id -> id / CASCADE"
+agent_decisions |o--o{ study_recommendations : "decision_id -> id / SET NULL"
+agent_runs |o--o{ study_recommendations : "run_id -> id / SET NULL"
+users ||--o{ study_recommendations : "user_id -> id / CASCADE"
+workspaces ||--o{ study_recommendations : "workspace_id -> id / CASCADE"
+users |o--o{ summaries : "created_by -> id"
+workspaces ||--o{ summaries : "workspace_id -> id / CASCADE"
+users ||--o| user_preferences : "user_id -> id / CASCADE"
+users |o--o{ users : "created_by -> id / SET NULL"
+agent_runs ||--o{ workflow_outbox : "run_id -> id / CASCADE"
+agent_steps |o--o{ workflow_outbox : "step_id -> id / SET NULL"
+jobs |o--o{ workspace_graph_publications : "publishing_job_id -> id / SET NULL"
+workspaces ||--o| workspace_graph_publications : "workspace_id -> id / CASCADE"
+users ||--o{ workspace_users : "user_id -> id / CASCADE"
+workspaces ||--o{ workspace_users : "workspace_id -> id / CASCADE"
+users ||--o{ workspaces : "owner_id -> id"
+legend bottom
+PK: primary key | FK: foreign key | UQ: unique column | ?: nullable
+Composite FK columns stay one constraint. Cross-domain entities are grey.
+JSON/ARRAY IDs are not invented SQL relationships.
+endlegend
+@enduml

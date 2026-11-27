@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam shadowing false
+start
+:Lead nhận mục tiêu\nTạo task / assignee / dependency;
+repeat
+  :SQL claim task đủ dependency\nGiao thành viên rảnh, một active claim;
+  :Các actor chạy đồng thời\nLoop/tool/context/grant riêng;
+  :Đợi một kết quả (FIRST_COMPLETED)\nKhông chờ cả đợt cùng xong;
+  :Commit result / outbox\nMở dependency và giao tiếp có danh tính;
+repeat while (Còn task và ngân sách?) is (Có) not (Không)
+:Lead nhận kết quả thật\nXử lý thiếu, lỗi và tổng hợp;
+:Review / publication fence\nTab Nhiệm vụ và lịch sử;
+stop
+legend bottom
+Số task sẵn sàng, member và root budget quyết định concurrency.
+Không cố định hai worker; thất bại/hủy có trạng thái task riêng.
+endlegend
+@enduml

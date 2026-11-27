@@ -164,6 +164,13 @@ async def validate_file_source(db, artifact, *, session_id=None):
     if meta.get('content_hash') != content_hash(artifact.content_markdown or ''):
         raise HTTPException(409, 'FILE_CONTENT_CHANGED')
     binding = meta.get('binding') or {}
+    if binding.get('source_kind') == 'internal_research':
+        from app.services.study.internal_research import owned
+        from app.services.study.scoped_sources import digest
+        source = await owned(db, artifact.created_by, artifact.workspace_id, UUID(binding['source_id']))
+        if source.meta_json['status'] != 'completed' or digest(source.content_markdown) != binding.get('source_hash'):
+            raise HTTPException(409, 'FILE_SOURCE_CHANGED')
+        return
     if binding.get('source_kind') == 'actor':
         await validate_actor_file_source(db, artifact)
         return
@@ -269,11 +276,15 @@ async def list_generated_files(db, *, owner, workspace, session_id, limit=30, of
             'format': meta.get('format', 'md'), 'created_at': row.created_at.isoformat(),
             'size_bytes': meta.get('size_bytes'), 'draft': bool(meta.get('draft')),
             'conversation_id': binding.get('conversation_id') or meta.get('conversation_id'),
-            'page_key': binding.get('page_key'), 'source_id': binding.get('source_id')})
+            'page_key': binding.get('page_key'), 'source_id': binding.get('source_id'),
+            'source_kind': binding.get('source_kind') if binding.get('source_kind') == 'internal_research' else None,
+            'source_title': binding.get('source_title', row.title) if binding.get('source_kind') == 'internal_research' else None})
     room_ids = {UUID(item['conversation_id']) for item in items if item['conversation_id']}
     titles = dict((await db.execute(select(Conversation.id, Conversation.title).where(Conversation.id.in_(room_ids),
         Conversation.workspace_id == workspace, Conversation.created_by == owner, Conversation.deleted_at.is_(None)))).all()) if room_ids else {}
     for item in items:
+        if item['source_kind'] == 'internal_research':
+            continue
         item['source_kind'] = 'notebook' if item['page_key'] else 'chat'
         item['source_title'] = titles.get(UUID(item['conversation_id'])) if item['conversation_id'] else item['page_key']
     return {'items': items, 'next_offset': offset + consumed if len(rows) > consumed else None}

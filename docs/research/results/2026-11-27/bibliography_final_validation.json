@@ -1,0 +1,148 @@
+{
+  "metadata_path": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\bibliography_final_metadata.json",
+  "sha256": "b074e800966ca8b9ce61b26a7ecda63d4859ec7f60561a0225b45e7f6cfea6ef",
+  "validation": {
+    "sixty_unique_preserved_ids": true,
+    "full_author_lists": 60,
+    "required_bibliographic_fields_complete": true,
+    "publication_and_arxiv_years_separated": true,
+    "no_et_al": true,
+    "code_links_have_primary_evidence": true,
+    "no_workbook_or_repository_edits": true,
+    "no_provider_calls": true
+  },
+  "counts": {
+    "papers": 60,
+    "full_author_lists": 60,
+    "source_code_urls": 51,
+    "conference_or_journal": 55
+  },
+  "preprint_ids": [
+    "P08",
+    "P24",
+    "P28",
+    "P37",
+    "P50"
+  ],
+  "missing_fields": [
+    {
+      "id": "P04",
+      "fields": [
+        "source_code_url"
+      ],
+      "reason": "unavailable_not_verified_in_primary_sources",
+      "sources_checked": [
+        "https://api.crossref.org/works?query.title=DocVQA%3A+A+Dataset+for+VQA+on+Document+Images&rows=3",
+        "https://doi.org/10.1109/wacv48630.2021.00225"
+      ]
+    },
+    {
+      "id": "P05",
+      "fields": [
+        "source_code_url"
+      ],
+      "reason": "unavailable_not_verified_in_primary_sources",
+      "sources_checked": [
+        "https://api.crossref.org/works?query.title=InfographicVQA&rows=3",
+        "https://doi.org/10.1109/wacv51458.2022.00264"
+      ]
+    },
+    {
+      "id": "P17",
+      "fields": [
+        "source_code_url"
+      ],
+      "reason": "unavailable_not_verified_in_primary_sources",
+      "sources_checked": [
+        "https://aclanthology.org/2025.acl-long.131.pdf",
+        "https://api.crossref.org/works?query.title=MAIN-RAG%3A+Multi-Agent+Filtering+Retrieval-Augmented+Generation&rows=3",
+        "https://doi.org/10.18653/v1/2025.acl-long.131"
+      ]
+    },
+    {
+      "id": "P23",
+      "fields": [
+        "source_code_url"
+      ],
+      "reason": "unavailable_not_verified_in_primary_sources",
+      "sources_checked": [
+        "https://api.crossref.org/works?query.title=Toolformer%3A+Language+Models+Can+Teach+Themselves+to+Use+Tools&rows=3",
+        "https://proceedings.neurips.cc/paper_files/paper/2023/hash/d842425e4bf79ba039352da0f658a906-Abstract-Conference.html"
+      ]
+    },
+    {
+      "id": "P24",
+      "fields": [
+        "source_code_url"
+      ],
+      "reason": "unavailable_not_verified_in_primary_sources",
+      "sources_checked": [
+        "https://arxiv.org/abs/2205.00445",
+        "https://export.arxiv.org/api/query?id_list=2204.08387,2111.15664,2210.03347,2007.00398,2104.12756,2203.10244,2104.06039,2303.11381,2407.01449,2212.04356,2005.11401,2004.04906,2007.01282,2004.12832,2310.11511,2401.15884,2501.00332,2305.14627,2309.15217,2401.00396,2210.03629,2303.11366,2302.04761,2205.00445,2305.04091,2312.04511,2310.04406,2310.08560,2407.01489,2405.15793,2308.08155,2308.00352,2303.17760,2307.07924,2305.14325,2308.10848,2411.04468,2410.10762,2310.02170,2503.13657,1506.05908,1907.06837,2007.12324,1611.08108,2302.06881,2206.11460,1912.03072,1712.01856,2308.03688,2311.12983,2406.13352,2406.12045,2307.16789,2310.06770,2307.03172,2308.14508,2305.14251,2306.05685&max_results=100"
+      ]
+    },
+    {
+      "id": "P42",
+      "fields": [
+        "source_code_url"
+      ],
+      "reason": "unavailable_original_candidate_readme_returns_404_not_replaced_by_third_party",
+      "sources_checked": [
+        "https://educationaldatamining.org/edm2019/accepted-submissions/",
+        "https://export.arxiv.org/api/query?id_list=2204.08387,2111.15664,2210.03347,2007.00398,2104.12756,2203.10244,2104.06039,2303.11381,2407.01449,2212.04356,2005.11401,2004.04906,2007.01282,2004.12832,2310.11511,2401.15884,2501.00332,2305.14627,2309.15217,2401.00396,2210.03629,2303.11366,2302.04761,2205.00445,2305.04091,2312.04511,2310.04406,2310.08560,2407.01489,2405.15793,2308.08155,2308.00352,2303.17760,2307.07924,2305.14325,2308.10848,2411.04468,2410.10762,2310.02170,2503.13657,1506.05908,1907.06837,2007.12324,1611.08108,2302.06881,2206.11460,1912.03072,1712.01856,2308.03688,2311.12983,2406.13352,2406.12045,2307.16789,2310.06770,2307.03172,2308.14508,2305.14251,2306.05685&max_results=100",
+        "https://raw.githubusercontent.com/shalini1194/SAKT/HEAD/README.md"
+      ]
+    },
+    {
+      "id": "P49",
+      "fields": [
+        "source_code_url"
+      ],
+      "reason": "unavailable_not_verified_in_primary_sources",
+      "sources_checked": [
+        "https://api.crossref.org/works/10.1007%2FBF01099821",
+        "https://link.springer.com/article/10.1007/BF01099821"
+      ]
+    },
+    {
+      "id": "P50",
+      "fields": [
+        "source_code_url"
+      ],
+      "reason": "unavailable_not_verified_in_primary_sources",
+      "sources_checked": [
+        "https://arxiv.org/abs/1712.01856",
+        "https://arxiv.org/pdf/1712.01856",
+        "https://export.arxiv.org/api/query?id_list=2204.08387,2111.15664,2210.03347,2007.00398,2104.12756,2203.10244,2104.06039,2303.11381,2407.01449,2212.04356,2005.11401,2004.04906,2007.01282,2004.12832,2310.11511,2401.15884,2501.00332,2305.14627,2309.15217,2401.00396,2210.03629,2303.11366,2302.04761,2205.00445,2305.04091,2312.04511,2310.04406,2310.08560,2407.01489,2405.15793,2308.08155,2308.00352,2303.17760,2307.07924,2305.14325,2308.10848,2411.04468,2410.10762,2310.02170,2503.13657,1506.05908,1907.06837,2007.12324,1611.08108,2302.06881,2206.11460,1912.03072,1712.01856,2308.03688,2311.12983,2406.13352,2406.12045,2307.16789,2310.06770,2307.03172,2308.14508,2305.14251,2306.05685&max_results=100"
+      ]
+    },
+    {
+      "id": "P52",
+      "fields": [
+        "source_code_url"
+      ],
+      "reason": "unavailable_not_verified_in_primary_sources",
+      "sources_checked": [
+        "https://proceedings.iclr.cc/paper_files/paper/2024",
+        "https://proceedings.iclr.cc/paper_files/paper/2024/hash/25ae35b5b1738d80f1f03a8713e405ec-Abstract-Conference.html"
+      ]
+    }
+  ],
+  "author_count_version_differences": [
+    {
+      "id": "P22",
+      "publication_authors": 5,
+      "arxiv_authors": 6
+    },
+    {
+      "id": "P23",
+      "publication_authors": 9,
+      "arxiv_authors": 8
+    },
+    {
+      "id": "P52",
+      "publication_authors": 5,
+      "arxiv_authors": 6
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schema": "bibliography-primary-source-addendum:v1",
+  "P37": {
+    "authors": ["Adam Fourney", "Gagan Bansal", "Hussein Mozannar", "Cheng Tan", "Eduardo Salinas", "Erkang (Eric) Zhu", "Friederike Niedtner", "Grace Proebsting", "Griffin Bassman", "Jack Gerrits", "Jacob Alber", "Peter Chang", "Ricky Loynd", "Robert West", "Victor Dibia", "Ahmed Awadallah", "Ece Kamar", "Rafah Hosn", "Saleema Amershi"],
+    "metadata_url": "https://arxiv.org/html/2411.04468v1",
+    "notes": "Primary PDF/HTML author list has19people. Erkang (Eric) Zhu is one author; naive punctuation parsing must not split the name into two."
+  },
+  "P42": {
+    "source_code_url": "https://github.com/shalini1194/SAKT/tree/master/2019-EDM",
+    "source_code_evidence_url": "https://raw.githubusercontent.com/shalini1194/SAKT/master/2019-EDM/main1.py",
+    "notes": "Author repository contains actual TensorFlow source main1.py/model.py/modules.py. README404does not establish code absence. Local experiment is an explicitly adapted PyTorch reimplementation."
+  }
+}

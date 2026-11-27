@@ -1,0 +1,16 @@
+{
+  "schema": "core-research-matrix-update:v1",
+  "at_utc": "2026-11-27T00:16:32.187152+00:00",
+  "label": "no_retry_closure_v1",
+  "backup": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\backups\\core-matrix-no_retry_closure_v1",
+  "prior_workbook_sha256": "f150905533f6296e9bcf6f265e89dc47fd97f77e6be925f3c3764c0d54c2e2ef",
+  "workbook_sha256": "8fae37e95523f71ba596a85091f55f6ec2ab008f88afef851e29e551cf55981b",
+  "corrections_sha256": "8e68e578f90e270b6647e2c1aad26431d6f144e5ad1d9444dd0c46cdb65c93ce",
+  "measurements_sha256": "9b0d56cfff1d3655e907f1ad195dcb7daa5e3b1a5c5038a14f0bbe1a51a3588b",
+  "datasets_sha256": "1513f4675f5626b482bffc608673ffd0a7fbbbc2f8006ba5620dc08c4d4503bf",
+  "models_sha256": "0edd2191c8a15343620b9856177b9c918478ac10b668e6fcc687283cf57a52a9",
+  "overview_sha256": "ef25bc55cd9703b8f4df5b2f0fc43aab7dc4dce1b151654a590da0f5952b05c3",
+  "changes": "Primary-source author/code corrections; SAKT detail consistency; receipt-based results only",
+  "scientific_benchmark_complete": false,
+  "runtime_source_modified": false
+}

@@ -4,9 +4,52 @@
 
 **Phiên bản:** 0.4 - 23/10/2026
 
+## Phạm Vi Hiện Hành 27/11/2026
+
+Phần protocol 0.4 bên dưới là kế hoạch lịch sử, không phải mô tả đầy đủ sản
+phẩm sau nâng cấp. Ma trận hiện hành nằm trong
+[workbook nghiên cứu](research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx); trạng thái
+và số liệu phải đối chiếu [manifest thực nghiệm](research/results/2026-11-27/manifest.json).
+Không sửa các khóa và kết quả lịch sử để làm chúng giống đợt mới.
+
+Đóng góp của đề tài là thiết kế và hiện thực một **hệ thống tích hợp có thể
+quan sát, kiểm soát và kiểm nghiệm**, theo ba trục của tên đề tài:
+
+1. **Tác tử tự chủ và phối hợp:** Agent có vòng lặp hành động và công cụ theo
+   quyền riêng; Team có trưởng nhóm, bảng nhiệm vụ, phụ thuộc, claim độc quyền,
+   thành viên làm song song và trả kết quả được kiểm chứng. Team khác cây
+   subagent và khác research DAG P0-P3 của Chat. Đánh giá bằng mức hoàn thành
+   đúng mục tiêu, giao việc lặp, nguồn, lỗi, token và độ trễ; không chỉ đếm task.
+2. **Phân tích học liệu đa phương thức có căn cứ:** kết hợp văn bản, bảng,
+   ảnh gốc và bằng chứng có định vị trong phạm vi được cấp quyền; kiểm claim
+   và citation trước công bố. Đánh giá retrieval riêng với QA, khả năng đọc
+   ảnh thật riêng với OCR, và tính hợp lệ ID nguồn riêng với entailment.
+3. **Quyết định học tập theo trạng thái cá nhân:** dùng quan sát đánh giá,
+   độ tin cậy, mục tiêu và thời gian để chọn hành động. Thiếu quan sát đáng
+   tin cậy phải đề xuất chẩn đoán thay vì bịa mastery. Dự đoán câu trả lời kế
+   tiếp, tuân thủ chính sách và hiệu quả học tập là ba phép đo khác nhau.
+
+Chat LLM trực tiếp không truy hồi là một baseline cụ thể, không đại diện mọi
+sản phẩm chat hiện đại. Hệ thống cung cấp luồng làm việc có công cụ, cộng tác,
+bằng chứng và trạng thái người học; điều này **không tự chứng minh** trả lời
+chính xác hơn, nhanh hơn hoặc rẻ hơn. Những kết luận đó cần đối sánh ghép cặp
+cùng nhiệm vụ, nguồn, model và ngân sách, kèm kết quả âm và khoảng tin cậy.
+
+Không nhận là đã phát minh RAG, Multi-Agent, Critic hay một mô hình tri thức
+mới. Điểm bảo vệ là cách tổ chức và tích hợp các cơ chế vào bài toán học liệu,
+ranh giới tin cậy/quyền, vòng đời thực thi và bằng chứng thực nghiệm tương ứng.
+Sổ tay và xuất học liệu là chức năng hỗ trợ, không thay ba đóng góp cốt lõi.
+
+SAKT đã được đo ở thành phần learner-state; Critic150 đã hoàn tất và còn báo
+nhầm đáng kể. Canary Agent/Team và ca ảnh thật không thay benchmark ổn định.
+Năm phương pháp được chọn trong danh mục không đồng nghĩa đã thực nghiệm đủ
+năm phương pháp; các reproduction và ablation chưa có số liệu vẫn để mở.
+
+---
+
 **Mục đích:** Khóa bài toán, baseline, dataset, metric và quy trình thực nghiệm sau khi runtime P0-P3 đã có vertical slice kỹ thuật.
 
-**Kết quả đo ngày 23/10:** [Bản chốt sản phẩm và thực nghiệm](reports/submission/SUBMISSION_STATUS_2026_10_23.md).
+**Kết quả đo ngày 23/10:** [Bản chốt sản phẩm và thực nghiệm](cleanup/ARCHIVE.md#archived-ce0c56bd49075291).
 Kế hoạch khóa dưới đây được giữ nguyên; kết quả âm, lỗi provider và phép kiểm
 chưa hoàn tất không được sửa thành kết luận đã đạt claim.
 

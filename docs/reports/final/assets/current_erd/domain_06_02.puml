@@ -1,0 +1,48 @@
+@startuml
+!theme plain
+title Hồ sơ người học và quyết định
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "learning_goals" as learning_goals #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  title : str
+  target_at : DATETIME ?
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "study_recommendations" as study_recommendations #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK] ?
+  decision_id : UUID [FK] ?
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  action_type : str
+  title : str
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "learning_tasks" as learning_tasks #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  title : str
+  notes : TEXT
+  .. thuộc tính chi tiết bên dưới ..
+}
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem từ điển dữ liệu của miền.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

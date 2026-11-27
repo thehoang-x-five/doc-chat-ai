@@ -1,0 +1,123 @@
+@startuml domain_08
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Data domain 8
+hide circle
+entity "memori_entities" as memori_entities #EAF3F8 {
+  id : INTEGER [PK]
+  external_id : VARCHAR(255)
+  workspace_id : UUID [FK] ?
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "memori_entity_facts" as memori_entity_facts #EAF3F8 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK]
+  content : TEXT
+  content_vi : TEXT ?
+  content_en : TEXT ?
+  source_language : VARCHAR(10) ?
+  content_embedding : BLOB ?
+  conversation_id : UUID [FK] ?
+  memory_type : VARCHAR(50)
+  source_type : VARCHAR(50)
+  importance_score : FLOAT
+  is_pinned : BOOLEAN
+  importance_before_pin : FLOAT ?
+  last_accessed_at : DATETIME ?
+  created_at : DATETIME
+}
+entity "memori_pending_facts" as memori_pending_facts #EAF3F8 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK]
+  conversation_id : UUID [FK] ?
+  content : TEXT
+  content_vi : TEXT ?
+  content_en : TEXT ?
+  source_language : VARCHAR(10) ?
+  content_hash : VARCHAR(64)
+  importance_score : FLOAT
+  created_at : DATETIME
+}
+entity "memori_entity_preferences" as memori_entity_preferences #EAF3F8 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK]
+  category : VARCHAR(100)
+  preference_key : VARCHAR(100)
+  preference_value : TEXT
+  importance_score : FLOAT
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "memori_entity_attributes" as memori_entity_attributes #EAF3F8 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK]
+  category : VARCHAR(100)
+  attribute_key : VARCHAR(100)
+  attribute_value : TEXT
+  importance_score : FLOAT
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "memori_knowledge_graph" as memori_knowledge_graph #EAF3F8 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK]
+  subject_name : VARCHAR(255)
+  subject_type : VARCHAR(100) ?
+  predicate : VARCHAR(255)
+  object_name : VARCHAR(255)
+  object_type : VARCHAR(100) ?
+  conversation_id : UUID [FK] ?
+  memory_type : VARCHAR(50)
+  source_type : VARCHAR(50)
+  confidence : FLOAT
+  created_at : DATETIME
+  valid_at : DATETIME ?
+  invalid_at : DATETIME ?
+  expired_at : DATETIME ?
+}
+entity "memori_fact_graph_links" as memori_fact_graph_links #EAF3F8 {
+  fact_id : INTEGER [PK,FK]
+  graph_id : INTEGER [PK,FK]
+  created_at : DATETIME
+}
+entity "conversations" as conversations #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_sessions" as memori_sessions #F3F4F6 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK] ?
+  process_id : INTEGER [FK] ?
+  workspace_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workspaces" as workspaces #F3F4F6 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+workspaces |o--o{ memori_entities : "workspace_id -> id / CASCADE"
+memori_entities ||--o{ memori_entity_attributes : "entity_id -> id / CASCADE"
+conversations |o--o{ memori_entity_facts : "conversation_id -> id / SET NULL"
+memori_entities ||--o{ memori_entity_facts : "entity_id -> id / CASCADE"
+memori_entities ||--o{ memori_entity_preferences : "entity_id -> id / CASCADE"
+memori_entity_facts ||--o{ memori_fact_graph_links : "fact_id -> id / CASCADE"
+memori_knowledge_graph ||--o{ memori_fact_graph_links : "graph_id -> id / CASCADE"
+conversations |o--o{ memori_knowledge_graph : "conversation_id -> id / SET NULL"
+memori_entities ||--o{ memori_knowledge_graph : "entity_id -> id / CASCADE"
+conversations |o--o{ memori_pending_facts : "conversation_id -> id / CASCADE"
+memori_entities ||--o{ memori_pending_facts : "entity_id -> id / CASCADE"
+memori_entities |o--o{ memori_sessions : "entity_id -> id / SET NULL"
+legend bottom
+PK: primary key | FK: foreign key | UQ: unique column | ?: nullable
+Composite FK columns stay one constraint. Cross-domain entities are grey.
+JSON/ARRAY IDs are not invented SQL relationships.
+endlegend
+@enduml

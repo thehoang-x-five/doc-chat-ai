@@ -1,0 +1,598 @@
+{
+  "updated_at": "2026-11-27T05:28:47.459470+00:00",
+  "workbook_sha256": "662be08ee1f6b220bd2e7c7d66cde31071d20bc96cfcbd36305ad2925b9f1e59",
+  "original_sha256": "77464f8fdbfd403ee1e5bdb526fe6acae7101d9889218f47ded5d9583a29b5f1",
+  "files": [
+    {
+      "name": "bibliography_final_metadata.json",
+      "bytes": 147729,
+      "sha256": "b074e800966ca8b9ce61b26a7ecda63d4859ec7f60561a0225b45e7f6cfea6ef"
+    },
+    {
+      "name": "bibliography_final_validation.json",
+      "bytes": 6415,
+      "sha256": "23bdaeee667f961ec6a9725b8604c00969aed1669cf8313236bf24d096d806d0"
+    },
+    {
+      "name": "bibliography_verified_corrections.json",
+      "bytes": 1041,
+      "sha256": "8e68e578f90e270b6647e2c1aad26431d6f144e5ad1d9444dd0c46cdb65c93ce"
+    },
+    {
+      "name": "cloud-cohort-b-initialized_capacity.json",
+      "bytes": 681,
+      "sha256": "1e67a7ca29c4a86b6f1b16ebe14075d74cc544b92eca2fa705ec90b903456496"
+    },
+    {
+      "name": "cloud-cohort-b-serving_capacity.json",
+      "bytes": 30636,
+      "sha256": "d077002bb1af6b5f318b78abcf86a28a358e1b6cf597d598e54e6eb8e6d5d900"
+    },
+    {
+      "name": "cloud-cohort-b_capacity.json",
+      "bytes": 681,
+      "sha256": "3b2ad85f3d909795d48b2bf50f0ba361943ebaa1cbf0f4d281dd4c947973d989"
+    },
+    {
+      "name": "cloud-cohort-c-sonnet_capacity.json",
+      "bytes": 30680,
+      "sha256": "d2cfce71c88e5947971c9172650eab569e5d370605734b59fb3ac60050430d51"
+    },
+    {
+      "name": "collected_capacity.json",
+      "bytes": 30635,
+      "sha256": "1b733e81e099de3f532f71eeaf5f3d831faa2a01fee15ffd4d53af00bbb6a563"
+    },
+    {
+      "name": "core_matrix_critic150_completed_v2_receipt.json",
+      "bytes": 916,
+      "sha256": "10c24ad095635481ae0817546f1a0fa804895209712a75c03bf8a5c6869ab64c"
+    },
+    {
+      "name": "core_matrix_finalization_receipt.json",
+      "bytes": 1041,
+      "sha256": "1dd9abb0a60364ecd5e2380a98341d7c03be6cf2ff8f4dd3a0652a7e73e317f4"
+    },
+    {
+      "name": "core_matrix_no_retry_closure_v1_receipt.json",
+      "bytes": 1088,
+      "sha256": "429080d5e098a0392ecf9a8f8c0186212072356ff2d8eaa2921addbf5624fdb7"
+    },
+    {
+      "name": "core_matrix_primary_author_correction_v1_receipt.json",
+      "bytes": 776,
+      "sha256": "709ec5e414cbc80a1d7bb72fb7f25d11fe4bc9a719d626f4a4a27d54ee4c8ca6"
+    },
+    {
+      "name": "core_matrix_source_fix_canaries_v1_receipt.json",
+      "bytes": 854,
+      "sha256": "3fa26f5a247046c8898a12a1072dce2ade1e75f1b970098d6b87bbe50f1a6819"
+    },
+    {
+      "name": "core_matrix_v8_prepared_only_v1_receipt.json",
+      "bytes": 1026,
+      "sha256": "1699f7cb4f8c150d61a9bcc310586a3f8931b3b790850421de02721ce543cf2c"
+    },
+    {
+      "name": "core_source_diagrams_v1.json",
+      "bytes": 2905,
+      "sha256": "6fcddaf989de83e3930cc39aeafafaf997e44561eae3fb2bb19a4a2de8a34415"
+    },
+    {
+      "name": "critic_sonnet_150_v1_predictions.jsonl",
+      "bytes": 628164,
+      "sha256": "0ced2d8518cdf1e3ee72f857168b6c190b8e2bd9f0b6c5c4c2b94cdd356ec13e"
+    },
+    {
+      "name": "critic_sonnet_150_v1_protocol_before_inference.json",
+      "bytes": 11533,
+      "sha256": "a7761e97cf3f81d8dac7efff75c38938f2c849f980e97a791310ca4647beced6"
+    },
+    {
+      "name": "critic_sonnet_150_v1_summary.json",
+      "bytes": 12615,
+      "sha256": "7debaac5342655dc3abb530ee1040f089fd9fa8b3d47466c92407fdd2c7bd9aa"
+    },
+    {
+      "name": "critic_sonnet_150_v1_uncertainty.json",
+      "bytes": 2618,
+      "sha256": "14c9465d6b64f7dcf20aa3b82d3a8d7fb4536b430c4b450424b30f4ba490542f"
+    },
+    {
+      "name": "experiment_matrix_coverage.json",
+      "bytes": 573,
+      "sha256": "2b69e7fbaa4ca3160ada0310981e31812ead1a8c22a8f74498b675a22c39a5e7"
+    },
+    {
+      "name": "final_auto_agent_team_v1.json",
+      "bytes": 36661,
+      "sha256": "a539d232f86c9500c87b8e4aa55570e2817fd41ccdb02a678a4b676f96c7d038"
+    },
+    {
+      "name": "final_auto_team_followup_v1.json",
+      "bytes": 6303,
+      "sha256": "87d62abb2dd76193e1e9998f7bf05f48bb3664f6c20e7d06eee52842bbf5fd57"
+    },
+    {
+      "name": "final_core_chat_v1.json",
+      "bytes": 34189,
+      "sha256": "d9f91862643bdeeb2115069ff82596008dda2f368af9c70ecb18856e6c2fc03a"
+    },
+    {
+      "name": "final_core_semantic_review_v1.json",
+      "bytes": 2974,
+      "sha256": "66527b6c62a89ed817a54d50b56f39cb3890da633dbf11e236c65b289ac90bb1"
+    },
+    {
+      "name": "final_current_core_repeat_v2.json",
+      "bytes": 55221,
+      "sha256": "47cec409fbc2baaa78efa3cb24a61cfd30df5c07e8e15b0f1612dc3832c0249b"
+    },
+    {
+      "name": "final_mixed_source_live_v3.json",
+      "bytes": 15962,
+      "sha256": "fab4db8b6599722915b4f1dedea631f4cb4bfce74797e55c9c4b233dfbc5fdc9"
+    },
+    {
+      "name": "final_mixed_source_pre_key_fix_failed_v2.json",
+      "bytes": 3420,
+      "sha256": "e2a315aba6b39aa0e7024c954a163185671380f5d13a6d3a5bd97ae221137f4f"
+    },
+    {
+      "name": "final_team_source_reuse_live_v2.json",
+      "bytes": 18078,
+      "sha256": "1c3a3198a5cc3d37387360cb6c5e3d31f1038c74a00e3a16f0f5d7bd4bfc40a3"
+    },
+    {
+      "name": "final_team_source_reuse_live_v4.json",
+      "bytes": 16738,
+      "sha256": "1b34f3c00d7180e8c2313dff399142fd2535d5154a38562a73ad43f989266c34"
+    },
+    {
+      "name": "learner_cluster_bootstrap.json",
+      "bytes": 1397,
+      "sha256": "413a4042d795a16f4d9d76f98401146bf604b340f126d9b3dfb43aa557f59e72"
+    },
+    {
+      "name": "learner_decision_predictions.jsonl",
+      "bytes": 45514,
+      "sha256": "4b43aa146969d9e798bc6c2889c3853bb59c62517eb8e352ac422492332b1856"
+    },
+    {
+      "name": "learner_predictions.jsonl",
+      "bytes": 7568837,
+      "sha256": "b7f5df31b8caf8e6374dab0f87298ad709db788eab6cb3865e73ac392e765430"
+    },
+    {
+      "name": "learner_protocol_before_inference.json",
+      "bytes": 17247,
+      "sha256": "38c0e1ddac38770c884244ec31fa8968a0f9aa3af3e57a01f036a6d1bc4693a0"
+    },
+    {
+      "name": "learner_scenario_specification.json",
+      "bytes": 36169,
+      "sha256": "517e2728490502cf526bc86a74317a35525c24a034e4a7159648a4f66195997c"
+    },
+    {
+      "name": "learner_summary.json",
+      "bytes": 4594,
+      "sha256": "00893b89987a93033b8af87ed8166f9c5166133f6b85e65349d3db2c82d590b2"
+    },
+    {
+      "name": "learner_trained_parameters.json",
+      "bytes": 1062,
+      "sha256": "6669bc716aa2872735084ba94c041500aca18bdd1a8180f2213ca21d26b45b61"
+    },
+    {
+      "name": "live_sanitized_cases.json",
+      "bytes": 143254,
+      "sha256": "02401e7dcc228e84af7a33bb754859500c220369274db91410cc53562dd32220"
+    },
+    {
+      "name": "mmqa-retrieval-bounded-cpu_multimodalqa_image_hashes.json",
+      "bytes": 346199,
+      "sha256": "5ca00d368e9a9701f956902edadc6fb1245dafa1d6a1f8d36b7314dbae4c60f4"
+    },
+    {
+      "name": "mmqa-retrieval-bounded-cpu_multimodalqa_retrieval_predictions.jsonl",
+      "bytes": 2630925,
+      "sha256": "dc84f0284ba4bfe908bc40d97eacb202d131e4092050a117791969ef94385fb1"
+    },
+    {
+      "name": "mmqa-retrieval-bounded-cpu_multimodalqa_selection.json",
+      "bytes": 17913,
+      "sha256": "4963ac9dd1a8cd6a921071e522bcef79a508013173d1af5017cd8ddf6b2e2bde"
+    },
+    {
+      "name": "mmqa-retrieval-bounded-cpu_paired_ablation.json",
+      "bytes": 7294,
+      "sha256": "0ab95cb15673eb255717f87e21acb2858230f73ab739bfe6294606dc51074ff2"
+    },
+    {
+      "name": "mmqa-retrieval-bounded-cpu_runtime_after.json",
+      "bytes": 42234,
+      "sha256": "d2314ee1671ada1434fece4e0140ee934b0d8032498c5c879d3b02f7f1992ed8"
+    },
+    {
+      "name": "mmqa-retrieval-bounded-cpu_runtime_before.json",
+      "bytes": 42234,
+      "sha256": "9dddf79d19b59f5cae2b9e9748a0f269ca45db3947a3f17a655d1c07808693cb"
+    },
+    {
+      "name": "mmqa-retrieval-bounded-cpu_summary.json",
+      "bytes": 13809,
+      "sha256": "25c02db77555672af8279bdcb8ef143be8212eccc3baafa04afbe373433988ae"
+    },
+    {
+      "name": "policy_sonnet_predictions.jsonl",
+      "bytes": 14016,
+      "sha256": "588e6e3693a852472705be709a284e5d7e410a90eb9c0fa992eb4c3b6d106d7c"
+    },
+    {
+      "name": "policy_sonnet_protocol_before_inference.json",
+      "bytes": 501,
+      "sha256": "44e2601cb90f4eda81166c17c511c44b16d8710afb503cfde4ee6fc2691afa2c"
+    },
+    {
+      "name": "policy_sonnet_summary.json",
+      "bytes": 901,
+      "sha256": "e3136b0fb85ec9988130dae34cebce64c7c114606687c881fb6a698f6494c07e"
+    },
+    {
+      "name": "public_qa_no_retry_closure_v1.json",
+      "bytes": 3786,
+      "sha256": "899af24b414821168e79dd4b24d400b3c76c8d3a0e983773539a1d46ed6de425"
+    },
+    {
+      "name": "public_qa_v8_prepared_only_v1.json",
+      "bytes": 1597,
+      "sha256": "1442d0be137dcb0b46d6d04c9bec1414de42eff111ceabfb3a4e059cf540592a"
+    },
+    {
+      "name": "publication_verification_receipt.json",
+      "bytes": 20638,
+      "sha256": "6ac7aa14f8f53eacac25ad6dc960e86d5fea33050515ffa4d5b1f8b1e2c56b55"
+    },
+    {
+      "name": "quota_capacity_refresh.json",
+      "bytes": 5956,
+      "sha256": "ab229b9323dcee295ce11cf1eda69afe3a51e01587a5c77062e3279f7c102c41"
+    },
+    {
+      "name": "README.md",
+      "bytes": 20178,
+      "sha256": "fe584768dd550ac0d52258219d969fdb174202a50238bde7dd0bfe3568c1d4f8"
+    },
+    {
+      "name": "regression-citation-freshness-before_receipt.json",
+      "bytes": 472,
+      "sha256": "0a576eeaf7ea1e03cfd9eaa8897d84947bf5f551b140b4befe3d6f8461b56f33"
+    },
+    {
+      "name": "regression-citation-freshness-before_tests.xml",
+      "bytes": 4333,
+      "sha256": "779c3a50060b343f34578d2a2611d43fe330fc7e311f117b0c23847269d1d013"
+    },
+    {
+      "name": "regression-final-01_receipt.json",
+      "bytes": 474,
+      "sha256": "b495ebfcae7a066da34f57680ed7bf8649db2d8dc80ed7e91ccdb4f01feee038"
+    },
+    {
+      "name": "regression-final-01_tests.xml",
+      "bytes": 104751,
+      "sha256": "3beecd4fff0495ef692676ea4dcc15be1da437399a9bb9b71a323019d42321e0"
+    },
+    {
+      "name": "regression-final-publication-team_receipt.json",
+      "bytes": 475,
+      "sha256": "f2e2ff9bbd65470ab3189b7e398ca4cde2edb9f216b08f4068d4eb90d03343d2"
+    },
+    {
+      "name": "regression-final-publication-team_tests.xml",
+      "bytes": 14642,
+      "sha256": "5bc0397383c42d355e2522562394f549cb7931478635606d1bbce173d318e112"
+    },
+    {
+      "name": "regression-final-task-budget_receipt.json",
+      "bytes": 474,
+      "sha256": "ca83ee60c97f915aa172e3a0b24781d338916a15bada626a12887b7756df75ff"
+    },
+    {
+      "name": "regression-final-task-budget_tests.xml",
+      "bytes": 52357,
+      "sha256": "a8dd7c704bf354e3aec6e70ccea96e2f0107d1369fc55c72f80e5439d1edfe5a"
+    },
+    {
+      "name": "regression-freshness-publication-final_receipt.json",
+      "bytes": 474,
+      "sha256": "796b3e583f018aac812965dd731c5d866b552c281406820347137982b99d394e"
+    },
+    {
+      "name": "regression-freshness-publication-final_tests.xml",
+      "bytes": 43549,
+      "sha256": "82347dcf7be585786db1e74ad8590e1e16b4c1f9e163f9df7b48a8a6654c13d8"
+    },
+    {
+      "name": "regression-learning-safety_receipt.json",
+      "bytes": 474,
+      "sha256": "cc4c0c5f45e6f031713711eb0b91f38e90e9817b43ad3c73130bf28ec3db42c0"
+    },
+    {
+      "name": "regression-learning-safety_tests.xml",
+      "bytes": 34369,
+      "sha256": "74eb1d342101e9bd7bddba14ff30eedfbfc21739264f354c793a470c28842567"
+    },
+    {
+      "name": "regression-publication-acceptance_receipt.json",
+      "bytes": 474,
+      "sha256": "4d805668d7f10e5e9e991cf6e4d18dd0a353b93b79e8bb6e71e18e10d63693df"
+    },
+    {
+      "name": "regression-publication-acceptance_tests.xml",
+      "bytes": 66855,
+      "sha256": "e877bd98235811e87d35414398918af44855fe1fa0877c5dcc5e2b30f821d99d"
+    },
+    {
+      "name": "regression-publication-after_receipt.json",
+      "bytes": 474,
+      "sha256": "7a859e3c20e425d51a36bd482d8532da65a16db4b2d4d07227f9909d2dd85120"
+    },
+    {
+      "name": "regression-publication-after_tests.xml",
+      "bytes": 46092,
+      "sha256": "62795dc16907ad1a630031b5341ce9d7e6b3920447649128061d5dd11648db59"
+    },
+    {
+      "name": "regression-publication-before_receipt.json",
+      "bytes": 472,
+      "sha256": "849c7e859b885a6cf2eebe9c257f2ca7e9ca519b74a5340df1d9e1775ff6fe11"
+    },
+    {
+      "name": "regression-publication-before_tests.xml",
+      "bytes": 6676,
+      "sha256": "9d8868c65e64ce96faf4b0ce215a78e52cd30d9a01004f80b740cd78acab06bf"
+    },
+    {
+      "name": "regression-publication-corrected_receipt.json",
+      "bytes": 474,
+      "sha256": "0eedfad113846bab554c53c0232d3b9a7f2f28170f30695d5a6cdf6c8cb8e702"
+    },
+    {
+      "name": "regression-publication-corrected_tests.xml",
+      "bytes": 43174,
+      "sha256": "7389b7d37b82a9c31c88ce6a6ed671b9f85c2f1f454faf3cac1e00cc7b1ca21e"
+    },
+    {
+      "name": "regression-publication-final_receipt.json",
+      "bytes": 474,
+      "sha256": "0d4da97a261039dc2da0274b867123f15cd4901d6482033ef1afc7f00cb9a054"
+    },
+    {
+      "name": "regression-publication-final_tests.xml",
+      "bytes": 73883,
+      "sha256": "2f37b15ce663c7b39b7388074fde8a124754f57b15be121ae90bfe354f699e6f"
+    },
+    {
+      "name": "regression-team-architecture-cycle-final_receipt.json",
+      "bytes": 474,
+      "sha256": "bc6b3d62d37f8972461cb29725442c574c83f59431e3cd303535c6ed915a582a"
+    },
+    {
+      "name": "regression-team-architecture-cycle-final_tests.xml",
+      "bytes": 52495,
+      "sha256": "4036fc296ae3a4ea1f8a172e22869ddd556d36fd1020f0ef458ec0f1f84c5c9c"
+    },
+    {
+      "name": "regression-team-architecture-cycle_receipt.json",
+      "bytes": 474,
+      "sha256": "6ed545fba20e66a2f4341093dbfef269f5fedfca666414460ce385c8ea0c31b0"
+    },
+    {
+      "name": "regression-team-architecture-cycle_tests.xml",
+      "bytes": 52278,
+      "sha256": "109a6dea6a840e67893f4be34223e4f7670deaa3bbbc68168a8895c321236a4c"
+    },
+    {
+      "name": "regression-team-architecture-quota-final_receipt.json",
+      "bytes": 474,
+      "sha256": "dda1e7721e91f197926a9f628988645278a25bfb4da6e78e3efac0cce91d28f3"
+    },
+    {
+      "name": "regression-team-architecture-quota-final_tests.xml",
+      "bytes": 53179,
+      "sha256": "113d77708f012aa7728bee49f087b33d434a957b323470484d0b811088e4a11d"
+    },
+    {
+      "name": "regression-team-cost-before_receipt.json",
+      "bytes": 472,
+      "sha256": "71c3619be40c28a6dbd17c83013140a09bc294cb391284ff129295cb1d92b8a4"
+    },
+    {
+      "name": "regression-team-cost-before_tests.xml",
+      "bytes": 4842,
+      "sha256": "4dcbfb37c1d188985468e66ee796bff9b9c885a5153e26d7ddff16bf1638c205"
+    },
+    {
+      "name": "regression-team-final-lease-compact_receipt.json",
+      "bytes": 473,
+      "sha256": "f2eb45130d2c3d4fdec59ed6ec6300f9fe804b37a21e4a8cc154284fd4a2fce1"
+    },
+    {
+      "name": "regression-team-final-lease-compact_tests.xml",
+      "bytes": 8158,
+      "sha256": "df8c9090b355dca15bfc95cba4374bf453929a38106528136095f5b89245bacb"
+    },
+    {
+      "name": "regression-team-no-empty-poll_receipt.json",
+      "bytes": 472,
+      "sha256": "9e4d3b4fb909600da18f6075d9f340ab16e725bbbb5f5994e6575e8544dba7b5"
+    },
+    {
+      "name": "regression-team-no-empty-poll_tests.xml",
+      "bytes": 238,
+      "sha256": "1156f25563eecbfb087642190f1fd6047b1e14921fc33521c043b4d6b03ecc5e"
+    },
+    {
+      "name": "regression-team-no-poll-validated_receipt.json",
+      "bytes": 474,
+      "sha256": "9d0ebfb3fd96db1e2393412c7737dffcde6b68a53cbd30d943ea2ba8c4581f09"
+    },
+    {
+      "name": "regression-team-no-poll-validated_tests.xml",
+      "bytes": 57045,
+      "sha256": "bdcd2630fe6b9ebf37e20e1214b7c97b3484cbbfeb45e1cdcc998a8199d5183b"
+    },
+    {
+      "name": "regression-team-optional-wait_receipt.json",
+      "bytes": 474,
+      "sha256": "322446737803efcff093de6fade1b99e598bbfb235fa6937ae86093bff394cad"
+    },
+    {
+      "name": "regression-team-optional-wait_tests.xml",
+      "bytes": 52494,
+      "sha256": "eaed37f55da2eae079fafd1ff9023761d99b02a9d914c9edd33d457776d0ec18"
+    },
+    {
+      "name": "regression-team-status-fixed_receipt.json",
+      "bytes": 475,
+      "sha256": "4d120c1d10e38b612bcfa0dae106ed9781efd612b8689ccf064a09bb0421b6d3"
+    },
+    {
+      "name": "regression-team-status-fixed_tests.xml",
+      "bytes": 50620,
+      "sha256": "1b377ae597254ce719a683e694104c3fd15bc51af6882e0266245c7a39be7eec"
+    },
+    {
+      "name": "regression-team-status_receipt.json",
+      "bytes": 475,
+      "sha256": "3471bd50d129f361581d44fd5a878bbf46b6ac1c5187ff4b94827ea0b0079a56"
+    },
+    {
+      "name": "regression-team-status_tests.xml",
+      "bytes": 58555,
+      "sha256": "13cf0562bcfc4658ab86c9705c017f795034360c783327f6603bf3ba0fa54bee"
+    },
+    {
+      "name": "regression-team-token-cost-transfer_receipt.json",
+      "bytes": 474,
+      "sha256": "2fcc8abc700302bc9ae030754ec7a0d0d26209b366c6b271282b8bed08cbe915"
+    },
+    {
+      "name": "regression-team-token-cost-transfer_tests.xml",
+      "bytes": 60604,
+      "sha256": "9f3c89b3154683f84d772bb85e5070fb8e5710b6edacf0460e50c2731dddca14"
+    },
+    {
+      "name": "regression_receipt.json",
+      "bytes": 474,
+      "sha256": "5e28dd7332aa05addae25f6f535f9e87f0eec1df2804c7328d17444d698cecbe"
+    },
+    {
+      "name": "regression_source_fixes_v2_receipt.json",
+      "bytes": 84398,
+      "sha256": "027544ba45201faee4809b4df9359276b622f2d10bdd9f9d6362e7743f33a47c"
+    },
+    {
+      "name": "regression_source_fixes_v2_tests.xml",
+      "bytes": 104733,
+      "sha256": "f48246b6232e60c2ce4b7c8c836af4f74ce6eb3b3e461feb603730ad484e494d"
+    },
+    {
+      "name": "regression_tests.xml",
+      "bytes": 110624,
+      "sha256": "5e932d6b4a893eebd5664f95ce9052d08163c8f2ab85c11f8d95f9cc22c68a79"
+    },
+    {
+      "name": "research_matrix_rebuild_ready_receipt.json",
+      "bytes": 23255,
+      "sha256": "582a4cf9adaa6c1797486debc0b9ff20a8281b5db293677a7a4895d74894baa3"
+    },
+    {
+      "name": "research_matrix_rebuild_receipt.json",
+      "bytes": 23213,
+      "sha256": "b49a5f67b491e403bf7a822fd175d46550bcaa83d39342a00b198e0c77777f39"
+    },
+    {
+      "name": "sakt_final_leakage_checks_after_training.json",
+      "bytes": 384,
+      "sha256": "6e91769ea2352a65a2e2952211af9f014f5d627af26c456050fbfed1de8f3001"
+    },
+    {
+      "name": "sakt_final_learner_cluster_bootstrap.json",
+      "bytes": 654,
+      "sha256": "6a9e6b06622e33b31e9ead6012a7dcf12afde5ce8b02cd084eb54e7b64bf4404"
+    },
+    {
+      "name": "sakt_final_learner_predictions.jsonl",
+      "bytes": 4147481,
+      "sha256": "6b2cbaa707b32dff93224738720c596200cdd1f549685325d3a26572e1bb31db"
+    },
+    {
+      "name": "sakt_final_protocol_before_inference.json",
+      "bytes": 23797,
+      "sha256": "db9ff790f004499ee38b8fe5cffd38aa95ef81c0adcf57ddc14e07998290d25a"
+    },
+    {
+      "name": "sakt_final_selection_lock_before_test.json",
+      "bytes": 582,
+      "sha256": "1a32b377e24a5cffc36c55ba64a6ef0d683e8cfa65825f78d0c53fa1a793605a"
+    },
+    {
+      "name": "sakt_final_summary.json",
+      "bytes": 4649,
+      "sha256": "6e2043a833327e4abd2caac6a6bdf602fe8ae13058d8b92007101b16b6d1430f"
+    },
+    {
+      "name": "sakt_final_trained_parameters.json",
+      "bytes": 1624,
+      "sha256": "68e96404824c55144bed036836677fc9500bda05e7fddc5b4b42ba36adfeb127"
+    },
+    {
+      "name": "sakt_final_training_log.jsonl",
+      "bytes": 6816,
+      "sha256": "71b768a8187483157d1ffc9e33757e7a33a518ac0b102b4854aed0317a402f53"
+    },
+    {
+      "name": "sakt_final_verification.json",
+      "bytes": 1489,
+      "sha256": "39c5d245b7d516dfc9dcfa63a30e0cf61827f138a2fe9913cc4b8baa7083217b"
+    },
+    {
+      "name": "targeted_source_fix_regressions_v1.json",
+      "bytes": 1862,
+      "sha256": "b0287463ba072a5588e7487014a0b41e91ea13367500b258db124e948a03384d"
+    },
+    {
+      "name": "team_provider_limit_diagnostic.json",
+      "bytes": 2072,
+      "sha256": "b2cd7e8c9fffe8f36052b2b0228fe5746fe6659d156eacdb9aefb858351b73af"
+    }
+  ],
+  "scientific_benchmark_complete": false,
+  "quota_errors_retained": true,
+  "historical_sheets_preserved": false,
+  "previous_workbook_snapshots": [
+    {
+      "sha256": "4ca856a46043e29e6c0f8f1686df38eb0d6501286e2d0596e78b051ec66a1af6",
+      "backup_path": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\backups\\research-matrix-before-rebuild-20261126T214902Z",
+      "scope": "Previous 20-sheet workbook; results and original namespace remain historical"
+    },
+    {
+      "sha256": "ddeb68459f445e8d7725ce29217839ab6d8219ee7a8c6fbd962051f49d6ced8b",
+      "scope": "Previous current matrix; exact migration backups recorded in immutable core receipts"
+    },
+    {
+      "sha256": "424b5e649177f48d2337bf2dec9eee57411be0f480d5203370efdc121e9d8102",
+      "scope": "Previous current matrix; exact migration backups recorded in immutable core receipts"
+    },
+    {
+      "sha256": "8fae37e95523f71ba596a85091f55f6ec2ab008f88afef851e29e551cf55981b",
+      "scope": "Previous current matrix; exact migration backups recorded in immutable core receipts"
+    }
+  ],
+  "workbook_schema": "core-research-matrix:v3",
+  "workbook_rebuild_receipt": "research_matrix_rebuild_receipt.json",
+  "historical_workbook_preserved_externally": true,
+  "workbook_current_receipt": "core_matrix_v8_prepared_only_v1_receipt.json"
+}

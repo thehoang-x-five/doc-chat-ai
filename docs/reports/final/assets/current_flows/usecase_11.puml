@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title Quản trị
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-046\nTạo thông báo quản trị" as UC_046
+  usecase "UC-051\nQuản trị người dùng và bảo vệ tài\nkhoản quản trị cuối" as UC_051
+  usecase "UC-052\nQuản trị workspace và chuyển chủ\nsở hữu" as UC_052
+}
+U -- UC_046
+U -- UC_051
+U -- UC_052
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

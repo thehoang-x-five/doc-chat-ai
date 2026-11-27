@@ -6,10 +6,11 @@ from collections import deque
 from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
-from app.services.agentic.budget import BudgetExceeded
+from app.services.agentic.budget import BudgetExceeded, estimate_generation_cost
 from app.services.agentic.citation_markers import strip_citation_markers
 from app.services.agentic.persistence import AgentRunRepository
 from app.services.agentic.team_budget import MAX_TEAM_WORKERS, TeamCapacityError, reserve_team_budget, settle_team_budget
+from app.services.agentic.team_task_store import result_status
 from app.services.agentic.token_usage import estimate_tokens
 
 
@@ -48,8 +49,15 @@ class TeamScheduler:
             "state": task.state, "reason": task.reason,
             "assignee": member.public_identity() if member else None}
 
-    def snapshot(self):
-        return [self.descriptor(task) for task in self.tasks.values()]
+    def snapshot(self, *, compact=False, actor_id=None):
+        rows = [self.descriptor(task) for task in self.tasks.values()]
+        if compact:
+            for row in rows:
+                if row["assignee"]:
+                    row["assignee"] = {key: value for key, value in row["assignee"].items() if key != "appearance"}
+                if actor_id is not None and (row["assignee"] or {}).get("id") != str(actor_id):
+                    row.pop("expected_output", None)
+        return rows
 
     @property
     def pending(self):
@@ -161,10 +169,15 @@ class TeamScheduler:
                 await actor.load_history()
                 self.restore_context(actor)
                 actor.history.append({"role": "user", "content": task.task})
-                sizes[task.id] = max(1500, estimate_tokens(actor.messages()) + 256)
+                prompt_tokens = estimate_tokens(actor.messages()) + 256
+                from app.services.agentic.adapters.actor_workspace import SOURCE_TOOLS
+                source_work = bool(set(actor.agent.config.tool_ids) & SOURCE_TOOLS
+                    and actor.context.document_ids != [])
+                # Admit retrieval -> draft -> review, not just the first action.
+                sizes[task.id] = max(1500, 2 * prompt_tokens + 3200 if source_work else prompt_tokens)
         ready.sort(key=lambda pair: sizes[pair[0].id])
         lead = next((actor for actor in root.active_actors if not actor.ancestors), None)
-        reserve = estimate_tokens(lead.messages()) + 2800 if lead else 7000
+        reserve = self.publication_reserve(lead)
         leases = []
         for count in range(min(MAX_TEAM_WORKERS, len(ready)), 0, -1):
             minimum = max(sizes[task.id] for task, _ in ready[:count])
@@ -189,21 +202,37 @@ class TeamScheduler:
             actor.history.extend(copy.deepcopy(context[0][-6:]))
             actor.visible_evidence.update(context[1])
 
-    def extend_input(self, actor, required):
-        lease, root = actor.runtime.tracker, self.runtime
-        extra = lease.usage.input_tokens + required - lease.budget.max_input_tokens
+    def extend_input(self, actor, required, *, reserved=0):
+        lease = actor.runtime.tracker
+        self.extend_lease_input(lease, lease.usage.input_tokens - reserved + required)
+
+    @staticmethod
+    def publication_reserve(lead):
+        # One synthesis prompt and its independent claim review, including evidence.
+        return 2 * estimate_tokens(lead.messages()) + 2800 if lead else 10000
+
+    def extend_lease_input(self, lease, projected_input):
+        root = self.runtime
+        extra = projected_input - lease.budget.max_input_tokens
         if extra <= 0:
             return
         lead = next((item for item in root.active_actors if not item.ancestors), None)
-        reserve = estimate_tokens(lead.messages()) + 2800 if lead else 7000
-        if root.tracker.usage.input_tokens + extra + reserve <= root.budget.max_input_tokens:
-            # Atomic event-loop transfer of free capacity, never another worker's reservation.
+        reserve = self.publication_reserve(lead)
+        extra_cost = estimate_generation_cost(extra, 0)
+        publication_cost = estimate_generation_cost(reserve, 1500)
+        if (root.tracker.usage.input_tokens + extra + reserve <= root.budget.max_input_tokens
+                and root.tracker.usage.cost_usd + extra_cost + publication_cost <= root.budget.max_cost_usd):
+            # Transfer both dimensions atomically; added input must remain affordable to its worker.
             root.tracker.usage.input_tokens += extra
+            root.tracker.usage.cost_usd += extra_cost
             lease.budget.max_input_tokens += extra
+            lease.budget.max_cost_usd += extra_cost
 
     async def execute(self, task, lease):
         from app.services.agentic.actor_execution import ActorCapacityError, ActorDeliveryError
         root = self.runtime
+        # Critic, repair and Vision also consume this lease, not just actor.generate.
+        lease.input_capacity_reserver = lambda projected: self.extend_lease_input(lease, projected)
         try:
             async with root.session_factory() as session:
                 worker = copy.copy(root)
@@ -215,9 +244,12 @@ class TeamScheduler:
                     self.contexts[task.owner] = (copy.deepcopy(actor.history), set(actor.visible_evidence))
                     response = next((row for row in reversed(root.transcript)
                         if row.get("reply_to") == task.id and row["kind"] in {"response", "question"}), None)
-                    state = "waiting_human" if response and response["kind"] == "question" else "completed"
-                    task.result = {"success": True, "task_id": task.id, "actor_run_id": str(actor.run_id),
+                    state, reason = result_status(response or {"source_policy": actor.source_policy})
+                    task.result = {"success": state in {"completed", "waiting_human"},
+                        "task_id": task.id, "actor_run_id": str(actor.run_id),
                         "visible_evidence": sorted(actor.visible_evidence), "state": state}
+                    if reason:
+                        task.result["error_code"] = reason
                 except (ActorDeliveryError, BudgetExceeded) as exc:
                     state = "deferred" if isinstance(exc, (ActorCapacityError, BudgetExceeded)) else "failed"
                     task.result = {"success": False, "task_id": task.id, "state": state,
@@ -230,6 +262,7 @@ class TeamScheduler:
                 self.revision += 1
                 self.result_event.set()
         finally:
+            lease.input_capacity_reserver = None
             settle_team_budget(root.tracker, [lease])
 
     async def drive(self):
@@ -271,12 +304,13 @@ class TeamScheduler:
             self.running.clear()
             self.result_event.set()
 
-    async def next_results(self):
+    async def next_results(self, *, wait_all=False):
         while True:
             self.result_event.clear()
             if self.fatal:
                 raise self.fatal
-            if self.receipts or not self.pending:
+            human_input = any(row.get("state") == "waiting_human" for row in self.receipts)
+            if not self.pending or human_input or (self.receipts and not wait_all):
                 results = list(self.receipts)
                 self.receipts.clear()
                 return {"success": True, "results": results, "tasks": self.snapshot(), "pending": self.pending}

@@ -2,17 +2,19 @@
 import { useState } from 'react';
 import { ChevronRight, Clock3, Plus, RefreshCw, Settings2, Target, UserRound, X } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { PersonalLearnerProfile } from '@/lib/api';
+import type { PersonalLearnerProfile, StudyQuizSet, StudyFlashcardDeck } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { LearningGoalSettings } from './LearningGoalSettings';
 import { conceptAssessment } from '@/lib/learnerProfileAnalysis';
 import { LearnerAnalysis } from './LearnerAnalysis';
+import { LearningJourney } from './LearningJourney';
 
-export function LearningProfile({ profile, loading, error, goalId, onGoal, onRefresh, onClose, guardRef }: {
+export function LearningProfile({ profile, loading, error, goalId, onGoal, onRefresh, onClose, guardRef, quizzes = [], decks = [] }: {
   profile: PersonalLearnerProfile | null | undefined; loading: boolean; error: boolean;
   goalId: string | null; onGoal: (id: string) => void; onRefresh: () => void; onClose: () => void;
   guardRef: React.MutableRefObject<(() => boolean) | null>;
+  quizzes?: StudyQuizSet[]; decks?: StudyFlashcardDeck[];
 }) {
   const { user } = useAuth();
   const { language, t } = useI18n();
@@ -36,6 +38,10 @@ export function LearningProfile({ profile, loading, error, goalId, onGoal, onRef
           {goalId && !goal && <p className="learning-profile-empty">{tr('Không tìm thấy mục tiêu được liên kết.', 'The linked goal was not found.')}</p>}
         </div></details>}
         <LearnerAnalysis profile={profile} />
+        {!settings && goal && <>
+          {profile.goals.length > 1 && <div className="learning-profile-goal-picker"><Select value={goal.id} onValueChange={onGoal}><SelectTrigger className="h-8 text-xs" aria-label={tr('Mục tiêu hành trình', 'Journey goal')}><SelectValue /></SelectTrigger><SelectContent>{profile.goals.map(item => <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}</SelectContent></Select></div>}
+          <LearningJourney key={`${user?.id}:${profile.workspace_id}:${goal.id}`} goalId={goal.id} title={goal.title} quizzes={quizzes} decks={decks} />
+        </>}
         <details open className="learning-profile-evidence learning-profile-section" aria-labelledby="learning-evidence-title" data-profile-section="evidence"><summary><h3 id="learning-evidence-title"><ChevronRight size={14} className="learning-profile-chevron" />{tr('Kiến thức đã luyện', 'Practiced topics')}</h3></summary><div className="learning-profile-section-body">
           {profile.concepts.map(concept => <details open key={concept.concept_key} className="learning-profile-topic" data-learning-profile-topic><summary><h4><ChevronRight size={13} className="learning-profile-chevron" /><span>{concept.title}</span></h4></summary><div className="learning-profile-topic-body"><p className="learning-profile-assessment">{p[conceptAssessment(concept)]}</p><div className="learning-profile-topic-meta"><span title={tr('Lần luyện đã ghi nhận', 'Recorded attempts')}>{concept.attempts} {tr('lượt luyện', 'attempts')}</span><time title={tr('Lần ghi nhận gần nhất', 'Last observed')} dateTime={concept.last_observed_at}>{date(concept.last_observed_at)}</time></div>{concept.next_review_at && <p className="learning-profile-next"><Clock3 size={12} />{tr('Ôn tiếp', 'Review')}: {date(concept.next_review_at)}</p>}</div></details>)}
           {!profile.concepts.length && <p className="learning-profile-empty">{p.noProfileEvidence}</p>}

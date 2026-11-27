@@ -15,7 +15,7 @@ class PublicRunContract(BaseModel):
     outcome: Literal["pending", "answer", "needs_input", "budget_handoff", "refusal", "failure", "cancelled", "unknown"]
     terminal: bool
     publication: Literal["none", "staged", "committed"]
-    continuation: Literal["none", "new_turn", "p3_recovery", "actor_reply", "actor_approval"] = "none"
+    continuation: Literal["none", "new_turn", "p3_recovery", "actor_reply", "actor_approval", "actor_recovery"] = "none"
     cancellation: Literal["disconnect", "root_and_children", "unavailable"] = "unavailable"
     error_code: Literal["timeout", "access_denied", "budget_exceeded", "model_unavailable", "execution_failed", "cancelled"] | None = None
     automatic_retry: Literal[False] = False
@@ -98,6 +98,8 @@ def message_run_contract(message_id, metadata, *, publication="committed") -> Pu
         return contract.model_copy(update={"continuation": "none"})
     if contract.continuation == "actor_reply" and data.get("actor_wait", {}).get("kind") == "approval":
         return contract.model_copy(update={"continuation": "actor_approval"})
+    if contract.continuation == "actor_reply" and data.get("actor_wait", {}).get("kind") == "recovery":
+        return contract.model_copy(update={"continuation": "actor_recovery"})
     return contract
 
 
@@ -119,4 +121,6 @@ def stored_run_contract(run) -> PublicRunContract:
             state["actor_wait"].get("status") == "queued")
     if contract.continuation == "actor_reply" and state.get("actor_wait", {}).get("kind") == "approval":
         return contract.model_copy(update={"continuation": "actor_approval"})
+    if contract.continuation == "actor_reply" and state.get("actor_wait", {}).get("kind") == "recovery":
+        return contract.model_copy(update={"continuation": "actor_recovery"})
     return contract

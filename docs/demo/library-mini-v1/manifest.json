@@ -1,0 +1,160 @@
+{
+  "schema": "final-demo-sourcepack:v1",
+  "pack": "library-mini-v1",
+  "synthetic": true,
+  "ingest_only_listed_sources": true,
+  "sources": [
+    {
+      "key": "policy",
+      "path": "sourcepack/01_project_policy.md",
+      "version": "POL-1.2",
+      "status": "current",
+      "anchors": [
+        "POL-02",
+        "POL-05",
+        "14"
+      ],
+      "mime": "text/markdown",
+      "bytes": 3488,
+      "sha256": "56d93077005f28585839196cfd9bed87ce5c306bbf0d7ed02a183c75b109a295"
+    },
+    {
+      "key": "requirements",
+      "path": "sourcepack/02_requirements.docx",
+      "version": "SRS-1.2",
+      "status": "current",
+      "anchors": [
+        "REQ-02",
+        "AC-03",
+        "COPY_UNAVAILABLE"
+      ],
+      "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "bytes": 38284,
+      "sha256": "dad63c68be3d053b95b9c394f88e3bbedf82f3aa1808e9f9f10f8f114cff5a41"
+    },
+    {
+      "key": "permissions",
+      "path": "sourcepack/03_permissions.csv",
+      "version": "PERM-1.2",
+      "status": "current",
+      "anchors": [
+        "PERM-03",
+        "confirm_loan_return",
+        "Reader"
+      ],
+      "mime": "text/csv",
+      "bytes": 1144,
+      "sha256": "a9d9357363682d424fae85c2930d15a06ba2876753134d3e0e0c01d6297389f7"
+    },
+    {
+      "key": "data",
+      "path": "sourcepack/04_data_dictionary.xlsx",
+      "version": "DATA-1.2",
+      "status": "current",
+      "anchors": [
+        "Reservation",
+        "returned_at",
+        "DATA-R3"
+      ],
+      "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "bytes": 7238,
+      "sha256": "5d0732fc9830d06426dc2664fc2f857e0fd3ce3d193dfc3a15b506d6bc9981eb"
+    },
+    {
+      "key": "review",
+      "path": "sourcepack/05_design_review.pdf",
+      "version": "REV-1.2",
+      "status": "current",
+      "anchors": [
+        "REV-02",
+        "REV-04",
+        "14"
+      ],
+      "mime": "application/pdf",
+      "bytes": 224674,
+      "sha256": "00a287d85c123ac2e0fd10fa7878d5da62048dfa81837255e0108f282d548130"
+    },
+    {
+      "key": "draft",
+      "path": "sourcepack/06_superseded_draft.txt",
+      "version": "DRAFT-0.3",
+      "status": "superseded",
+      "anchors": [
+        "DRAFT-01",
+        "21",
+        "POL-1.2"
+      ],
+      "mime": "text/plain",
+      "bytes": 1029,
+      "sha256": "e88a429610f0c2ddf8d5dc1ca6edbd286eb4e02081e10cff41f7e54751d07d23"
+    },
+    {
+      "key": "erd",
+      "path": "sourcepack/07_erd.png",
+      "version": "ERD-1.2",
+      "status": "current",
+      "anchors": [
+        "Reservation",
+        "book_id"
+      ],
+      "mime": "image/png",
+      "bytes": 75531,
+      "sha256": "8feea5b62a8c826dcf396e186729a786110f7e2d95de7dcf292aac548208821a"
+    },
+    {
+      "key": "ui",
+      "path": "sourcepack/08_librarian_mockup.png",
+      "version": "UI-1.2",
+      "status": "current",
+      "anchors": [
+        "COPY-DEMO-03",
+        "14"
+      ],
+      "mime": "image/png",
+      "bytes": 80680,
+      "sha256": "e61289614d157edf8a4a5befb6be9449edd6f2675b3f188b771af67204948082"
+    }
+  ],
+  "visual_gold": {
+    "erd": {
+      "size": [
+        1800,
+        1180
+      ],
+      "entities": [
+        "Project",
+        "Book",
+        "Copy",
+        "Reader",
+        "Loan",
+        "Reservation"
+      ],
+      "links": [
+        "Project -> Book",
+        "Project -> Reader",
+        "Book -> Copy",
+        "Copy -> Loan",
+        "Reader -> Loan",
+        "Book -> Reservation",
+        "Reader -> Reservation"
+      ],
+      "not_present": [
+        "Reservation.copy_id",
+        "Loan.book_id"
+      ]
+    },
+    "ui": {
+      "size": [
+        1800,
+        1100
+      ],
+      "open_loans": "2/3",
+      "loan_period": "14 ngày",
+      "unavailable_row": "COPY-DEMO-03",
+      "unavailable_action": "Xác nhận mượn bị vô hiệu hóa",
+      "visual_only_marker": "VIOLET-17"
+    }
+  },
+  "gold_is_not_a_retrieval_source": true,
+  "qa_manifest": "gold-qa.json"
+}

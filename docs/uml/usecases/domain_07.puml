@@ -1,0 +1,40 @@
+@startuml domain_07
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Study
+left to right direction
+
+actor "Thành viên có quyền tạo Study" as A0
+actor "Chủ tác vụ / người có quyền theo service" as A1
+actor "Thành viên có quyền tương ứng" as A2
+actor "Người học có quyền bộ câu hỏi" as A3
+actor "Người học có quyền bộ thẻ" as A4
+actor "Người dùng có quyền sản phẩm" as A5
+actor "Người dùng có quyền artifact; provider ảnh/TTS" as A6
+rectangle "TheDocAI" {
+  usecase "UC-028\nTạo tác vụ chuyển đổi học liệu bằng AI" as UC_028
+  usecase "UC-029\nTheo dõi, hủy, thử lại và xóa tác vụ" as UC_029
+  usecase "UC-030\nQuản lý thư viện sản phẩm học tập" as UC_030
+  usecase "UC-031\nTạo, làm và chấm Quiz" as UC_031
+  usecase "UC-032\nHọc và ôn thẻ ghi nhớ" as UC_032
+  usecase "UC-033\nChỉnh sửa AI, theo dõi tiến độ và lưu sổ tay" as UC_033
+  usecase "UC-034\nXuất, tải sản phẩm và theo dõi bản xuất" as UC_034
+  usecase "UC-035\nTạo và xem hình minh họa, cảnh video học tập" as UC_035
+}
+A0 --> UC_028
+A1 --> UC_029
+A2 --> UC_030
+A3 --> UC_031
+A4 --> UC_032
+A5 --> UC_033
+A5 --> UC_034
+A6 --> UC_035
+legend bottom
+No inferred include/extend relations. Authorization is enforced by API/services.
+Read use_cases.json for conditions, alternatives and UI availability.
+endlegend
+@enduml

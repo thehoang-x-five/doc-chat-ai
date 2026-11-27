@@ -1,0 +1,217 @@
+{
+  "at": "2026-11-26T18:21:49.517160+00:00",
+  "generation_calls": 0,
+  "scope": "one account visible to confirmed experiment owner; skip forbidden accounts to avoid the service warm-up model probe",
+  "account_reference": "7f6ac7c5ef01",
+  "before": [
+    {
+      "model": "gemini-3.1-flash-lite",
+      "percentage": 57.92808000000001,
+      "reset_time": "2026-10-26 06:20:36+00:00"
+    },
+    {
+      "model": "gemini-3.5-flash-low",
+      "percentage": 93.92808000000001,
+      "reset_time": "2026-10-26 06:20:36+00:00"
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "percentage": 93.92808000000001,
+      "reset_time": "2026-10-26 06:20:36+00:00"
+    },
+    {
+      "model": "gemini-3-flash-agent",
+      "percentage": 93.92808000000001,
+      "reset_time": "2026-10-26 06:20:36+00:00"
+    },
+    {
+      "model": "gemini-2.5-pro",
+      "percentage": 93.92808000000001,
+      "reset_time": "2026-10-26 06:20:36+00:00"
+    },
+    {
+      "model": "gemini-3.8-flash-high",
+      "percentage": 93.92808000000001,
+      "reset_time": "2026-10-26 06:20:36+00:00"
+    },
+    {
+      "model": "gemini-3-flash",
+      "percentage": 93.92808000000001,
+      "reset_time": "2026-10-26 06:20:36+00:00"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "percentage": 93.92808000000001,
+      "reset_time": "2026-10-26 06:20:36+00:00"
+    },
+    {
+      "model": "claude-opus-4-6-thinking",
+      "percentage": 100.0,
+      "reset_time": "2026-10-26 06:10:24+00:00"
+    },
+    {
+      "model": "claude-sonnet-4-6",
+      "percentage": 100.0,
+      "reset_time": "2026-10-26 06:10:24+00:00"
+    },
+    {
+      "model": "gemini-4-argon-disabled",
+      "percentage": 0.0,
+      "reset_time": "None"
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "percentage": 93.92808000000001,
+      "reset_time": "2026-10-26 06:20:36+00:00"
+    },
+    {
+      "model": "gemini-3.5-flash-extra-low",
+      "percentage": 93.92808000000001,
+      "reset_time": "2026-10-26 06:20:36+00:00"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "percentage": 93.92808000000001,
+      "reset_time": "2026-10-26 06:20:36+00:00"
+    },
+    {
+      "model": "gemini-3.8-flash-medium",
+      "percentage": 87.92808000000001,
+      "reset_time": "2026-10-26 06:20:36+00:00"
+    },
+    {
+      "model": "gemini-3.8-flash-low",
+      "percentage": 93.92808000000001,
+      "reset_time": "2026-10-26 06:20:36+00:00"
+    },
+    {
+      "model": "gemini-3.8-flash-tiered",
+      "percentage": 93.92808000000001,
+      "reset_time": "2026-10-26 06:20:36+00:00"
+    },
+    {
+      "model": "gemini-3.1-flash-image",
+      "percentage": 89.92808000000001,
+      "reset_time": "2026-10-26 06:20:36+00:00"
+    }
+  ],
+  "refreshed": true,
+  "after": [
+    {
+      "model": "gemini-4-hydrogen-high",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-3.8-flash-high",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-4-hydrogen-sonar",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-3-flash",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-3.1-flash-image",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-3.8-flash-tiered",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-4-hydrogen-low",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-3.8-flash-low",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-4-carbon-disabled",
+      "percentage": 0.0,
+      "reset_time": "None"
+    },
+    {
+      "model": "gemini-3.8-flash-medium",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-4-hydrogen-xhigh",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-4-argon-disabled",
+      "percentage": 0.0,
+      "reset_time": "None"
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-4-hydrogen-medium",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "claude-sonnet-4-6",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "claude-opus-4-6-thinking",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-4-hydrogen-tiered-high",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-4-hydrogen-tiered-xhigh",
+      "percentage": 100,
+      "reset_time": "2026-12-03 18:21:53+00:00"
+    },
+    {
+      "model": "gemini-4-neon-disabled",
+      "percentage": 0.0,
+      "reset_time": "None"
+    }
+  ],
+  "interpretation": "Provider quota metadata is not a guarantee against rate/concurrency limits. No generation retry occurred."
+}

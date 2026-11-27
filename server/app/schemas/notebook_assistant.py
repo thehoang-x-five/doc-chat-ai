@@ -107,9 +107,13 @@ class NotebookProposalCreate(BaseModel):
     start: int = Field(ge=0, le=60000, strict=True)
     end: int = Field(ge=0, le=60000, strict=True)
     idempotency_key: UUID
+    artifact_id: UUID | None = None
+    artifact_kind: Literal["quiz", "flashcards", "artifact"] | None = None
 
     @model_validator(mode="after")
     def anchor_order(self):
+        if bool(self.artifact_id) != bool(self.artifact_kind) or self.artifact_id and self.operation != "insert":
+            raise ValueError("A learning reference needs a kind and ID with an explicit insert proposal")
         if self.end < self.start or (self.operation in {"replace", "delete", "comment"} and self.end == self.start):
             raise ValueError("Select a nonempty exact passage for this operation")
         if self.operation == "insert" and self.end != self.start:
@@ -122,3 +126,25 @@ class NotebookProposalResolve(BaseModel):
     workspace_id: UUID
     decision: Literal["accept", "reject"]
     expected_page_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+class NotebookPromote(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    workspace_id: UUID
+    idempotency_key: UUID
+    expected_revision: int = Field(ge=0)
+    page_content: str = Field(min_length=1, max_length=60000)
+    expected_page_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
+    confirmed: Literal[True]
+
+
+class NotebookAnchorWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    workspace_id: UUID
+    thread_id: UUID
+    expected_revision: int = Field(ge=0)
+    page_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
+    block_id: UUID
+    start: int = Field(ge=0, le=60000, strict=True)
+    end: int = Field(ge=1, le=60000, strict=True)
+    text: str = Field(min_length=1, max_length=12000)

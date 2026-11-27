@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:Query + workspace + nguồn; làm rõ tham chiếu\nRequested top-k 1..20, mặc định 5;
+:Pool: min(60, max(20, 3*top-k))\nMỗi retriever còn có hạn mức riêng;
+:Dense/FTS, native assets nếu bật, graph riêng\nTất cả giữ source identity và parent Chunk thật;
+:Weighted RRF và dedup, giữ raw score\nPattern xử lý cùng tập bằng chứng;
+:Kiểm relevance, Chunk ID và đa dạng nguồn;
+:Giữ thứ tự tool/native table khi cần\nNếu không: cross-encoder trong pool/time hữu hạn;
+:Rerank lỗi/thiếu model: giữ thứ tự fusion\nChọn top-k rồi xây prompt có nguồn;
+:Sinh, kiểm chất lượng và chỉ dẫn citation thật;
+stop
+legend bottom
+Không biến metadata tên file thành nội dung nguồn.
+RRF/relevance không phải xác suất nhận định đúng.
+endlegend
+@enduml

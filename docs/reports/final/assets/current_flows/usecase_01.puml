@@ -1,0 +1,29 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title Danh tính
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-001\nĐăng ký tài khoản" as UC_001
+  usecase "UC-002\nĐăng nhập bằng mật khẩu" as UC_002
+  usecase "UC-003\nXác minh email bằng OTP" as UC_003
+  usecase "UC-004\nKhôi phục hoặc thay đổi mật khẩu" as UC_004
+  usecase "UC-005\nĐăng nhập ứng dụng bằng Google" as UC_005
+  usecase "UC-006\nLàm mới và kết thúc phiên" as UC_006
+  usecase "UC-007\nXem hồ sơ và hoạt động tài khoản" as UC_007
+}
+U -- UC_001
+U -- UC_002
+U -- UC_003
+U -- UC_004
+U -- UC_005
+U -- UC_006
+U -- UC_007
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

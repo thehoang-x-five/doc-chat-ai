@@ -8,7 +8,7 @@ Xác nhận trả lời trực tiếp câu hỏi về thư trong Inbox/Spam, tê
 tiêu đề và tiếng Việt. Ghi nhận **đã nhận trong Spam**, không ghi thành Inbox.
 Không thu OTP, mật khẩu, ảnh chứa mã hoặc địa chỉ email đầy đủ trong báo cáo này.
 
-Đối chiếu [SMTP receipt](../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/smtp_accept_receipt.json)
+Đối chiếu [SMTP receipt](../../cleanup/ARCHIVE.md#unavailable-e30fecb86a283338)
 và request `email_verify` gửi khoảng 18:45 ngày 24/10, múi giờ Asia/Bangkok.
 Ngày xác nhận là 24/10; không đo được chính xác thời điểm giao thư hay latency.
 Template có From, Subject, Date, Message-ID và MIME UTF-8; không đặt Reply-To

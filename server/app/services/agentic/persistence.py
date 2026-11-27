@@ -906,6 +906,7 @@ class AgentRunRepository:
             **(run.state_json or {}),
             "status": status,
             "evidence_count": evidence_count,
+            "actor_recovery_checkpoint": None,
             "usage": jsonable_encoder(usage),
             "error_code": run.error_code,
         }
@@ -995,7 +996,7 @@ class AgentRunRepository:
         run.recovery_lease_expires_at = None
         run.recovery_heartbeat_at = None
         run.state_version += 1
-        run.state_json = {**_terminal_team_tasks(run.state_json or {}, "failed"), "status": "failed"}
+        run.state_json = {**_terminal_team_tasks(run.state_json or {}, "failed"), "status": "failed", "actor_recovery_checkpoint": None}
         await self._close_team_execution(run,
             status="interrupted" if error_code in {"AGENT_PROCESS_INTERRUPTED", "AGENT_TEAM_LEASE_EXPIRED"} else "failed",
             reason="lease_expired" if error_code == "AGENT_TEAM_LEASE_EXPIRED" else "AGENT_PROCESS_INTERRUPTED" if error_code == "AGENT_PROCESS_INTERRUPTED" else "execution_failed")
@@ -1026,7 +1027,8 @@ class AgentRunRepository:
             select(managed_parent.id).where(
                 managed_parent.id.cast(String) == AgentRun.state_json["parent_run_id"].astext,
                 or_(managed_parent.state_json["team_task_store"].astext == "team-task-store:v1",
-                    managed_parent.state_json["actor_wait"]["version"].astext == "actor-wait:v1"))))
+                    managed_parent.state_json["actor_wait"]["version"].astext == "actor-wait:v1",
+                    managed_parent.state_json["actor_recovery_checkpoint"]["version"].astext == "actor-recovery:v1"))))
         expired = exists(select(AgentTeamTaskAttempt.id).join(AgentTeamTask,
             AgentTeamTask.id == AgentTeamTaskAttempt.task_id).where(
             AgentTeamTask.root_run_id == AgentRun.id, AgentTeamTaskAttempt.status == "active",
@@ -1053,6 +1055,10 @@ class AgentRunRepository:
         runs = list(result.scalars().all())
         resume_ids: list[UUID] = []
         for run in runs:
+            if run.workflow_version in {"independent-agents:v2", "independent-agents:v3"}:
+                from app.services.agentic.actor_recovery import suspend
+                if await suspend(self.session, run):
+                    continue
             resume_attempts = int((run.state_json or {}).get("resume_attempts", 0))
             execution_context = dict(
                 (run.state_json or {}).get("execution_context") or {}
@@ -1109,7 +1115,7 @@ class AgentRunRepository:
             run.recovery_lease_expires_at = None
             run.recovery_heartbeat_at = None
             run.state_version += 1
-            run.state_json = {**_terminal_team_tasks(run.state_json or {}, "failed"), "status": "failed"}
+            run.state_json = {**_terminal_team_tasks(run.state_json or {}, "failed"), "status": "failed", "actor_recovery_checkpoint": None}
             await self._close_team_execution(run, status="interrupted", reason="AGENT_PROCESS_INTERRUPTED")
             _envelope, outbox = self._new_event(
                 run,
@@ -1151,7 +1157,7 @@ class AgentRunRepository:
         run.recovery_lease_expires_at = None
         run.recovery_heartbeat_at = None
         run.state_version += 1
-        run.state_json = {**_terminal_team_tasks(run.state_json or {}, "cancelled"), "status": "cancelled"}
+        run.state_json = {**_terminal_team_tasks(run.state_json or {}, "cancelled"), "status": "cancelled", "actor_recovery_checkpoint": None}
         await self._close_team_execution(run, status="cancelled", reason="CLIENT_CANCELLED")
         if (run.state_json or {}).get("actor_wait"):
             from app.services.agentic.actor_wait import close_wait

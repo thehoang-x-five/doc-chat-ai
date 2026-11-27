@@ -15,8 +15,8 @@ xác nhận đăng nhập Google thành công trên cả hai origin loopback, n�
 với phạm vi này; không suy rộng sang mọi origin hoặc toàn bộ kiểm bảo mật OAuth.
 
 - [Checklist hiện hành](FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md).
-- [Sổ 644 mã và evidence](../../../server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.json).
-- [Bảng CSV để lọc từng mục](../../../server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.csv).
+- [Sổ 644 mã và evidence](../../cleanup/ARCHIVE.md#unavailable-6d002de178c7ffd6).
+- [Bảng CSV để lọc từng mục](../../cleanup/ARCHIVE.md#unavailable-be72a3725d9e8f08).
 
 ## Tiếp tục ngày 01/11
 
@@ -294,7 +294,7 @@ confidence/chấm server vẫn là lịch sử; không trình thành full suite 
 
 ## Batch sửa và kiểm 235 mã
 
-- [Bảng đối chiếu từng mã](../../../server/evaluation/results/final_verification_campaign/20261025_product_fix_batch/review.json): **3 PASS, 232 PARTIAL**. Đây không phải 235 flow đã nghiệm thu; mỗi mã ghi test, kiểm tra live và phần còn thiếu. Ba mã mới đủ phạm vi là `AUTH-07`, `OAUTH-05`, `ADMIN-06`.
+- [Bảng đối chiếu từng mã](../../cleanup/ARCHIVE.md#unavailable-f099daf567dfb846): **3 PASS, 232 PARTIAL**. Đây không phải 235 flow đã nghiệm thu; mỗi mã ghi test, kiểm tra live và phần còn thiếu. Ba mã mới đủ phạm vi là `AUTH-07`, `OAUTH-05`, `ADMIN-06`.
 - Sửa quyền object Study ở lúc tạo, đọc, render, xóa và dùng cache. Client không được gắn manifest nội bộ; metadata cũ cũng bị kiểm namespace owner/artifact. **98/98 kiểm tra API đạt**, chỉ dùng tài khoản và marker thử.
 - Sửa refresh đua nhau: 8 request hết hạn phục hồi bằng đúng 1 refresh. Dashboard/Analytics không hiển thị số 0 hoặc đánh giá từ dữ liệu tải lỗi; Kho học liệu có lỗi/thử lại thay vì báo kho rỗng. **27/27 kiểm tra browser đạt**, gồm desktop EN/sáng và mobile VI/tối.
 - Avatar phải giải mã ảnh hoàn chỉnh và giới hạn số pixel trước ghi storage/profile. **135/135 kiểm tra API đạt**. Hội thoại rollback ghim/lưu trữ/ghi chú khi HTTP 503: **15/15 kiểm tra browser đạt**.

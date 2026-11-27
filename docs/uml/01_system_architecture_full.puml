@@ -1,7 +1,7 @@
 @startuml system_architecture
 !theme plain
 scale max 3800*3800
-title TheDocAI System Architecture (Current - ChatPipeline + P0/P1/P2/P3)
+title TheDocAI System Architecture - Chat, independent Agent, Agent Team and Notebook (26/11/2026)
 skinparam backgroundColor #FFFFFF
 skinparam componentStyle uml2
 
@@ -17,6 +17,9 @@ package "Frontend (React + TypeScript)" as FE #E3F2FD {
   [Learning Decision Card] as LearningCard
   [Document Manager] as DocMgr
   [Workspace Manager] as WSMgr
+  [Agent Directory / Group Profile] as AgentUI
+  [Team Tasks Panel] as TeamUI
+  [Notebook Editor / Assistant] as NotebookUI
 
   note bottom of ChatUI
     **SSE Stream Consumer**
@@ -33,6 +36,8 @@ package "API Layer (FastAPI)" as API #E8F5E9 {
   [Auth Router] as AuthRouter
   [Memori Router] as MemoriRouter
   [Agent Runs Router] as AgentRunsRouter
+  [Agents / Groups Router] as AgentsRouter
+  [Notebook Assistant Router] as NotebookRouter
 }
 
 package "Service Layer" as SVC #FFFDE7 {
@@ -66,7 +71,6 @@ package "Service Layer" as SVC #FFFDE7 {
     [StaleRunReconciler] as StaleReconciler
     [Agent Recovery Worker] as AgentRecovery
     [AgenticResultFinalizer] as AgentFinalizer
-    [Evaluation Runner] as EvalRunner
     note right of AgentWorkflow
       Structured trace only; no chain-of-thought.
       Bounded steps, replans, tools, tokens, deadline
@@ -77,9 +81,25 @@ package "Service Layer" as SVC #FFFDE7 {
     end note
   }
 
+  package "Independent Actors / Agent Teams" #E0F2F1 {
+    [IndependentAgentExecution] as Actors
+    [AgentActor\nown model/context/tool loop] as Actor
+    [TeamScheduler\nready tasks / FIRST_COMPLETED] as Team
+    [TeamTaskRepository\nclaim / attempt / lease / result] as Tasks
+    [Actor wait / approval / recovery\nfrozen scope and remaining budget] as ActorControl
+    [Shared TurnRuntime\nbudgets / cancellation / output safety] as Turn
+    [Execution telemetry\ncontent-free spans / heartbeat] as Telemetry
+  }
+
+  package "Notebook Assistant" #FFF3E0 {
+    [NotebookAssistantService] as Notebook
+    [Page / thread / passage context] as PageContext
+    [Evidence review / scoped sources] as NotebookEvidence
+  }
+
   package "Memory Services" #E0F7FA {
     [MemoryManager] as Memory
-    note right of Memory: Short-term (10 msgs)
+    note right of Memory: Bounded recent history
 
     [MemoriManager] as Memori
     note right of Memori: Long-term facts
@@ -158,9 +178,11 @@ package "Service Layer" as SVC #FFFDE7 {
 
 package "Infrastructure" as INFRA #ECEFF1 {
   database "PostgreSQL\n+ PGVector" as PG
+  database "Neo4j\nsource graph" as Neo4j
+  storage "MinIO / scoped file storage" as Objects
   database "Redis Cache\n(bounded, evictable)" as Redis
   database "Redis Broker\n(durable, no eviction)" as Broker
-  queue "Celery\n(dedicated OCR / index / enrichment / study / memori queues)" as Celery
+  queue "Celery workers\nOCR / index / enrichment / study / memori" as Celery
   queue "Agentic recovery worker\n(agentic only, concurrency=2, prefetch=1)" as AgenticWorker
 }
 
@@ -179,6 +201,29 @@ LearningCard --> AgentRunsRouter : owner approve/reject
 AgentTrace --> AgentRunsRouter : reload persisted events
 DocMgr --> DocRouter : HTTP
 WSMgr --> API : HTTP
+AgentUI --> AgentsRouter : configuration and groups
+AgentUI --> ChatRouter : addressed conversation
+TeamUI --> AgentRunsRouter : authorized tasks/events
+NotebookUI --> NotebookRouter : page/thread stream
+AgentsRouter --> PG : scoped definitions / skills / group config
+NotebookRouter --> Notebook : independent page ACL and publication
+Notebook --> PageContext
+Notebook --> NotebookEvidence
+Notebook --> Turn
+Notebook --> PG : threads / turns / page state
+Notebook --> Objects : source-bound exports
+SM --> Actors : direct Agent / group capability
+Actors --> Actor : scoped identity and own history
+Actors --> Team : group task coordination
+Actor --> Turn
+Actor --> AgentTools : own grants and source scope
+Team --> Tasks : exclusive claim / committed result
+Tasks --> PG : task + attempt + public outbox
+Actors --> ActorControl : eligible wait / explicit recovery
+ActorControl --> PG : frozen checkpoint / durable action journal
+Turn --> Provider
+Turn --> Telemetry
+Telemetry --> PG : best-effort execution store
 
 ' API to Service
 ChatRouter --> SM : stream_response()
@@ -201,7 +246,8 @@ SM --> FC : ④ Function Calling
 SM --> ImgGen : ⑤ Image Gen
 SM --> MemCache : ⑥a Cache
 SM --> Parallel : ⑥b Parallel Recall
-SM --> RAG : ⑦ RAG Stream
+SM --> RAG : ⑦ scoped retrieval services
+SM --> Provider : evidence-first generation via TurnRuntime
 SM --> Halluc : ⑧ Post Quality
 SM --> Ground : ⑧ Post Quality
 SM --> ComplexityRouter : after guardrails + PII
@@ -226,10 +272,6 @@ AgentRecovery --> AgentWorkflow : CAS run lease; result checkpoint or\nstable-ID
 AgentWorkflow --> AgentFinalizer : deferred typed result
 AgentRecovery --> AgentFinalizer : exactly-once finalize
 AgentFinalizer --> PG : message + citation + run +\nterminal outbox transaction
-EvalRunner --> Provider : B0 direct LLM
-EvalRunner --> HybridSearch : B1/B2 retrieval
-EvalRunner --> SM : B3 Chat RAG
-EvalRunner --> AgentWorkflow : versioned P0-P3
 SM ..> Celery : Background candidate extraction
 Celery ..> MemoriRouter : Pending facts await user approval
 
@@ -251,6 +293,8 @@ RAG --> HybridSearch : Retrieval
 RAG --> Rerank : Reranking
 RAG --> Provider : LLM generation
 RAG --> Orch : Pattern selection
+RAG --> Neo4j : graph storage/query
+DocRouter --> Objects : authorized original assets
 HybridSearch --> Embed
 HybridSearch --> PG
 HybridSearch --> MMSearch : visual/table channels
@@ -301,11 +345,12 @@ Celery --> Broker : Broker/result transport
 legend right
   **System Components**
   |= Layer |= Technology |
-  | Frontend | React, TypeScript, Vite |
-  | API | FastAPI (Python 3.11+) |
+  | Frontend | React / TypeScript, Vite build, Nginx runtime |
+  | API | FastAPI (Docker Python 3.10) |
   | Database | PostgreSQL + PGVector |
   | Cache | Bounded Redis cache |
   | Queue | Celery + durable Redis broker |
+  | Blob / graph | MinIO / Neo4j |
   | LLM | CloudCode, Google, Groq, Cloudflare Workers AI |
 
   **ChatPipeline (conversation-aware SSE pipeline)**
@@ -318,6 +363,9 @@ legend right
   ⑦ RAG Stream + Mid-stream QA
   ⑧ Post Quality (Hallucination + Grounding)
   ⑨ Background (Memori + Dedup save)
+  Independent actors and teams are separate from the fixed research DAG.
+  Six workers are infrastructure, not one container per teammate.
+  Evaluation tools are external to the product checkout.
 endlegend
 
 @enduml

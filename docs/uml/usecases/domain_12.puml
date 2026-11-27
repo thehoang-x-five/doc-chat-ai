@@ -1,0 +1,23 @@
+@startuml domain_12
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Tiện ích media
+left to right direction
+
+actor "Người dùng đã đăng nhập" as A0
+actor "Người dùng có cấu hình provider phù hợp" as A1
+rectangle "TheDocAI" {
+  usecase "UC-049\nNhập câu hỏi bằng giọng nói" as UC_049
+  usecase "UC-050\nTạo ảnh bằng công cụ ảnh" as UC_050
+}
+A0 --> UC_049
+A1 --> UC_050
+legend bottom
+No inferred include/extend relations. Authorization is enforced by API/services.
+Read use_cases.json for conditions, alternatives and UI availability.
+endlegend
+@enduml

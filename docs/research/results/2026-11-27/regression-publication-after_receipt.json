@@ -1,0 +1,18 @@
+{
+  "scope": "Current-code isolated regression with provider doubles; no live-model accuracy claim",
+  "started_at": "2026-11-26T18:40:38.972875+00:00",
+  "isolation": {
+    "database": "agent_review_demo_20261126",
+    "existing_test_users": 5
+  },
+  "redis_db": 14,
+  "exit_code": 1,
+  "finished_at": "2026-11-26T18:41:08.548559+00:00",
+  "source_unchanged": true,
+  "counts": {
+    "tests": 228,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  }
+}

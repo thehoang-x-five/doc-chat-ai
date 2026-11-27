@@ -1,0 +1,32 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+skinparam legendFontSize 19
+left to right direction
+title Study
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-028\nTạo tác vụ chuyển đổi học liệu\nbằng AI" as UC_028
+  usecase "UC-029\nTheo dõi, hủy, thử lại và xóa tác\nvụ" as UC_029
+  usecase "UC-030\nQuản lý thư viện sản phẩm học tập" as UC_030
+  usecase "UC-031\nTạo, làm và chấm Quiz" as UC_031
+  usecase "UC-032\nHọc và ôn thẻ ghi nhớ" as UC_032
+  usecase "UC-033\nChỉnh sửa AI, theo dõi tiến độ và\nlưu sổ tay" as UC_033
+  usecase "UC-034\nXuất, tải sản phẩm và theo dõi\nbản xuất" as UC_034
+  usecase "UC-035\nTạo và xem hình minh họa, cảnh\nvideo học tập" as UC_035
+}
+U -- UC_028
+U -- UC_029
+U -- UC_030
+U -- UC_031
+U -- UC_032
+U -- UC_033
+U -- UC_034
+U -- UC_035
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

@@ -1,0 +1,23 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title Nhóm Agent
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-059\nTạo nhóm và cấu hình trưởng nhóm,\nthành viên" as UC_059
+  usecase "UC-060\nPhân công và thực thi nhiệm vụ\nphụ thuộc" as UC_060
+  usecase "UC-061\nTrao đổi giữa các thành viên và\ntổng hợp kết quả" as UC_061
+  usecase "UC-062\nTheo dõi nhiệm vụ và kết quả\nthành viên" as UC_062
+}
+U -- UC_059
+U -- UC_060
+U -- UC_061
+U -- UC_062
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

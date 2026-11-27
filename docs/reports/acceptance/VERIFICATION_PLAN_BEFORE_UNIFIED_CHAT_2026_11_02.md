@@ -1228,7 +1228,7 @@ text-only model không thể được coi có native vision chỉ bằng đổi 
 
 ## Bổ sung công việc từ tổng hợp giữa kỳ ngày 31/10
 
-Nguồn bắt buộc đối chiếu: [Tổng hợp phát hiện và đề xuất](../midterm/TONG_HOP_PHAT_HIEN_VA_DE_XUAT_2026_10_28.md),
+Nguồn bắt buộc đối chiếu: [Tổng hợp phát hiện và đề xuất](../../cleanup/ARCHIVE.md#archived-12eac5d2b0e0b98b),
 đặc biệt mục 7 về hiện trạng, mục 9 về kiến trúc mục tiêu và mục 11 về gói triển khai.
 Mục 1–6 của tài liệu đó là lịch sử, không tự biến mọi phát hiện thành lỗi hiện hành.
 
@@ -1362,7 +1362,7 @@ source. Kiểm tra cấu trúc Markdown/ID không được tính thành test s�
 ### Kết quả thực thi lượt 1
 
 Lượt 1 giữ nguyên 644 mã và tiêu chí, chỉ cập nhật dấu tích theo
-[case ledger](../../../server/evaluation/results/final_verification_round1/20261024_round1/case_ledger.json).
+[case ledger](../../cleanup/ARCHIVE.md#unavailable-908821fe1874bd4b).
 Tám mã FAIL gồm các ca liên quan và gate, không có nghĩa là tám lỗi độc lập.
 Ba nhóm vấn đề là ACL danh mục, gửi OTP trả 503 và npm audit Zod mức High.
 Gate A chưa đạt nên các luồng phụ thuộc chưa được nghiệm thu. Phần hồi quy,
@@ -1371,7 +1371,7 @@ browser giới hạn và replay offline không được tính thay cho toàn b�
 ### Lượt sửa an toàn và kiểm lại
 
 Giữ nguyên evidence lượt 1; trạng thái hiện tại dùng
-[sổ đủ 644 mã lượt sửa](../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/case_ledger.json).
+[sổ đủ 644 mã lượt sửa](../../cleanup/ARCHIVE.md#unavailable-ac3be161f4318c5b).
 Các witness ACL danh mục đã sửa và kiểm lại; các mã bao phủ nhiều resource/UI
 vẫn để trống nếu mới kiểm một phần. SMTP accept đã đạt sau cập nhật `.env`, nhưng
 người dùng đã [xác nhận nhận thư trong Spam, hiển thị bình thường](EMAIL_DELIVERY_CONFIRMATION_2026_10_24.md)
@@ -1384,14 +1384,14 @@ Audit npm đã sạch; audit Python còn advisory nên `SEC-12` và `GATE-E` ch�
 [Lượt 3](FINAL_PROJECT_VERIFICATION_ROUND3_2026_10_24.md) bổ sung kiểm browser
 thật và API/DB cho identity, chống lặp submit, rotation, lỗi logout và quyền
 quản lý thành viên. Sổ hiện hành chuyển sang
-[ledger lượt 3](../../../server/evaluation/results/final_verification_round3/20261024_closeout/case_ledger.json).
+[ledger lượt 3](../../cleanup/ARCHIVE.md#unavailable-76f677832c1d0702).
 Không cộng số subcheck/unit test thành số mã checklist đạt. Các phạm vi chưa
 kiểm đủ, gồm OAuth thật, reset qua hộp thư thật, SSE/job revoke và benchmark
 độc lập, vẫn để trống. Scan image vá còn advisory; Gate A/E chưa đóng.
 
 ### Chiến dịch ba nhóm ngày 25/10
 
-Sổ hiện hành là [ledger chiến dịch](../../../server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.json).
+Sổ hiện hành là [ledger chiến dịch](../../cleanup/ARCHIVE.md#unavailable-6d002de178c7ffd6).
 Giữ nguyên 644 mã và điều kiện; 10 mã mới đủ bằng chứng được tích. Toàn bộ
 1.559 test backend, các lượt API/browser và upload mới có phạm vi riêng;
 không đổi thành tuyên bố đã chạy đủ 644 flow. Một nguồn PPTX chưa graph-enrich

@@ -73,6 +73,7 @@ class NotebookEditProposal(Base):
     end: Mapped[int] = mapped_column(Integer, nullable=False)
     original: Mapped[str] = mapped_column(Text, nullable=False)
     replacement: Mapped[str] = mapped_column(Text, nullable=False)
+    artifact_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
     status: Mapped[str] = mapped_column(String(12), nullable=False, default="pending", server_default="pending")
     result_hash: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
@@ -85,3 +86,16 @@ class NotebookEditProposal(Base):
         CheckConstraint('start >= 0 AND "end" >= start AND "end" <= 60000', name="ck_notebook_proposal_anchor"),
         Index("idx_notebook_proposal_thread", "thread_id", "created_at", "id"),
     )
+
+
+class NotebookPageState(Base):
+    __tablename__ = "notebook_page_states"
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    owner_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    workspace_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    page_key: Mapped[str] = mapped_column(String(42), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    page_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    anchors_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    promotion_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    __table_args__ = (UniqueConstraint("owner_id", "workspace_id", "page_key", name="uq_notebook_page_state"),)

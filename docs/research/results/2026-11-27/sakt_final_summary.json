@@ -1,0 +1,128 @@
+{
+  "status": "completed",
+  "started_at": "2026-11-26T22:20:09.962239+00:00",
+  "finished_at": "2026-11-26T22:21:15.652178+00:00",
+  "wall_seconds": 62.200691542999266,
+  "seed": 20261127,
+  "rows": 16857,
+  "learners": 587,
+  "skills_train": 12,
+  "split_items": {
+    "test": 3334,
+    "dev": 3449,
+    "train": 10074
+  },
+  "split_learners": {
+    "train": 352,
+    "dev": 117,
+    "test": 118
+  },
+  "max_sequence": 84,
+  "excluded": {},
+  "selected_epoch": 32,
+  "completed_epochs": 40,
+  "stop_reason": "dev_early_stopping",
+  "best_dev_log_loss": 0.5682680989847266,
+  "metrics": {
+    "dev": {
+      "sakt": {
+        "count": 3449,
+        "accuracy": 0.6973035662510872,
+        "auc": 0.7507878154954042,
+        "brier": 0.19387923709856184,
+        "log_loss": 0.5682680989847266
+      },
+      "product_beta": {
+        "count": 3449,
+        "accuracy": 0.6219193969266454,
+        "auc": 0.6413554786669198,
+        "brier": 0.23208162447665992,
+        "log_loss": 0.6540107834467517
+      },
+      "logistic_history": {
+        "count": 3449,
+        "accuracy": 0.6520730646564221,
+        "auc": 0.6852089003284176,
+        "brier": 0.2158729021459838,
+        "log_loss": 0.6188469085222859
+      }
+    },
+    "test": {
+      "sakt": {
+        "count": 3334,
+        "accuracy": 0.6889622075584882,
+        "auc": 0.7484692008312412,
+        "brier": 0.19631817058844825,
+        "log_loss": 0.5754039950056546
+      },
+      "product_beta": {
+        "count": 3334,
+        "accuracy": 0.6487702459508098,
+        "auc": 0.6616160554481135,
+        "brier": 0.22762053565986806,
+        "log_loss": 0.6460944228022596
+      },
+      "logistic_history": {
+        "count": 3334,
+        "accuracy": 0.6619676064787042,
+        "auc": 0.7084005888959628,
+        "brier": 0.21034814118997372,
+        "log_loss": 0.6077319113498482
+      }
+    }
+  },
+  "paired_learner_brier": {
+    "product_beta": {
+      "unit": "student; equal learner weight",
+      "students": 118,
+      "metric": "candidate minus baseline Brier; negative favors candidate",
+      "mean": -0.03213800625107501,
+      "ci95": [
+        -0.04307047652999205,
+        -0.018918996255029134
+      ],
+      "seed": 20261127,
+      "resamples": 10000
+    },
+    "logistic_history": {
+      "unit": "student; equal learner weight",
+      "students": 118,
+      "metric": "candidate minus baseline Brier; negative favors candidate",
+      "mean": -0.012796733523581044,
+      "ci95": [
+        -0.022600678524307544,
+        -9.619303222017042e-08
+      ],
+      "seed": 20261127,
+      "resamples": 10000
+    }
+  },
+  "test_prediction_passes_per_method": {
+    "sakt": 1,
+    "product_beta": 1,
+    "logistic_history": 1
+  },
+  "test_scored_once_after_lock": true,
+  "frozen_source_unchanged": true,
+  "frozen_source_after": {
+    "__init__.py": "4dee7e0e877b0ccbdb482585805e268ee8e50a18f4efafb6f0c775a8097790c2",
+    "calendar_recurrence.py": "755bcbdb57ee2944bb391797e83b4a11dc257c3cb463c86ee130ddec6320e9da",
+    "context_service.py": "538dd3214169f569c309c69faf1a168203bdfcdde77399e7459ec7c5876bc37f",
+    "decision_engine.py": "9db985e51a4f0e6a3c5880b00a02dbd378936046e114d99f6e56c97b7f6ce2dc",
+    "journey_service.py": "dfeb08b1ec39fda065117fa7371d5ab3238762d7ad46475d22d6e27baffe0504",
+    "policy.py": "a95cc6975bc8e730d69ccb1982db537302d706caa91342f1f3fe912e5cb6c67b",
+    "profile_service.py": "d9023f82dab48ad2877fb257bbc6dc9952c85841e3748c3876fe9d20159af99b"
+  },
+  "data_sha256_after": "161e598a609ecdf829938f8453c15da445ca0c65558367e95ac9f412929b9e55",
+  "protocol_sha256": "db9ff790f004499ee38b8fe5cffd38aa95ef81c0adcf57ddc14e07998290d25a",
+  "limitations": [
+    "Existing test corpus was development-exposed, including earlier Beta smoothing inspection; not a pristine new holdout.",
+    "Reproducible PyTorch SAKT reimplementation, not the authors' TensorFlow code, official weights, or a pyKT benchmark reproduction.",
+    "One seed and one bounded architecture recipe; no test-driven tuning or full hyperparameter search.",
+    "Public Cognitive Tutor repository example subset, not a complete dataset or official benchmark split.",
+    "Skill-level KC IDs, not original exercise IDs; right padding, BOS cold-start token and first-item loss are explicit adaptations.",
+    "All methods receive the same observed-event prefix, but SAKT attends across skills and Beta/logistic summarize target-skill history.",
+    "Next-response accuracy does not establish pedagogical utility, recommendation quality, calibrated mastery, or learning gain.",
+    "Raw CSV remains in its original cache and is not redistributed with the result package."
+  ]
+}

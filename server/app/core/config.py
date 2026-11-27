@@ -168,13 +168,13 @@ class Settings(BaseSettings):
         description="Age after which an unstarted ingestion job is safely re-published",
     )
     AGENTIC_MAX_TOOL_CALLS: int = Field(
-        default=4,
+        default=8,
         ge=1,
         le=12,
         description="Default tool-call limit for one agentic run",
     )
     AGENTIC_MAX_INPUT_TOKENS: int = Field(
-        default=32000,
+        default=64000,
         ge=1000,
         le=200000,
         description="Cumulative input-token budget across draft, Critic and bounded replans",

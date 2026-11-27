@@ -1,0 +1,41 @@
+@startuml state_team_task
+!theme plain
+skinparam defaultFontName Arial
+skinparam shadowing false
+hide empty description
+title AgentTeamTask - persisted states
+state queued
+state running
+state completed
+state waiting_human
+state deferred
+state blocked
+state failed
+state cancelled
+state interrupted
+[*] --> queued : declare committed task
+queued --> running : dependencies ready; exclusive claim
+queued --> blocked : dependency cannot complete
+queued --> deferred : shared capacity / root pause
+queued --> cancelled : Stop
+queued --> interrupted : interrupted root
+running --> completed : committed response + correlated outbox
+running --> waiting_human : committed question
+running --> deferred : shared budget / pause
+running --> failed : task failure
+running --> cancelled : Stop
+running --> interrupted : stale attempt / expired root
+completed --> [*]
+waiting_human --> [*]
+deferred --> [*]
+blocked --> [*]
+failed --> [*]
+cancelled --> [*]
+interrupted --> [*]
+legend bottom
+Source: team_task_models.py and TeamTaskRepository.
+Terminal delivery does not certify overall answer correctness.
+Continuation requires explicit eligible recovery, not replay.
+Task and attempt states are distinct.
+endlegend
+@enduml

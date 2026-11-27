@@ -1,0 +1,1302 @@
+[
+  {
+    "id": "cold-calculus",
+    "family": "cold",
+    "goal": "What should I learn next about calculus?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.0,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": null,
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "one_attempt-calculus",
+    "family": "one_attempt",
+    "goal": "What should I learn next about calculus?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "calculus",
+          "title": "Calculus",
+          "mastery": 0.7,
+          "confidence": 0.2,
+          "attempts": 1,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "4d3e190a-bcd3-5477-8998-4f4497c153bb"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": "calculus",
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "unrelated-calculus",
+    "family": "unrelated",
+    "goal": "What should I learn next about calculus?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "biology",
+          "title": "Biology",
+          "mastery": 0.1,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "4d3e190a-bcd3-5477-8998-4f4497c153bb"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": null,
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "topic-calculus",
+    "family": "topic",
+    "goal": "What should I learn next about calculus?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "biology",
+          "title": "Biology",
+          "mastery": 0.1,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "4d3e190a-bcd3-5477-8998-4f4497c153bb"
+          ]
+        },
+        {
+          "concept_key": "calculus",
+          "title": "Calculus",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "4d3e190a-bcd3-5477-8998-4f4497c153bb"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "practice_quiz",
+    "expected_concept": "calculus",
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "time-calculus",
+    "family": "time",
+    "goal": "I have 2 minutes. What should I learn next?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "calculus",
+          "title": "Calculus",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "4d3e190a-bcd3-5477-8998-4f4497c153bb"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "practice_quiz",
+    "expected_concept": "calculus",
+    "maximum_minutes": 2,
+    "approval_required": false
+  },
+  {
+    "id": "plan-calculus",
+    "family": "plan",
+    "goal": "Create a study plan about calculus",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "calculus",
+          "title": "Calculus",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "4d3e190a-bcd3-5477-8998-4f4497c153bb"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "create_study_plan",
+    "expected_concept": "calculus",
+    "maximum_minutes": 25,
+    "approval_required": true
+  },
+  {
+    "id": "due-calculus",
+    "family": "due",
+    "goal": "What should I learn next about calculus?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "calculus",
+          "title": "Calculus",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": "2026-10-22T00:00:00Z",
+          "source_ids": [
+            "4d3e190a-bcd3-5477-8998-4f4497c153bb"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "review_flashcards",
+    "expected_concept": "calculus",
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "missing_evidence-calculus",
+    "family": "missing_evidence",
+    "goal": "What should I learn next about calculus?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "calculus",
+          "title": "Calculus",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": []
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": "calculus",
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "cold-algebra",
+    "family": "cold",
+    "goal": "What should I learn next about algebra?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.0,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": null,
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "one_attempt-algebra",
+    "family": "one_attempt",
+    "goal": "What should I learn next about algebra?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "algebra",
+          "title": "Algebra",
+          "mastery": 0.7,
+          "confidence": 0.2,
+          "attempts": 1,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "47a0ae0a-25f9-5a40-9be9-cb1e2869ee33"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": "algebra",
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "unrelated-algebra",
+    "family": "unrelated",
+    "goal": "What should I learn next about algebra?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "biology",
+          "title": "Biology",
+          "mastery": 0.1,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "47a0ae0a-25f9-5a40-9be9-cb1e2869ee33"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": null,
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "topic-algebra",
+    "family": "topic",
+    "goal": "What should I learn next about algebra?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "biology",
+          "title": "Biology",
+          "mastery": 0.1,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "47a0ae0a-25f9-5a40-9be9-cb1e2869ee33"
+          ]
+        },
+        {
+          "concept_key": "algebra",
+          "title": "Algebra",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "47a0ae0a-25f9-5a40-9be9-cb1e2869ee33"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "practice_quiz",
+    "expected_concept": "algebra",
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "time-algebra",
+    "family": "time",
+    "goal": "I have 3 minutes. What should I learn next?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "algebra",
+          "title": "Algebra",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "47a0ae0a-25f9-5a40-9be9-cb1e2869ee33"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "practice_quiz",
+    "expected_concept": "algebra",
+    "maximum_minutes": 3,
+    "approval_required": false
+  },
+  {
+    "id": "plan-algebra",
+    "family": "plan",
+    "goal": "Create a study plan about algebra",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "algebra",
+          "title": "Algebra",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "47a0ae0a-25f9-5a40-9be9-cb1e2869ee33"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "create_study_plan",
+    "expected_concept": "algebra",
+    "maximum_minutes": 25,
+    "approval_required": true
+  },
+  {
+    "id": "due-algebra",
+    "family": "due",
+    "goal": "What should I learn next about algebra?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "algebra",
+          "title": "Algebra",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": "2026-10-22T00:00:00Z",
+          "source_ids": [
+            "47a0ae0a-25f9-5a40-9be9-cb1e2869ee33"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "review_flashcards",
+    "expected_concept": "algebra",
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "missing_evidence-algebra",
+    "family": "missing_evidence",
+    "goal": "What should I learn next about algebra?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "algebra",
+          "title": "Algebra",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": []
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": "algebra",
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "cold-geometry",
+    "family": "cold",
+    "goal": "What should I learn next about geometry?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.0,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": null,
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "one_attempt-geometry",
+    "family": "one_attempt",
+    "goal": "What should I learn next about geometry?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "geometry",
+          "title": "Geometry",
+          "mastery": 0.7,
+          "confidence": 0.2,
+          "attempts": 1,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "3f490339-51b2-5d60-b416-5b596187e2ab"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": "geometry",
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "unrelated-geometry",
+    "family": "unrelated",
+    "goal": "What should I learn next about geometry?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "biology",
+          "title": "Biology",
+          "mastery": 0.1,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "3f490339-51b2-5d60-b416-5b596187e2ab"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": null,
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "topic-geometry",
+    "family": "topic",
+    "goal": "What should I learn next about geometry?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "biology",
+          "title": "Biology",
+          "mastery": 0.1,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "3f490339-51b2-5d60-b416-5b596187e2ab"
+          ]
+        },
+        {
+          "concept_key": "geometry",
+          "title": "Geometry",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "3f490339-51b2-5d60-b416-5b596187e2ab"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "practice_quiz",
+    "expected_concept": "geometry",
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "time-geometry",
+    "family": "time",
+    "goal": "I have 4 minutes. What should I learn next?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "geometry",
+          "title": "Geometry",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "3f490339-51b2-5d60-b416-5b596187e2ab"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "practice_quiz",
+    "expected_concept": "geometry",
+    "maximum_minutes": 4,
+    "approval_required": false
+  },
+  {
+    "id": "plan-geometry",
+    "family": "plan",
+    "goal": "Create a study plan about geometry",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "geometry",
+          "title": "Geometry",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "3f490339-51b2-5d60-b416-5b596187e2ab"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "create_study_plan",
+    "expected_concept": "geometry",
+    "maximum_minutes": 25,
+    "approval_required": true
+  },
+  {
+    "id": "due-geometry",
+    "family": "due",
+    "goal": "What should I learn next about geometry?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "geometry",
+          "title": "Geometry",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": "2026-10-22T00:00:00Z",
+          "source_ids": [
+            "3f490339-51b2-5d60-b416-5b596187e2ab"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "review_flashcards",
+    "expected_concept": "geometry",
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "missing_evidence-geometry",
+    "family": "missing_evidence",
+    "goal": "What should I learn next about geometry?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "geometry",
+          "title": "Geometry",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": []
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": "geometry",
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "cold-probability",
+    "family": "cold",
+    "goal": "What should I learn next about probability?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.0,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": null,
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "one_attempt-probability",
+    "family": "one_attempt",
+    "goal": "What should I learn next about probability?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "probability",
+          "title": "Probability",
+          "mastery": 0.7,
+          "confidence": 0.2,
+          "attempts": 1,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "3d06a12a-70ad-55be-b56e-b6358941b8bb"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": "probability",
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "unrelated-probability",
+    "family": "unrelated",
+    "goal": "What should I learn next about probability?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "biology",
+          "title": "Biology",
+          "mastery": 0.1,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "3d06a12a-70ad-55be-b56e-b6358941b8bb"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": null,
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "topic-probability",
+    "family": "topic",
+    "goal": "What should I learn next about probability?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "biology",
+          "title": "Biology",
+          "mastery": 0.1,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "3d06a12a-70ad-55be-b56e-b6358941b8bb"
+          ]
+        },
+        {
+          "concept_key": "probability",
+          "title": "Probability",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "3d06a12a-70ad-55be-b56e-b6358941b8bb"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "practice_quiz",
+    "expected_concept": "probability",
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "time-probability",
+    "family": "time",
+    "goal": "I have 5 minutes. What should I learn next?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "probability",
+          "title": "Probability",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "3d06a12a-70ad-55be-b56e-b6358941b8bb"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "practice_quiz",
+    "expected_concept": "probability",
+    "maximum_minutes": 5,
+    "approval_required": false
+  },
+  {
+    "id": "plan-probability",
+    "family": "plan",
+    "goal": "Create a study plan about probability",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "probability",
+          "title": "Probability",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": [
+            "3d06a12a-70ad-55be-b56e-b6358941b8bb"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "create_study_plan",
+    "expected_concept": "probability",
+    "maximum_minutes": 25,
+    "approval_required": true
+  },
+  {
+    "id": "due-probability",
+    "family": "due",
+    "goal": "What should I learn next about probability?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "probability",
+          "title": "Probability",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": "2026-10-22T00:00:00Z",
+          "source_ids": [
+            "3d06a12a-70ad-55be-b56e-b6358941b8bb"
+          ]
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "review_flashcards",
+    "expected_concept": "probability",
+    "maximum_minutes": 25,
+    "approval_required": false
+  },
+  {
+    "id": "missing_evidence-probability",
+    "family": "missing_evidence",
+    "goal": "What should I learn next about probability?",
+    "profile": {
+      "user_id": "81d3de32-4251-5843-b4c9-473fc7cb1c47",
+      "workspace_id": "91c0c6c8-cda8-570c-b5a7-fe387c9a7fd7",
+      "concepts": [
+        {
+          "concept_key": "probability",
+          "title": "Probability",
+          "mastery": 0.7,
+          "confidence": 0.8,
+          "attempts": 5,
+          "last_observed_at": null,
+          "next_review_at": null,
+          "source_ids": []
+        }
+      ],
+      "goals": [],
+      "signals": [],
+      "context": {
+        "window_days": 30,
+        "messages_scanned": 0,
+        "messages_limit": 100,
+        "chat_truncated": false,
+        "chat_requests": [],
+        "recent_activity": []
+      },
+      "quiz_trends": [],
+      "suggested_step": null,
+      "profile_confidence": 0.8,
+      "generated_at": "2026-10-23T00:00:00Z"
+    },
+    "expected_action": "diagnostic_quiz",
+    "expected_concept": "probability",
+    "maximum_minutes": 25,
+    "approval_required": false
+  }
+]

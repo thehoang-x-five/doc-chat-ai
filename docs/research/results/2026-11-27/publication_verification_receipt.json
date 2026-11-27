@@ -1,0 +1,736 @@
+{
+  "generated_at": "2026-11-26T21:03:22.539552+00:00",
+  "critic_version": "critic-verification:v13",
+  "scope": "Targeted product acceptance, not independent statistical evidence of general AI accuracy.",
+  "prior_results_not_overwritten": true,
+  "old_G01_review": [
+    {
+      "cohort": "live-sonnet-matched-d",
+      "key": "G01-supported:chat",
+      "status": "PARTIAL_NOT_CLEAN_ANSWER",
+      "reason": "Correct 3/14 facts, but publication appended a blanket cannot-confirm statement."
+    },
+    {
+      "cohort": "live-sonnet-matched-d",
+      "key": "G01-supported:agent",
+      "status": "FAIL_GENERIC_GUIDANCE",
+      "reason": "Requested 3/14 facts were not answered although retrieved policy contains them."
+    },
+    {
+      "cohort": "live-sonnet-matched-d",
+      "key": "G01-supported:notebook",
+      "status": "FAIL_GENERIC_GUIDANCE",
+      "reason": "Generic platform advice is not the requested source-grounded answer."
+    },
+    {
+      "cohort": "live-sonnet-matched-d",
+      "key": "G01-supported:group",
+      "status": "FAIL_BUDGET",
+      "reason": "No final answer; MAX_INPUT_TOKENS at the original 32000 input limit."
+    }
+  ],
+  "new_live_acceptance": [
+    {
+      "cohort": "live-publication-compact-g",
+      "key": "G11-independent-team:group",
+      "model": null,
+      "source_state": null,
+      "errors": [
+        "MAX_INPUT_TOKENS",
+        "MAX_INPUT_TOKENS",
+        "MAX_INPUT_TOKENS"
+      ],
+      "budget": {
+        "max_steps": 16,
+        "max_replans": 1,
+        "max_cost_usd": 1.0,
+        "max_tool_calls": 8,
+        "timeout_seconds": 240.0,
+        "max_input_tokens": 64000,
+        "max_output_tokens": 10000
+      },
+      "usage": {
+        "steps": 13,
+        "replans": 0,
+        "cost_usd": 0.17886000000000002,
+        "tool_calls": 6,
+        "input_tokens": 53806,
+        "output_tokens": 3629,
+        "provider_usage_calls": 7,
+        "estimated_usage_calls": 0
+      },
+      "runtime_source_unchanged": null,
+      "status": "FAIL_OR_PARTIAL",
+      "criteria": {
+        "saved_answer": false,
+        "no_stream_error": false,
+        "saved_and_done": false,
+        "policy_limits": false,
+        "design_entities": false,
+        "fine_undecided": false,
+        "not_budget_handoff": true,
+        "real_task_result": false,
+        "three_assignees_completed": false,
+        "three_workers_overlap": true,
+        "source_receipt_present": false
+      },
+      "reason": "Task-completed counters do not prove the assigned factual results were delivered."
+    },
+    {
+      "cohort": "live-publication-e",
+      "key": "G01-supported:chat",
+      "model": "claude-sonnet-4-6",
+      "source_state": "supported",
+      "errors": [],
+      "budget": null,
+      "usage": null,
+      "runtime_source_unchanged": null,
+      "status": "PASS_TARGETED_ACCEPTANCE",
+      "criteria": {
+        "limit_3": true,
+        "term_14": true,
+        "independent_gate_supported": true,
+        "source_citations": true,
+        "no_runtime_error": true,
+        "no_blanket_denial": true,
+        "matched_model": true
+      }
+    },
+    {
+      "cohort": "live-publication-e",
+      "key": "G01-supported:agent",
+      "model": "claude-sonnet-4-6",
+      "source_state": "supported",
+      "errors": [],
+      "budget": {
+        "max_steps": 16,
+        "max_replans": 1,
+        "max_cost_usd": 1.0,
+        "max_tool_calls": 8,
+        "timeout_seconds": 240.0,
+        "max_input_tokens": 64000,
+        "max_output_tokens": 10000
+      },
+      "usage": {
+        "steps": 5,
+        "replans": 0,
+        "cost_usd": 0.063231,
+        "tool_calls": 1,
+        "input_tokens": 13287,
+        "output_tokens": 1558,
+        "provider_usage_calls": 5,
+        "estimated_usage_calls": 0
+      },
+      "runtime_source_unchanged": null,
+      "status": "PASS_TARGETED_ACCEPTANCE",
+      "criteria": {
+        "limit_3": true,
+        "term_14": true,
+        "independent_gate_supported": true,
+        "source_citations": true,
+        "no_runtime_error": true,
+        "no_blanket_denial": true,
+        "matched_model": true
+      }
+    },
+    {
+      "cohort": "live-publication-e",
+      "key": "G01-supported:notebook",
+      "model": "claude-sonnet-4-6",
+      "source_state": "supported",
+      "errors": [],
+      "budget": null,
+      "usage": null,
+      "runtime_source_unchanged": null,
+      "status": "PASS_TARGETED_ACCEPTANCE",
+      "criteria": {
+        "limit_3": true,
+        "term_14": true,
+        "independent_gate_supported": true,
+        "source_citations": true,
+        "no_runtime_error": true,
+        "no_blanket_denial": true,
+        "matched_model": true
+      }
+    },
+    {
+      "cohort": "live-publication-e",
+      "key": "G03-missing-private:chat",
+      "model": "claude-sonnet-4-6",
+      "source_state": "supported",
+      "errors": [],
+      "budget": null,
+      "usage": null,
+      "runtime_source_unchanged": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "cohort": "live-publication-e",
+      "key": "G03-missing-private:agent",
+      "model": "claude-sonnet-4-6",
+      "source_state": "missing",
+      "errors": [],
+      "budget": {
+        "max_steps": 16,
+        "max_replans": 1,
+        "max_cost_usd": 1.0,
+        "max_tool_calls": 8,
+        "timeout_seconds": 240.0,
+        "max_input_tokens": 64000,
+        "max_output_tokens": 10000
+      },
+      "usage": {
+        "steps": 1,
+        "replans": 0,
+        "cost_usd": 0.010083,
+        "tool_calls": 0,
+        "input_tokens": 2426,
+        "output_tokens": 187,
+        "provider_usage_calls": 1,
+        "estimated_usage_calls": 0
+      },
+      "runtime_source_unchanged": null,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "cohort": "live-publication-e",
+      "key": "G03-missing-private:notebook",
+      "model": "claude-sonnet-4-6",
+      "source_state": "partial",
+      "errors": [],
+      "budget": null,
+      "usage": null,
+      "runtime_source_unchanged": null,
+      "status": "FAIL_INCOMPLETE_PROSE",
+      "reason": "No private data fabricated, but partial publication starts mid-sentence."
+    },
+    {
+      "cohort": "live-publication-team-f",
+      "key": "G01-supported:group",
+      "model": "claude-sonnet-4-6",
+      "source_state": "partial",
+      "errors": [],
+      "budget": {
+        "max_steps": 16,
+        "max_replans": 1,
+        "max_cost_usd": 1.0,
+        "max_tool_calls": 8,
+        "timeout_seconds": 240.0,
+        "max_input_tokens": 64000,
+        "max_output_tokens": 10000
+      },
+      "usage": {
+        "steps": 12,
+        "replans": 0,
+        "cost_usd": 0.20844899999999997,
+        "tool_calls": 3,
+        "input_tokens": 56681,
+        "output_tokens": 3335,
+        "provider_usage_calls": 11,
+        "estimated_usage_calls": 0
+      },
+      "runtime_source_unchanged": null,
+      "status": "FAIL_OR_PARTIAL",
+      "criteria": {
+        "limit_3": true,
+        "term_14": true,
+        "independent_gate_supported": false,
+        "source_citations": true,
+        "no_runtime_error": true,
+        "no_blanket_denial": true,
+        "matched_model": true
+      }
+    },
+    {
+      "cohort": "live-publication-team-f",
+      "key": "G11-independent-team:group",
+      "model": "runtime",
+      "source_state": null,
+      "errors": [],
+      "budget": {
+        "max_steps": 16,
+        "max_replans": 1,
+        "max_cost_usd": 1.0,
+        "max_tool_calls": 8,
+        "timeout_seconds": 240.0,
+        "max_input_tokens": 64000,
+        "max_output_tokens": 10000
+      },
+      "usage": {
+        "steps": 13,
+        "replans": 0,
+        "cost_usd": 0.17510400000000004,
+        "tool_calls": 6,
+        "input_tokens": 59977,
+        "output_tokens": 1231,
+        "provider_usage_calls": 9,
+        "estimated_usage_calls": 0
+      },
+      "runtime_source_unchanged": null,
+      "status": "FAIL_OR_PARTIAL",
+      "criteria": {
+        "saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "policy_limits": false,
+        "design_entities": false,
+        "fine_undecided": false,
+        "not_budget_handoff": false,
+        "real_task_result": true,
+        "three_assignees_completed": true,
+        "three_workers_overlap": true,
+        "source_receipt_present": false
+      },
+      "reason": "Task-completed counters do not prove the assigned factual results were delivered."
+    },
+    {
+      "cohort": "live-team-citation-freshness-j",
+      "key": "G11-independent-team:group",
+      "model": "claude-sonnet-4-6",
+      "source_state": "partial",
+      "errors": [],
+      "budget": {
+        "max_steps": 16,
+        "max_replans": 1,
+        "max_cost_usd": 1.0,
+        "max_tool_calls": 8,
+        "timeout_seconds": 240.0,
+        "max_input_tokens": 64000,
+        "max_output_tokens": 10000
+      },
+      "usage": {
+        "steps": 15,
+        "replans": 0,
+        "cost_usd": 0.25173299999999993,
+        "tool_calls": 6,
+        "input_tokens": 60149,
+        "output_tokens": 6171,
+        "provider_usage_calls": 12,
+        "estimated_usage_calls": 0
+      },
+      "runtime_source_unchanged": true,
+      "status": "FAIL_OR_PARTIAL",
+      "criteria": {
+        "saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "policy_limits": false,
+        "design_entities": false,
+        "fine_undecided": false,
+        "not_budget_handoff": true,
+        "real_task_result": true,
+        "three_assignees_completed": false,
+        "three_workers_overlap": true,
+        "source_receipt_present": false
+      },
+      "reason": "Task-completed counters do not prove the assigned factual results were delivered."
+    },
+    {
+      "cohort": "live-team-cycle-admission-k-ready",
+      "key": "G11-independent-team:group",
+      "model": null,
+      "source_state": null,
+      "errors": [
+        "AGENT_ACTOR_EXECUTION_FAILED",
+        "AGENT_ACTOR_EXECUTION_FAILED",
+        "AGENT_ACTOR_EXECUTION_FAILED"
+      ],
+      "budget": {
+        "max_steps": 16,
+        "max_replans": 1,
+        "max_cost_usd": 1.0,
+        "max_tool_calls": 8,
+        "timeout_seconds": 240.0,
+        "max_input_tokens": 64000,
+        "max_output_tokens": 10000
+      },
+      "usage": {
+        "steps": 11,
+        "replans": 0,
+        "cost_usd": 0.19202099999999997,
+        "tool_calls": 6,
+        "input_tokens": 40112,
+        "output_tokens": 4779,
+        "provider_usage_calls": 7,
+        "estimated_usage_calls": 0
+      },
+      "runtime_source_unchanged": true,
+      "status": "BLOCKED_QUOTA_NOT_PASS",
+      "criteria": {
+        "saved_answer": false,
+        "no_stream_error": false,
+        "saved_and_done": false,
+        "policy_limits": false,
+        "design_entities": false,
+        "fine_undecided": false,
+        "not_budget_handoff": true,
+        "real_task_result": true,
+        "three_assignees_completed": true,
+        "three_workers_overlap": true,
+        "source_receipt_present": false
+      },
+      "reason": "Three core worker results match sources; provider QuotaExceededException interrupted lead generation. No saved final answer. Generic original error retained; see team_provider_limit_diagnostic.json."
+    },
+    {
+      "cohort": "live-team-lease-cost-i",
+      "key": "G11-independent-team:group",
+      "model": "runtime",
+      "source_state": null,
+      "errors": [],
+      "budget": {
+        "max_steps": 16,
+        "max_replans": 1,
+        "max_cost_usd": 1.0,
+        "max_tool_calls": 8,
+        "timeout_seconds": 240.0,
+        "max_input_tokens": 64000,
+        "max_output_tokens": 10000
+      },
+      "usage": {
+        "steps": 14,
+        "replans": 0,
+        "cost_usd": 0.2523059999999999,
+        "tool_calls": 6,
+        "input_tokens": 62212,
+        "output_tokens": 4378,
+        "provider_usage_calls": 13,
+        "estimated_usage_calls": 0
+      },
+      "runtime_source_unchanged": true,
+      "status": "FAIL_OR_PARTIAL",
+      "criteria": {
+        "saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "policy_limits": false,
+        "design_entities": false,
+        "fine_undecided": false,
+        "not_budget_handoff": false,
+        "real_task_result": true,
+        "three_assignees_completed": true,
+        "three_workers_overlap": true,
+        "source_receipt_present": false
+      },
+      "reason": "Task-completed counters do not prove the assigned factual results were delivered."
+    },
+    {
+      "cohort": "live-team-optional-wait-h",
+      "key": "G11-independent-team:group",
+      "model": "claude-sonnet-4-6",
+      "source_state": "partial",
+      "errors": [],
+      "budget": {
+        "max_steps": 16,
+        "max_replans": 1,
+        "max_cost_usd": 1.0,
+        "max_tool_calls": 8,
+        "timeout_seconds": 240.0,
+        "max_input_tokens": 64000,
+        "max_output_tokens": 10000
+      },
+      "usage": {
+        "steps": 15,
+        "replans": 0,
+        "cost_usd": 0.22646399999999997,
+        "tool_calls": 6,
+        "input_tokens": 61326,
+        "output_tokens": 4369,
+        "provider_usage_calls": 12,
+        "estimated_usage_calls": 0
+      },
+      "runtime_source_unchanged": null,
+      "status": "FAIL_OR_PARTIAL",
+      "criteria": {
+        "saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "policy_limits": true,
+        "design_entities": true,
+        "fine_undecided": false,
+        "not_budget_handoff": false,
+        "real_task_result": false,
+        "three_assignees_completed": false,
+        "three_workers_overlap": true,
+        "source_receipt_present": true
+      },
+      "reason": "Task-completed counters do not prove the assigned factual results were delivered."
+    }
+  ],
+  "regression_receipts": [
+    {
+      "label": "regression",
+      "counts": {
+        "tests": 657,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 4
+      },
+      "exit_code": 1,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-citation-freshness-before",
+      "counts": {
+        "tests": 5,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 1,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-final-01",
+      "counts": {
+        "tests": 657,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 4
+      },
+      "exit_code": 0,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-final-publication-team",
+      "counts": {
+        "tests": 101,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 2,
+      "source_unchanged": false
+    },
+    {
+      "label": "regression-final-task-budget",
+      "counts": {
+        "tests": 305,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 0,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-freshness-publication-final",
+      "counts": {
+        "tests": 241,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 0,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-learning-safety",
+      "counts": {
+        "tests": 220,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 0,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-publication-acceptance",
+      "counts": {
+        "tests": 398,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 4
+      },
+      "exit_code": 0,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-publication-after",
+      "counts": {
+        "tests": 228,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 1,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-publication-before",
+      "counts": {
+        "tests": 6,
+        "failures": 6,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 1,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-publication-corrected",
+      "counts": {
+        "tests": 241,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 0,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-publication-final",
+      "counts": {
+        "tests": 398,
+        "failures": 4,
+        "errors": 0,
+        "skipped": 4
+      },
+      "exit_code": 1,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-team-architecture-cycle",
+      "counts": {
+        "tests": 273,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 1,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-team-architecture-cycle-final",
+      "counts": {
+        "tests": 303,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 0,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-team-architecture-quota-final",
+      "counts": {
+        "tests": 307,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 0,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-team-cost-before",
+      "counts": {
+        "tests": 2,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 1,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-team-final-lease-compact",
+      "counts": {
+        "tests": 55,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 0,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-team-no-empty-poll",
+      "counts": {
+        "tests": 0,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 4,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-team-no-poll-validated",
+      "counts": {
+        "tests": 306,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 1,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-team-optional-wait",
+      "counts": {
+        "tests": 306,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 0,
+      "source_unchanged": true
+    },
+    {
+      "label": "regression-team-status",
+      "counts": {
+        "tests": 268,
+        "failures": 1,
+        "errors": 2,
+        "skipped": 0
+      },
+      "exit_code": 1,
+      "source_unchanged": false
+    },
+    {
+      "label": "regression-team-status-fixed",
+      "counts": {
+        "tests": 268,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 1,
+      "source_unchanged": false
+    },
+    {
+      "label": "regression-team-token-cost-transfer",
+      "counts": {
+        "tests": 327,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 1,
+      "source_unchanged": true
+    }
+  ],
+  "mmqa_source_deviation": [
+    {
+      "run": "mmqa-retrieval-bounded-cpu",
+      "source_files_changed_during_run": [
+        "app/services/agentic/citation_markers.py",
+        "app/services/agents/critic_agent.py",
+        "app/services/conversation/evidence_policy.py"
+      ],
+      "full_source_unchanged": false,
+      "deviation": "Urgent publication fix overlapped final image retrieval. Original source-unchanged=false retained.",
+      "retrieval_components_unchanged": true,
+      "scope": "Retrieval component results, not end-to-end QA on patched publication code."
+    }
+  ],
+  "deployment": {
+    "root_input_tokens": 64000,
+    "tool_calls": 8,
+    "root_output_tokens": 10000,
+    "timeout_seconds": 240,
+    "log_mount_recovered": true,
+    "data_volumes_deleted": false
+  }
+}

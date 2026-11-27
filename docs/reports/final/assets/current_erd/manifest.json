@@ -1,0 +1,300 @@
+{
+  "1": [
+    {
+      "path": "assets/current_erd/domain_01_01.png",
+      "tables": [
+        "users",
+        "refresh_tokens",
+        "notifications"
+      ],
+      "font_pt": 9.02
+    },
+    {
+      "path": "assets/current_erd/domain_01_02.png",
+      "tables": [
+        "workspaces",
+        "workspace_users",
+        "user_preferences"
+      ],
+      "font_pt": 10.54
+    }
+  ],
+  "2": [
+    {
+      "path": "assets/current_erd/domain_02_01.png",
+      "tables": [
+        "document_categories",
+        "documents"
+      ],
+      "font_pt": 8.91
+    },
+    {
+      "path": "assets/current_erd/domain_02_02.png",
+      "tables": [
+        "document_versions",
+        "chunks"
+      ],
+      "font_pt": 9.77
+    },
+    {
+      "path": "assets/current_erd/domain_02_03.png",
+      "tables": [
+        "graph_chunk_mappings"
+      ],
+      "font_pt": 13.11
+    }
+  ],
+  "3": [
+    {
+      "path": "assets/current_erd/domain_03_01.png",
+      "tables": [
+        "multimodal_assets",
+        "multimodal_asset_embeddings",
+        "document_index_capabilities"
+      ],
+      "font_pt": 9.31
+    },
+    {
+      "path": "assets/current_erd/domain_03_02.png",
+      "tables": [
+        "embedding_models",
+        "chunk_embeddings",
+        "workspace_graph_publications"
+      ],
+      "font_pt": 10.39
+    }
+  ],
+  "4": [
+    {
+      "path": "assets/current_erd/domain_04_01.png",
+      "tables": [
+        "conversations",
+        "messages"
+      ],
+      "font_pt": 8.9
+    },
+    {
+      "path": "assets/current_erd/domain_04_02.png",
+      "tables": [
+        "citations",
+        "conversation_summaries",
+        "summaries"
+      ],
+      "font_pt": 8.9
+    }
+  ],
+  "5": [
+    {
+      "path": "assets/current_erd/domain_05_01.png",
+      "tables": [
+        "agent_runs",
+        "agent_steps"
+      ],
+      "font_pt": 8.18
+    },
+    {
+      "path": "assets/current_erd/domain_05_02.png",
+      "tables": [
+        "agent_tool_calls",
+        "agent_evidence",
+        "agent_decisions"
+      ],
+      "font_pt": 8.52
+    },
+    {
+      "path": "assets/current_erd/domain_05_03.png",
+      "tables": [
+        "human_approvals",
+        "workflow_outbox",
+        "agent_team_tasks"
+      ],
+      "font_pt": 8.52
+    },
+    {
+      "path": "assets/current_erd/domain_05_04.png",
+      "tables": [
+        "agent_team_task_attempts"
+      ],
+      "font_pt": 14.14
+    }
+  ],
+  "6": [
+    {
+      "path": "assets/current_erd/domain_06_01.png",
+      "tables": [
+        "learning_concepts",
+        "learner_mastery",
+        "learning_observations"
+      ],
+      "font_pt": 8.91
+    },
+    {
+      "path": "assets/current_erd/domain_06_02.png",
+      "tables": [
+        "learning_goals",
+        "study_recommendations",
+        "learning_tasks"
+      ],
+      "font_pt": 8.17
+    },
+    {
+      "path": "assets/current_erd/domain_06_03.png",
+      "tables": [
+        "learning_calendar_events"
+      ],
+      "font_pt": 11.93
+    }
+  ],
+  "7": [
+    {
+      "path": "assets/current_erd/domain_07_01.png",
+      "tables": [
+        "jobs",
+        "study_quiz_sets",
+        "study_flashcard_decks"
+      ],
+      "font_pt": 8.52
+    },
+    {
+      "path": "assets/current_erd/domain_07_02.png",
+      "tables": [
+        "study_artifacts",
+        "ai_usage",
+        "function_calls"
+      ],
+      "font_pt": 8.52
+    }
+  ],
+  "8": [
+    {
+      "path": "assets/current_erd/domain_08_01.png",
+      "tables": [
+        "memori_entities",
+        "memori_entity_facts",
+        "memori_pending_facts"
+      ],
+      "font_pt": 9.31
+    },
+    {
+      "path": "assets/current_erd/domain_08_02.png",
+      "tables": [
+        "memori_entity_preferences",
+        "memori_entity_attributes",
+        "memori_knowledge_graph"
+      ],
+      "font_pt": 9.31
+    },
+    {
+      "path": "assets/current_erd/domain_08_03.png",
+      "tables": [
+        "memori_fact_graph_links"
+      ],
+      "font_pt": 14.08
+    }
+  ],
+  "9": [
+    {
+      "path": "assets/current_erd/domain_09_01.png",
+      "tables": [
+        "memori_processes",
+        "memori_process_attributes",
+        "memori_sessions"
+      ],
+      "font_pt": 9.54
+    },
+    {
+      "path": "assets/current_erd/domain_09_02.png",
+      "tables": [
+        "memori_conversations",
+        "memori_conversation_messages"
+      ],
+      "font_pt": 9.31
+    }
+  ],
+  "10": [
+    {
+      "path": "assets/current_erd/domain_10_01.png",
+      "tables": [
+        "extraction_templates",
+        "extraction_results",
+        "pattern_feedback"
+      ],
+      "font_pt": 8.17
+    },
+    {
+      "path": "assets/current_erd/domain_10_02.png",
+      "tables": [
+        "pattern_metrics",
+        "routing_adjustments",
+        "meta_pattern_usage"
+      ],
+      "font_pt": 10.81
+    }
+  ],
+  "11": [
+    {
+      "path": "assets/current_erd/domain_11_01.png",
+      "tables": [
+        "agent_definitions",
+        "agent_config_revisions",
+        "conversation_agent_memberships"
+      ],
+      "font_pt": 8.17
+    },
+    {
+      "path": "assets/current_erd/domain_11_02.png",
+      "tables": [
+        "conversation_agent_groups",
+        "agent_skills"
+      ],
+      "font_pt": 11.52
+    }
+  ],
+  "12": [
+    {
+      "path": "assets/current_erd/domain_12_01.png",
+      "tables": [
+        "agent_memory_entries",
+        "agent_memory_audit",
+        "agent_memory_embeddings"
+      ],
+      "font_pt": 8.52
+    }
+  ],
+  "13": [
+    {
+      "path": "assets/current_erd/domain_13_01.png",
+      "tables": [
+        "notebook_assistant_threads",
+        "notebook_assistant_turns"
+      ],
+      "font_pt": 9.31
+    },
+    {
+      "path": "assets/current_erd/domain_13_02.png",
+      "tables": [
+        "notebook_edit_proposals",
+        "notebook_page_states"
+      ],
+      "font_pt": 12.4
+    }
+  ],
+  "14": [
+    {
+      "path": "assets/current_erd/domain_14_01.png",
+      "tables": [
+        "ai_execution_alerts",
+        "ai_execution_instances",
+        "ai_execution_maintenance"
+      ],
+      "font_pt": 10.81
+    },
+    {
+      "path": "assets/current_erd/domain_14_02.png",
+      "tables": [
+        "ai_execution_spans"
+      ],
+      "font_pt": 15.42
+    }
+  ]
+}

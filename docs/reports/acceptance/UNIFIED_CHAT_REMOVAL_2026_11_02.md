@@ -88,7 +88,7 @@ rebuild image, đổi `.env` hoặc xóa dữ liệu người dùng.
 
 ## Tài Liệu
 
-Cập nhật [ma trận Chat](../../chat_modes_matrix.md), API Reference, kiến trúc hệ
+Cập nhật [ma trận Chat](../../cleanup/ARCHIVE.md#archived-377ce8226efd1bc9), API Reference, kiến trúc hệ
 thống/Agent, Memori, ERD metadata, Auto Router, manual plan và protocol nghiên
 cứu. Các flow 05/06/07/08 và hình trình bày liên quan được cập nhật; HTML gallery,
 SVG/PDF/PNG/Word và đặc tả API/UC được tái sinh. Bản ma trận ba mode trước thay
@@ -106,7 +106,7 @@ Lượt rà tiếp theo phát hiện bản thảo giữa kỳ và bốn hình ri
 kịch bản demo còn yêu cầu chọn chế độ đã bỏ; README UML vẫn gọi cache v11 và
 storyboard v11 là hiện hành. Vì vậy không thể gọi lượt cập nhật đầu là đã đồng bộ
 mọi bản tài liệu. Đã sửa các nguồn này, cập nhật phiên bản đúng source và xuất
-bản giữa kỳ V6 riêng, không ghi đè V5. Xem [bản hiện hành](../midterm/README.md).
+bản giữa kỳ V6 riêng, không ghi đè V5. Xem [bản hiện hành](../../cleanup/ARCHIVE.md#archived-112ace9557fa6bbd).
 
 Kế hoạch kiểm chứng chuyển sang 1.3, giữ 644 mã nhưng cập nhật tiêu chí liên quan
 Chat, cache, tool và memory. `CHAT-08` và `MEM-16` trở về ô trống vì nội dung đổi;

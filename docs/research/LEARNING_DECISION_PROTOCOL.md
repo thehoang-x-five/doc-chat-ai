@@ -84,7 +84,7 @@ Kết quả chính: `20261023_learning_decision_fixed_comparison/`; phân tích 
 kiểm `analysis_posthoc.json`. Release recheck dùng đúng 32 input cũ, không gọi
 lại LLM: `20261023_learning_decision_release_recheck/`. Kết quả v9 và runtime
 v10 được phân biệt, không thay điểm phiên bản cũ. Báo cáo số liệu:
-[bổ sung quyết định và citation](../reports/history/LEARNING_DECISION_AND_CITATION_FIX_2026_10_23.md).
+[bổ sung quyết định và citation](../cleanup/ARCHIVE.md#archived-0e6f7d2fe7b791ed).
 
 Kiểm lại v11: `final_verification_campaign/20261026_learning_replay_v11/` chạy
 cùng CSV và 32 input đã xem, không gọi LLM mới. Tỷ lệ tuân thủ 32 ca của Agent là

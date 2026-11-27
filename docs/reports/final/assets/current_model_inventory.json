@@ -1,0 +1,5896 @@
+{
+  "users": {
+    "class": "User",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "email",
+        "String(255)",
+        "Không",
+        "UNIQUE"
+      ],
+      [
+        "password_hash",
+        "String(255)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "full_name",
+        "String(255)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "google_id",
+        "String(255)",
+        "Có",
+        "UNIQUE"
+      ],
+      [
+        "avatar_url",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "role_global",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "is_active",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "email_verified_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_by",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "last_login_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": []
+  },
+  "user_preferences": {
+    "class": "UserPreference",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "user_id",
+        "UUID",
+        "Không",
+        "PK; FK: users.id"
+      ],
+      [
+        "settings_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "revision",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": []
+  },
+  "refresh_tokens": {
+    "class": "RefreshToken",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "user_id",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "token_hash",
+        "String(255)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "expires_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "revoked_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "ip_address",
+        "String(45)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": []
+  },
+  "notifications": {
+    "class": "Notification",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "recipient_user_id",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "sender_user_id",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "title",
+        "String(255)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "message",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "severity",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "action_url",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "is_read",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "read_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_notifications_recipient_created', 'recipient_user_id', 'created_at'), Index('idx_notifications_recipient_read', 'recipient_user_id', 'is_read'))"
+    ]
+  },
+  "workspaces": {
+    "class": "Workspace",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "name",
+        "String(255)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "owner_id",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "plan",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "answer_policy",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "evidence_threshold",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "allow_function_calling",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": []
+  },
+  "workspace_users": {
+    "class": "WorkspaceUser",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "PK; FK: workspaces.id"
+      ],
+      [
+        "user_id",
+        "UUID",
+        "Không",
+        "PK; FK: users.id"
+      ],
+      [
+        "role",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "joined_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": []
+  },
+  "document_categories": {
+    "class": "DocumentCategory",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "name",
+        "String(255)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "slug",
+        "String(255)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "description",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content_summary",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "keywords",
+        "ARRAY(String)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "icon",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "color",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "display_order",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "is_auto_generated",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('workspace_id', 'slug', name='uq_category_workspace_slug'), Index('idx_category_workspace', 'workspace_id'))"
+    ]
+  },
+  "documents": {
+    "class": "Document",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "category_id",
+        "UUID",
+        "Không",
+        "FK: document_categories.id"
+      ],
+      [
+        "title",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "doc_type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content_checksum_sha256",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "processing_progress",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "processing_step",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content_summary",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "main_headings",
+        "ARRAY(String)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_by",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_documents_workspace_status', 'workspace_id', 'status'), Index('idx_documents_category', 'category_id'), Index('uq_documents_active_workspace_checksum', 'workspace_id', 'content_checksum_sha256', unique=True, postgresql_where=sa_text(\"content_checksum_sha256 IS NOT NULL AND status NOT IN ('DELETED', 'ARCHIVED', 'FAILED')\")))"
+    ]
+  },
+  "document_versions": {
+    "class": "DocumentVersion",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "document_id",
+        "UUID",
+        "Không",
+        "FK: documents.id"
+      ],
+      [
+        "version",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "original_file_key",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "mime_type",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "size_bytes",
+        "BigInteger",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "checksum_sha256",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "parser",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "parse_method",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "language_detected",
+        "String(10)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "page_count",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "extracted_text_key",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "extracted_md_key",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "structured_json_key",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('document_id', 'version', name='uq_document_version'),)"
+    ]
+  },
+  "chunks": {
+    "class": "Chunk",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "document_version_id",
+        "UUID",
+        "Không",
+        "FK: document_versions.id"
+      ],
+      [
+        "chunk_index",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "token_count",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "page_start",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "page_end",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "bbox_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "section_title",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "section_path",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "timestamp_start",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "timestamp_end",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "parser",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source_metadata",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "hash",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "chunk_type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "entities",
+        "ARRAY(String)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "topics",
+        "ARRAY(String)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "summary",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "importance_score",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('document_version_id', 'chunk_index', name='uq_chunk_index'), Index('idx_chunks_doc_version', 'document_version_id'), Index('idx_chunks_fts_simple', sa_text(\"to_tsvector('simple'::regconfig, COALESCE(content, ''::text))\"), postgresql_using='gin'))"
+    ]
+  },
+  "graph_chunk_mappings": {
+    "class": "GraphChunkMapping",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "document_id",
+        "UUID",
+        "Không",
+        "FK: documents.id"
+      ],
+      [
+        "document_version_id",
+        "UUID",
+        "Không",
+        "FK: document_versions.id"
+      ],
+      [
+        "chunk_id",
+        "UUID",
+        "Không",
+        "FK: chunks.id"
+      ],
+      [
+        "lightrag_chunk_id",
+        "String(255)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source_path",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "match_score",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('workspace_id', 'lightrag_chunk_id', name='uq_graph_chunk_mapping_workspace_chunk'), Index('idx_graph_chunk_mapping_document', 'document_id'), Index('idx_graph_chunk_mapping_chunk', 'chunk_id'))"
+    ]
+  },
+  "workspace_graph_publications": {
+    "class": "WorkspaceGraphPublication",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "PK; FK: workspaces.id"
+      ],
+      [
+        "status",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "publishing_job_id",
+        "UUID",
+        "Không",
+        "FK: jobs.id"
+      ],
+      [
+        "last_error",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "started_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_workspace_graph_publications_status', 'status', 'updated_at'),)"
+    ]
+  },
+  "multimodal_assets": {
+    "class": "MultimodalAsset",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "document_version_id",
+        "UUID",
+        "Không",
+        "FK: document_versions.id"
+      ],
+      [
+        "parent_chunk_id",
+        "UUID",
+        "Không",
+        "FK: chunks.id"
+      ],
+      [
+        "asset_key",
+        "String(160)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "modality",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "object_key",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "mime_type",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "search_text",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "locator_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source_metadata",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content_hash",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('document_version_id', 'asset_key', name='uq_multimodal_asset_version_key'), Index('idx_multimodal_assets_version_modality', 'document_version_id', 'modality'), Index('idx_multimodal_assets_parent_chunk', 'parent_chunk_id'))"
+    ]
+  },
+  "multimodal_asset_embeddings": {
+    "class": "MultimodalAssetEmbedding",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "asset_id",
+        "UUID",
+        "Không",
+        "FK: multimodal_assets.id"
+      ],
+      [
+        "model_name",
+        "String(255)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "native_dimension",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "storage_dimension",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('asset_id', 'model_name', name='uq_multimodal_asset_embedding_model'), Index('idx_multimodal_asset_embeddings_model', 'model_name'))"
+    ]
+  },
+  "document_index_capabilities": {
+    "class": "DocumentIndexCapability",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "document_version_id",
+        "UUID",
+        "Không",
+        "FK: document_versions.id"
+      ],
+      [
+        "capability",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "model_name",
+        "String(255)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "item_count",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "error_code",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "details_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('document_version_id', 'capability', name='uq_document_index_capability'), Index('idx_document_index_capabilities_status', 'capability', 'status'))"
+    ]
+  },
+  "jobs": {
+    "class": "Job",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "created_by",
+        "UUID",
+        "Có",
+        "FK: users.id"
+      ],
+      [
+        "document_version_id",
+        "UUID",
+        "Không",
+        "FK: document_versions.id"
+      ],
+      [
+        "type",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "progress",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "step",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "error_message",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "config_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "result_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "runtime_metadata_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "idempotency_key",
+        "String(100)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "celery_task_id",
+        "String(100)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "attempt",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "max_attempts",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "started_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "finished_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_jobs_workspace_status', 'workspace_id', 'status'), Index('idx_jobs_status', 'status'), Index('idx_jobs_created_by', 'created_by'), Index('idx_jobs_type_created', 'type', 'created_at'), UniqueConstraint('workspace_id', 'created_by', 'idempotency_key', name='uq_jobs_workspace_user_idempotency'))"
+    ]
+  },
+  "conversations": {
+    "class": "Conversation",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "title",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_by",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "deleted_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "is_pinned",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "is_archived",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "note",
+        "Text",
+        "Có",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_conversations_workspace', 'workspace_id'), UniqueConstraint('id', 'workspace_id', name='uq_conversations_id_workspace'))"
+    ]
+  },
+  "messages": {
+    "class": "Message",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "conversation_id",
+        "UUID",
+        "Không",
+        "FK: conversations.id"
+      ],
+      [
+        "role",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "provider",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "model",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "prompt_tokens",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "completion_tokens",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "latency_ms",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "policy_mode",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "best_retrieval_score",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "fallback_used",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "attached_image",
+        "Text",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "message_metadata",
+        "'metadata'",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_by",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_messages_conversation', 'conversation_id'), Index('idx_messages_created_by', 'created_by'))"
+    ]
+  },
+  "citations": {
+    "class": "Citation",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "message_id",
+        "UUID",
+        "Không",
+        "FK: messages.id"
+      ],
+      [
+        "chunk_id",
+        "UUID",
+        "Không",
+        "FK: chunks.id"
+      ],
+      [
+        "score",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "position",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "quote",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "page",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": []
+  },
+  "agent_definitions": {
+    "class": "AgentDefinition",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "owner_id",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "name",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "description",
+        "String(1000)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "icon",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "appearance_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "current_revision",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "config_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "cloned_from_id",
+        "UUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "cloned_from_revision",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "deleted_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('id', 'workspace_id', name='uq_agent_definitions_id_workspace'), CheckConstraint(\"status IN ('enabled','disabled')\", name='ck_agent_definition_status'), CheckConstraint('current_revision >= 1', name='ck_agent_definition_revision'), Index('idx_agent_definitions_owner_scope', 'owner_id', 'workspace_id', 'deleted_at', 'updated_at'))"
+    ]
+  },
+  "agent_config_revisions": {
+    "class": "AgentConfigRevision",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "agent_id",
+        "UUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "revision",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "snapshot_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_by",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(ForeignKeyConstraint(['agent_id', 'workspace_id'], ['agent_definitions.id', 'agent_definitions.workspace_id'], name='fk_agent_revision_scope', ondelete='CASCADE'), UniqueConstraint('agent_id', 'revision', name='uq_agent_config_revision'), CheckConstraint('revision >= 1', name='ck_agent_config_revision'))"
+    ]
+  },
+  "conversation_agent_memberships": {
+    "class": "ConversationAgentMembership",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "conversation_id",
+        "UUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "agent_id",
+        "UUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "version",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "added_by",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "added_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(ForeignKeyConstraint(['agent_id', 'workspace_id'], ['agent_definitions.id', 'agent_definitions.workspace_id'], name='fk_conversation_agent_scope', ondelete='CASCADE'), ForeignKeyConstraint(['conversation_id', 'workspace_id'], ['conversations.id', 'conversations.workspace_id'], name='fk_conversation_agent_conversation_scope', ondelete='CASCADE'), UniqueConstraint('conversation_id', 'agent_id', name='uq_conversation_agent_membership'), CheckConstraint(\"status IN ('active','removed')\", name='ck_conversation_agent_status'), CheckConstraint('version >= 1', name='ck_conversation_agent_version'), Index('idx_conversation_agents_scope', 'workspace_id', 'conversation_id', 'status'))"
+    ]
+  },
+  "agent_skills": {
+    "class": "AgentSkill",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "owner_id",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "revision",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "markdown",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "deleted_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(CheckConstraint('revision >= 1', name='ck_agent_skill_revision'), Index('idx_agent_skills_owner', 'workspace_id', 'owner_id'))"
+    ]
+  },
+  "conversation_agent_groups": {
+    "class": "ConversationAgentGroup",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "conversation_id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "owner_id",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "revision",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "config_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(ForeignKeyConstraint(['conversation_id', 'workspace_id'], ['conversations.id', 'conversations.workspace_id'], name='fk_agent_group_conversation_scope', ondelete='CASCADE'), CheckConstraint('revision >= 1', name='ck_agent_group_revision'), Index('idx_agent_groups_owner', 'workspace_id', 'owner_id'))"
+    ]
+  },
+  "agent_memory_entries": {
+    "class": "AgentMemoryEntry",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "owner_id",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "agent_id",
+        "UUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "conversation_id",
+        "UUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "revision",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content_hash",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "provenance_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "expires_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(ForeignKeyConstraint(['agent_id', 'workspace_id'], ['agent_definitions.id', 'agent_definitions.workspace_id'], ondelete='CASCADE'), ForeignKeyConstraint(['conversation_id', 'workspace_id'], ['conversations.id', 'conversations.workspace_id'], ondelete='CASCADE'), CheckConstraint('(agent_id IS NULL) <> (conversation_id IS NULL)', name='ck_agent_memory_one_scope'), CheckConstraint(\"status IN ('pending','approved','rejected','deleted')\", name='ck_agent_memory_status'), CheckConstraint('revision >= 1', name='ck_agent_memory_revision'), Index('idx_agent_memory_scope', 'owner_id', 'workspace_id', 'agent_id', 'conversation_id', 'status'))"
+    ]
+  },
+  "agent_memory_audit": {
+    "class": "AgentMemoryAudit",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "entry_id",
+        "UUID",
+        "Không",
+        "FK: agent_memory_entries.id"
+      ],
+      [
+        "revision",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "action",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content_hash",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "snapshot_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "occurred_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('entry_id', 'revision', name='uq_agent_memory_audit_revision'),)"
+    ]
+  },
+  "agent_memory_embeddings": {
+    "class": "AgentMemoryEmbedding",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "entry_id",
+        "UUID",
+        "Không",
+        "PK; FK: agent_memory_entries.id"
+      ],
+      [
+        "revision",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content_hash",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "model_key",
+        "String(250)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "embedding",
+        "Vector(768) if PGVECTOR_AVAILABLE else JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "entities_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_agent_memory_embedding_model', 'model_key'),)"
+    ]
+  },
+  "agent_runs": {
+    "class": "AgentRun",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "user_id",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "conversation_id",
+        "UUID",
+        "Không",
+        "FK: conversations.id"
+      ],
+      [
+        "request_message_id",
+        "UUID",
+        "Không",
+        "FK: messages.id"
+      ],
+      [
+        "response_message_id",
+        "UUID",
+        "Không",
+        "FK: messages.id"
+      ],
+      [
+        "goal",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "route",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "variant",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "workflow_version",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "state_version",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "event_sequence",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "state_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "plan_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "budget_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "provenance_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "trace_id",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "error_code",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "recovery_lease_owner",
+        "String(160)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "recovery_lease_token",
+        "UUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "recovery_lease_expires_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "recovery_heartbeat_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "completed_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_agent_runs_workspace_created', 'workspace_id', 'created_at'), Index('idx_agent_runs_user_status', 'user_id', 'status'), Index('idx_agent_runs_conversation', 'conversation_id'), Index('idx_agent_runs_response_message', 'response_message_id', unique=True), Index('idx_agent_runs_recovery_lease', 'status', 'recovery_lease_expires_at'))"
+    ]
+  },
+  "agent_steps": {
+    "class": "AgentStep",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "run_id",
+        "UUID",
+        "Không",
+        "FK: agent_runs.id"
+      ],
+      [
+        "step_key",
+        "String(160)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "sequence",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "agent",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "objective",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "attempt",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "input_summary",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "output_summary",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "confidence",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "provider_used",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "model_used",
+        "String(160)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "input_tokens",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "output_tokens",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "cost_usd",
+        "Numeric(12, 6)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "retry_count",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "lease_owner",
+        "String(160)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "lease_token",
+        "UUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "lease_expires_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "heartbeat_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "error_code",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "started_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "completed_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('run_id', 'step_key', 'attempt', name='uq_agent_step_attempt'), Index('idx_agent_steps_run_sequence', 'run_id', 'sequence'), Index('idx_agent_steps_lease', 'status', 'lease_expires_at'))"
+    ]
+  },
+  "agent_tool_calls": {
+    "class": "AgentToolCall",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "run_id",
+        "UUID",
+        "Không",
+        "FK: agent_runs.id"
+      ],
+      [
+        "step_id",
+        "UUID",
+        "Không",
+        "FK: agent_steps.id"
+      ],
+      [
+        "tool_name",
+        "String(120)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "tool_version",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "risk",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "normalized_input_hash",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "input_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "output_summary",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "latency_ms",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "input_tokens",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "output_tokens",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "cost_usd",
+        "Numeric(12, 6)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "idempotency_key",
+        "String(64)",
+        "Không",
+        "UNIQUE"
+      ],
+      [
+        "error_code",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "completed_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_agent_tool_calls_run', 'run_id', 'created_at'), Index('idx_agent_tool_calls_step', 'step_id'))"
+    ]
+  },
+  "agent_evidence": {
+    "class": "AgentEvidence",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "run_id",
+        "UUID",
+        "Không",
+        "FK: agent_runs.id"
+      ],
+      [
+        "source_type",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "modality",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "document_id",
+        "UUID",
+        "Không",
+        "FK: documents.id"
+      ],
+      [
+        "chunk_id",
+        "UUID",
+        "Không",
+        "FK: chunks.id"
+      ],
+      [
+        "artifact_id",
+        "UUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "title",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "excerpt",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "locator_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "retrieval_score",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "rerank_score",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "provenance_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content_hash",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "access_scope",
+        "String(160)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "tool_name",
+        "String(120)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "tool_version",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_agent_evidence_run', 'run_id'), Index('idx_agent_evidence_document_chunk', 'document_id', 'chunk_id'), Index('idx_agent_evidence_content_hash', 'run_id', 'content_hash'))"
+    ]
+  },
+  "agent_decisions": {
+    "class": "AgentDecision",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "run_id",
+        "UUID",
+        "Không",
+        "FK: agent_runs.id"
+      ],
+      [
+        "step_id",
+        "UUID",
+        "Không",
+        "FK: agent_steps.id"
+      ],
+      [
+        "decision_type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "options_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "selected_option",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "rationale_summary",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "confidence",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "evidence_ids",
+        "ARRAY(UUID)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "approval_required",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "idempotency_key",
+        "String(64)",
+        "Không",
+        "UNIQUE"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_agent_decisions_run', 'run_id', 'created_at'),)"
+    ]
+  },
+  "human_approvals": {
+    "class": "HumanApproval",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "run_id",
+        "UUID",
+        "Không",
+        "FK: agent_runs.id"
+      ],
+      [
+        "decision_id",
+        "UUID",
+        "Không",
+        "FK: agent_decisions.id"
+      ],
+      [
+        "requested_action",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "resolved_by",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "execution_job_id",
+        "UUID",
+        "Không",
+        "FK: jobs.id"
+      ],
+      [
+        "comment",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "requested_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "resolved_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_human_approvals_run_status', 'run_id', 'status'),)"
+    ]
+  },
+  "workflow_outbox": {
+    "class": "WorkflowOutbox",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "event_id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "aggregate_type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "aggregate_id",
+        "UUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "run_id",
+        "UUID",
+        "Không",
+        "FK: agent_runs.id"
+      ],
+      [
+        "step_id",
+        "UUID",
+        "Không",
+        "FK: agent_steps.id"
+      ],
+      [
+        "event_type",
+        "String(60)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "schema_version",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "sequence",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "payload_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "attempts",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "available_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "published_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "last_error",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('run_id', 'sequence', name='uq_workflow_outbox_run_sequence'), Index('idx_workflow_outbox_dispatch', 'status', 'available_at'), Index('idx_workflow_outbox_run', 'run_id', 'sequence'))"
+    ]
+  },
+  "learning_concepts": {
+    "class": "LearningConcept",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "concept_key",
+        "String(160)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "title",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "description",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "metadata_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('workspace_id', 'concept_key', name='uq_learning_concept_workspace_key'), Index('idx_learning_concepts_workspace', 'workspace_id', 'title'))"
+    ]
+  },
+  "learner_mastery": {
+    "class": "LearnerMastery",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "user_id",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "concept_id",
+        "UUID",
+        "Không",
+        "FK: learning_concepts.id"
+      ],
+      [
+        "mastery",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "confidence",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "attempts_count",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "correct_count",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "last_observed_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "next_review_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "algorithm_version",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source_summary_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('user_id', 'workspace_id', 'concept_id', name='uq_learner_mastery_scope_concept'), Index('idx_learner_mastery_scope', 'user_id', 'workspace_id', 'mastery'))"
+    ]
+  },
+  "learning_observations": {
+    "class": "LearningObservation",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "user_id",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "concept_id",
+        "UUID",
+        "Không",
+        "FK: learning_concepts.id"
+      ],
+      [
+        "source_type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source_id",
+        "UUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "idempotency_key",
+        "String(180)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "score",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "weight",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "evidence_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "metadata_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "observed_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_learning_observations_scope_time', 'user_id', 'workspace_id', 'observed_at'), Index('idx_learning_observations_scope_source', 'user_id', 'workspace_id', 'source_id', postgresql_where=sa_text('source_id IS NOT NULL')), Index('idx_learning_observations_concept', 'concept_id', 'observed_at'), Index('uq_learning_observations_idempotency', 'idempotency_key', unique=True, postgresql_where=sa_text('idempotency_key IS NOT NULL')))"
+    ]
+  },
+  "learning_goals": {
+    "class": "LearningGoal",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "user_id",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "title",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "target_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "available_minutes_per_day",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "constraints_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_learning_goals_scope_status', 'user_id', 'workspace_id', 'status'),)"
+    ]
+  },
+  "learning_tasks": {
+    "class": "LearningTask",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "user_id",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "title",
+        "String(300)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "notes",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "due_date",
+        "Date",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "archived",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "link_kind",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "link_id",
+        "UUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "version",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_learning_tasks_scope', 'user_id', 'workspace_id', 'archived', 'due_date'), CheckConstraint(\"status IN ('todo','doing','done')\", name='ck_learning_task_status'))"
+    ]
+  },
+  "learning_calendar_events": {
+    "class": "LearningCalendarEvent",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "user_id",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "title",
+        "String(300)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "notes",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "start",
+        "String(40)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "end",
+        "String(40)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "tzid",
+        "String(80)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "all_day",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "rrule",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "excluded_keys",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "reminders",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "task_id",
+        "UUID",
+        "Không",
+        "FK: learning_tasks.id"
+      ],
+      [
+        "parent_id",
+        "UUID",
+        "Không",
+        "FK: learning_calendar_events.id"
+      ],
+      [
+        "occurrence_key",
+        "String(40)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "version",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_learning_calendar_scope', 'user_id', 'workspace_id'), UniqueConstraint('parent_id', 'occurrence_key', name='uq_learning_calendar_override'))"
+    ]
+  },
+  "study_recommendations": {
+    "class": "StudyRecommendation",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "run_id",
+        "UUID",
+        "Không",
+        "FK: agent_runs.id"
+      ],
+      [
+        "decision_id",
+        "UUID",
+        "Không",
+        "FK: agent_decisions.id"
+      ],
+      [
+        "user_id",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "action_type",
+        "String(60)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "title",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "rationale_summary",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "confidence",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "priority_score",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "expected_benefit",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "estimated_minutes",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "difficulty",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "evidence_ids",
+        "ARRAY(UUID)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "alternatives_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "approval_required",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(30)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "algorithm_version",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_study_recommendations_scope_status', 'user_id', 'workspace_id', 'status'), Index('idx_study_recommendations_run', 'run_id'))"
+    ]
+  },
+  "study_quiz_sets": {
+    "class": "StudyQuizSet",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "created_by",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "title",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source_mode",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "document_ids",
+        "ARRAY(UUID)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "questions_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source_chunks_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "best_score",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "last_score",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "last_total",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "meta_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_study_quiz_workspace_created', 'workspace_id', 'created_at'), Index('idx_study_quiz_created_by', 'created_by'))"
+    ]
+  },
+  "study_flashcard_decks": {
+    "class": "StudyFlashcardDeck",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "created_by",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "title",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source_mode",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "document_ids",
+        "ARRAY(UUID)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "cards_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source_chunks_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "meta_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_study_flashcards_workspace_created', 'workspace_id', 'created_at'), Index('idx_study_flashcards_created_by', 'created_by'))"
+    ]
+  },
+  "study_artifacts": {
+    "class": "StudyArtifact",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "created_by",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "artifact_type",
+        "String(80)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "title",
+        "String(500)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content_markdown",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source_mode",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "document_ids",
+        "ARRAY(UUID)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source_chunks_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "meta_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_study_artifacts_workspace_created', 'workspace_id', 'created_at'), Index('idx_study_artifacts_created_by', 'created_by'), Index('idx_study_artifacts_type', 'artifact_type'))"
+    ]
+  },
+  "ai_usage": {
+    "class": "AIUsage",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "job_id",
+        "UUID",
+        "Không",
+        "FK: jobs.id"
+      ],
+      [
+        "message_id",
+        "UUID",
+        "Không",
+        "FK: messages.id"
+      ],
+      [
+        "provider",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "model",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "tokens_in",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "tokens_out",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "cost_usd",
+        "Numeric(12, 6)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_ai_usage_workspace', 'workspace_id'), Index('idx_ai_usage_created', 'created_at'))"
+    ]
+  },
+  "embedding_models": {
+    "class": "EmbeddingModel",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "name",
+        "String(255)",
+        "Không",
+        "UNIQUE"
+      ],
+      [
+        "provider",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "dimension",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "is_active",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "is_default",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "config_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": []
+  },
+  "chunk_embeddings": {
+    "class": "ChunkEmbedding",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "chunk_id",
+        "UUID",
+        "Không",
+        "FK: chunks.id"
+      ],
+      [
+        "embedding_model_id",
+        "UUID",
+        "Không",
+        "FK: embedding_models.id"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('chunk_id', 'embedding_model_id', name='uq_chunk_embedding_model'), Index('idx_chunk_embeddings_model', 'embedding_model_id'), Index('idx_chunk_embeddings_chunk', 'chunk_id'))"
+    ]
+  },
+  "extraction_templates": {
+    "class": "ExtractionTemplate",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "name",
+        "String(200)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "description",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "fields_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_by",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_extraction_templates_workspace', 'workspace_id'),)"
+    ]
+  },
+  "extraction_results": {
+    "class": "ExtractionResult",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "template_id",
+        "UUID",
+        "Không",
+        "FK: extraction_templates.id"
+      ],
+      [
+        "document_id",
+        "UUID",
+        "Không",
+        "FK: documents.id"
+      ],
+      [
+        "fields_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "overall_confidence",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "fields_extracted",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "fields_failed",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "fields_need_review",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_by",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_extraction_results_workspace', 'workspace_id'), Index('idx_extraction_results_template', 'template_id'), Index('idx_extraction_results_document', 'document_id'))"
+    ]
+  },
+  "conversation_summaries": {
+    "class": "ConversationSummary",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "conversation_id",
+        "UUID",
+        "Không",
+        "FK: conversations.id"
+      ],
+      [
+        "summary_text",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "messages_summarized",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "version",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "parent_version",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "is_latest",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "summary_type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "token_count",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "meta_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_conversation_summaries_conversation', 'conversation_id'), Index('idx_conversation_summaries_latest', 'conversation_id', 'is_latest'), UniqueConstraint('conversation_id', 'version', name='uq_conversation_summary_version'))"
+    ]
+  },
+  "summaries": {
+    "class": "Summary",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "document_ids",
+        "ARRAY(UUID)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "audience",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "format",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "language",
+        "String(10)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "citations_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "word_count",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "focus_topics",
+        "ARRAY(String)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_by",
+        "UUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_summaries_workspace', 'workspace_id'),)"
+    ]
+  },
+  "function_calls": {
+    "class": "FunctionCallLog",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "message_id",
+        "UUID",
+        "Không",
+        "FK: messages.id"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "function_name",
+        "String(255)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "arguments",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "result",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "error_message",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "execution_time_ms",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_function_calls_message', 'message_id'), Index('idx_function_calls_workspace', 'workspace_id'), Index('idx_function_calls_status', 'status'), Index('idx_function_calls_created', 'created_at'))"
+    ]
+  },
+  "memori_entities": {
+    "class": "MemoriEntity",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "Integer",
+        "Không",
+        "PK"
+      ],
+      [
+        "external_id",
+        "String(255)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_memori_entities_workspace', 'workspace_id'), UniqueConstraint('external_id', 'workspace_id', name='uq_memori_entities_external_workspace'))"
+    ]
+  },
+  "memori_entity_facts": {
+    "class": "MemoriEntityFact",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "Integer",
+        "Không",
+        "PK"
+      ],
+      [
+        "entity_id",
+        "Integer",
+        "Không",
+        "FK: memori_entities.id"
+      ],
+      [
+        "content",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content_vi",
+        "Text",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content_en",
+        "Text",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source_language",
+        "String(10)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content_embedding",
+        "LargeBinary",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "conversation_id",
+        "UUID",
+        "Không",
+        "FK: conversations.id"
+      ],
+      [
+        "memory_type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source_type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "importance_score",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "is_pinned",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "importance_before_pin",
+        "Float",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "last_accessed_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_memori_entity_facts_entity', 'entity_id'), Index('idx_memori_entity_facts_memory_type', 'memory_type'), Index('idx_memori_entity_facts_importance', 'importance_score'), Index('idx_memori_entity_facts_pinned', 'is_pinned'))"
+    ]
+  },
+  "memori_pending_facts": {
+    "class": "MemoriPendingFact",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "Integer",
+        "Không",
+        "PK"
+      ],
+      [
+        "entity_id",
+        "Integer",
+        "Không",
+        "FK: memori_entities.id"
+      ],
+      [
+        "conversation_id",
+        "UUID",
+        "Không",
+        "FK: conversations.id"
+      ],
+      [
+        "content",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content_vi",
+        "Text",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content_en",
+        "Text",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source_language",
+        "String(10)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content_hash",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "importance_score",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_memori_pending_facts_entity', 'entity_id'), Index('idx_memori_pending_facts_created', 'created_at'), UniqueConstraint('entity_id', 'content_hash', name='uq_memori_pending_fact_entity_content'))"
+    ]
+  },
+  "memori_entity_preferences": {
+    "class": "MemoriEntityPreference",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "Integer",
+        "Không",
+        "PK"
+      ],
+      [
+        "entity_id",
+        "Integer",
+        "Không",
+        "FK: memori_entities.id"
+      ],
+      [
+        "category",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "preference_key",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "preference_value",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "importance_score",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_memori_preferences_entity_id', 'entity_id'), Index('idx_memori_preferences_category', 'category'), Index('idx_memori_preferences_key', 'preference_key'))"
+    ]
+  },
+  "memori_entity_attributes": {
+    "class": "MemoriEntityAttribute",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "Integer",
+        "Không",
+        "PK"
+      ],
+      [
+        "entity_id",
+        "Integer",
+        "Không",
+        "FK: memori_entities.id"
+      ],
+      [
+        "category",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "attribute_key",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "attribute_value",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "importance_score",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_memori_attributes_entity_id', 'entity_id'), Index('idx_memori_attributes_category', 'category'), Index('idx_memori_attributes_key', 'attribute_key'))"
+    ]
+  },
+  "memori_knowledge_graph": {
+    "class": "MemoriKnowledgeGraph",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "Integer",
+        "Không",
+        "PK"
+      ],
+      [
+        "entity_id",
+        "Integer",
+        "Không",
+        "FK: memori_entities.id"
+      ],
+      [
+        "subject_name",
+        "String(255)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "subject_type",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "predicate",
+        "String(255)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "object_name",
+        "String(255)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "object_type",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "conversation_id",
+        "UUID",
+        "Không",
+        "FK: conversations.id"
+      ],
+      [
+        "memory_type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "source_type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "confidence",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "valid_at",
+        "DateTime(timezone=True)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "invalid_at",
+        "DateTime(timezone=True)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "expired_at",
+        "DateTime(timezone=True)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_memori_kg_entity', 'entity_id'), Index('idx_memori_kg_memory_type', 'memory_type'), Index('idx_memori_kg_subject', 'subject_name'), Index('idx_memori_kg_object', 'object_name'))"
+    ]
+  },
+  "memori_fact_graph_links": {
+    "class": "MemoriFactGraphLink",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "fact_id",
+        "Integer",
+        "Không",
+        "PK; FK: memori_entity_facts.id"
+      ],
+      [
+        "graph_id",
+        "Integer",
+        "Không",
+        "PK; FK: memori_knowledge_graph.id"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_memori_fact_graph_links_graph', 'graph_id'),)"
+    ]
+  },
+  "memori_processes": {
+    "class": "MemoriProcess",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "Integer",
+        "Không",
+        "PK"
+      ],
+      [
+        "external_id",
+        "String(255)",
+        "Không",
+        "UNIQUE"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_memori_processes_workspace', 'workspace_id'),)"
+    ]
+  },
+  "memori_process_attributes": {
+    "class": "MemoriProcessAttribute",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "Integer",
+        "Không",
+        "PK"
+      ],
+      [
+        "process_id",
+        "Integer",
+        "Không",
+        "FK: memori_processes.id"
+      ],
+      [
+        "content",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_memori_process_attrs_process', 'process_id'),)"
+    ]
+  },
+  "memori_sessions": {
+    "class": "MemoriSession",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "Integer",
+        "Không",
+        "PK"
+      ],
+      [
+        "uuid",
+        "String(255)",
+        "Không",
+        "UNIQUE"
+      ],
+      [
+        "entity_id",
+        "Integer",
+        "Không",
+        "FK: memori_entities.id"
+      ],
+      [
+        "process_id",
+        "Integer",
+        "Không",
+        "FK: memori_processes.id"
+      ],
+      [
+        "workspace_id",
+        "UUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "last_activity_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_memori_sessions_workspace', 'workspace_id'), Index('idx_memori_sessions_last_activity', 'last_activity_at'))"
+    ]
+  },
+  "memori_conversations": {
+    "class": "MemoriConversation",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "Integer",
+        "Không",
+        "PK"
+      ],
+      [
+        "session_id",
+        "Integer",
+        "Không",
+        "FK: memori_sessions.id"
+      ],
+      [
+        "conversation_id",
+        "UUID",
+        "Không",
+        "FK: conversations.id"
+      ],
+      [
+        "summary",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_memori_conversations_session', 'session_id'),)"
+    ]
+  },
+  "memori_conversation_messages": {
+    "class": "MemoriConversationMessage",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "Integer",
+        "Không",
+        "PK"
+      ],
+      [
+        "conversation_id",
+        "Integer",
+        "Không",
+        "FK: memori_conversations.id"
+      ],
+      [
+        "role",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "message_type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "content",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_memori_conv_messages_conversation', 'conversation_id'),)"
+    ]
+  },
+  "pattern_feedback": {
+    "class": "PatternFeedback",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "trace_id",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "query_text",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "pattern_used",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "query_type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "feedback_type",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "rating",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "comment",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "issue_type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "response_text",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "edited_response",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "metadata_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_pattern_feedback_pattern', 'pattern_used'), Index('idx_pattern_feedback_type', 'feedback_type'), Index('idx_pattern_feedback_created', 'created_at'))"
+    ]
+  },
+  "pattern_metrics": {
+    "class": "PatternMetricsAggregate",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "pattern_name",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "query_type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "avg_latency_ms",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "p50_latency_ms",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "p95_latency_ms",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "p99_latency_ms",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "avg_confidence",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "success_rate",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "avg_cost",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "total_cost",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "sample_size",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "time_window_start",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "time_window_end",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('pattern_name', 'query_type', 'time_window_start', name='uq_pattern_metrics_window'), Index('idx_pattern_metrics_pattern', 'pattern_name'), Index('idx_pattern_metrics_time', 'time_window_start'))"
+    ]
+  },
+  "routing_adjustments": {
+    "class": "RoutingAdjustmentRecord",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "adjustment_id",
+        "String(100)",
+        "Không",
+        "UNIQUE"
+      ],
+      [
+        "pattern_name",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "query_type",
+        "String(50)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "old_priority",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "new_priority",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "reason",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "confidence",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "test_percentage",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "test_start_date",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "test_end_date",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "test_results_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_routing_adjustments_pattern', 'pattern_name'), Index('idx_routing_adjustments_status', 'status'))"
+    ]
+  },
+  "meta_pattern_usage": {
+    "class": "MetaPatternUsage",
+    "source": "server/app/db/models.py",
+    "columns": [
+      [
+        "id",
+        "UUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "trace_id",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "meta_pattern_id",
+        "String(100)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "query_text",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "patterns_executed",
+        "ARRAY(String)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "success",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "total_latency_ms",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "total_cost",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "confidence",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "node_metrics_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_meta_pattern_usage_meta_pattern', 'meta_pattern_id'), Index('idx_meta_pattern_usage_created', 'created_at'))"
+    ]
+  },
+  "ai_execution_spans": {
+    "class": "AIExecutionSpan",
+    "source": "server/app/db/execution_models.py",
+    "columns": [
+      [
+        "span_id",
+        "String(32)",
+        "Không",
+        "PK"
+      ],
+      [
+        "trace_id",
+        "String(36)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "parent_span_id",
+        "String(32)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "instance_id",
+        "String(32)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "surface",
+        "String(16)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "operation",
+        "String(16)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(16)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "error_code",
+        "String(24)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "started_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "finished_at",
+        "DateTime(timezone=True)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "duration_ms",
+        "Float",
+        "Có",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_ai_execution_trace', 'trace_id', 'started_at', 'span_id'), Index('idx_ai_execution_time', 'started_at'), CheckConstraint(\"surface IN ('chat','agent','group','notebook','study')\", name='ck_ai_execution_surface'), CheckConstraint(\"operation IN ('completion','stream','adapter','tool')\", name='ck_ai_execution_operation'), CheckConstraint(\"status IN ('running','succeeded','failed','cancelled')\", name='ck_ai_execution_status'), CheckConstraint('duration_ms IS NULL OR (duration_ms >= 0 AND duration_ms <= 86400000)', name='ck_ai_execution_duration'))"
+    ]
+  },
+  "ai_execution_instances": {
+    "class": "AIExecutionInstance",
+    "source": "server/app/db/execution_models.py",
+    "columns": [
+      [
+        "instance_id",
+        "String(32)",
+        "Không",
+        "PK"
+      ],
+      [
+        "last_seen_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "queued",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "dropped",
+        "BigInteger",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "write_failures",
+        "BigInteger",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(CheckConstraint('queued >= 0 AND dropped >= 0 AND write_failures >= 0', name='ck_ai_instance_counts'),)"
+    ]
+  },
+  "ai_execution_alerts": {
+    "class": "AIExecutionAlert",
+    "source": "server/app/db/execution_models.py",
+    "columns": [
+      [
+        "alert_key",
+        "String(120)",
+        "Không",
+        "PK"
+      ],
+      [
+        "window_start",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "surface",
+        "String(16)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "operation",
+        "String(16)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "kind",
+        "String(24)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "observed",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "threshold",
+        "Float",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "sample_count",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "acknowledged_at",
+        "DateTime(timezone=True)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('idx_ai_alert_time', 'window_start'),)"
+    ]
+  },
+  "ai_execution_maintenance": {
+    "class": "AIExecutionMaintenance",
+    "source": "server/app/db/execution_models.py",
+    "columns": [
+      [
+        "key",
+        "String(16)",
+        "Không",
+        "PK"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "spans_deleted",
+        "BigInteger",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "alerts_deleted",
+        "BigInteger",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "instances_deleted",
+        "BigInteger",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": []
+  },
+  "notebook_assistant_threads": {
+    "class": "NotebookAssistantThread",
+    "source": "server/app/db/notebook_assistant_models.py",
+    "columns": [
+      [
+        "id",
+        "PGUUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "owner_id",
+        "PGUUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "workspace_id",
+        "PGUUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "page_key",
+        "String(42)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "is_default",
+        "Boolean",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "title",
+        "String(120)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "revision",
+        "BigInteger",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "reset_revision",
+        "BigInteger",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "page_hash",
+        "String(64)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "summary_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(Index('uq_notebook_assistant_default', 'owner_id', 'workspace_id', 'page_key', unique=True, postgresql_where=text('is_default')), Index('idx_notebook_assistant_page', 'owner_id', 'workspace_id', 'page_key', 'created_at', 'id'), CheckConstraint('revision >= 0 AND reset_revision >= 0 AND reset_revision <= revision', name='ck_notebook_assistant_revision'))"
+    ]
+  },
+  "notebook_assistant_turns": {
+    "class": "NotebookAssistantTurn",
+    "source": "server/app/db/notebook_assistant_models.py",
+    "columns": [
+      [
+        "id",
+        "PGUUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "user_message_id",
+        "PGUUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "thread_id",
+        "PGUUID",
+        "Không",
+        "FK: notebook_assistant_threads.id"
+      ],
+      [
+        "revision",
+        "BigInteger",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "idempotency_hash",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "request_hash",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "question",
+        "Text",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "answer",
+        "Text",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "page_hash",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "model",
+        "String(200)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "provider",
+        "String(200)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "evidence_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "attached_image",
+        "Text",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "attachment_hash",
+        "String(64)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('thread_id', 'idempotency_hash', name='uq_notebook_assistant_idempotency'), UniqueConstraint('thread_id', 'revision', name='uq_notebook_assistant_turn_revision'), CheckConstraint('revision > 0', name='ck_notebook_assistant_turn_revision'), CheckConstraint('(question IS NULL AND answer IS NULL) OR (question IS NOT NULL AND answer IS NOT NULL AND length(question) BETWEEN 1 AND 900 AND length(answer) BETWEEN 1 AND 24000)', name='ck_notebook_assistant_completed_pair'))"
+    ]
+  },
+  "notebook_edit_proposals": {
+    "class": "NotebookEditProposal",
+    "source": "server/app/db/notebook_assistant_models.py",
+    "columns": [
+      [
+        "id",
+        "PGUUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "thread_id",
+        "PGUUID",
+        "Không",
+        "FK: notebook_assistant_threads.id"
+      ],
+      [
+        "turn_id",
+        "PGUUID",
+        "Không",
+        "FK: notebook_assistant_turns.id"
+      ],
+      [
+        "request_key",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "request_hash",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "operation",
+        "String(12)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "base_hash",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "start",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "end",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "original",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "replacement",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "artifact_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(12)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "result_hash",
+        "String(64)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "resolved_at",
+        "DateTime(timezone=True)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('thread_id', 'request_key', name='uq_notebook_proposal_request'), CheckConstraint(\"operation IN ('insert', 'replace', 'delete', 'comment')\", name='ck_notebook_proposal_operation'), CheckConstraint(\"status IN ('pending', 'accepted', 'rejected')\", name='ck_notebook_proposal_status'), CheckConstraint('start >= 0 AND \"end\" >= start AND \"end\" <= 60000', name='ck_notebook_proposal_anchor'), Index('idx_notebook_proposal_thread', 'thread_id', 'created_at', 'id'))"
+    ]
+  },
+  "notebook_page_states": {
+    "class": "NotebookPageState",
+    "source": "server/app/db/notebook_assistant_models.py",
+    "columns": [
+      [
+        "id",
+        "PGUUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "owner_id",
+        "PGUUID",
+        "Không",
+        "FK: users.id"
+      ],
+      [
+        "workspace_id",
+        "PGUUID",
+        "Không",
+        "FK: workspaces.id"
+      ],
+      [
+        "page_key",
+        "String(42)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "revision",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "page_hash",
+        "String(64)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "anchors_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "promotion_json",
+        "JSONB",
+        "Không",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('owner_id', 'workspace_id', 'page_key', name='uq_notebook_page_state'),)"
+    ]
+  },
+  "agent_team_tasks": {
+    "class": "AgentTeamTask",
+    "source": "server/app/db/team_task_models.py",
+    "columns": [
+      [
+        "id",
+        "PGUUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "root_run_id",
+        "PGUUID",
+        "Không",
+        "FK: agent_runs.id"
+      ],
+      [
+        "task_key",
+        "String(40)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "requester_id",
+        "PGUUID",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "requested_assignee_id",
+        "PGUUID",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "assignee_id",
+        "PGUUID",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "title",
+        "String(160)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "goal",
+        "Text",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "expected_output",
+        "String(1000)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "depends_on",
+        "ARRAY(PGUUID)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "phase",
+        "String(24)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "reason",
+        "String(64)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "result_exchange_id",
+        "PGUUID",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "result_event_id",
+        "PGUUID",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "revision",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "created_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "updated_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "completed_at",
+        "DateTime(timezone=True)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('root_run_id', 'task_key', name='uq_agent_team_task_key'), Index('idx_agent_team_tasks_root', 'root_run_id', 'created_at', 'id'), CheckConstraint(\"status IN ('queued','running','completed','waiting_human','deferred','blocked','failed','cancelled','interrupted')\", name='ck_team_task_status'), CheckConstraint('revision >= 1 AND cardinality(depends_on) <= 12', name='ck_team_task_revision'), CheckConstraint(\"status != 'completed' OR (result_exchange_id IS NOT NULL AND result_event_id IS NOT NULL)\", name='ck_team_task_result'))"
+    ]
+  },
+  "agent_team_task_attempts": {
+    "class": "AgentTeamTaskAttempt",
+    "source": "server/app/db/team_task_models.py",
+    "columns": [
+      [
+        "id",
+        "PGUUID",
+        "Không",
+        "PK"
+      ],
+      [
+        "task_id",
+        "PGUUID",
+        "Không",
+        "FK: agent_team_tasks.id"
+      ],
+      [
+        "actor_run_id",
+        "PGUUID",
+        "Không",
+        "FK: agent_runs.id"
+      ],
+      [
+        "attempt",
+        "Integer",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "lease_token",
+        "PGUUID",
+        "Không",
+        "UNIQUE"
+      ],
+      [
+        "lease_expires_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "heartbeat_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "status",
+        "String(20)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "started_at",
+        "DateTime(timezone=True)",
+        "Không",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "completed_at",
+        "DateTime(timezone=True)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ],
+      [
+        "error_code",
+        "String(64)",
+        "Có",
+        "Không khai báo khóa riêng"
+      ]
+    ],
+    "constraints": [
+      "(UniqueConstraint('task_id', 'attempt', name='uq_agent_team_attempt'), UniqueConstraint('actor_run_id', name='uq_agent_team_attempt_actor'), Index('uq_agent_team_active_attempt', 'task_id', unique=True, postgresql_where=text(\"status = 'active'\")), Index('idx_agent_team_attempt_lease', 'status', 'lease_expires_at'), CheckConstraint('attempt >= 1', name='ck_team_attempt_number'), CheckConstraint(\"status IN ('active','completed','waiting_human','deferred','failed','cancelled','interrupted')\", name='ck_team_attempt_status'))"
+    ]
+  }
+}

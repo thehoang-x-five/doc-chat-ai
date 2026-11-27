@@ -77,6 +77,14 @@ function LearningLibrary({ workspaceId, userId, active }: { workspaceId: string 
   const panel = params.get('panel') === 'calendar' ? 'calendar' : params.get('panel') === 'tasks' ? 'tasks' : null;
   const studioOpen = params.get('study') === '1';
   const notebookOpen = params.get('panel') === 'notebook';
+  useEffect(() => {
+    if (!active || params.get('panel') !== 'research') return;
+    setParams(current => {
+      const value = new URLSearchParams(current);
+      if (value.get('panel') === 'research') value.delete('panel');
+      return value;
+    }, { replace: true });
+  }, [active, params, setParams]);
   const [notebookRequest, setNotebookRequest] = useState<NotebookDraftRequest>();
   const guardRef = useRef<(() => boolean) | null>(null);
   const navigate = (to: string) => { if (!guardRef.current || guardRef.current()) routerNavigate(to); };
@@ -237,7 +245,6 @@ function LearningLibrary({ workspaceId, userId, active }: { workspaceId: string 
     <header className="learning-header">
       <div className="learning-heading"><BookOpen size={16} /><button type="button" onClick={() => navigate('/learning')}>{p.title}</button>{practicing && <><span>/</span><h1 title={activeRecord?.title || p.practice}>{practicing ? activeRecord?.title || p.practice : p.practice}</h1></>}{!practicing && <h1 className="sr-only">{p.title}</h1>}</div>
       <div className="learning-header-actions">
-
         <button type="button" data-learning-calendar className="learning-icon-button" aria-pressed={panel === 'calendar'} title={tr('Lịch học', 'Study calendar')} aria-label={tr('Lịch học', 'Study calendar')} onClick={() => changePanel(panel === 'calendar' ? null : 'calendar')}><CalendarDays size={16} /></button>
         <button type="button" data-learning-tasks className="learning-icon-button" aria-pressed={panel === 'tasks'} title={tr('Việc học', 'Study work')} aria-label={tr('Việc học', 'Study work')} onClick={() => changePanel(panel === 'tasks' ? null : 'tasks')}><Columns3 size={16} /></button>
         <button type="button" className="learning-icon-button" aria-pressed={profileOpen} onClick={() => setProfileOpen(!profileOpen)} title={p.profile} aria-label={p.profile}><UserRound size={16} /></button>
@@ -272,7 +279,7 @@ function LearningLibrary({ workspaceId, userId, active }: { workspaceId: string 
     </div>
     </div>
     {notebookOpen && !studioOpen && workspaceId && userId && <aside className="learning-notebook-panel" data-learning-notebook-panel><NotebookSidebar workspaceId={workspaceId} entityId={userId} conversationRecall={false} onClose={() => changePanel(null)} draftRequest={notebookRequest} onDraftRequestHandled={() => setNotebookRequest(undefined)} /></aside>}
-    {profileOpen && !panel && !studioOpen && !notebookOpen && <LearningProfile profile={profile} loading={data.isPending} error={failed.includes('profile') || data.isError} goalId={params.get('goal')} onGoal={id => setParams(current => { const value = new URLSearchParams(current); value.set('goal', id); return value; }, { replace: true })} onRefresh={refresh} onClose={() => setProfileOpen(false)} guardRef={guardRef} />}
+    {profileOpen && !panel && !studioOpen && !notebookOpen && <LearningProfile profile={profile} quizzes={data.data?.quizzes} decks={data.data?.decks} loading={data.isPending} error={failed.includes('profile') || data.isError} goalId={params.get('goal')} onGoal={id => setParams(current => { const value = new URLSearchParams(current); value.set('goal', id); return value; }, { replace: true })} onRefresh={refresh} onClose={() => setProfileOpen(false)} guardRef={guardRef} />}
     {panel && !studioOpen && workspaceId && userId && <LearningPlanner key={`${userId}:${workspaceId}`} userId={userId} workspaceId={workspaceId} mode={panel} onClose={() => changePanel(null)} links={links} initialDate={params.get('date') || undefined} guardRef={guardRef} />}
     {studioOpen && workspaceId && <StudyDock key={`${userId}:${workspaceId}`} inline viewerHost={null} onViewChange={() => {}} onOpenActivity={openStudioActivity} onClose={() => changePanel(null)} />}
   </div>;

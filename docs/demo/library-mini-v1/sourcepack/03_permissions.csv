@@ -1,0 +1,13 @@
+document_version,rule_id,role,action,scope,allowed,note
+PERM-1.2,PERM-01,LibraryAdmin,manage_roles,library,true,Quản lý vai trò nghiệp vụ thư viện
+PERM-1.2,PERM-02,LibraryAdmin,configure_policy,library,true,Theo quy trình thay đổi có phiên bản
+PERM-1.2,PERM-03,LibraryAdmin,confirm_loan_return,library,false,Không suy ra quyền chỉ từ tên Admin
+PERM-1.2,PERM-04,LibraryAdmin,view_summary_report,library,true,Không có dữ liệu cá nhân thật trong demo
+PERM-1.2,PERM-05,Librarian,manage_books_copies,library,true,Danh mục và bản sao
+PERM-1.2,PERM-06,Librarian,confirm_loan_return,library,true,Xác nhận mượn và trả
+PERM-1.2,PERM-07,Librarian,manage_roles,library,false,Không gán vai trò
+PERM-1.2,PERM-08,Reader,search_books,library,true,Tra cứu đầu sách
+PERM-1.2,PERM-09,Reader,view_loans,own,true,Chỉ phiếu của mình
+PERM-1.2,PERM-10,Reader,view_loans,others,false,Không đọc phiếu người khác
+PERM-1.2,PERM-11,Reader,create_cancel_reservation,own,true,Chỉ đặt chỗ của mình
+PERM-1.2,PERM-12,Reader,confirm_loan_return,library,false,Không xác nhận mượn trả

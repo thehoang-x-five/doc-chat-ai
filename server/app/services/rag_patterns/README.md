@@ -1,147 +1,63 @@
-# RAG Patterns Service
+# RAG Pattern Services
 
-Advanced RAG pattern implementations integrated into the server architecture.
+Document-processing and retrieval components used by the backend. This package
+contains ingestion helpers, pattern implementations, and pattern orchestration;
+it is not the independent Agent Team scheduler.
 
 ## Structure
 
-```
+```text
 rag_patterns/
-├── __init__.py              # Main exports
-├── README.md                # This file
-│
-├── pipeline/                # Document processing pipeline
-│   ├── __init__.py
-│   ├── config.py           # RAG configuration
-│   ├── pipeline.py         # Main RAG pipeline (RAGAnything)
-│   ├── parsers.py          # Document parsers (Mineru, Docling)
-│   ├── processors.py       # Multimodal processors
-│   └── prompts.py          # Prompt templates
-│
-├── orchestration/           # Pattern orchestration
-│   ├── __init__.py
-│   ├── orchestrator.py     # Pattern orchestrator
-│   ├── registry.py         # Pattern registry
-│   ├── analyzer.py         # Query analyzer
-│   ├── planner.py          # Workflow planner
-│   ├── router.py           # Smart router
-│   ├── combinations.py     # Pre-defined combinations
-│   └── monitoring.py       # Performance monitoring
-│
-├── corrective/              # Corrective RAG pattern
-│   ├── __init__.py
-│   ├── service.py          # Main service
-│   ├── scorer.py           # Relevance scoring
-│   ├── resolver.py         # Conflict resolution
-│   └── fallback.py         # Fallback mechanisms
-│
-├── self_rag/                # Self RAG pattern
-│   ├── __init__.py
-│   ├── service.py
-│   ├── checker.py          # Relevance checking
-│   ├── refiner.py          # Response refinement
-│   └── rewriter.py         # Query rewriting
-│
-├── adaptive/                # Adaptive RAG pattern
-│   ├── __init__.py
-│   ├── service.py
-│   └── router.py           # Adaptive routing
-│
-├── corag/                   # CORAG pattern
-│   ├── __init__.py
-│   ├── service.py
-│   └── optimizer.py        # Cost optimization
-│
-├── speculative/             # Speculative RAG pattern
-│   ├── __init__.py
-│   ├── service.py
-│   └── draft_generator.py  # Draft generation
-│
-├── coral/                   # CORAL pattern (Conversational)
-│   ├── __init__.py
-│   ├── service.py
-│   └── context_manager.py  # Context management
-│
-├── reveal/                  # REVEAL pattern (Multimodal)
-│   ├── __init__.py
-│   ├── service.py
-│   └── fusion.py           # Multimodal fusion
-│
-├── code/                    # Code RAG pattern
-│   ├── __init__.py
-│   ├── service.py
-│   └── parser.py           # Code parsing
-│
-└── semantic_highlight/      # Semantic Highlight pattern
-    ├── __init__.py
-    ├── service.py
-    ├── splitter.py         # Sentence splitting
-    ├── scorer.py           # Semantic scoring
-    └── compressor.py       # Context compression
+  pipeline/                  Parsing, multimodal processing, storage lifecycle
+  orchestration/             Registry, query analysis, routing, planning, execution
+  patterns/
+    accuracy/                Corrective and self-refinement services
+    optimization/            Adaptive, speculative, cost and context selection
+    specialized/             Conversational, visual and code-oriented services
+    hybrid.py                Hybrid pattern registration
+  contracts.py               Shared pattern contracts
+  monitoring.py              Pattern metrics
 ```
 
-## Integration with Server
+## Entry Points
 
-### 1. Configuration
+| Component | Location | Responsibility |
+| --- | --- | --- |
+| `RAGConfig` | [pipeline/config.py](pipeline/config.py) | Resolve document-pipeline configuration |
+| `RAGPipeline` | [pipeline/pipeline.py](pipeline/pipeline.py) | Process documents and manage multimodal retrieval storage |
+| `PatternOrchestrator` | [orchestration/orchestrator.py](orchestration/orchestrator.py) | Execute registered services with an explicit strategy |
+| Registry | [orchestration/registry.py](orchestration/registry.py) | Pattern identities, metadata and combination validation |
+| Evidence-first orchestration | [orchestration/evidence_first.py](orchestration/evidence_first.py) | Evidence-oriented execution support |
+| Pattern exports | [patterns/__init__.py](patterns/__init__.py) | Public service classes |
+
+Configuration and imports:
+
 ```python
-from app.services.rag_patterns import RAGConfig
+from app.services.rag_patterns import RAGConfig, RAGPipeline
+from app.services.rag_patterns.orchestration import PatternOrchestrator
 
-# Create config from server settings
 config = RAGConfig.from_server_settings()
 ```
 
-### 2. Pipeline Usage
-```python
-from app.services.rag_patterns import RAGPipeline
+Pipeline construction requires the configured storage and model callbacks used
+by its caller. Run ingestion through the document services and queues rather
+than creating an unscoped pipeline for a user request.
 
-# Initialize pipeline
-pipeline = RAGPipeline(config=config)
+## Execution Boundaries
 
-# Process document
-result = await pipeline.process_document("document.pdf")
-```
+- The [Chat pipeline](../conversation/chat_pipeline.py) owns conversation
+  behavior, source selection, streaming and publication.
+- Pattern orchestration operates on supplied services and validated pattern
+  keys; the presence of a class does not mean every request executes it.
+- Independent agent loops and shared team tasks live in
+  [agentic](../agentic/), not in the RAG pattern planner.
+- Document and workspace authorization must be preserved before retrieval and
+  publication; a pattern does not grant access to a source.
+- Optional services or model failures must remain visible; do not treat a
+  fallback result as proof of equivalent answer quality.
 
-### 3. Pattern Usage
-```python
-from app.services.rag_patterns.corrective import CorrectiveRAGService
+## Documentation
 
-# Use specific pattern
-service = CorrectiveRAGService()
-result = await service.retrieve_and_correct(query, documents)
-```
-
-### 4. Orchestration
-```python
-from app.services.rag_patterns.orchestration import PatternOrchestrator
-
-# Use orchestrator for intelligent pattern selection
-orchestrator = PatternOrchestrator()
-result = await orchestrator.orchestrate(
-    query="What is Python?",
-    pattern_services=pattern_services,
-    strategy="auto"
-)
-```
-
-## Migration Status
-
-- [x] Phase 1: Config migration
-- [ ] Phase 2: Pipeline migration
-- [ ] Phase 3: Patterns migration
-- [ ] Phase 4: Orchestration migration
-- [ ] Phase 5: Integration with RAGService
-
-## Design Principles
-
-1. **Server-first**: All code follows server architecture patterns
-2. **Service-based**: Each pattern is a service class
-3. **Dependency injection**: Uses server's service registry
-4. **Configuration**: Extends server settings
-5. **Testing**: Comprehensive test coverage
-
-## Related Services
-
-- `app.services.core.rag_service` - Main RAG service (uses patterns)
-- `app.services.core.embedding_service` - Embedding generation
-- `app.services.core.retriever_service` - Document retrieval
-- `app.services.search` - Search and caching
-- `app.services.documents` - Document management
+- [Retrieval flow](../../../../docs/uml/05_retrieval_rag_full_flow.puml)
+- [Chat flow](../../../../docs/uml/06_chat_full_flow.puml)
+- [AI interaction architecture](../../../../docs/uml/surfaces/README.md)

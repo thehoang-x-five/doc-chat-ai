@@ -1,0 +1,19 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:Chat thành công có tín hiệu nhớ lâu dài\nKhông lấy message failed/blocked/staged;
+:Queue extraction theo người gửi\nKhóa và hash cửa sổ chống lặp;
+:Dedup rồi lưu MemoriPendingFact\nChưa recall hoặc đưa vào graph;
+:Người dùng xem và approve/reject;
+:Approve: fact + xóa pending cùng transaction\nReject: không đưa vào chỉ mục;
+:Commit rồi queue embedding/triple enrichment\nKiểm vector và liên kết bằng chứng;
+:Invalidate cache theo đúng chủ thể\nKể cả hội thoại người dùng chỉ tham gia;
+stop
+legend bottom
+Enqueue không chứng minh enrichment đã xong.
+Notebook và fact nhập tay có lối ghi riêng.
+endlegend
+@enduml

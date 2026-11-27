@@ -1,0 +1,122 @@
+@startuml domain_10
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Data domain 10
+hide circle
+entity "extraction_templates" as extraction_templates #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  name : VARCHAR(200)
+  description : TEXT ?
+  fields_json : JSONB
+  created_by : UUID [FK] ?
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "extraction_results" as extraction_results #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  template_id : UUID [FK]
+  document_id : UUID [FK]
+  fields_json : JSONB
+  overall_confidence : FLOAT
+  fields_extracted : INTEGER
+  fields_failed : INTEGER
+  fields_need_review : INTEGER
+  created_by : UUID [FK] ?
+  created_at : DATETIME
+}
+entity "pattern_feedback" as pattern_feedback #EAF3F8 {
+  id : UUID [PK]
+  trace_id : VARCHAR(100)
+  query_text : TEXT
+  pattern_used : VARCHAR(100)
+  query_type : VARCHAR(50)
+  feedback_type : VARCHAR(20)
+  rating : INTEGER ?
+  comment : TEXT ?
+  issue_type : VARCHAR(50) ?
+  response_text : TEXT ?
+  edited_response : TEXT ?
+  metadata_json : JSONB ?
+  created_at : DATETIME
+}
+entity "pattern_metrics" as pattern_metrics #EAF3F8 {
+  id : UUID [PK]
+  pattern_name : VARCHAR(100)
+  query_type : VARCHAR(50)
+  avg_latency_ms : FLOAT
+  p50_latency_ms : FLOAT
+  p95_latency_ms : FLOAT
+  p99_latency_ms : FLOAT
+  avg_confidence : FLOAT
+  success_rate : FLOAT
+  avg_cost : FLOAT
+  total_cost : FLOAT
+  sample_size : INTEGER
+  time_window_start : DATETIME
+  time_window_end : DATETIME
+  updated_at : DATETIME
+}
+entity "routing_adjustments" as routing_adjustments #EAF3F8 {
+  id : UUID [PK]
+  adjustment_id : VARCHAR(100) [UQ]
+  pattern_name : VARCHAR(100)
+  query_type : VARCHAR(50)
+  old_priority : FLOAT
+  new_priority : FLOAT
+  reason : TEXT
+  confidence : FLOAT
+  status : VARCHAR(20)
+  test_percentage : FLOAT
+  test_start_date : DATETIME ?
+  test_end_date : DATETIME ?
+  test_results_json : JSONB ?
+  created_at : DATETIME
+}
+entity "meta_pattern_usage" as meta_pattern_usage #EAF3F8 {
+  id : UUID [PK]
+  trace_id : VARCHAR(100)
+  meta_pattern_id : VARCHAR(100)
+  query_text : TEXT
+  patterns_executed : ARRAY
+  success : BOOLEAN
+  total_latency_ms : FLOAT
+  total_cost : FLOAT
+  confidence : FLOAT
+  node_metrics_json : JSONB ?
+  created_at : DATETIME
+}
+entity "documents" as documents #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  category_id : UUID [FK] ?
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "users" as users #F3F4F6 {
+  id : UUID [PK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workspaces" as workspaces #F3F4F6 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+users |o--o{ extraction_results : "created_by -> id"
+documents ||--o{ extraction_results : "document_id -> id / CASCADE"
+extraction_templates ||--o{ extraction_results : "template_id -> id / CASCADE"
+workspaces ||--o{ extraction_results : "workspace_id -> id / CASCADE"
+users |o--o{ extraction_templates : "created_by -> id"
+workspaces ||--o{ extraction_templates : "workspace_id -> id / CASCADE"
+legend bottom
+PK: primary key | FK: foreign key | UQ: unique column | ?: nullable
+Composite FK columns stay one constraint. Cross-domain entities are grey.
+JSON/ARRAY IDs are not invented SQL relationships.
+endlegend
+@enduml

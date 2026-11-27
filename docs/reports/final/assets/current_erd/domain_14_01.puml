@@ -1,0 +1,40 @@
+@startuml
+!theme plain
+title Quan sát thực thi
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "ai_execution_alerts" as ai_execution_alerts #EAF3F8 {
+  alert_key : str [PK]
+  window_start : DATETIME
+  surface : str
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "ai_execution_instances" as ai_execution_instances #EAF3F8 {
+  instance_id : str [PK]
+  last_seen_at : DATETIME
+  queued : INTEGER
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "ai_execution_maintenance" as ai_execution_maintenance #EAF3F8 {
+  key : str [PK]
+  updated_at : DATETIME
+  spans_deleted : BIGINT
+  .. thuộc tính chi tiết bên dưới ..
+}
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem từ điển dữ liệu của miền.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

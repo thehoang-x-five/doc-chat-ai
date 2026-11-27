@@ -1,0 +1,36 @@
+@startuml domain_01
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Danh tính
+left to right direction
+
+actor "Khách" as A0
+actor "Khách / người dùng" as A1
+actor "Người dùng / khách quên mật khẩu" as A2
+actor "Khách; Google OAuth" as A3
+actor "Người dùng đã đăng nhập" as A4
+rectangle "TheDocAI" {
+  usecase "UC-001\nĐăng ký tài khoản" as UC_001
+  usecase "UC-002\nĐăng nhập bằng mật khẩu" as UC_002
+  usecase "UC-003\nXác minh email bằng OTP" as UC_003
+  usecase "UC-004\nKhôi phục hoặc thay đổi mật khẩu" as UC_004
+  usecase "UC-005\nĐăng nhập ứng dụng bằng Google" as UC_005
+  usecase "UC-006\nLàm mới và kết thúc phiên" as UC_006
+  usecase "UC-007\nXem hồ sơ và hoạt động tài khoản" as UC_007
+}
+A0 --> UC_001
+A0 --> UC_002
+A1 --> UC_003
+A2 --> UC_004
+A3 --> UC_005
+A4 --> UC_006
+A4 --> UC_007
+legend bottom
+No inferred include/extend relations. Authorization is enforced by API/services.
+Read use_cases.json for conditions, alternatives and UI availability.
+endlegend
+@enduml

@@ -1,0 +1,38 @@
+{
+  "version": "DATA-1.2",
+  "description": "Thiết kế tổng hợp, không phải schema hay dữ liệu sản phẩm đã triển khai. Ô null là chưa quyết định.",
+  "entities": [
+    ["Project", "project_id", "UUID", "PK", "Dự án thiết kế thư viện mini"],
+    ["Project", "title", "text", "required", "Tên dự án thiết kế"],
+    ["Book", "book_id", "UUID", "PK", "Đầu sách"],
+    ["Book", "project_id", "UUID", "FK Project.project_id", "Một Project có nhiều Book"],
+    ["Book", "title", "text", "required", "Tên đầu sách"],
+    ["Book", "isbn", "text", "optional unique", "ISBN nếu có"],
+    ["Copy", "copy_id", "UUID", "PK", "Bản sao vật lý"],
+    ["Copy", "book_id", "UUID", "FK Book.book_id", "Một Book có nhiều Copy"],
+    ["Copy", "barcode", "text", "unique required", "Mã bản sao duy nhất"],
+    ["Copy", "status", "enum", "required", "available | on_loan | retired"],
+    ["Reader", "reader_id", "UUID", "PK", "Định danh tổng hợp, không có thông tin liên hệ"],
+    ["Reader", "project_id", "UUID", "FK Project.project_id", "Phạm vi dự án"],
+    ["Reader", "active", "boolean", "required", "Đủ điều kiện mượn khi true"],
+    ["Loan", "loan_id", "UUID", "PK", "Một phiếu cho một Copy"],
+    ["Loan", "copy_id", "UUID", "FK Copy.copy_id", "Không gắn trực tiếp book_id"],
+    ["Loan", "reader_id", "UUID", "FK Reader.reader_id", "Người mượn"],
+    ["Loan", "borrowed_at", "timestamptz", "required", "Bắt đầu mượn"],
+    ["Loan", "due_at", "timestamptz", "required", "borrowed_at + 14 ngày"],
+    ["Loan", "returned_at", "timestamptz", "nullable", "NULL nghĩa là Loan đang mở"],
+    ["Reservation", "reservation_id", "UUID", "PK", "Đặt chỗ"],
+    ["Reservation", "book_id", "UUID", "FK Book.book_id", "Đặt chỗ đầu sách, không đặt Copy"],
+    ["Reservation", "reader_id", "UUID", "FK Reader.reader_id", "Chủ đặt chỗ"],
+    ["Reservation", "created_at", "timestamptz", "required", "Thứ tự hàng đợi"],
+    ["Reservation", "status", "enum", "required", "active | fulfilled | cancelled"]
+  ],
+  "rules": [
+    ["DATA-R1", "open_loan_limit", 3, "Loan returned_at IS NULL trên mỗi Reader"],
+    ["DATA-R2", "loan_days", 14, "Ngày theo Asia/Ho_Chi_Minh"],
+    ["DATA-R3", "fine_per_day", null, "Chưa quyết định, không phải 0"],
+    ["DATA-R4", "hold_hours", null, "Chưa quyết định"],
+    ["DATA-R5", "open_loan_unique", "copy_id WHERE returned_at IS NULL", "Đề xuất ràng buộc thiết kế"],
+    ["DATA-R6", "active_reservation_unique", "reader_id + book_id WHERE status = active", "Đề xuất ràng buộc thiết kế"]
+  ]
+}

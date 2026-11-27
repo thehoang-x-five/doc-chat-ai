@@ -1,0 +1,46 @@
+@startuml class_research_agents
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam shadowing false
+top to bottom direction
+hide empty members
+class CoordinatorAgent {
+  create_plan()
+  create_typed_plan()
+}
+class TypedExecutionPlan {
+  tasks
+  max_parallel_tasks
+}
+class MultimodalEvidenceAgent {
+  collect()
+}
+class LearningDecisionAgent {
+  decide()
+}
+class CriticVerificationAgent {
+  verify()
+}
+class AgentCapabilityRegistry {
+  register() / get() / list()
+}
+class PlanValidator {
+  validate()
+}
+class DagScheduler {
+  claim_ready() / complete()
+}
+CoordinatorAgent ..> TypedExecutionPlan : tạo
+TypedExecutionPlan <-down- PlanValidator : kiểm
+PlanValidator --> AgentCapabilityRegistry
+DagScheduler --> TypedExecutionPlan : claim
+CoordinatorAgent -[hidden]down-> MultimodalEvidenceAgent
+MultimodalEvidenceAgent -[hidden]down-> LearningDecisionAgent
+LearningDecisionAgent -[hidden]down-> CriticVerificationAgent
+legend bottom
+Các lớp chọn lọc của workflow P0–P3.
+Không phải lớp hay số thành viên của Agent Team.
+Không suy quan hệ kế thừa từ việc phối hợp.
+endlegend
+@enduml

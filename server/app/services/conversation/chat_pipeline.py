@@ -2141,6 +2141,14 @@ class ChatPipeline:
                 study_action_requested = is_study_artifact_request(query)
             except Exception as exc:
                 logger.debug("Study action pre-routing skipped: %s", exc)
+
+        mixed_multimodal_candidate = bool(
+            document_ids and has_image and image_data
+            and not image_generation_mode and not study_action_requested
+            and source_constraint is None
+            and self._dispatch_snapshot is None and self._group_snapshot is None
+            and not getattr(self, "_web_research_id", None)
+        )
         
         _perf("① DEDUP CACHE — checking cache")
         # =================================================================
@@ -2177,7 +2185,10 @@ class ChatPipeline:
             from app.services.conversation.dedup_cache import DedupCache
             
             redis_client = await get_redis()
-            if redis_client and not study_action_requested and not self._evaluation_mode and source_constraint is None and self._dispatch_snapshot is None and self._group_snapshot is None:
+            if (redis_client and not mixed_multimodal_candidate
+                    and not study_action_requested and not self._evaluation_mode
+                    and source_constraint is None
+                    and self._dispatch_snapshot is None and self._group_snapshot is None):
                 dedup_cache = DedupCache(redis_client)
                 cached_result = await dedup_cache.get(user_id, workspace_id, cache_query)
                 if cached_result:
@@ -2501,6 +2512,8 @@ class ChatPipeline:
                 await self.session.refresh(user_msg)
                 user_msg_saved = True
 
+                self._current_user_message_id = user_msg.id
+
             yield StreamEvent(
                 type=StreamEventType.PROGRESS,
                 data={"step": "vision", "progress": 10, "message": "🔍 Đang xử lý hình ảnh..."}
@@ -2608,6 +2621,40 @@ class ChatPipeline:
                     yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
                 yield self._metadata_event(metadata)
                 yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+                return
+
+            if mixed_multimodal_candidate and wants_document_context:
+                effective_route = ExecutionMode.MULTI_AGENT
+                effective_variant = "p3"
+                self._current_request_metadata.update({
+                    "execution_mode": effective_route.value,
+                    "agent_variant": effective_variant,
+                    "mixed_multimodal_route": "verified_p3",
+                    "turn_runtime": {
+                        **self._current_request_metadata["turn_runtime"],
+                        "capability": "research",
+                    },
+                })
+                async for event in self._stream_agentic_response(
+                    query=query,
+                    conversation_id=conversation_id,
+                    workspace_id=workspace_id,
+                    user_id=user_id,
+                    document_ids=document_ids,
+                    top_k=requested_top_k,
+                    model=model,
+                    agent_variant=effective_variant,
+                    max_agent_steps=max_agent_steps,
+                    max_replans=max_replans,
+                    approval_mode=approval_mode,
+                    image_data=image_data,
+                    image_mime_type=image_mime_type,
+                    source_constraint=source_constraint,
+                    image_generation_mode=image_generation_mode,
+                    image_model=requested_image_model,
+                    idempotency_key=idempotency_key,
+                ):
+                    yield event
                 return
 
             # Attached-image generation is a two-step flow:
@@ -5227,6 +5274,7 @@ class ChatPipeline:
         from app.services.agentic.contracts import ExecutionContext, RunBudget
         review_context = ExecutionContext(user_id=self._current_request_user_id,
             workspace_id=workspace_id, conversation_id=conversation_id, model_requested=model,
+            request_message_id=self._current_user_message_id,
             document_ids=document_ids, source_constraint=source_constraint, workflow_variant="p3")
         source_evidence = citations_to_evidence(citations, workspace_id=workspace_id)
         source_health = "ok" if raw_retrieval is not None or getattr(self, "_web_evidence", []) else "error"
@@ -5243,7 +5291,11 @@ class ChatPipeline:
             max_input_tokens=32000, max_output_tokens=7000))
         published, _, review_usage = await review_answer(question=query, draft=answer_accumulator,
             evidence=source_evidence, context=review_context,
+            current_request=self._current_user_content or query,
+            context_bundle=getattr(self, "_context_bundle", None), context_session=self.session,
+            context_anchor=getattr(self, "_context_anchor", None),
             budget=review_budget, retrieval_state=source_health,
+            repair_citation_alignment=not document_command,
             assistance_runtime=None if document_command else assistance_runtime)
         if document_command and source_health == 'ok':
             from app.services.conversation.document_answer_repair import repair_document_answer

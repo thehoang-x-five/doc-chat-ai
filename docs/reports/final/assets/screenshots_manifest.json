@@ -1,0 +1,83 @@
+{
+  "origin": "http://127.0.0.1:5173",
+  "screenshots": [
+    {
+      "path": "assets/01_sources.png",
+      "caption": "Kho học liệu demo đa định dạng",
+      "description": "Ảnh từ FE triển khai local; tài liệu thiết kế tổng hợp, không phải dữ liệu thư viện thật.",
+      "sha256": "11de41ebc41fa5c5d110e04c9bc5d8afc8fadf9bff10383db008d7143bde8661",
+      "viewport": [
+        1440,
+        960
+      ],
+      "actual_deployed_data": true
+    },
+    {
+      "path": "assets/02_chat.png",
+      "caption": "Chat và câu trả lời theo nguồn đã lưu",
+      "description": "Hiển thị kết quả đã lưu trong workspace demo; đây không phải ảnh mô phỏng UI.",
+      "sha256": "d383895d14f1cd22f75d8df34cb434ba366e54c520df4811ae1dce4dd7581cb0",
+      "viewport": [
+        1440,
+        960
+      ],
+      "actual_deployed_data": true
+    },
+    {
+      "path": "assets/03_agent.png",
+      "caption": "Hội thoại Agent DataDesigner",
+      "description": "Agent có danh tính và room riêng; trạng thái hiển thị phản ánh dữ liệu tại thời điểm chụp.",
+      "sha256": "7cf11d51e517d869f54867f5cf085c338ae2ddeaa593a1720efc2501e89950db",
+      "viewport": [
+        1440,
+        960
+      ],
+      "actual_deployed_data": true
+    },
+    {
+      "path": "assets/04_team.png",
+      "caption": "Nhóm Agent và hồ sơ nhiệm vụ",
+      "description": "Tab nhiệm vụ của hai lượt đã chạy; lead giao việc và thành viên trả kết quả trong hội thoại thật.",
+      "sha256": "6c01bfb612c884772bd4a677317f82a9c3b3af26ec2ce66435ae357841d276df",
+      "viewport": [
+        1440,
+        960
+      ],
+      "actual_deployed_data": true
+    },
+    {
+      "path": "assets/05_notebook.png",
+      "caption": "Sổ tay và trợ lý theo trang Library Mini",
+      "description": "Trang tổng hợp và answer theo nguồn đã lưu; mở lịch sử không gửi một yêu cầu model mới.",
+      "sha256": "143372a4621c2a802008edb711af273debdaefa894c9ec22bd571886d0c6b7a5",
+      "viewport": [
+        1440,
+        960
+      ],
+      "actual_deployed_data": true
+    },
+    {
+      "path": "assets/06_learning.png",
+      "caption": "Không gian học tập và tài liệu tự luyện",
+      "description": "Kế hoạch/bài tự luyện thủ công là tài liệu chuẩn bị, không phải quan sát đã hoàn thành.",
+      "sha256": "1f42b38c8428559a25dcb9dc28bd6aef16fcfc1013b66dd01341b216776d9aa0",
+      "viewport": [
+        1440,
+        960
+      ],
+      "actual_deployed_data": true
+    },
+    {
+      "path": "assets/07_decision.png",
+      "caption": "Quyết định học tập khi hồ sơ chưa có quan sát",
+      "description": "Workflow đề nghị diagnostic_quiz năm phút với profile_confidence bằng không, không tự tạo điểm hoặc mastery.",
+      "sha256": "f4645b4152aa7015ea03ac569e265eb540243175d63867207dab5e05d798ed2a",
+      "viewport": [
+        1440,
+        960
+      ],
+      "actual_deployed_data": true
+    }
+  ],
+  "auth_tokens_exported": false
+}

@@ -1,132 +1,85 @@
-# Kiến trúc Bốn Bề Mặt AI
+# Kiến Trúc Bốn Bề Mặt AI
 
-Bộ sơ đồ component riêng, đối chiếu mã nguồn ngày 23-24/11/2026, bổ sung native
-JSON theo3.32, telemetry3.36, task store3.37, clarification3.38 và duyệt Study3.40; không diễn giải thành custom dataset hoặc
-nâng quyền. Mỗi PUML độc lập, không cần include hoặc tải tài nguyên mạng.
-Các bản render được đồng bộ cùng PUML. SVG/PNG cùng tên là bản
-render để xem; PUML là nguồn chỉnh sửa. Đây là kiến trúc logic hiện hành,
-không thay thế mười full flow và không phải chứng nhận chất lượng AI.
+Bốn sơ đồ component mô tả Chat mặc định, Agent riêng, nhóm Agent và Trợ lý Sổ
+tay. Mỗi sơ đồ thể hiện UI/API, điều phối, ngữ cảnh và quyền, năng lực, lưu dữ
+liệu, công bố kết quả và vòng đời thực thi.
 
-| Bề mặt | PUML | Xem hình |
+## Bộ Sơ Đồ
+
+| Bề mặt | Nguồn PUML | Bản xem |
 | --- | --- | --- |
 | Chat mặc định | [01_default_chat_architecture.puml](01_default_chat_architecture.puml) | [SVG](default_chat_architecture.svg) / [PNG](default_chat_architecture.png) |
 | Agent riêng | [02_personal_agent_architecture.puml](02_personal_agent_architecture.puml) | [SVG](personal_agent_architecture.svg) / [PNG](personal_agent_architecture.png) |
 | Nhóm Agent | [03_agent_team_architecture.puml](03_agent_team_architecture.puml) | [SVG](agent_team_architecture.svg) / [PNG](agent_team_architecture.png) |
 | Trợ lý Sổ tay | [04_notebook_assistant_architecture.puml](04_notebook_assistant_architecture.puml) | [SVG](notebook_assistant_architecture.svg) / [PNG](notebook_assistant_architecture.png) |
 
-## Cách Đọc
+Các PUML độc lập, không yêu cầu tải include qua mạng. Mũi tên biểu diễn phụ
+thuộc chính, không phải mọi lời gọi hàm. Thành phần dùng chung được vẽ lặp để
+mỗi hình có thể đọc riêng, không có nghĩa các bề mặt dùng chung mutable history.
 
-- Source FE3.41: main/bubble chung admission/nonce/transport Send/Edit/Stop,
-  session/room/callback fences và useChatRunControl snapshot/GET event cursor.
-  Reconnect chỉ đọc, không replay model/tool. Backend giữ3.40; chưa nghiệm thu
-  Main Chat Edit/fault hoặc toàn plan. Research hiện hành chỉ học liệu nội bộ;
-  web API còn trong source là legacy ngoài phạm vi UI, không khôi phục web CTA.
-  Source: `fe/src/lib/chatTurnControl.ts`, `fe/src/lib/hooks/useMessages.ts`.
+## Trách Nhiệm
 
-- Plan3.40: duyệt Study quiescent trước tool với payload/model/sources cố định;
-  decision có hash/nonce/TTL, worker cùng actor/budget. Reject chặn tool xuyên
-  root, không né qua peer. Main/bubble dùng chung Stop ACK/ownership; Send/Edit/
-  reconnect và generic recovery vẫn mở. Không thêm grant hoặc migration.
-  Source: `server/app/services/agentic/actor_approval.py`,
-  `fe/src/lib/chatTurnControl.ts`.
+### Chat
 
-- Plan3.39 đóng wait chưa claim khi nhánh thay đổi, giữ reply hợp lệ; root/
-  child/outbox cùng question/public projection, không sửa lượt mới. Stop/fail/
-  expiry bỏ checkpoint riêng của wait, lỗi public hữu hạn. Không replay tool
-  hoặc nhận full approval/crash recovery từ việc bổ sung terminal lifecycle.
+Chat nhận câu hỏi, xác thực phạm vi, chuẩn bị lịch sử và nguồn, chọn nhánh xử
+lý phù hợp, kiểm bằng chứng rồi stream/lưu câu trả lời. Luồng Send/Edit/Stop
+có điều khiển ownership và callback; reconnect đọc trạng thái/event đã có,
+không tự chạy lại model.
 
-- Plan3.38: actor-wait:v1 chỉ phục hồi clarification checkpoint đã yên của Agent
-  hoặc lead khi mọi task hoàn tất. Cùng actor/root, usage/budget còn lại; reply
-  kiểm owner/branch/revision/nonce/TTL/runtime/source, worker claim độc quyền.
-  Không replay task/tool/side effects dở, không mở generic crash/approval recovery.
-  Sổ tay vẫn request-bound: menu gọn/tệp theo trang, reply actions icon28px;
-  history/list/proposals đọc shared advisory lock, ghi vẫn exclusive.
-  Source: `server/app/services/agentic/actor_wait.py`,
-  `fe/src/components/agents/ActorWaitReply.tsx`,
-  `fe/src/components/chat/ChatTurnNotice.tsx`.
+### Agent Riêng
 
-- Plan3.37,24/11: task/attempt SQL cho root nhóm mới, unique active claim,
-  actor-bound lease theo deadline root và result/outbox ghi nguyên tử.
-  Stop/reconcile ghi task gián đoạn, không tự resume actor hoặc replay tool.
-  Legacy JSON/public Tasks UI giữ tương thích, không backfill.
-  Source: `server/app/db/team_task_models.py`,
-  `server/app/services/agentic/team_task_store.py`,
-  `server/alembic/versions/add_agent_team_task_store.py`.
+Agent dùng cấu hình và kỹ năng của mình, với nguồn và tool được cấp. Vòng lặp
+tác nhân quyết định hành động, nhận kết quả công cụ và trả lời trong ngân sách
+hữu hạn. Cấu hình tác nhân không tự mở rộng quyền của người đang gọi.
 
-- Plan3.36: exporter hữu hạn từ API/Celery children lưu span/heartbeat vào
-  PostgreSQL chung, admin explorer/Settings, cảnh báo error-rate/p95 và retention
-  telemetry có audit. Best-effort trước commit, không bảo đảm lossless hoặc
-  durable Agent recovery; không chạm retention tài liệu/memory/hội thoại.
-  Source: `server/app/services/conversation/execution_exporter.py`,
-  `server/app/services/conversation/execution_store.py`,
-  `server/app/api/v1/execution_diagnostics.py`,
-  `fe/src/components/settings/AIExecutionDiagnostics.tsx`.
+### Nhóm Agent
 
+Lead tiếp nhận yêu cầu và có thể tạo task với người thực hiện, đầu ra mong
+muốn và phụ thuộc. Scheduler cấp việc cho thành viên phù hợp; mỗi thành viên
+có loop và ngữ cảnh riêng. Các task độc lập có thể chạy đồng thời trong hạn
+mức chung. Thành viên trả kết quả task và trao đổi bằng thông điệp có người nhận.
 
-- Plan3.35 bổ sung nhiều luồng theo trang Sổ tay và đề xuất sửa có preview,
-  accept/reject, page hash/CAS, nguồn/owner/session recheck và idempotency.
-  Luồng mặc định cũ giữ nguyên; anchor codepoint không phải block ID bền.
-  Không tự chuyển bản nháp sang trang lưu hoặc tự cấp tool loop cho trợ lý.
-  Source: `server/app/services/study/notebook_workspace.py`,
-  `server/app/services/study/notebook_edit_contract.py`,
-  `fe/src/components/notebook/NoteEditProposals.tsx`.
+Task/attempt được lưu cùng claim, lease và public outbox. Task hoàn tất khác
+với toàn bộ yêu cầu đã được trả lời. Nhóm không phải workflow P0-P3 cố định,
+không phải mỗi Agent có một container, và không phải teammate chạy nền vô hạn.
 
-- Plan3.34 thêm `public-run:v1` ở history/saved/authorized inspection, tách
-  ended request khỏi outcome/chờ user/budget handoff và staged/committed.
-  Study approval bind action/scope/model/source/TTL; unknown side effects
-  fail-closed. Offline quality gate không tự tạo nhãn hoặc chứng nhận ngang Chat.
-  Source: `server/app/schemas/run_contract.py`,
-  `server/app/services/agentic/approval_policy.py`,
-  `server/evaluation/surface_regression.py`.
-- Plan3.33 thêm `turn-execution:v1` ở runtime/tool boundary: trace/span riêng,
-  lỗi/kết thúc hữu hạn, JSON logs an toàn và admin metrics theo process.
-  Không thay publication contract; execution succeeded không chứng minh answer
-  đúng/task hoàn tất. Phần collector/dashboard/in-app alert đã nối ở3.36;
-  external delivery, lossless export và legacy coverage vẫn mở.
-- Package đánh số là ranh giới trách nhiệm, không phải số bước thực thi.
-- Mũi tên biểu diễn các giao tiếp/phụ thuộc chính, không phải mọi lời gọi hàm.
-  Các phụ thuộc storage được gom theo tầng; vòng phản hồi, SSE và lifecycle
-  được ghi trong legend để không kéo đường nối qua toàn bộ hình.
-- Các core service được lặp trên mỗi hình để hình có thể đọc độc lập. Điều
-  đó không có nghĩa sao chép service hoặc chia sẻ mutable history.
-- `TurnRuntime`, chuẩn trả lời, truy hồi và các thành phần kiểm chứng có thể
-  dùng chung; domain adapter vẫn giữ ACL, dữ liệu và publication contract riêng.
-- Chat Research DAG không phải Agent Team. Agent riêng là trợ lý độc lập;
-  subagent mô tả vai trò được caller giao việc, không phải mọi Agent.
-- Nhóm là `shared-task-team:v2` trong phạm vi một request; queue có dependency,
-  exclusive claim, loop riêng, kết quả tăng dần và peer mailbox. Journal có lưu
-  audit, nhưng không có teammate chạy nền xuyên lượt hoặc tự recovery process.
-- Sổ tay có history theo trang, selected-source retrieval, Vision upload và
-  file export; không có tool loop/delegation/Web tự do. Study/media là workflow
-  riêng khi người dùng chọn, không phải tool mặc định của trợ lý.
+### Trợ Lý Sổ Tay
 
-## Đối Chiếu Mã Nguồn
+Trợ lý làm việc theo trang, luồng hội thoại, đoạn chọn và nguồn được cấp.
+Câu trả lời không tự sửa nội dung ghi chú; người dùng chủ động Chèn, Sao chép
+hoặc Xuất tệp. Trợ lý không có vòng tool/delegation tự do như Agent riêng.
+Tham chiếu trang/đoạn và revision giúp phát hiện ngữ cảnh đã thay đổi.
 
-Các đường dẫn dưới đây tính từ gốc repository.
+## Điều Khiển Và An Toàn
 
-| Sơ đồ | Thành phần chính cần đối chiếu |
+- `TurnRuntime` dùng chung giới hạn model/tool, deadline và chuẩn kiểm đầu ra.
+- Trạng thái và quyền của từng miền vẫn do adapter/service tương ứng quản lý.
+- Clarification, approval và recovery chỉ tiếp tục các checkpoint hợp lệ;
+  chúng không phát lại thao tác ghi có kết quả chưa xác định.
+- Stop phải đồng bộ với server, ngăn kết quả muộn ghi sang lượt khác.
+- Trace/event dùng cho quan sát không chứa chuỗi suy nghĩ nội bộ.
+- Thành công kỹ thuật không tự chứng minh độ đúng của nội dung hoặc hiệu quả học.
+
+## Bản Đồ Mã Nguồn
+
+Các đường dẫn sau tính từ root repo:
+
+| Phạm vi | Thành phần chính |
 | --- | --- |
-| Cả bốn | `server/app/services/conversation/turn_runtime.py`, `turn_observability.py`, `quality_contract.py`, `action_policy.py`, `evidence_review.py`; `server/app/services/study/document_file_repository.py`, `document_files.py`; `server/app/api/v1/study.py`, `admin.py`; `server/app/middleware/logging.py` |
-| Chat | `fe/src/routes/Chat.tsx`; `server/app/api/v1/chat.py`; `server/app/services/conversation/chat_pipeline.py`, `context_service.py`; `server/app/services/agentic/workflow_engine.py`, `finalizer.py`; `server/app/services/tools/function_calling_service.py`; `server/app/services/conversation/web_research.py` |
-| Agent riêng | `fe/src/routes/AgentDetail.tsx`; `fe/src/components/chat/ChatSidePanel.tsx`; `server/app/services/agentic/actor_execution.py`, `dispatch.py`, `tool_registry.py`, `memory_context.py`, `memory_repository.py`, `persistence.py`, `finalizer.py`; `server/app/services/agentic/adapters/actor_*.py` |
-| Nhóm | `server/app/services/agentic/team_scheduler.py`, `team_budget.py`, `actor_execution.py`, `groups.py`, `group_context.py`, `group_whiteboard.py`, `dispatch.py`; `fe/src/lib/groupTasks.ts`; `fe/src/components/agents/GroupTasksPanel.tsx`, `AgentReplies.tsx` |
-| Sổ tay | `fe/src/components/notebook/NoteCompanion.tsx`, `NotePageEditor.tsx`, `NoteStudyTasks.tsx`; `server/app/api/v1/notebook_assistant.py`; `server/app/services/study/notebook_assistant_service.py`, `notebook_context.py`, `notebook_evidence.py`, `notebook_vision.py`; `server/app/db/notebook_assistant_models.py` |
+| Dùng chung | `server/app/services/conversation/turn_runtime.py`, `quality_contract.py`, `evidence_review.py`; `fe/src/lib/chatTurnControl.ts` |
+| Chat | `fe/src/routes/Chat.tsx`; `server/app/api/v1/chat.py`; `server/app/services/conversation/chat_pipeline.py` |
+| Agent riêng | `server/app/services/agentic/actor_execution.py`, `dispatch.py`, `tool_registry.py`, `memory_context.py`, `persistence.py` |
+| Nhóm | `server/app/services/agentic/team_scheduler.py`, `team_budget.py`, `team_task_store.py`; `fe/src/components/agents/GroupTasksPanel.tsx` |
+| Sổ tay | `fe/src/components/notebook/NoteCompanion.tsx`; `server/app/api/v1/notebook_assistant.py`; `server/app/services/study/notebook_assistant_service.py` |
+| Quan sát | `server/app/services/conversation/execution_store.py`, `execution_exporter.py` |
 
-Chi tiết thứ tự/nhánh xử lý: [Flow 06](../06_chat_full_flow.puml).
-Chi tiết Research DAG cố định: [Flow 07](../07_agent_full_flow.puml).
-Các hình báo cáo trong `report_sources/` là bộ trình bày riêng, không được
-ngầm coi đã cập nhật theo bộ component mới này.
+## Đọc Tiếp
 
-## Kiểm Chứng
+- [Flow Chat và các nhánh tương tác](../06_chat_full_flow.puml).
+- [Workflow nghiên cứu cố định](../07_agent_full_flow.puml).
+- [Hướng dẫn kiến trúc chuyên sâu](../../final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md).
+- [Phạm vi kiểm chứng](../../reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md).
 
-Cả bốn PUML đã được kiểm cú pháp và render SVG/PNG bằng PlantUML cục bộ.
-Kiểm đồ họa và source mapping không gọi model, không sửa dữ liệu nghiệp vụ,
-không nâng grant, model hoặc ngân sách 32.000 token. Các gate chất lượng model
-thật và đối sánh nghiên cứu trong plan 3.34 vẫn giữ mở theo phạm vi chưa đạt.
-
-Ví dụ render từ gốc repository, thay đường dẫn JAR bằng bản PlantUML cục bộ:
-
-```powershell
-java -Djava.awt.headless=true -jar plantuml.jar -charset UTF-8 -failfast2 -tsvg docs/uml/surfaces/*.puml
-java -Djava.awt.headless=true -jar plantuml.jar -charset UTF-8 -failfast2 -tpng docs/uml/surfaces/*.puml
-```
+Để render, dùng Java/PlantUML cục bộ với `-charset UTF-8 -tsvg` hoặc `-tpng`.
+Sau khi chỉnh PUML, cập nhật bản render và kiểm khả năng đọc; render không phải
+một lượt nghiệm thu AI.

@@ -1,0 +1,23 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title Agent riêng
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-055\nQuản lý Agent và phiên bản cấu\nhình" as UC_055
+  usecase "UC-056\nGắn kỹ năng và giới hạn công cụ" as UC_056
+  usecase "UC-057\nTrao đổi với Agent có vòng lặp\nđộc lập" as UC_057
+  usecase "UC-058\nQuản lý bộ nhớ theo phạm vi Agent\nhoặc nhóm" as UC_058
+}
+U -- UC_055
+U -- UC_056
+U -- UC_057
+U -- UC_058
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

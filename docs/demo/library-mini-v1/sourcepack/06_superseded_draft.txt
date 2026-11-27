@@ -1,0 +1,15 @@
+DRAFT-0.3 - ĐỀ XUẤT CŨ, KHÔNG CÒN HIỆU LỰC
+Ngày soạn: 12/11/2026. Ngày đánh dấu bị thay thế: 26/11/2026.
+Nội dung tổng hợp phục vụ demo xung đột phiên bản.
+
+DRAFT-01: Đề xuất ban đầu cho một Reader tối đa 5 Loan mở.
+DRAFT-02: Đề xuất ban đầu cho mỗi Loan thời hạn 21 ngày.
+DRAFT-03: Nhóm từng cân nhắc cho LibraryAdmin xác nhận mượn và trả.
+
+Cả ba điểm trên CHƯA ĐƯỢC PHÊ DUYỆT trong bản nháp này và đã được bộ POL-1.2,
+SRS-1.2 và PERM-1.2 ngày 26/11/2026 thay thế. Không dùng 5/21 làm chính sách
+hiện hành. Khi được cấp cả nguồn cũ và hiện hành, phải nêu rõ hai phiên bản
+khác nhau và dùng nguồn hiện hành để kết luận. Nếu chỉ có bản này, chỉ kết
+luận rằng bản nháp từng đề xuất 5/21; không suy ra quy tắc cuối cùng từ trí nhớ.
+
+Không quy định tiền phạt, số điện thoại riêng hoặc mật khẩu trong bản nháp.

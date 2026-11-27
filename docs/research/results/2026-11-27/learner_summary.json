@@ -1,0 +1,157 @@
+{
+  "dataset_rows": 16857,
+  "students": 587,
+  "skills": 12,
+  "student_counts": {
+    "train": 352,
+    "dev": 117,
+    "test": 118
+  },
+  "row_counts": {
+    "train": 10074,
+    "dev": 3449,
+    "test": 3334
+  },
+  "excluded": {},
+  "next_response_metrics": {
+    "dev": {
+      "global_prior": {
+        "count": 3449,
+        "accuracy": 0.6045230501594665,
+        "auc": 0.5,
+        "brier": 0.2397195644639154,
+        "log_loss": 0.6725054130544372
+      },
+      "skill_prior": {
+        "count": 3449,
+        "accuracy": 0.6326471440997391,
+        "auc": 0.6327501635055591,
+        "brier": 0.22495220247970815,
+        "log_loss": 0.6405033479384571
+      },
+      "last_response": {
+        "count": 3449,
+        "accuracy": 0.616120614670919,
+        "auc": 0.6062107498751732,
+        "brier": 0.35657370939196764,
+        "log_loss": 4.463929877269317
+      },
+      "product_empirical": {
+        "count": 3449,
+        "accuracy": 0.6219193969266454,
+        "auc": 0.6232483807675266,
+        "brier": 0.2743668746233902,
+        "log_loss": 1.9647271320233135
+      },
+      "beta_smoothed": {
+        "count": 3449,
+        "accuracy": 0.6219193969266454,
+        "auc": 0.6413554786669198,
+        "brier": 0.23208162447665992,
+        "log_loss": 0.6540107834467517
+      },
+      "logistic_history": {
+        "count": 3449,
+        "accuracy": 0.6520730646564221,
+        "auc": 0.6852089003284176,
+        "brier": 0.2158729021459838,
+        "log_loss": 0.6188469085222859
+      }
+    },
+    "test": {
+      "global_prior": {
+        "count": 3334,
+        "accuracy": 0.6016796640671865,
+        "auc": 0.5,
+        "brier": 0.24045834818658207,
+        "log_loss": 0.6740176456529888
+      },
+      "skill_prior": {
+        "count": 3334,
+        "accuracy": 0.641871625674865,
+        "auc": 0.6558836292327836,
+        "brier": 0.2207850304203882,
+        "log_loss": 0.6321651098941499
+      },
+      "last_response": {
+        "count": 3334,
+        "accuracy": 0.6310737852429514,
+        "auc": 0.6229340968059676,
+        "brier": 0.34090862328170846,
+        "log_loss": 4.225925725835414
+      },
+      "product_empirical": {
+        "count": 3334,
+        "accuracy": 0.6487702459508098,
+        "auc": 0.6442598034210621,
+        "brier": 0.2676448859890589,
+        "log_loss": 1.964785147911583
+      },
+      "beta_smoothed": {
+        "count": 3334,
+        "accuracy": 0.6487702459508098,
+        "auc": 0.6616160554481135,
+        "brier": 0.22762053565986806,
+        "log_loss": 0.6460944228022596
+      },
+      "logistic_history": {
+        "count": 3334,
+        "accuracy": 0.6619676064787042,
+        "auc": 0.7084005888959628,
+        "brier": 0.21034814118997372,
+        "log_loss": 0.6077319113498482
+      }
+    }
+  },
+  "student_bootstrap_product_vs_skill_prior": {
+    "unit": "student; equal learner weight",
+    "students": 118,
+    "metric": "candidate minus baseline Brier; negative favors candidate",
+    "mean": 0.05689173491348403,
+    "ci95": [
+      0.04316927502667372,
+      0.0702498239988567
+    ],
+    "seed": 20261127,
+    "resamples": 10000
+  },
+  "scenario_metrics": {
+    "weakest_only": {
+      "count": 32,
+      "error_count": 0,
+      "all_constraints_rate": 0.125,
+      "latency_median_ms": 0.014636999367212411,
+      "action_compliance": 0.125,
+      "topic_compliance": 0.75,
+      "time_compliance": 0.875,
+      "approval_compliance": 0.875
+    },
+    "due_first": {
+      "count": 32,
+      "error_count": 0,
+      "all_constraints_rate": 0.125,
+      "latency_median_ms": 0.006010001015965827,
+      "action_compliance": 0.125,
+      "topic_compliance": 0.75,
+      "time_compliance": 0.875,
+      "approval_compliance": 0.875
+    },
+    "product_agent": {
+      "count": 32,
+      "error_count": 0,
+      "all_constraints_rate": 1.0,
+      "latency_median_ms": 11.389547999897331,
+      "action_compliance": 1.0,
+      "topic_compliance": 1.0,
+      "time_compliance": 1.0,
+      "approval_compliance": 1.0
+    }
+  },
+  "source_after": "586d0baad348a28d48d51766292b8ff844893900987dbed8178e89909974c33e",
+  "source_unchanged": true,
+  "runner_unchanged": true,
+  "dataset_unchanged": true,
+  "learning_gain_proven": false,
+  "expert_recommendation_quality_proven": false,
+  "note": "Predictive baselines do not evaluate the Agent. Synthetic scenario compliance evaluates policy constraints, not pedagogical utility or causal learning gain."
+}

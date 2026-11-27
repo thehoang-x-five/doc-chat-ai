@@ -13,12 +13,12 @@ class ProviderException(Exception):
 
 class QuotaExceededException(ProviderException):
     """Raised when provider quota/credits are exhausted"""
-    pass
+    code = "AI_QUOTA_EXCEEDED"
 
 
 class RateLimitException(ProviderException):
     """Raised when provider rate limit is exceeded"""
-    pass
+    code = "AI_RATE_LIMITED"
 
 
 class BaseAIProvider(ABC):

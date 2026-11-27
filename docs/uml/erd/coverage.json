@@ -1,0 +1,169 @@
+{
+  "tables": 78,
+  "columns": 871,
+  "foreign_keys": 139,
+  "domains": [
+    {
+      "diagram": "domain_01",
+      "tables": [
+        "users",
+        "refresh_tokens",
+        "notifications",
+        "workspaces",
+        "workspace_users",
+        "user_preferences"
+      ],
+      "foreign_keys": 64
+    },
+    {
+      "diagram": "domain_02",
+      "tables": [
+        "document_categories",
+        "documents",
+        "document_versions",
+        "chunks",
+        "graph_chunk_mappings"
+      ],
+      "foreign_keys": 19
+    },
+    {
+      "diagram": "domain_03",
+      "tables": [
+        "multimodal_assets",
+        "multimodal_asset_embeddings",
+        "document_index_capabilities",
+        "embedding_models",
+        "chunk_embeddings",
+        "workspace_graph_publications"
+      ],
+      "foreign_keys": 8
+    },
+    {
+      "diagram": "domain_04",
+      "tables": [
+        "conversations",
+        "messages",
+        "citations",
+        "conversation_summaries",
+        "summaries"
+      ],
+      "foreign_keys": 21
+    },
+    {
+      "diagram": "domain_05",
+      "tables": [
+        "agent_runs",
+        "agent_steps",
+        "agent_tool_calls",
+        "agent_evidence",
+        "agent_decisions",
+        "human_approvals",
+        "workflow_outbox",
+        "agent_team_tasks",
+        "agent_team_task_attempts"
+      ],
+      "foreign_keys": 24
+    },
+    {
+      "diagram": "domain_06",
+      "tables": [
+        "learning_concepts",
+        "learner_mastery",
+        "learning_observations",
+        "learning_goals",
+        "study_recommendations",
+        "learning_tasks",
+        "learning_calendar_events"
+      ],
+      "foreign_keys": 19
+    },
+    {
+      "diagram": "domain_07",
+      "tables": [
+        "jobs",
+        "study_quiz_sets",
+        "study_flashcard_decks",
+        "study_artifacts",
+        "ai_usage",
+        "function_calls"
+      ],
+      "foreign_keys": 16
+    },
+    {
+      "diagram": "domain_08",
+      "tables": [
+        "memori_entities",
+        "memori_entity_facts",
+        "memori_pending_facts",
+        "memori_entity_preferences",
+        "memori_entity_attributes",
+        "memori_knowledge_graph",
+        "memori_fact_graph_links"
+      ],
+      "foreign_keys": 12
+    },
+    {
+      "diagram": "domain_09",
+      "tables": [
+        "memori_processes",
+        "memori_process_attributes",
+        "memori_sessions",
+        "memori_conversations",
+        "memori_conversation_messages"
+      ],
+      "foreign_keys": 8
+    },
+    {
+      "diagram": "domain_10",
+      "tables": [
+        "extraction_templates",
+        "extraction_results",
+        "pattern_feedback",
+        "pattern_metrics",
+        "routing_adjustments",
+        "meta_pattern_usage"
+      ],
+      "foreign_keys": 6
+    },
+    {
+      "diagram": "domain_11",
+      "tables": [
+        "agent_definitions",
+        "agent_config_revisions",
+        "conversation_agent_memberships",
+        "conversation_agent_groups",
+        "agent_skills"
+      ],
+      "foreign_keys": 12
+    },
+    {
+      "diagram": "domain_12",
+      "tables": [
+        "agent_memory_entries",
+        "agent_memory_audit",
+        "agent_memory_embeddings"
+      ],
+      "foreign_keys": 6
+    },
+    {
+      "diagram": "domain_13",
+      "tables": [
+        "notebook_assistant_threads",
+        "notebook_assistant_turns",
+        "notebook_edit_proposals",
+        "notebook_page_states"
+      ],
+      "foreign_keys": 7
+    },
+    {
+      "diagram": "domain_14",
+      "tables": [
+        "ai_execution_alerts",
+        "ai_execution_instances",
+        "ai_execution_maintenance",
+        "ai_execution_spans"
+      ],
+      "foreign_keys": 0
+    }
+  ]
+}

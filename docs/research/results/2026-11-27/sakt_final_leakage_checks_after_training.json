@@ -1,0 +1,12 @@
+{
+  "status": "passed",
+  "current_and_future_label_invariance": true,
+  "future_question_invariance": true,
+  "prefix_truncation_equivalence": true,
+  "padding_batch_invariance": true,
+  "shift_alignment": true,
+  "baseline_current_future_label_invariance": true,
+  "learner_state_isolation": true,
+  "max_earlier_logit_change": 0.0,
+  "scope": "synthetic only; no test inference"
+}

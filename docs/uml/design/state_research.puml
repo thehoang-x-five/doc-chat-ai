@@ -1,0 +1,31 @@
+@startuml state_research
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam shadowing false
+top to bottom direction
+hide empty description
+state "running" as R
+state "resume_queued" as Q
+state "completed" as D
+state "refused" as N
+state "failed" as F
+state "cancelled" as C
+[*] --> R
+R --> Q : P3 non-edit stale\ncòn recovery
+Q --> R : CAS lease\ncheckpoint
+R --> D : commit full/partial
+R --> N : từ chối an toàn
+R --> F : lỗi
+Q --> F : hết recovery
+R --> C : hủy
+D --> [*]
+N --> [*]
+F --> [*]
+C --> [*]
+legend bottom
+Đây là workflow P0–P3, không phải actor loop.
+HumanApproval là đối tượng riêng sau completed.
+Actor waiting_human xem sơ đồ trạng thái riêng.
+endlegend
+@enduml

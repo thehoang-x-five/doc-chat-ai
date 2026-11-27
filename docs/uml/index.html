@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sơ đồ TheDocAI</title><style>
+body{font:15px/1.55 system-ui,sans-serif;color:#172126;background:#fff;margin:0}main{max-width:1120px;margin:auto;padding:32px 20px}
+h1{font-size:28px}h2{font-size:21px;margin:32px 0 12px}small{font-size:14px;color:#59656d;font-weight:400}a{color:#00606a}
+table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{text-align:left;border-bottom:1px solid #dce2e5;padding:10px 8px;overflow-wrap:anywhere}th:first-child{width:66%}th{background:#f3f6f7}
+@media(max-width:600px){main{padding:20px 12px}th:first-child{width:50%}th,td{padding:8px 4px}}
+</style></head><body><main><h1>Sơ đồ TheDocAI</h1>
+<p>67 nguồn PUML: kiến trúc, full flow, ERD, use case, deployment, sequence, state và class.</p>
+<p><a href="../README.md">Tài liệu</a> · <a href="../specifications/README.md">Đặc tả</a> · <a href="../cleanup/documentation_audit.json">Phạm vi kiểm tra</a></p>
+<p>SVG để phóng to; PNG để xem hoặc chèn. Hình báo cáo cuối kỳ giữ riêng như snapshot. Render được không chứng minh mọi luồng AI đã qua nghiệm thu.</p>
+<section><h2>Full Flow <small>(10)</small></h2><table><thead><tr><th>Sơ đồ</th><th>Nguồn</th><th>Ảnh</th></tr></thead><tbody>
+<tr><td>TheDocAI System Architecture - Chat, independent Agent, Agent Team and Notebook (26/11/2026)</td><td><a href="01_system_architecture_full.puml">PUML</a></td><td><a href="system_architecture.svg">SVG</a> · <a href="system_architecture.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Identity, Workspace, Account and Admin Full Flow (Reviewed 2026-10-24)</td><td><a href="02_identity_workspace_admin_full_flow.puml">PUML</a></td><td><a href="identity_workspace_admin_full_flow.svg">SVG</a> · <a href="identity_workspace_admin_full_flow.png">PNG</a></td></tr>
+<tr><td>TheDocAI - AI Model, API Key, CloudCode and Auto-Rotation Full Flow (Current, 2026-10-17)</td><td><a href="03_ai_model_management_full_flow.puml">PUML</a></td><td><a href="ai_model_management_full_flow.svg">SVG</a> · <a href="ai_model_management_full_flow.png">PNG</a></td></tr>
+<tr><td>Knowledge Base and Ingestion Full Flow\n(Source Acquisition -&gt; Extract -&gt; Clean -&gt; Normalize -&gt; Structure -&gt; Chunk -&gt; Publish)</td><td><a href="04_knowledge_ingestion_full_flow.puml">PUML</a></td><td><a href="knowledge_ingestion_full_flow.svg">SVG</a> · <a href="knowledge_ingestion_full_flow.png">PNG</a></td></tr>
+<tr><td>Retrieval, Progressive Search and Evidence-first RAG Full Flow</td><td><a href="05_retrieval_rag_full_flow.puml">PUML</a></td><td><a href="retrieval_rag_full_flow.svg">SVG</a> · <a href="retrieval_rag_full_flow.png">PNG</a></td></tr>
+<tr><td>TheDocAI — Chat thường + Agent riêng + nhóm Agent + Trợ lý Sổ tay — shared-turn:v1 / scoped-context:v2 / shared-task-team:v2 (26/11/2026)</td><td><a href="06_chat_full_flow.puml">PUML</a></td><td><a href="chat_full_flow.svg">SVG</a> · <a href="chat_full_flow.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Ordinary Chat Research DAG (P0/P1/P2/P3, reviewed 26/11/2026)</td><td><a href="07_agent_full_flow.puml">PUML</a></td><td><a href="agent_full_flow.svg">SVG</a> · <a href="agent_full_flow.png">PNG</a></td></tr>
+<tr><td>Memory, Study Notebook and Personal Knowledge Graph - Full Runtime Flow</td><td><a href="08_memory_full_flow.puml">PUML</a></td><td><a href="memory_full_flow.svg">SVG</a> · <a href="memory_full_flow.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Study Tasks and Artifact Lifecycle Full Flow (Source Review 2026-10-26)</td><td><a href="09_study_tasks_full_flow.puml">PUML</a></td><td><a href="study_tasks_full_flow.svg">SVG</a> · <a href="study_tasks_full_flow.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Analytics, Feedback, Notification and Operations Full Flow (Current, 2026-09-28)</td><td><a href="10_operations_analytics_full_flow.puml">PUML</a></td><td><a href="operations_analytics_full_flow.svg">SVG</a> · <a href="operations_analytics_full_flow.png">PNG</a></td></tr>
+</tbody></table></section>
+<section><h2>Bốn Bề Mặt AI <small>(4)</small></h2><table><thead><tr><th>Sơ đồ</th><th>Nguồn</th><th>Ảnh</th></tr></thead><tbody>
+<tr><td>TheDocAI - Kiến trúc Chat mặc định\nMã nguồn hiện hành 26/11/2026 | shared-turn:v1 / scoped-context:v2</td><td><a href="surfaces/01_default_chat_architecture.puml">PUML</a></td><td><a href="surfaces/default_chat_architecture.svg">SVG</a> · <a href="surfaces/default_chat_architecture.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Kiến trúc Chat Agent riêng\nIndependentAgentExecution v3 | reviewed 26/11/2026 | actor-wait:v1</td><td><a href="surfaces/02_personal_agent_architecture.puml">PUML</a></td><td><a href="surfaces/personal_agent_architecture.svg">SVG</a> · <a href="surfaces/personal_agent_architecture.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Kiến trúc nhóm Agent\nshared-task-team:v2 + team-task-store:v1 | reviewed 26/11/2026</td><td><a href="surfaces/03_agent_team_architecture.puml">PUML</a></td><td><a href="surfaces/agent_team_architecture.svg">SVG</a> · <a href="surfaces/agent_team_architecture.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Kiến trúc Trợ lý Sổ tay\nReviewed 26/11/2026 | thao tác chèn/sao chép/xuất tường minh</td><td><a href="surfaces/04_notebook_assistant_architecture.puml">PUML</a></td><td><a href="surfaces/notebook_assistant_architecture.svg">SVG</a> · <a href="surfaces/notebook_assistant_architecture.png">PNG</a></td></tr>
+</tbody></table></section>
+<section><h2>ERD <small>(16)</small></h2><table><thead><tr><th>Sơ đồ</th><th>Nguồn</th><th>Ảnh</th></tr></thead><tbody>
+<tr><td>TheDocAI - Data domain 1</td><td><a href="erd/domain_01.puml">PUML</a></td><td><a href="erd/domain_01.svg">SVG</a> · <a href="erd/domain_01.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Data domain 2</td><td><a href="erd/domain_02.puml">PUML</a></td><td><a href="erd/domain_02.svg">SVG</a> · <a href="erd/domain_02.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Data domain 3</td><td><a href="erd/domain_03.puml">PUML</a></td><td><a href="erd/domain_03.svg">SVG</a> · <a href="erd/domain_03.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Data domain 4</td><td><a href="erd/domain_04.puml">PUML</a></td><td><a href="erd/domain_04.svg">SVG</a> · <a href="erd/domain_04.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Data domain 5</td><td><a href="erd/domain_05.puml">PUML</a></td><td><a href="erd/domain_05.svg">SVG</a> · <a href="erd/domain_05.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Data domain 6</td><td><a href="erd/domain_06.puml">PUML</a></td><td><a href="erd/domain_06.svg">SVG</a> · <a href="erd/domain_06.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Data domain 7</td><td><a href="erd/domain_07.puml">PUML</a></td><td><a href="erd/domain_07.svg">SVG</a> · <a href="erd/domain_07.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Data domain 8</td><td><a href="erd/domain_08.puml">PUML</a></td><td><a href="erd/domain_08.svg">SVG</a> · <a href="erd/domain_08.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Data domain 9</td><td><a href="erd/domain_09.puml">PUML</a></td><td><a href="erd/domain_09.svg">SVG</a> · <a href="erd/domain_09.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Data domain 10</td><td><a href="erd/domain_10.puml">PUML</a></td><td><a href="erd/domain_10.svg">SVG</a> · <a href="erd/domain_10.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Data domain 11</td><td><a href="erd/domain_11.puml">PUML</a></td><td><a href="erd/domain_11.svg">SVG</a> · <a href="erd/domain_11.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Data domain 12</td><td><a href="erd/domain_12.puml">PUML</a></td><td><a href="erd/domain_12.svg">SVG</a> · <a href="erd/domain_12.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Data domain 13</td><td><a href="erd/domain_13.puml">PUML</a></td><td><a href="erd/domain_13.svg">SVG</a> · <a href="erd/domain_13.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Data domain 14</td><td><a href="erd/domain_14.puml">PUML</a></td><td><a href="erd/domain_14.svg">SVG</a> · <a href="erd/domain_14.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Full ORM schema: 78 tables / 871 columns / 139 FK</td><td><a href="erd/full_schema.puml">PUML</a></td><td><a href="erd/full_schema.svg">SVG</a> · <a href="erd/full_schema.png">PNG</a></td></tr>
+<tr><td>TheDocAI - All tables and FK (key columns)</td><td><a href="erd/overview.puml">PUML</a></td><td><a href="erd/overview.svg">SVG</a> · <a href="erd/overview.png">PNG</a></td></tr>
+</tbody></table></section>
+<section><h2>Use Case <small>(20)</small></h2><table><thead><tr><th>Sơ đồ</th><th>Nguồn</th><th>Ảnh</th></tr></thead><tbody>
+<tr><td>TheDocAI - Danh tính</td><td><a href="usecases/domain_01.puml">PUML</a></td><td><a href="usecases/domain_01.svg">SVG</a> · <a href="usecases/domain_01.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Workspace</td><td><a href="usecases/domain_02.puml">PUML</a></td><td><a href="usecases/domain_02.svg">SVG</a> · <a href="usecases/domain_02.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Học liệu</td><td><a href="usecases/domain_03.puml">PUML</a></td><td><a href="usecases/domain_03.svg">SVG</a> · <a href="usecases/domain_03.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Chat</td><td><a href="usecases/domain_04.puml">PUML</a></td><td><a href="usecases/domain_04.svg">SVG</a> · <a href="usecases/domain_04.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Agent</td><td><a href="usecases/domain_05.puml">PUML</a></td><td><a href="usecases/domain_05.svg">SVG</a> · <a href="usecases/domain_05.png">PNG</a></td></tr>
+<tr><td>TheDocAI - AI và kết nối</td><td><a href="usecases/domain_06.puml">PUML</a></td><td><a href="usecases/domain_06.svg">SVG</a> · <a href="usecases/domain_06.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Study</td><td><a href="usecases/domain_07.puml">PUML</a></td><td><a href="usecases/domain_07.svg">SVG</a> · <a href="usecases/domain_07.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Bộ nhớ</td><td><a href="usecases/domain_08.puml">PUML</a></td><td><a href="usecases/domain_08.svg">SVG</a> · <a href="usecases/domain_08.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Tra cứu</td><td><a href="usecases/domain_09.puml">PUML</a></td><td><a href="usecases/domain_09.svg">SVG</a> · <a href="usecases/domain_09.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Quan sát và phản hồi</td><td><a href="usecases/domain_10.puml">PUML</a></td><td><a href="usecases/domain_10.svg">SVG</a> · <a href="usecases/domain_10.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Quản trị</td><td><a href="usecases/domain_11.puml">PUML</a></td><td><a href="usecases/domain_11.svg">SVG</a> · <a href="usecases/domain_11.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Tiện ích media</td><td><a href="usecases/domain_12.puml">PUML</a></td><td><a href="usecases/domain_12.svg">SVG</a> · <a href="usecases/domain_12.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Tương thích legacy</td><td><a href="usecases/domain_13.puml">PUML</a></td><td><a href="usecases/domain_13.svg">SVG</a> · <a href="usecases/domain_13.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Agent riêng</td><td><a href="usecases/domain_14.puml">PUML</a></td><td><a href="usecases/domain_14.svg">SVG</a> · <a href="usecases/domain_14.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Nhóm Agent</td><td><a href="usecases/domain_15.puml">PUML</a></td><td><a href="usecases/domain_15.svg">SVG</a> · <a href="usecases/domain_15.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Điều khiển lượt</td><td><a href="usecases/domain_16.puml">PUML</a></td><td><a href="usecases/domain_16.svg">SVG</a> · <a href="usecases/domain_16.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Trợ lý Sổ tay</td><td><a href="usecases/domain_17.puml">PUML</a></td><td><a href="usecases/domain_17.svg">SVG</a> · <a href="usecases/domain_17.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Hành trình học</td><td><a href="usecases/domain_18.puml">PUML</a></td><td><a href="usecases/domain_18.svg">SVG</a> · <a href="usecases/domain_18.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Tệp đã tạo</td><td><a href="usecases/domain_19.puml">PUML</a></td><td><a href="usecases/domain_19.svg">SVG</a> · <a href="usecases/domain_19.png">PNG</a></td></tr>
+<tr><td>TheDocAI - Use-case domains: 70 use cases</td><td><a href="usecases/overview.puml">PUML</a></td><td><a href="usecases/overview.svg">SVG</a> · <a href="usecases/overview.png">PNG</a></td></tr>
+</tbody></table></section>
+<section><h2>Thiết Kế <small>(17)</small></h2><table><thead><tr><th>Sơ đồ</th><th>Nguồn</th><th>Ảnh</th></tr></thead><tbody>
+<tr><td>Ranh giới giao diện lập trình</td><td><a href="design/api_architecture.puml">PUML</a></td><td><a href="design/api_architecture.svg">SVG</a> · <a href="design/api_architecture.png">PNG</a></td></tr>
+<tr><td>Independent actors and shared tasks</td><td><a href="design/class_actor_team.puml">PUML</a></td><td><a href="design/class_actor_team.svg">SVG</a> · <a href="design/class_actor_team.png">PNG</a></td></tr>
+<tr><td>class_research_agents</td><td><a href="design/class_research_agents.puml">PUML</a></td><td><a href="design/class_research_agents.svg">SVG</a> · <a href="design/class_research_agents.png">PNG</a></td></tr>
+<tr><td>Dữ liệu và ranh giới nguồn chuẩn</td><td><a href="design/data_architecture.puml">PUML</a></td><td><a href="design/data_architecture.svg">SVG</a> · <a href="design/data_architecture.png">PNG</a></td></tr>
+<tr><td>deployment</td><td><a href="design/deployment.puml">PUML</a></td><td><a href="design/deployment.svg">SVG</a> · <a href="design/deployment.png">PNG</a></td></tr>
+<tr><td>learning_decision</td><td><a href="design/learning_decision.puml">PUML</a></td><td><a href="design/learning_decision.svg">SVG</a> · <a href="design/learning_decision.png">PNG</a></td></tr>
+<tr><td>Agent Team - independent loops and shared task results</td><td><a href="design/sequence_agent_team.puml">PUML</a></td><td><a href="design/sequence_agent_team.svg">SVG</a> · <a href="design/sequence_agent_team.png">PNG</a></td></tr>
+<tr><td>sequence_chat_research</td><td><a href="design/sequence_chat_research.puml">PUML</a></td><td><a href="design/sequence_chat_research.svg">SVG</a> · <a href="design/sequence_chat_research.png">PNG</a></td></tr>
+<tr><td>Default Chat - capability routing and committed streaming</td><td><a href="design/sequence_default_chat.puml">PUML</a></td><td><a href="design/sequence_default_chat.svg">SVG</a> · <a href="design/sequence_default_chat.png">PNG</a></td></tr>
+<tr><td>sequence_ingestion</td><td><a href="design/sequence_ingestion.puml">PUML</a></td><td><a href="design/sequence_ingestion.svg">SVG</a> · <a href="design/sequence_ingestion.png">PNG</a></td></tr>
+<tr><td>Notebook assistant - page, thread and passage scope</td><td><a href="design/sequence_notebook_assistant.puml">PUML</a></td><td><a href="design/sequence_notebook_assistant.svg">SVG</a> · <a href="design/sequence_notebook_assistant.png">PNG</a></td></tr>
+<tr><td>Independent Agent - scoped autonomous loop</td><td><a href="design/sequence_personal_agent.puml">PUML</a></td><td><a href="design/sequence_personal_agent.svg">SVG</a> · <a href="design/sequence_personal_agent.png">PNG</a></td></tr>
+<tr><td>Vòng đời Agent độc lập và nhóm</td><td><a href="design/state_actor.puml">PUML</a></td><td><a href="design/state_actor.svg">SVG</a> · <a href="design/state_actor.png">PNG</a></td></tr>
+<tr><td>state_document</td><td><a href="design/state_document.puml">PUML</a></td><td><a href="design/state_document.svg">SVG</a> · <a href="design/state_document.png">PNG</a></td></tr>
+<tr><td>state_research</td><td><a href="design/state_research.puml">PUML</a></td><td><a href="design/state_research.svg">SVG</a> · <a href="design/state_research.png">PNG</a></td></tr>
+<tr><td>Vòng đời Study Job, kết quả và export</td><td><a href="design/state_study.puml">PUML</a></td><td><a href="design/state_study.svg">SVG</a> · <a href="design/state_study.png">PNG</a></td></tr>
+<tr><td>AgentTeamTask - persisted states</td><td><a href="design/state_team_task.puml">PUML</a></td><td><a href="design/state_team_task.svg">SVG</a> · <a href="design/state_team_task.png">PNG</a></td></tr>
+</tbody></table></section>
+</main></body></html>

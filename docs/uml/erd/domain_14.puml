@@ -1,0 +1,55 @@
+@startuml domain_14
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Data domain 14
+hide circle
+entity "ai_execution_alerts" as ai_execution_alerts #EAF3F8 {
+  alert_key : VARCHAR(120) [PK]
+  window_start : DATETIME
+  surface : VARCHAR(16)
+  operation : VARCHAR(16)
+  kind : VARCHAR(24)
+  observed : FLOAT
+  threshold : FLOAT
+  sample_count : INTEGER
+  acknowledged_at : DATETIME ?
+}
+entity "ai_execution_instances" as ai_execution_instances #EAF3F8 {
+  instance_id : VARCHAR(32) [PK]
+  last_seen_at : DATETIME
+  queued : INTEGER
+  dropped : BIGINT
+  write_failures : BIGINT
+}
+entity "ai_execution_maintenance" as ai_execution_maintenance #EAF3F8 {
+  key : VARCHAR(16) [PK]
+  updated_at : DATETIME
+  spans_deleted : BIGINT
+  alerts_deleted : BIGINT
+  instances_deleted : BIGINT
+}
+entity "ai_execution_spans" as ai_execution_spans #EAF3F8 {
+  span_id : VARCHAR(32) [PK]
+  trace_id : VARCHAR(36)
+  parent_span_id : VARCHAR(32) ?
+  instance_id : VARCHAR(32)
+  surface : VARCHAR(16)
+  operation : VARCHAR(16)
+  status : VARCHAR(16)
+  error_code : VARCHAR(24)
+  started_at : DATETIME
+  finished_at : DATETIME ?
+  duration_ms : FLOAT ?
+}
+
+
+legend bottom
+PK: primary key | FK: foreign key | UQ: unique column | ?: nullable
+Composite FK columns stay one constraint. Cross-domain entities are grey.
+JSON/ARRAY IDs are not invented SQL relationships.
+endlegend
+@enduml

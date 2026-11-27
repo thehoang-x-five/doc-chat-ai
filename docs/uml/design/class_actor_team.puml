@@ -1,0 +1,48 @@
+@startuml class_actor_team
+!theme plain
+skinparam defaultFontName Arial
+skinparam shadowing false
+hide empty members
+title Independent actors and shared tasks
+class IndependentAgentExecution {
+  drive()
+  message()
+}
+class AgentActor {
+  context
+  model
+  run()
+}
+class TeamScheduler {
+  enqueue()
+  start_ready()
+  execute()
+  next_results()
+  close()
+}
+class TeamTask
+class TeamTaskRepository {
+  declare()
+  claim()
+  fence()
+  record_result()
+  close_root()
+}
+class AgentTeamTask
+class AgentTeamTaskAttempt
+class TurnRuntime
+class ToolRegistry
+IndependentAgentExecution --> AgentActor : root and members
+IndependentAgentExecution --> TeamScheduler : group
+TeamScheduler --> TeamTask : request-local scheduling view
+TeamScheduler --> TeamTaskRepository : persistent claim/result
+AgentActor --> TurnRuntime : bounded model invocation
+AgentActor --> ToolRegistry : authorized actions
+TeamTaskRepository --> AgentTeamTask : SQL state
+AgentTeamTask "1" -- "0..*" AgentTeamTaskAttempt : task_id
+legend bottom
+Associations describe collaboration, not invented inheritance.
+Fixed research roles have a separate class diagram.
+Logical actors do not mean one Docker container per Agent.
+endlegend
+@enduml

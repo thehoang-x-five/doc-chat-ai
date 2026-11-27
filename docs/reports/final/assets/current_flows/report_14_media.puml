@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:Kịch bản đã qua source review\nTrạng thái kịch bản khác ảnh, TTS và export;
+:Video: storyboard giữ câu và phủ nội dung\nKiểm trùng/thiếu rồi dựng ảnh theo policy;
+:Ghi provider/model thực; kiểm ảnh và bản gốc\nPreview không chứng minh MP4 đã tồn tại;
+:Export: owner, workspace, namespace\nLock artifact, task-ID lease, commit rồi dispatch;
+:TTS theo ngôn ngữ; ghép giọng/shot\nFFprobe đo âm, atempo trong giới hạn;
+:MP4: đủ ảnh, H.264/AAC và gate thời lượng\nMP3: kiểm phút yêu cầu nếu có;
+:Chỉ publish object khi mọi gate đạt\nLỗi giữ lý do và policy retry;
+:UI poll completed rồi tải có xác thực;
+stop
+legend bottom
+Gate hình ảnh không chứng minh đúng khoa học.
+Tách lỗi quota/auth, ảnh, codec và thời lượng; không thêm im lặng để giả đủ phút.
+endlegend
+@enduml

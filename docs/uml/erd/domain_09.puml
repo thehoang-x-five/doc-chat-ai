@@ -1,0 +1,76 @@
+@startuml domain_09
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Data domain 9
+hide circle
+entity "memori_processes" as memori_processes #EAF3F8 {
+  id : INTEGER [PK]
+  external_id : VARCHAR(255) [UQ]
+  workspace_id : UUID [FK] ?
+  created_at : DATETIME
+}
+entity "memori_process_attributes" as memori_process_attributes #EAF3F8 {
+  id : INTEGER [PK]
+  process_id : INTEGER [FK]
+  content : TEXT
+  created_at : DATETIME
+}
+entity "memori_sessions" as memori_sessions #EAF3F8 {
+  id : INTEGER [PK]
+  uuid : VARCHAR(255) [UQ]
+  entity_id : INTEGER [FK] ?
+  process_id : INTEGER [FK] ?
+  workspace_id : UUID [FK] ?
+  created_at : DATETIME
+  last_activity_at : DATETIME
+}
+entity "memori_conversations" as memori_conversations #EAF3F8 {
+  id : INTEGER [PK]
+  session_id : INTEGER [FK]
+  conversation_id : UUID [FK] ?
+  summary : TEXT ?
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "memori_conversation_messages" as memori_conversation_messages #EAF3F8 {
+  id : INTEGER [PK]
+  conversation_id : INTEGER [FK]
+  role : VARCHAR(50)
+  message_type : VARCHAR(50) ?
+  content : TEXT
+  created_at : DATETIME
+}
+entity "conversations" as conversations #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_entities" as memori_entities #F3F4F6 {
+  id : INTEGER [PK]
+  workspace_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workspaces" as workspaces #F3F4F6 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+memori_conversations ||--o{ memori_conversation_messages : "conversation_id -> id / CASCADE"
+conversations |o--o{ memori_conversations : "conversation_id -> id / SET NULL"
+memori_sessions ||--o{ memori_conversations : "session_id -> id / CASCADE"
+memori_processes ||--o{ memori_process_attributes : "process_id -> id / CASCADE"
+workspaces |o--o{ memori_processes : "workspace_id -> id / CASCADE"
+memori_entities |o--o{ memori_sessions : "entity_id -> id / SET NULL"
+memori_processes |o--o{ memori_sessions : "process_id -> id / SET NULL"
+workspaces |o--o{ memori_sessions : "workspace_id -> id / CASCADE"
+legend bottom
+PK: primary key | FK: foreign key | UQ: unique column | ?: nullable
+Composite FK columns stay one constraint. Cross-domain entities are grey.
+JSON/ARRAY IDs are not invented SQL relationships.
+endlegend
+@enduml

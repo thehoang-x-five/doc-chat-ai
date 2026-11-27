@@ -1,0 +1,35 @@
+@startuml domain_03
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Học liệu
+left to right direction
+
+actor "OWNER / EDITOR trong workspace" as A0
+actor "OWNER / EDITOR" as A1
+actor "Thành viên workspace" as A2
+actor "Người có quyền ghi học liệu" as A3
+actor "Người có quyền ghi; worker xử lý" as A4
+actor "Thành viên có quyền tương ứng" as A5
+rectangle "TheDocAI" {
+  usecase "UC-011\nTải tệp và xác nhận presigned upload" as UC_011
+  usecase "UC-012\nNhập học liệu từ URL" as UC_012
+  usecase "UC-013\nDuyệt kho, đọc và tải học liệu" as UC_013
+  usecase "UC-014\nLưu trữ, khôi phục và xóa học liệu" as UC_014
+  usecase "UC-015\nLập chỉ mục lại và làm giàu đa phương thức" as UC_015
+  usecase "UC-016\nTổ chức danh mục học liệu" as UC_016
+}
+A0 --> UC_011
+A1 --> UC_012
+A2 --> UC_013
+A3 --> UC_014
+A4 --> UC_015
+A5 --> UC_016
+legend bottom
+No inferred include/extend relations. Authorization is enforced by API/services.
+Read use_cases.json for conditions, alternatives and UI availability.
+endlegend
+@enduml

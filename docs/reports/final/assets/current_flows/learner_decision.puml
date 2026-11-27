@@ -1,0 +1,19 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:Quiz server chấm / review flashcard\nObservation có source và cập nhật mastery atomic;
+:Profile đúng user/workspace, không đếm trùng\nLàm trơn Beta và lọc concept liên quan;
+:Kiểm đủ số quan sát và độ tin cậy\nThiếu dữ kiện: diagnostic, không đoán điểm yếu;
+:Ranker xét gap, uncertainty, due và thời gian\nAction, lý do, alternatives và evidence IDs;
+:Critic kiểm evidence và decision policy;
+:Cần tác dụng phụ: HumanApproval pending\nOwner approve/reject đúng hợp đồng;
+:Approve stage Job idempotent, commit rồi dispatch\nReject không tạo Job; lời khuyên không tự thi hành;
+stop
+legend bottom
+Priority/confidence là heuristic, không phải xác suất learning gain.
+Chưa có nghiên cứu nhân quả hoặc nhãn hành động tối ưu từ chuyên gia.
+endlegend
+@enduml

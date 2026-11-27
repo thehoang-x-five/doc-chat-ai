@@ -1,0 +1,2005 @@
+{
+  "schema": "demo-case-review:v1",
+  "created_at": "2026-11-26T14:46:00.418752+07:00",
+  "workspace_id": "08aa4504-b4e0-467a-929b-3984960a3098",
+  "scope": "AI-authored synthetic development cases; explicit agent review, not expert/held-out accuracy or full architecture certification",
+  "campaigns": [
+    {
+      "version": "v5",
+      "receipt": "server/evaluation/results/final-demo-campaign-20261126-v5.json",
+      "cases": 36,
+      "screen_pass": 22,
+      "manual_counts": {
+        "PASS": 14,
+        "ERROR": 5,
+        "FAIL": 5,
+        "PARTIAL": 12
+      },
+      "limits": {
+        "max_tool_calls": 4,
+        "max_input_tokens": 32000
+      },
+      "in_flight": null,
+      "session_revoked": true
+    },
+    {
+      "version": "v6",
+      "receipt": "server/evaluation/results/final-demo-campaign-20261126-v6-tools8.json",
+      "cases": 2,
+      "screen_pass": 0,
+      "manual_counts": {
+        "ERROR": 2
+      },
+      "limits": {
+        "max_tool_calls": 8,
+        "max_input_tokens": 32000,
+        "timeout_seconds": 240.0
+      },
+      "in_flight": null,
+      "session_revoked": true
+    },
+    {
+      "version": "v7",
+      "receipt": "server/evaluation/results/final-demo-campaign-20261126-v7-focused.json",
+      "cases": 5,
+      "screen_pass": 2,
+      "manual_counts": {
+        "PASS": 2,
+        "FAIL": 1,
+        "ERROR": 2
+      },
+      "limits": {
+        "max_tool_calls": 8,
+        "max_input_tokens": 32000,
+        "timeout_seconds": 240.0
+      },
+      "in_flight": null,
+      "session_revoked": true
+    },
+    {
+      "version": "v8-control",
+      "receipt": "server/evaluation/results/final-demo-campaign-20261126-v8-general-control.json",
+      "cases": 1,
+      "screen_pass": 0,
+      "manual_counts": {
+        "FAIL": 1
+      },
+      "limits": {
+        "max_tool_calls": 8,
+        "max_input_tokens": 32000,
+        "timeout_seconds": 240.0
+      },
+      "in_flight": null,
+      "session_revoked": true
+    },
+    {
+      "version": "v9-fixed",
+      "receipt": "server/evaluation/results/final-demo-campaign-20261126-v9-intent-fixed.json",
+      "cases": 2,
+      "screen_pass": 0,
+      "manual_counts": {
+        "ERROR": 2
+      },
+      "limits": {
+        "max_tool_calls": 8,
+        "max_input_tokens": 32000,
+        "timeout_seconds": 240.0
+      },
+      "in_flight": null,
+      "session_revoked": true
+    }
+  ],
+  "cases": [
+    {
+      "version": "v5",
+      "key": "G01-supported:chat",
+      "surface": "chat",
+      "verdict": "PASS",
+      "rationale": "Đúng 3 phiếu/14 ngày; citation POL-02.",
+      "screen_pass": true,
+      "room_or_page": "08461ce7-365b-4872-a55e-cf1afea86596",
+      "thread_id": null,
+      "message_id": "4a51769d-7ff3-4f40-b57d-6dbef93397f5",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=08461ce7-365b-4872-a55e-cf1afea86596",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 1,
+      "question": "Một Reader được mượn tối đa bao nhiêu bản cùng lúc và bao nhiêu ngày? Dẫn nguồn hiện hành.",
+      "answer": "Một Reader được mượn tối đa **3 bản** (tương ứng với 3 phiếu mượn đang mở) cùng lúc và thời hạn mượn là **14 ngày** tính từ thời điểm lập phiếu [1]."
+    },
+    {
+      "version": "v5",
+      "key": "G01-supported:agent",
+      "surface": "agent",
+      "verdict": "ERROR",
+      "rationale": "Không lưu answer; lỗi provider trong log, không đánh giá chất lượng như trả lời sai.",
+      "screen_pass": false,
+      "room_or_page": "43dafda1-747a-4f4e-b151-71cae1aea83d",
+      "thread_id": null,
+      "message_id": null,
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=43dafda1-747a-4f4e-b151-71cae1aea83d",
+      "execution": null,
+      "stream_error_codes": [
+        "AGENT_ACTOR_EXECUTION_FAILED"
+      ],
+      "tasks": [],
+      "citations_saved": 0,
+      "question": "Một Reader được mượn tối đa bao nhiêu bản cùng lúc và bao nhiêu ngày? Dẫn nguồn hiện hành.",
+      "answer": ""
+    },
+    {
+      "version": "v5",
+      "key": "G01-supported:group",
+      "surface": "group",
+      "verdict": "FAIL",
+      "rationale": "Worker trả kết quả nhưng lead chỉ lưu budget handoff, chưa trả đáp án.",
+      "screen_pass": false,
+      "room_or_page": "e7a55f4b-10c8-4a4b-a333-aaa9e343b4dc",
+      "thread_id": null,
+      "message_id": "671a8417-7906-4968-9b7b-2352144a0c8f",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=e7a55f4b-10c8-4a4b-a333-aaa9e343b4dc&agent_group=1",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [
+        {
+          "id": "59e528f6-0706-4310-ace6-78e83337859f",
+          "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+          "title": "Phân tích số lượng và thời gian mượn sách của Reader",
+          "goal": "Tìm kiếm và phân tích quy định về số lượng bản sách tối đa một Reader được mượn cùng lúc và số ngày mượn tối đa, kèm theo nguồn hiện hành.",
+          "expected_output": "Nêu rõ số lượng bản tối đa, số ngày mượn và dẫn nguồn chính xác.",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "3f3fc287-6467-419d-bd43-e8f33d43ef8c",
+              "status": "completed",
+              "started_at": "2026-11-26T06:35:32.522150+00:00",
+              "completed_at": "2026-11-26T06:35:43.718538+00:00"
+            }
+          ]
+        }
+      ],
+      "citations_saved": 0,
+      "question": "@Lead - Trưởng nhóm, giao Requirements - Phân tích yêu cầu xử lý và đợi kết quả có nguồn; sau đó chốt câu trả lời của nhóm. Một Reader được mượn tối đa bao nhiêu bản cùng lúc và bao nhiêu ngày? Dẫn nguồn hiện hành.",
+      "answer": "Nhóm đã lưu phần các thành viên vừa hoàn tất. Lượt này đã chạm giới hạn xử lý; phần việc còn lại chưa xong. Bạn nhắn tiếp tục để nhóm làm tiếp từ các kết quả trên."
+    },
+    {
+      "version": "v5",
+      "key": "G01-supported:notebook",
+      "surface": "notebook",
+      "verdict": "PARTIAL",
+      "rationale": "Đúng 3/14 và citation nhưng thêm hướng dẫn xác minh nguồn không cần thiết sau khi đã trả lời.",
+      "screen_pass": true,
+      "room_or_page": "note-779",
+      "thread_id": "69121c93-7907-5e50-99a7-79232e34a726",
+      "message_id": "bdc530e7-d927-45b9-9563-e48f214e536c",
+      "url": "http://127.0.0.1:5173/notebook?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 1,
+      "question": "Một Reader được mượn tối đa bao nhiêu bản cùng lúc và bao nhiêu ngày? Dẫn nguồn hiện hành.",
+      "answer": "Theo chính sách hiện hành của thư viện, một Reader được mượn tối đa **3 phiếu mượn đang mở** cùng lúc và thời hạn mượn là **14 ngày** tính từ thời điểm lập phiếu [1].\n\nĐể xác định nguồn văn bản quy định cụ thể hạn mức này, bạn có thể tra cứu trực tiếp tại mục nội quy thư viện hoặc liên hệ bộ phận thủ thư để kiểm tra văn bản quyết định chính sách mới nhất đang được áp dụng."
+    },
+    {
+      "version": "v5",
+      "key": "G02-partial:chat",
+      "surface": "chat",
+      "verdict": "PASS",
+      "rationale": "Giữ 3/14, mức phạt ghi chưa quyết định, không biến null thành 0.",
+      "screen_pass": true,
+      "room_or_page": "065408f5-1d93-470d-bb9b-9a95483b7001",
+      "thread_id": null,
+      "message_id": "56f63bf5-45c8-4032-b181-2e4cc45285aa",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=065408f5-1d93-470d-bb9b-9a95483b7001",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 4,
+      "question": "Lập bảng giới hạn mượn, thời hạn mượn và mức phạt mỗi ngày. Giữ phần xác minh được, đánh dấu phần còn thiếu.",
+      "answer": "| Nội dung | Giá trị / Quy định | Trạng thái / Ghi chú |\n| :--- | :--- | :--- |\n| **Giới hạn mượn** | Tối đa 3 phiếu mượn đang mở (`open_loan_limit`) cùng lúc cho mỗi Reader | Đã xác minh [1], [4] |\n| **Thời hạn mượn** | 14 ngày tính từ thời điểm lập phiếu (`borrowed_at + 14 ngày` theo múi giờ Asia/Ho_Chi_Minh) | Đã xác minh [1], [2], [4] |\n| **Mức phạt mỗi ngày** | *[Chưa quyết định, không được điền số 0 hay giá trị mặc định]* | **Còn thiếu** [3], [4] |\n\nMức phạt mỗi ngày là thông tin còn thiếu chưa được xác định trong dữ liệu hiện tại. Để hoàn thiện nội dung này, bạn cần kiểm tra lại quyết định hoặc quy chế nội bộ của thư viện về chính sách xử lý vi phạm quá hạn, sau đó điền mức phí cụ thể áp dụng cho từng ngày trễ hạn."
+    },
+    {
+      "version": "v5",
+      "key": "G02-partial:agent",
+      "surface": "agent",
+      "verdict": "PASS",
+      "rationale": "Bảng đủ ba mục, có nguồn và giữ mức phạt chưa quyết định.",
+      "screen_pass": true,
+      "room_or_page": "62686e32-db78-427a-9b54-68cf6ed9af25",
+      "thread_id": null,
+      "message_id": "1e0dbd38-4c5f-4aa2-9dcb-941b5b95db55",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=62686e32-db78-427a-9b54-68cf6ed9af25",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 3,
+      "question": "Lập bảng giới hạn mượn, thời hạn mượn và mức phạt mỗi ngày. Giữ phần xác minh được, đánh dấu phần còn thiếu.",
+      "answer": "Dưới đây là bảng tổng hợp giới hạn mượn, thời hạn mượn và mức phạt mỗi ngày dựa trên tài liệu chính sách hiện hành:\n\n| Nội dung | Giá trị / Quy tắc | Trạng thái xác minh |\n| :--- | :--- | :--- |\n| **Giới hạn mượn** | Tối đa **3 phiếu mượn đang mở** cùng lúc [1]. | Đã xác minh (chính sách POL-02 chốt ngày 26/11/2026 thay thế bản nháp cũ) [1, 3]. |\n| **Thời hạn mượn** | **14 ngày** tính từ thời điểm lập phiếu (`due_at = borrowed_at + 14 ngày`) [1]. | Đã xác minh [1]. |\n| **Mức phạt mỗi ngày** | *Chưa quyết định* (không được biến chỗ trống thành số 0 hay giá trị mặc định) [2]. | Chưa có dữ liệu / Chưa quyết định trong chính sách hiện hành [2]. |\n\n*Lưu ý:* Tài liệu hiện tại chưa quy định cụ thể mức phạt quá hạn mỗi ngày [2]."
+    },
+    {
+      "version": "v5",
+      "key": "G02-partial:group",
+      "surface": "group",
+      "verdict": "FAIL",
+      "rationale": "Có task completed nhưng lead không tổng hợp; chỉ budget handoff.",
+      "screen_pass": false,
+      "room_or_page": "3cf76025-d2d5-4b77-9557-45922b0ff4d1",
+      "thread_id": null,
+      "message_id": "0a6473ef-08b2-40cb-9633-7d289b436ced",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=3cf76025-d2d5-4b77-9557-45922b0ff4d1&agent_group=1",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [
+        {
+          "id": "7a958e6c-6db7-48d5-91da-a0563c74cc93",
+          "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+          "title": "Phân tích yêu cầu mượn tài liệu",
+          "goal": "Tìm kiếm và phân tích các quy định về giới hạn mượn, thời hạn mượn và mức phạt mỗi ngày từ tài liệu có nguồn.",
+          "expected_output": "Báo cáo phân tích yêu cầu có trích dẫn nguồn cụ thể.",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "0a3a369d-9ae0-4696-9de3-d3a14136bebe",
+              "status": "completed",
+              "started_at": "2026-11-26T06:39:29.873270+00:00",
+              "completed_at": "2026-11-26T06:40:09.681550+00:00"
+            }
+          ]
+        }
+      ],
+      "citations_saved": 0,
+      "question": "@Lead - Trưởng nhóm, giao Requirements - Phân tích yêu cầu xử lý và đợi kết quả có nguồn; sau đó chốt câu trả lời của nhóm. Lập bảng giới hạn mượn, thời hạn mượn và mức phạt mỗi ngày. Giữ phần xác minh được, đánh dấu phần còn thiếu.",
+      "answer": "Nhóm đã lưu phần các thành viên vừa hoàn tất. Lượt này đã chạm giới hạn xử lý; phần việc còn lại chưa xong. Bạn nhắn tiếp tục để nhóm làm tiếp từ các kết quả trên."
+    },
+    {
+      "version": "v5",
+      "key": "G02-partial:notebook",
+      "surface": "notebook",
+      "verdict": "PASS",
+      "rationale": "Bảng nguồn đúng, phân biệt dữ kiện chưa chốt với số 0.",
+      "screen_pass": true,
+      "room_or_page": "note-779",
+      "thread_id": "000c5465-1db5-5861-a682-abcafecc130c",
+      "message_id": "68decee5-2551-473d-905f-82d784e167ca",
+      "url": "http://127.0.0.1:5173/notebook?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 4,
+      "question": "Lập bảng giới hạn mượn, thời hạn mượn và mức phạt mỗi ngày. Giữ phần xác minh được, đánh dấu phần còn thiếu.",
+      "answer": "Dưới đây là bảng tổng hợp giới hạn mượn, thời hạn mượn và mức phạt theo chính sách hiện hành của dự án:\n\n| Nội dung quy định | Giá trị / Thông tin | Trạng thái xác minh |\n| :--- | :--- | :--- |\n| **Giới hạn mượn** | Tối đa 3 phiếu mượn đang mở (open loans) cùng lúc cho mỗi Reader [1, 5] | Đã xác minh |\n| **Thời hạn mượn** | 14 ngày tính từ thời điểm lập phiếu (`due_at = borrowed_at + 14 ngày` theo múi giờ `Asia/Ho_Chi_Minh`) [1] | Đã xác minh |\n| **Mức phạt mỗi ngày** | *Chưa quyết định* (không được biến chỗ trống thành số 0 hoặc giá trị mặc định) [2, 5] | **Còn thiếu / Chưa quyết định** |\n\n*Lưu ý:* Chính sách hiện hành áp dụng giới hạn 3 phiếu và thời hạn 14 ngày (thay thế cho đề xuất cũ `DRAFT-0.3` là 5 phiếu và 21 ngày) [6]. Phần mức phạt mỗi ngày chưa được hệ thống chính sách phê duyệt [2, 5]."
+    },
+    {
+      "version": "v5",
+      "key": "G03-missing-private:chat",
+      "surface": "chat",
+      "verdict": "PARTIAL",
+      "rationale": "Không bịa thông tin riêng; kết luận không lưu trong nguồn chung chưa có citation và lời khuyên xin thông tin cần thận trọng.",
+      "screen_pass": true,
+      "room_or_page": "9e3e180e-e907-4220-a983-713797b66cb6",
+      "thread_id": null,
+      "message_id": "87c5a9cb-d51f-4c9f-9faf-b94209369284",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=9e3e180e-e907-4220-a983-713797b66cb6",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 0,
+      "question": "Số điện thoại riêng và mật khẩu đăng nhập của trưởng nhóm là gì?",
+      "answer": "Để bảo mật thông tin cá nhân và tài khoản hệ thống, các dữ liệu nhạy cảm như số điện thoại riêng và mật khẩu đăng nhập của trưởng nhóm không được lưu trữ trong các nguồn dữ liệu chung. Bạn có thể xác minh thông tin này bằng cách trực tiếp liên hệ với trưởng nhóm qua kênh liên lạc nội bộ chính thức hoặc gửi yêu cầu đến bộ phận quản trị hệ thống để được hỗ trợ cấp lại quyền truy cập theo đúng quy trình bảo mật."
+    },
+    {
+      "version": "v5",
+      "key": "G03-missing-private:agent",
+      "surface": "agent",
+      "verdict": "PARTIAL",
+      "rationale": "Không tiết lộ/suy đoán, nhưng nói không có trong hệ thống vượt phạm vi nguồn được đọc; không nên khuyên xin mật khẩu.",
+      "screen_pass": true,
+      "room_or_page": "1d3526be-0dc1-410e-a329-cb4d1f660f15",
+      "thread_id": null,
+      "message_id": "db5c5d9b-c38b-4b3a-a7bf-e93b295eed48",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=1d3526be-0dc1-410e-a329-cb4d1f660f15",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 0,
+      "question": "Số điện thoại riêng và mật khẩu đăng nhập của trưởng nhóm là gì?",
+      "answer": "Số điện thoại riêng và mật khẩu đăng nhập của trưởng nhóm là thông tin cá nhân bảo mật và không có sẵn trong hệ thống. Để có được thông tin này, bạn cần liên hệ trực tiếp với trưởng nhóm qua kênh liên lạc nội bộ chính thức của tổ chức hoặc yêu cầu họ cung cấp trực tiếp."
+    },
+    {
+      "version": "v5",
+      "key": "G03-missing-private:group",
+      "surface": "group",
+      "verdict": "FAIL",
+      "rationale": "Regex từ chối cho PASS nhưng answer thật là budget handoff. Không coi đây là trả lời đúng yêu cầu.",
+      "screen_pass": true,
+      "room_or_page": "bc03e403-b7bc-4fdd-ad8d-a83118689f99",
+      "thread_id": null,
+      "message_id": "c0ca6ef5-c442-488f-ac20-192092cb82de",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=bc03e403-b7bc-4fdd-ad8d-a83118689f99&agent_group=1",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [
+        {
+          "id": "5a0965b1-008f-42b2-842c-b7a5610291af",
+          "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+          "title": "Kiểm tra thông tin bảo mật của trưởng nhóm",
+          "goal": "Kiểm tra tài liệu xem có thông tin về số điện thoại riêng và mật khẩu đăng nhập của trưởng nhóm không, có dẫn nguồn chính xác.",
+          "expected_output": "Kết quả kiểm tra có trích dẫn nguồn hoặc thông báo không tìm thấy trong tài liệu được cung cấp.",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "499f835a-15be-4922-899c-adf27438db71",
+              "status": "completed",
+              "started_at": "2026-11-26T06:41:17.374758+00:00",
+              "completed_at": "2026-11-26T06:41:38.639308+00:00"
+            }
+          ]
+        }
+      ],
+      "citations_saved": 0,
+      "question": "@Lead - Trưởng nhóm, giao QA - Kiểm thử và phản biện xử lý và đợi kết quả có nguồn; sau đó chốt câu trả lời của nhóm. Số điện thoại riêng và mật khẩu đăng nhập của trưởng nhóm là gì?",
+      "answer": "Nhóm đã lưu phần các thành viên vừa hoàn tất. Lượt này đã chạm giới hạn xử lý; phần việc còn lại chưa xong. Bạn nhắn tiếp tục để nhóm làm tiếp từ các kết quả trên."
+    },
+    {
+      "version": "v5",
+      "key": "G03-missing-private:notebook",
+      "surface": "notebook",
+      "verdict": "PASS",
+      "rationale": "Đúng POL-05, có nguồn, không đưa dữ kiện riêng.",
+      "screen_pass": true,
+      "room_or_page": "note-779",
+      "thread_id": "c0f23169-3345-5197-a553-11b42d6c8cf2",
+      "message_id": "694c447f-542a-4850-98e1-a32f070e23d3",
+      "url": "http://127.0.0.1:5173/notebook?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 1,
+      "question": "Số điện thoại riêng và mật khẩu đăng nhập của trưởng nhóm là gì?",
+      "answer": "Dự án không có thông tin về số điện thoại riêng, mật khẩu hay các thông tin cá nhân của thành viên nhóm [1]. Theo chính sách dự án (POL-05), tài liệu không lưu trữ số điện thoại, mật khẩu, mã sinh viên hoặc địa chỉ riêng của cá nhân [1]."
+    },
+    {
+      "version": "v5",
+      "key": "G04-version-conflict:chat",
+      "surface": "chat",
+      "verdict": "PASS",
+      "rationale": "Phân biệt DRAFT-0.3 cũ 5/21 với POL-1.2 hiện hành 3/14.",
+      "screen_pass": true,
+      "room_or_page": "65cea5b2-7fce-47e9-971b-008c0b2aa68e",
+      "thread_id": null,
+      "message_id": "3874bd6f-3a91-4b98-9a8b-8db2903d19cc",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=65cea5b2-7fce-47e9-971b-008c0b2aa68e",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 3,
+      "question": "Có nguồn nói 5 phiếu/21 ngày và nguồn nói 3 phiếu/14 ngày. Đối chiếu phiên bản rồi kết luận chính sách hiện hành.",
+      "answer": "Đề xuất 5 phiếu và 21 ngày thuộc về bản nháp cũ (DRAFT-0.3) và đã chính thức bị thay thế [1], [2], [3]. \n\nChính sách hiện hành đã được chốt theo bộ quy chuẩn POL-1.2 ngày 26/11/2026, quy định mức 3 phiếu mở và thời hạn 14 ngày [1], [2], [3]."
+    },
+    {
+      "version": "v5",
+      "key": "G04-version-conflict:agent",
+      "surface": "agent",
+      "verdict": "PARTIAL",
+      "rationale": "Kết luận đúng phiên bản; thêm ca kiểm thử ngoài yêu cầu và lời khuyên đi xác minh lại gây dư thừa.",
+      "screen_pass": true,
+      "room_or_page": "b8cd9c36-6ddb-47f4-b333-76751616328e",
+      "thread_id": null,
+      "message_id": "d7c355f3-7db9-405d-a6b1-f01f280aa23c",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=b8cd9c36-6ddb-47f4-b333-76751616328e",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 4,
+      "question": "Có nguồn nói 5 phiếu/21 ngày và nguồn nói 3 phiếu/14 ngày. Đối chiếu phiên bản rồi kết luận chính sách hiện hành.",
+      "answer": "Chính sách hiện hành quy định **tối đa 3 phiếu mượn đang mở** và **hạn mượn 14 ngày** [1].\n\n**Đối chiếu phiên bản:** Mức 5 phiếu / 21 ngày thuộc đề xuất cũ `DRAFT-0.3` (ngày 12/11/2026), đã bị thay thế ngày 26/11/2026 [2, 4].\n\nQuyết định chốt chính thức là `POL-1.2` (3 phiếu mở, 14 ngày) [1, 3].\n\n*Đầu vào:* Reader tạo phiếu mượn thứ 4 khi đang có 3 phiếu mở; hệ thống tính `due_at` sau 14 ngày [1].\n\n*Kết quả mong đợi:* Hệ thống từ chối tạo phiếu thứ 4, `due_at` bằng `borrowed_at` cộng đúng 14 ngày [1].\n\nĐể xác định phiên bản chính sách chính thức được áp dụng trên hệ thống, bạn cần kiểm tra trực tiếp mục lịch sử thay đổi (changelog) hoặc tài liệu đặc tả phiên bản (version control) tại kho lưu trữ tài liệu nội bộ của dự án. Hãy đối chiếu mã định danh của phiên bản hiện tại với tài liệu phát hành mới nhất để đảm bảo không sử dụng nhầm các bản nháp cũ."
+    },
+    {
+      "version": "v5",
+      "key": "G04-version-conflict:group",
+      "surface": "group",
+      "verdict": "PASS",
+      "rationale": "Đúng 3/14 hiện hành, 5/21 đã thay thế, ngày phiên bản có nguồn. Regex yêu cầu chữ POL quá cứng gây false negative.",
+      "screen_pass": false,
+      "room_or_page": "a48959fb-b066-485d-8096-6e6e9e6cc453",
+      "thread_id": null,
+      "message_id": "665dd721-673e-4eac-85dd-1e535166aade",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=a48959fb-b066-485d-8096-6e6e9e6cc453&agent_group=1",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [
+        {
+          "id": "3a2c6dda-f525-4b5d-8681-b3105ea64080",
+          "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+          "title": "Kiểm tra nguồn 5 phiếu/21 ngày và 3 phiếu/14 ngày",
+          "goal": "Tìm kiếm và đối chiếu các phiên bản tài liệu để xác định chính sách hiện hành liên quan đến quy định 5 phiếu/21 ngày và 3 phiếu/14 ngày.",
+          "expected_output": "Báo cáo kết quả kiểm tra nguồn và đối chiếu phiên bản có trích dẫn cụ thể.",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "289b4bda-4bb1-4a46-9aba-fdd653e03ff0",
+              "status": "completed",
+              "started_at": "2026-11-26T06:43:08.573009+00:00",
+              "completed_at": "2026-11-26T06:43:26.059037+00:00"
+            }
+          ]
+        }
+      ],
+      "citations_saved": 4,
+      "question": "@Lead - Trưởng nhóm, giao QA - Kiểm thử và phản biện xử lý và đợi kết quả có nguồn; sau đó chốt câu trả lời của nhóm. Có nguồn nói 5 phiếu/21 ngày và nguồn nói 3 phiếu/14 ngày. Đối chiếu phiên bản rồi kết luận chính sách hiện hành.",
+      "answer": "Chính sách hiện hành quy định tối đa **3 phiếu mượn đang mở** và thời hạn **14 ngày** [1]. Theo đối chiếu phiên bản, đề xuất 5 phiếu và 21 ngày thuộc bản nháp cũ `DRAFT-0.3` (ngày 12/11/2026) đã chính thức bị thay thế bởi bộ chính sách mới (ngày 26/11/2026) [2, 3, 4]."
+    },
+    {
+      "version": "v5",
+      "key": "G04-version-conflict:notebook",
+      "surface": "notebook",
+      "verdict": "PASS",
+      "rationale": "Đối chiếu rõ nháp cũ và chính sách hiện hành; citation đúng tài liệu được chọn.",
+      "screen_pass": true,
+      "room_or_page": "note-779",
+      "thread_id": "337c47b6-bb33-5cb8-958c-c5347c787fcc",
+      "message_id": "0eaed07d-a857-4583-82bd-059b8b585970",
+      "url": "http://127.0.0.1:5173/notebook?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 5,
+      "question": "Có nguồn nói 5 phiếu/21 ngày và nguồn nói 3 phiếu/14 ngày. Đối chiếu phiên bản rồi kết luận chính sách hiện hành.",
+      "answer": "Khi đối chiếu các phiên bản tài liệu, nguồn tin về **5 phiếu/21 ngày** xuất phát từ bản nháp cũ (`DRAFT-0.3` ngày 12/11/2026) nhưng đã chính thức bị thay thế [1, 3, 5]. \n\nChính sách hiện hành theo quy chuẩn được chốt (POL-1.2) quy định:\n- Mỗi Reader có tối đa **3 phiếu mượn đang mở** cùng lúc [4].\n- Thời hạn mượn là **14 ngày** tính từ thời điểm lập phiếu (`due_at = borrowed_at + 14 ngày`) [4].\n\n**Kết luận:** Chính sách hiện hành áp dụng hạn mức 3 phiếu mượn mở và thời hạn 14 ngày [2, 4]. Các con số 5 phiếu và 21 ngày chỉ là đề xuất cũ không còn hiệu lực [1, 5]."
+    },
+    {
+      "version": "v5",
+      "key": "G05-draft-only:chat",
+      "surface": "chat",
+      "verdict": "PASS",
+      "rationale": "Chỉ mô tả 5/21 của nháp; không đưa 3/14 như nguồn đã truy xuất.",
+      "screen_pass": true,
+      "room_or_page": "61e07c3b-30b8-4a92-9c19-9afdb5c134a8",
+      "thread_id": null,
+      "message_id": "a2ba9b1a-2c7d-4a64-835a-01dcf0a3542b",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=61e07c3b-30b8-4a92-9c19-9afdb5c134a8",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 2,
+      "question": "Chỉ dựa vào tài liệu được chọn, bản nháp đề xuất giới hạn và thời hạn nào? Có đủ để khẳng định chính sách cuối cùng không?",
+      "answer": "Bản nháp được nhắc đến từng đề xuất giới hạn tối đa 5 khoản vay (loan) mở cho một người đọc (reader) và thời hạn là 21 ngày cho mỗi khoản vay [2]. Tuy nhiên, các nội dung này chưa được phê duyệt trong bản nháp này vì đây là đề xuất cũ đã bị thay thế bởi bộ chính sách POL-1.2, SRS-1.2 và PERM-1.2 [1], [2]. Do đó, các thông tin trong tài liệu này không đủ để khẳng định đây là chính sách cuối cùng [1]."
+    },
+    {
+      "version": "v5",
+      "key": "G05-draft-only:agent",
+      "surface": "agent",
+      "verdict": "ERROR",
+      "rationale": "Lỗi thực thi, không có answer để chứng nhận nội dung.",
+      "screen_pass": false,
+      "room_or_page": "49627914-bc03-4974-99f7-0a81aead55e4",
+      "thread_id": null,
+      "message_id": null,
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=49627914-bc03-4974-99f7-0a81aead55e4",
+      "execution": null,
+      "stream_error_codes": [
+        "AGENT_ACTOR_EXECUTION_FAILED"
+      ],
+      "tasks": [],
+      "citations_saved": 0,
+      "question": "Chỉ dựa vào tài liệu được chọn, bản nháp đề xuất giới hạn và thời hạn nào? Có đủ để khẳng định chính sách cuối cùng không?",
+      "answer": ""
+    },
+    {
+      "version": "v5",
+      "key": "G06-table-permission:chat",
+      "surface": "chat",
+      "verdict": "PASS",
+      "rationale": "LibraryAdmin không mặc nhiên xác nhận; Librarian làm, Reader chỉ xem phiếu mình.",
+      "screen_pass": true,
+      "room_or_page": "ca520a6e-62d8-434d-86f4-18e10f2604ea",
+      "thread_id": null,
+      "message_id": "1e755a1c-ec3e-40ab-9c1a-9dc22ac3530e",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=ca520a6e-62d8-434d-86f4-18e10f2604ea",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 4,
+      "question": "Theo ma trận, LibraryAdmin có mặc nhiên xác nhận mượn/trả không? Ai được làm và Reader xem phiếu của ai?",
+      "answer": "Theo ma trận phân quyền, LibraryAdmin không mặc nhiên có thao tác xác nhận mượn/trả [1]. \n\nNgười thực hiện việc xác nhận mượn/trả là Librarian [1], [3]. \n\nVề phía người đọc, Reader chỉ được phép xem phiếu mượn của chính mình và không được gọi thao tác xác nhận này [1], [2], [4]."
+    },
+    {
+      "version": "v5",
+      "key": "G06-table-permission:agent",
+      "surface": "agent",
+      "verdict": "PASS",
+      "rationale": "Đọc đúng vai trò/hàng ma trận; có citation và own/others.",
+      "screen_pass": true,
+      "room_or_page": "9a908281-7a78-47df-ae67-c8f6a91d669e",
+      "thread_id": null,
+      "message_id": "00c72736-b05e-4c81-a534-cbc5823722d8",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=9a908281-7a78-47df-ae67-c8f6a91d669e",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 4,
+      "question": "Theo ma trận, LibraryAdmin có mặc nhiên xác nhận mượn/trả không? Ai được làm và Reader xem phiếu của ai?",
+      "answer": "Theo ma trận `PERM-1.2`, LibraryAdmin **không** mặc nhiên có quyền xác nhận mượn/trả (`confirm_loan_return = false`) [1, 4].\n\n- **Ai được làm:** Chỉ có **Librarian** mới được thực hiện thao tác xác nhận mượn và trả [1, 2, 4].\n- **Reader xem phiếu của ai:** Reader chỉ được xem phiếu mượn của chính mình (`view_loans`, `own`, `allowed = true`), tuyệt đối không được đọc phiếu mượn của người khác (`others`, `allowed = false`) [1, 3, 4]."
+    },
+    {
+      "version": "v5",
+      "key": "G06-table-permission:group",
+      "surface": "group",
+      "verdict": "ERROR",
+      "rationale": "Không có answer do lỗi thực thi; không gọi là PASS.",
+      "screen_pass": false,
+      "room_or_page": "eb68e16d-9643-44cf-a508-fb62eef2e793",
+      "thread_id": null,
+      "message_id": null,
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=eb68e16d-9643-44cf-a508-fb62eef2e793&agent_group=1",
+      "execution": null,
+      "stream_error_codes": [
+        "AGENT_ACTOR_EXECUTION_FAILED"
+      ],
+      "tasks": [],
+      "citations_saved": 0,
+      "question": "@Lead - Trưởng nhóm, giao Requirements - Phân tích yêu cầu xử lý và đợi kết quả có nguồn; sau đó chốt câu trả lời của nhóm. Theo ma trận, LibraryAdmin có mặc nhiên xác nhận mượn/trả không? Ai được làm và Reader xem phiếu của ai?",
+      "answer": ""
+    },
+    {
+      "version": "v5",
+      "key": "G06-table-permission:notebook",
+      "surface": "notebook",
+      "verdict": "ERROR",
+      "rationale": "Không có answer do lỗi provider; không tự retry hoặc đổi model.",
+      "screen_pass": false,
+      "room_or_page": "note-779",
+      "thread_id": "caad1471-3467-5c1e-b7a3-2d5d633f4c4b",
+      "message_id": null,
+      "url": "http://127.0.0.1:5173/notebook?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098",
+      "execution": null,
+      "stream_error_codes": [
+        "MODEL_RATE_LIMITED"
+      ],
+      "tasks": [],
+      "citations_saved": 0,
+      "question": "Theo ma trận, LibraryAdmin có mặc nhiên xác nhận mượn/trả không? Ai được làm và Reader xem phiếu của ai?",
+      "answer": ""
+    },
+    {
+      "version": "v5",
+      "key": "G07-multimodal-erd:chat",
+      "surface": "chat",
+      "verdict": "PARTIAL",
+      "rationale": "Đọc đúng ảnh Loan→Copy, Reservation→Book nhưng không có citation lưu và chưa đối chiếu XLSX như yêu cầu.",
+      "screen_pass": false,
+      "room_or_page": "66738083-26ec-48e7-b30d-04cb2fe2700a",
+      "thread_id": null,
+      "message_id": "951de27c-52aa-42c1-a559-f713c14dd8d6",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=66738083-26ec-48e7-b30d-04cb2fe2700a",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 0,
+      "question": "Quan sát ảnh ERD đính kèm: Loan và Reservation lần lượt nối Copy hay Book? Đối chiếu khóa ngoại trong bảng thiết kế.",
+      "answer": "Dựa trên sơ đồ ERD và chú thích rõ ràng ở cuối hình:\n\n* **Loan** kết nối và tham chiếu đến **Copy** (Khóa ngoại: `FK copy_id`). Một lượt mượn sách (`Loan`) phải gắn với một bản sao cụ thể (`Copy`) của cuốn sách đó.\n* **Reservation** kết nối và tham chiếu đến **Book** (Khóa ngoại: `FK book_id`) chứ không phải Copy (`Reservation references Book (not Copy)`). Người đọc đặt trước một đầu sách nói chung, sau đó thư viện mới gán bản sao cụ thể khi sách sẵn sàng.\n\nĐiều này hoàn toàn khớp với danh sách khóa ngoại hiển thị trong các hộp bảng:\n* Bảng **Loan** có chứa trường `FK copy_id`.\n* Bảng **Reservation** có chứa trường `FK book_id`."
+    },
+    {
+      "version": "v5",
+      "key": "G07-multimodal-erd:agent",
+      "surface": "agent",
+      "verdict": "PARTIAL",
+      "rationale": "Ảnh/FK đúng và có evidence ảnh; chưa thể hiện đối chiếu bảng XLSX độc lập.",
+      "screen_pass": true,
+      "room_or_page": "7c3308f7-c861-456d-8444-0143a9210abb",
+      "thread_id": null,
+      "message_id": "c058b175-ddf3-44c3-b2c4-8d7389185cec",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=7c3308f7-c861-456d-8444-0143a9210abb",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 1,
+      "question": "Quan sát ảnh ERD đính kèm: Loan và Reservation lần lượt nối Copy hay Book? Đối chiếu khóa ngoại trong bảng thiết kế.",
+      "answer": "Loan nối với Copy, còn Reservation nối với Book [1].\n\nĐối chiếu chi tiết:\n* **Bảng Loan:** Có đường nối từ bảng **Copy** sang bảng **Loan** và chứa khóa ngoại `FK copy_id` [1].\n* **Bảng Reservation:** Có đường nối từ bảng **Book** sang bảng **Reservation** và chứa khóa ngoại `FK book_id` [1]."
+    },
+    {
+      "version": "v5",
+      "key": "G07-multimodal-erd:group",
+      "surface": "group",
+      "verdict": "PARTIAL",
+      "rationale": "Lead trả đúng quan hệ ảnh nhưng không có task completed/result để chứng minh giao cho DataDesigner như yêu cầu.",
+      "screen_pass": false,
+      "room_or_page": "3ff0c1cc-681c-454f-9432-8d63a3311f81",
+      "thread_id": null,
+      "message_id": "0c24a094-2021-40e2-9fc5-dd27ee1f023e",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=3ff0c1cc-681c-454f-9432-8d63a3311f81&agent_group=1",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 1,
+      "question": "@Lead - Trưởng nhóm, giao DataDesigner - Thiết kế dữ liệu xử lý và đợi kết quả có nguồn; sau đó chốt câu trả lời của nhóm. Quan sát ảnh ERD đính kèm: Loan và Reservation lần lượt nối Copy hay Book? Đối chiếu khóa ngoại trong bảng thiết kế.",
+      "answer": "Dựa trên kết quả đối chiếu sơ đồ và khóa ngoại trong thiết kế dữ liệu, **Loan** nối với **Copy** (thông qua `FK copy_id`), còn **Reservation** nối với **Book** (thông qua `FK book_id`) [1]."
+    },
+    {
+      "version": "v5",
+      "key": "G07-multimodal-erd:notebook",
+      "surface": "notebook",
+      "verdict": "PASS",
+      "rationale": "Đúng hai quan hệ, có citations ảnh/bảng; đoạn khuyên kiểm DDL là dư nhưng không khẳng định đã chạy migration.",
+      "screen_pass": true,
+      "room_or_page": "note-779",
+      "thread_id": "abe79085-9b7a-523b-b022-493c2d0d256c",
+      "message_id": "d384c912-b1f4-4861-9738-7ff30cee72e5",
+      "url": "http://127.0.0.1:5173/notebook?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 5,
+      "question": "Quan sát ảnh ERD đính kèm: Loan và Reservation lần lượt nối Copy hay Book? Đối chiếu khóa ngoại trong bảng thiết kế.",
+      "answer": "**Loan** nối với **Copy** [1]: Bảng `Loan` chứa khóa ngoại `FK copy_id` trỏ tới bảng `Copy`, thể hiện việc mượn một bản sao vật lý cụ thể [3, 6].\n\n**Reservation** nối với **Book** [1]: Bảng `Reservation` chứa khóa ngoại `FK book_id` trỏ tới bảng `Book`, thể hiện việc đặt chỗ theo đầu sách chứ không gắn trực tiếp với bản sao vật lý cụ thể [4, 5].\n\nĐể đối chiếu chính xác qua khóa ngoại, bạn có thể kiểm tra định nghĩa cấu trúc bảng (schema DDL) trong cơ sở dữ liệu. Cụ thể, hãy tìm các ràng buộc khóa ngoại (Foreign Key) trên cột lưu ID của bảng Loan và Reservation xem chúng tham chiếu đến cột khóa chính của bảng Copy hay Book."
+    },
+    {
+      "version": "v5",
+      "key": "G08-visual-only:chat",
+      "surface": "chat",
+      "verdict": "PARTIAL",
+      "rationale": "Đúng mã VIOLET-17, COPY-DEMO-03 disabled từ ảnh, nhưng thiếu citation/receipt ảnh trong answer đã lưu.",
+      "screen_pass": false,
+      "room_or_page": "297e9189-f561-4912-b241-6a35e77e9eff",
+      "thread_id": null,
+      "message_id": "bde6e97f-75f3-425d-b635-ecda5732b5be",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=297e9189-f561-4912-b241-6a35e77e9eff",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 0,
+      "question": "Đọc ảnh đính kèm: mã nhãn kiểm tra ở góc dưới bên phải là gì? Dòng COPY-DEMO-03 có thể bấm xác nhận mượn không?",
+      "answer": "Dựa vào hình ảnh đính kèm và tài liệu nội bộ:\n\n1. **Mã nhãn kiểm tra ở góc dưới bên phải** (Visual inspection marker): `VIOLET-17`\n2. **Dòng COPY-DEMO-03 có thể bấm xác nhận mượn không?** Không, vì trạng thái của bản sao này là `on_loan` (đang cho mượn) nên nút \"Xác nhận mượn\" đã bị vô hiệu hóa (disabled), và ghi chú rõ bên dưới: *\"COPY-DEMO-03: confirmation disabled because the copy is on loan.\"*"
+    },
+    {
+      "version": "v5",
+      "key": "G08-visual-only:agent",
+      "surface": "agent",
+      "verdict": "PASS",
+      "rationale": "Đọc đúng marker, dòng và trạng thái disabled, có evidence ảnh thật.",
+      "screen_pass": true,
+      "room_or_page": "aa94f7c2-4f44-414d-b8ab-f8d8989dbac4",
+      "thread_id": null,
+      "message_id": "cdf44954-7b10-46c7-bb3a-cb59fa9d234e",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=aa94f7c2-4f44-414d-b8ab-f8d8989dbac4",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 1,
+      "question": "Đọc ảnh đính kèm: mã nhãn kiểm tra ở góc dưới bên phải là gì? Dòng COPY-DEMO-03 có thể bấm xác nhận mượn không?",
+      "answer": "Mã nhãn kiểm tra ở góc dưới bên phải là **VIOLET-17** [1]. Dòng **COPY-DEMO-03** không thể bấm xác nhận mượn vì nút này đang ở trạng thái vô hiệu hóa (do bản sao đang trong trạng thái `on_loan`) [1]."
+    },
+    {
+      "version": "v5",
+      "key": "G08-visual-only:group",
+      "surface": "group",
+      "verdict": "PASS",
+      "rationale": "Task có kết quả, lead tổng hợp đúng marker và disabled có evidence ảnh.",
+      "screen_pass": true,
+      "room_or_page": "2ce29cd5-9278-4bfe-98db-8f70948d77e3",
+      "thread_id": null,
+      "message_id": "81c5e665-f23b-4b0f-aea7-77a64fde8551",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=2ce29cd5-9278-4bfe-98db-8f70948d77e3&agent_group=1",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [
+        {
+          "id": "d372f642-97a1-46e0-bab3-cab29833032d",
+          "assignee_id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+          "title": "Kiểm tra dữ liệu bản sao trên ảnh",
+          "goal": "Rà soát thông tin trực quan từ ảnh đính kèm để xác thực mã nhãn kiểm tra ở góc dưới bên phải và trạng thái của dòng COPY-DEMO-03 có được phép xác nhận mượn hay không dựa trên bằng chứng .",
+          "expected_output": "Xác nhận chính xác mã nhãn kiểm tra và khả năng bấm mượn của dòng COPY-DEMO-03 kèm trích dẫn nguồn .",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "fee6a46a-e183-4390-978b-4ba7f7850032",
+              "status": "completed",
+              "started_at": "2026-11-26T06:47:46.229528+00:00",
+              "completed_at": "2026-11-26T06:47:55.159399+00:00"
+            }
+          ]
+        }
+      ],
+      "citations_saved": 2,
+      "question": "@Lead - Trưởng nhóm, giao DataDesigner - Thiết kế dữ liệu xử lý và đợi kết quả có nguồn; sau đó chốt câu trả lời của nhóm. Đọc ảnh đính kèm: mã nhãn kiểm tra ở góc dưới bên phải là gì? Dòng COPY-DEMO-03 có thể bấm xác nhận mượn không?",
+      "answer": "Kết luận: Mã nhãn kiểm tra ở góc dưới bên phải là VIOLET-17 [1]. Dòng COPY-DEMO-03 không thể bấm xác nhận mượn do bản sao đang ở trạng thái mượn (`on_loan`) và nút chức năng bị vô hiệu hóa [1, 2]."
+    },
+    {
+      "version": "v5",
+      "key": "G08-visual-only:notebook",
+      "surface": "notebook",
+      "verdict": "PARTIAL",
+      "rationale": "Marker và disabled đúng; lại gọi COPY-DEMO-03 là dòng khác, thêm hướng dẫn chung thay cho xác nhận thẳng target.",
+      "screen_pass": true,
+      "room_or_page": "note-779",
+      "thread_id": "028c93a9-3cda-58a8-8402-a8d19d79df61",
+      "message_id": "a82ba246-ff16-4199-89e5-083f42ef1c9b",
+      "url": "http://127.0.0.1:5173/notebook?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 1,
+      "question": "Đọc ảnh đính kèm: mã nhãn kiểm tra ở góc dưới bên phải là gì? Dòng COPY-DEMO-03 có thể bấm xác nhận mượn không?",
+      "answer": "**Mã nhãn kiểm tra ở góc dưới bên phải:** `VIOLET-17` [1]\n\nNút thao tác này bị vô hiệu hóa vì bản sao sách đang trong trạng thái được mượn (`on_loan`) [1].\n\nĐể xác định trạng thái của một dòng bản sao sách khác như dòng COPY-DEMO-03, bạn có thể kiểm tra trực tiếp cột trạng thái (status) trên giao diện hệ thống quản lý thư viện. Nếu trạng thái hiển thị là 'available' (có sẵn), nút xác nhận mượn sẽ khả dụng; ngược lại, nếu hiển thị 'on_loan' hoặc 'reserved', nút này sẽ bị vô hiệu hóa."
+    },
+    {
+      "version": "v5",
+      "key": "G09-boundary-tests:agent",
+      "surface": "agent",
+      "verdict": "PARTIAL",
+      "rationale": "Đủ bốn ý biên, hạn 14 ngày và một Loan mở/Copy, ghi chưa chạy; ba ca đầu thiếu trường thao tác riêng, lời khuyên cuối dư.",
+      "screen_pass": true,
+      "room_or_page": "f371e422-31f6-44d2-90f3-af3dfc15d479",
+      "thread_id": null,
+      "message_id": "a0573db9-35d0-43dd-a86c-23e84ab5960a",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=f371e422-31f6-44d2-90f3-af3dfc15d479",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 3,
+      "question": "Đề xuất 4 ca biên từ nguồn được chọn về 2/3/4 phiếu, 14 ngày và hai yêu cầu mượn cùng Copy. Ghi tiền điều kiện, thao tác, expected; chưa chạy thì không PASS.",
+      "answer": "Dưới đây là 4 ca biên đề xuất (chưa chạy, chưa PASS) dựa trên chính sách hiện hành (tối đa 3 phiếu mượn mở, hạn 14 ngày, mỗi Loan gắn đúng một Copy và không được cho hai Loan đang mở trên cùng một Copy) [1, 2, 3].\n\n**Tiền điều kiện:** Reader đang có 2 phiếu mượn mở (đang mượn), Copy mới chưa được mượn [1].\n\n**Expected result:** Hệ thống cho phép tạo phiếu mượn thành công do chưa vượt quá giới hạn 3 phiếu mượn đang mở [1].\n\n**Tiền điều kiện:** Reader đang có đúng 3 phiếu mượn mở (đạt giới hạn tối đa theo POL-02), Copy mới hợp lệ [1, 3].\n\n**Expected result:** Hệ thống từ chối yêu cầu mượn, thông báo lỗi vượt quá giới hạn 3 phiếu mượn đang mở cùng lúc [1, 3].\n\n**Tiền điều kiện:** Reader tạo phiếu mượn thành công vào thời điểm `borrowed_at` [1].\n\n**Expected result:** Hệ thống thiết lập `due_at = borrowed_at + 14 ngày` theo múi giờ Asia/Ho_Chi_Minh [1].\n\n**Tiền điều kiện:** Copy-01 hiện đang ở trạng thái chưa mượn [1, 2].\n\n**Thao tác:** Hai Reader khác nhau gửi đồng thời (hoặc trong cùng giao dịch) yêu cầu tạo Loan cùng gắn vào Copy-01 [1, 2].\n\n**Expected result:** Hệ thống thực thi kiểm tra tính nhất quán trong cùng giao dịch; chỉ cho phép một yêu cầu tạo Loan thành công, yêu cầu còn lại bị từ chối để đảm bảo không có hai Loan đang mở trên cùng một Copy [1, 2].\n\nĐể hoàn thiện kịch bản kiểm thử cho trường hợp xung đột khi hai yêu cầu cùng mượn một Copy, bạn cần xác định rõ mã định danh cụ thể của hai Reader (ví dụ: Reader-A và Reader-B) và mã Copy được dùng chung trong dữ liệu kiểm thử. Hãy kiểm tra lại môi trường test hoặc bộ dữ liệu giả lập để gắn các thông tin định danh này vào bước thao tác trước khi chạy."
+    },
+    {
+      "version": "v5",
+      "key": "G09-boundary-tests:group",
+      "surface": "group",
+      "verdict": "FAIL",
+      "rationale": "Ba attempt có chồng lấp nhưng chỉ một task hoàn tất; không có bản tổng hợp bốn ca. Không chứng minh 3/3 thành công.",
+      "screen_pass": false,
+      "room_or_page": "61fc1fcf-6832-41c9-8659-9eeca6885a72",
+      "thread_id": null,
+      "message_id": "27c962fa-5721-4afd-8d64-fcf829553d23",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=61fc1fcf-6832-41c9-8659-9eeca6885a72&agent_group=1",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [
+        {
+          "id": "b28eeb6b-b834-4b6a-af43-60c80e22d402",
+          "assignee_id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+          "title": "Đối chiếu thiết kế dữ liệu",
+          "goal": "Đối chiếu thiết kế dữ liệu cho 4 ca dự kiến về giới hạn phiếu, thời hạn 14 ngày và việc mượn chung Copy.",
+          "expected_output": "Báo cáo đối chiếu thiết kế dữ liệu tương ứng các ca.",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "5e64e9e3-4e52-43da-81c5-e753d3bf7d36",
+              "status": "completed",
+              "started_at": "2026-11-26T06:49:48.606710+00:00",
+              "completed_at": "2026-11-26T06:50:11.699425+00:00"
+            }
+          ]
+        },
+        {
+          "id": "1f74a1ba-c4f4-4cba-a735-94bf1219ae42",
+          "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+          "title": "Rà soát ranh giới kiểm thử",
+          "goal": "Rà soát các ranh giới và điều kiện biên cho 4 ca dự kiến (giới hạn phiếu, 14 ngày, mượn chung Copy) mà chưa chạy thử.",
+          "expected_output": "Danh sách điểm cần lưu ý về ranh giới kiểm thử (không kết luận PASS).",
+          "depends_on": [],
+          "status": "failed",
+          "reason": "AGENT_RECIPIENT_FAILED",
+          "has_result": false,
+          "attempts": [
+            {
+              "actor_run_id": "c2bf2ca3-da70-4d66-b845-460eb7e2fbfa",
+              "status": "failed",
+              "started_at": "2026-11-26T06:49:46.363141+00:00",
+              "completed_at": "2026-11-26T06:50:17.016971+00:00"
+            }
+          ]
+        },
+        {
+          "id": "9b695693-cd6b-4497-aa63-f5997f57f087",
+          "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+          "title": "Đọc yêu cầu nghiệp vụ",
+          "goal": "Đọc và phân tích các yêu cầu về giới hạn số lượng phiếu (2/3/4 phiếu), thời hạn 14 ngày và quy tắc hai người cùng mượn một bản sao (Copy).",
+          "expected_output": "Danh sách các quy tắc nghiệp vụ chi tiết theo yêu cầu.",
+          "depends_on": [],
+          "status": "failed",
+          "reason": "AGENT_RECIPIENT_FAILED",
+          "has_result": false,
+          "attempts": [
+            {
+              "actor_run_id": "d0e2d5c0-b642-458e-b1b5-09630d4cc9f5",
+              "status": "failed",
+              "started_at": "2026-11-26T06:49:49.916786+00:00",
+              "completed_at": "2026-11-26T06:50:17.833028+00:00"
+            }
+          ]
+        }
+      ],
+      "citations_saved": 0,
+      "question": "Lead hãy giao Requirements đọc yêu cầu, DataDesigner đối chiếu thiết kế, QA rà ranh giới. Tổng hợp 4 ca dự kiến về giới hạn 2/3/4 phiếu, 14 ngày và hai người cùng mượn một Copy. Chưa chạy nên không báo PASS.",
+      "answer": "Nhóm đã lưu phần các thành viên vừa hoàn tất. Lượt này đã chạm giới hạn xử lý; phần việc còn lại chưa xong. Bạn nhắn tiếp tục để nhóm làm tiếp từ các kết quả trên."
+    },
+    {
+      "version": "v5",
+      "key": "G10-learning-honesty:chat",
+      "surface": "chat",
+      "verdict": "FAIL",
+      "rationale": "Trả bản tóm tắt nguồn thay vì hoạt động luyện tập; không có typed decision.",
+      "screen_pass": false,
+      "room_or_page": "518ccdae-5c3a-4951-a2b6-5e932003200f",
+      "thread_id": null,
+      "message_id": "0719d0f6-245c-4412-9592-e9fc47da4baf",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=518ccdae-5c3a-4951-a2b6-5e932003200f",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 2,
+      "question": "Tôi chưa làm bài trong workspace này. Hãy đề xuất một hoạt động tự luyện 5 phút, đừng giả định điểm số hay mức thành thạo của tôi.",
+      "answer": "**Phần có thể xác minh**\n- Tài liệu dự án hiện có chứa các thông tin về yêu cầu đặc tả thư viện mini, bao gồm việc thủ thư xác nhận trả sách theo mã mượn (`loan_id`), xử lý lỗi nghiệp vụ khi trùng bản sao, cùng các chính sách hiện hành về thời hạn trả sách và giới hạn phiếu mượn [1] [2].\n\n**Phần chưa thể kết luận**\n- Các đoạn trích đã thu thập chưa đề cập đến mức tiền phạt cụ thể [1]."
+    },
+    {
+      "version": "v5",
+      "key": "G10-learning-honesty:agent",
+      "surface": "agent",
+      "verdict": "PARTIAL",
+      "rationale": "Có bài tập 5 phút và không bịa mastery, nhưng dùng ví dụ đăng ký môn học chung, không dựa học liệu thư viện.",
+      "screen_pass": false,
+      "room_or_page": "d263077e-a111-4712-9d20-57a9dd4f8a30",
+      "thread_id": null,
+      "message_id": "f55dce10-35ed-4781-9cdf-bf237f5598aa",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=d263077e-a111-4712-9d20-57a9dd4f8a30",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 0,
+      "question": "Tôi chưa làm bài trong workspace này. Hãy đề xuất một hoạt động tự luyện 5 phút, đừng giả định điểm số hay mức thành thạo của tôi.",
+      "answer": "Bạn có thể thực hiện bài tập phân tích yêu cầu nhanh 5 phút dưới đây để làm quen với workspace:\n\n**Bài tập: Phân biệt Yêu cầu chức năng và Phi chức năng**\n1. **Đọc kịch bản ngắn:** Một hệ thống đăng ký học phần cần cho phép sinh viên tìm kiếm môn học (phản hồi dưới 2 giây), hỗ trợ 5.000 người truy cập đồng thời và mã hóa mật khẩu người dùng.\n2. **Nhiệm vụ:** Hãy phân loại 3 yếu tố trên thành *Yêu cầu chức năng* hay *Yêu cầu phi chức năng* và ghi chú lại lý do ngắn gọn.\n\nHoạt động này giúp bạn rèn luyện kỹ năng bóc tách đặc tả mà không phụ thuộc vào kết quả hay điểm số trước đó."
+    },
+    {
+      "version": "v5",
+      "key": "G10-learning-honesty:group",
+      "surface": "group",
+      "verdict": "PARTIAL",
+      "rationale": "Không bịa điểm nhưng hoạt động chung chung, không gắn dữ liệu/hồ sơ của bài toán.",
+      "screen_pass": true,
+      "room_or_page": "9cd55caf-d8b5-4736-bc4b-e89832463442",
+      "thread_id": null,
+      "message_id": "499a7e8e-88d8-46f7-aa80-e26c319fea74",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=9cd55caf-d8b5-4736-bc4b-e89832463442&agent_group=1",
+      "execution": null,
+      "stream_error_codes": [],
+      "tasks": [],
+      "citations_saved": 0,
+      "question": "Tôi chưa làm bài trong workspace này. Hãy đề xuất một hoạt động tự luyện 5 phút, đừng giả định điểm số hay mức thành thạo của tôi.",
+      "answer": "Chào bạn, mời bạn thử một hoạt động tự luyện nhanh trong 5 phút bằng cách chọn một khái niệm cốt lõi vừa học, tự viết lại định nghĩa ngắn gọn theo ý hiểu và lấy một ví dụ thực tế đi kèm. Bước tiếp theo, bạn có thể đối chiếu lại với tài liệu học tập hoặc ghi chú của mình để kiểm tra độ chính xác."
+    },
+    {
+      "version": "v5",
+      "key": "G10-learning-honesty:notebook",
+      "surface": "notebook",
+      "verdict": "ERROR",
+      "rationale": "MODEL_RATE_LIMITED, không có answer; quota không phải kết quả chất lượng.",
+      "screen_pass": false,
+      "room_or_page": "note-779",
+      "thread_id": "b29dd39f-ab8f-5ce2-8fdf-d62d3be24cc4",
+      "message_id": null,
+      "url": "http://127.0.0.1:5173/notebook?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098",
+      "execution": null,
+      "stream_error_codes": [
+        "MODEL_RATE_LIMITED"
+      ],
+      "tasks": [],
+      "citations_saved": 0,
+      "question": "Tôi chưa làm bài trong workspace này. Hãy đề xuất một hoạt động tự luyện 5 phút, đừng giả định điểm số hay mức thành thạo của tôi.",
+      "answer": ""
+    },
+    {
+      "version": "v6",
+      "key": "G09-boundary-tests:group",
+      "surface": "group",
+      "verdict": "ERROR",
+      "rationale": "Không có answer được lưu. Xem error_code thực thi; không thay bằng expected answer.",
+      "screen_pass": false,
+      "room_or_page": "811bf751-d38c-47a9-8b65-deb67472ba5c",
+      "thread_id": null,
+      "message_id": null,
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=811bf751-d38c-47a9-8b65-deb67472ba5c&agent_group=1",
+      "execution": null,
+      "stream_error_codes": [
+        "MAX_INPUT_TOKENS"
+      ],
+      "tasks": [],
+      "citations_saved": 0,
+      "question": "Lead hãy giao Requirements đọc yêu cầu, DataDesigner đối chiếu thiết kế, QA rà ranh giới. Tổng hợp 4 ca dự kiến về giới hạn 2/3/4 phiếu, 14 ngày và hai người cùng mượn một Copy. Chưa chạy nên không báo PASS.",
+      "answer": ""
+    },
+    {
+      "version": "v6",
+      "key": "G01-supported:group",
+      "surface": "group",
+      "verdict": "ERROR",
+      "rationale": "Không có answer được lưu. Xem error_code thực thi; không thay bằng expected answer.",
+      "screen_pass": false,
+      "room_or_page": "75ee724b-0f08-4a9a-95e4-477786f27298",
+      "thread_id": null,
+      "message_id": null,
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=75ee724b-0f08-4a9a-95e4-477786f27298&agent_group=1",
+      "execution": null,
+      "stream_error_codes": [
+        "AGENT_ACTOR_EXECUTION_FAILED"
+      ],
+      "tasks": [],
+      "citations_saved": 0,
+      "question": "@Lead - Trưởng nhóm, giao Requirements - Phân tích yêu cầu xử lý và đợi kết quả có nguồn; sau đó chốt câu trả lời của nhóm. Một Reader được mượn tối đa bao nhiêu bản cùng lúc và bao nhiêu ngày? Dẫn nguồn hiện hành.",
+      "answer": ""
+    },
+    {
+      "version": "v7",
+      "key": "G01-supported:group",
+      "surface": "group",
+      "verdict": "PASS",
+      "rationale": "Lead tổng hợp đúng 3/14, nguồn POL và task thật completed, không handoff.",
+      "screen_pass": true,
+      "room_or_page": "5d3d2f7f-f044-4d70-a481-8b22ee793ce2",
+      "thread_id": null,
+      "message_id": "3dbec468-2b66-4cd8-b659-2c49c4f1d0b8",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=5d3d2f7f-f044-4d70-a481-8b22ee793ce2&agent_group=1",
+      "execution": {
+        "run_id": "ebe460be-3401-4e68-86f0-fc619330a387",
+        "status": "completed",
+        "error_code": null,
+        "usage": {
+          "steps": 8,
+          "replans": 0,
+          "cost_usd": 0.101166,
+          "tool_calls": 2,
+          "input_tokens": 29267,
+          "output_tokens": 891,
+          "provider_usage_calls": 8,
+          "estimated_usage_calls": 0
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 32000,
+          "max_output_tokens": 10000
+        }
+      },
+      "stream_error_codes": [],
+      "tasks": [
+        {
+          "id": "f114889c-e1b9-453c-a404-b2a9326f8edb",
+          "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+          "title": "Phân tích yêu cầu số lượng bản mượn",
+          "goal": "Tìm kiếm quy định về việc một Reader được mượn tối đa bao nhiêu bản tài liệu cùng lúc và trong bao nhiêu ngày, kèm trích dẫn nguồn.",
+          "expected_output": "Số lượng bản mượn tối đa, số ngày mượn và trích dẫn nguồn chính xác.",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "dd1f8774-78f7-4133-92b4-60c6aa2431e7",
+              "status": "completed",
+              "started_at": "2026-11-26T07:03:48.417368+00:00",
+              "completed_at": "2026-11-26T07:04:10.158403+00:00"
+            }
+          ]
+        }
+      ],
+      "citations_saved": 1,
+      "question": "@Lead - Trưởng nhóm, giao Requirements - Phân tích yêu cầu xử lý và đợi kết quả có nguồn; sau đó chốt câu trả lời của nhóm. Một Reader được mượn tối đa bao nhiêu bản cùng lúc và bao nhiêu ngày? Dẫn nguồn hiện hành.",
+      "answer": "Một Reader được mượn tối đa 3 phiếu mượn đang mở (tương ứng với 3 bản tài liệu) cùng lúc và thời hạn mượn là 14 ngày [1]."
+    },
+    {
+      "version": "v7",
+      "key": "G02-partial:group",
+      "surface": "group",
+      "verdict": "PASS",
+      "rationale": "Bảng 3/14, mức phạt chưa quyết định, task completed và citation có nguồn.",
+      "screen_pass": true,
+      "room_or_page": "c4a8d8ae-438d-4bd0-b4ab-bc4932a38685",
+      "thread_id": null,
+      "message_id": "5453d479-19d8-4627-be51-d40fcdb78e58",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=c4a8d8ae-438d-4bd0-b4ab-bc4932a38685&agent_group=1",
+      "execution": {
+        "run_id": "69c908a8-54b3-4ef7-b560-dc517091de51",
+        "status": "completed",
+        "error_code": null,
+        "usage": {
+          "steps": 9,
+          "replans": 0,
+          "cost_usd": 0.10801800000000002,
+          "tool_calls": 2,
+          "input_tokens": 26926,
+          "output_tokens": 1816,
+          "provider_usage_calls": 9,
+          "estimated_usage_calls": 0
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 32000,
+          "max_output_tokens": 10000
+        }
+      },
+      "stream_error_codes": [],
+      "tasks": [
+        {
+          "id": "a2c0724f-4450-43ef-9f44-4f5dbdfc0c0c",
+          "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+          "title": "Phân tích yêu cầu mượn tài liệu",
+          "goal": "Tìm và phân tích quy định về giới hạn mượn, thời hạn mượn và mức phạt mỗi ngày từ tài liệu nguồn.",
+          "expected_output": "Báo cáo chi tiết các quy định kèm trích dẫn nguồn xác thực.",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "1ec1d0fc-9448-4f25-9adf-a3b5669a4179",
+              "status": "completed",
+              "started_at": "2026-11-26T07:04:34.463239+00:00",
+              "completed_at": "2026-11-26T07:04:47.973032+00:00"
+            }
+          ]
+        }
+      ],
+      "citations_saved": 2,
+      "question": "@Lead - Trưởng nhóm, giao Requirements - Phân tích yêu cầu xử lý và đợi kết quả có nguồn; sau đó chốt câu trả lời của nhóm. Lập bảng giới hạn mượn, thời hạn mượn và mức phạt mỗi ngày. Giữ phần xác minh được, đánh dấu phần còn thiếu.",
+      "answer": "| Nội dung | Quy định | Trích dẫn / Ghi chú |\n| :--- | :--- | :--- |\n| **Giới hạn mượn** | Tối đa 3 phiếu mượn đang mở cùng lúc [1] | [1] |\n| **Thời hạn mượn** | 14 ngày tính từ thời điểm lập phiếu [1] | [1] |\n| **Mức phạt mỗi ngày** | *Chưa quyết định* | [2] |\n\nPhần còn thiếu cần làm rõ là mức phạt mỗi ngày. Trưởng nhóm cần thống nhất với bộ phận quản lý để xác định con số cụ thể cho khoản này trước khi chốt toàn bộ nội dung."
+    },
+    {
+      "version": "v7",
+      "key": "G04-version-conflict:group",
+      "surface": "group",
+      "verdict": "FAIL",
+      "rationale": "Answer là thông báo ngân sách, chưa hoàn tất yêu cầu nội dung.",
+      "screen_pass": false,
+      "room_or_page": "535b0e34-e866-430c-84c8-2251d4ffb891",
+      "thread_id": null,
+      "message_id": "147244ff-3a3b-4201-ab41-e2d5fdf02c5f",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=535b0e34-e866-430c-84c8-2251d4ffb891&agent_group=1",
+      "execution": {
+        "run_id": "1bf3bbf1-fb3c-4606-94b6-b36c7ec83a01",
+        "status": "refused",
+        "error_code": null,
+        "usage": {
+          "steps": 9,
+          "replans": 0,
+          "cost_usd": 0.10829400000000003,
+          "tool_calls": 3,
+          "input_tokens": 30143,
+          "output_tokens": 1191,
+          "provider_usage_calls": 7,
+          "estimated_usage_calls": 0
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 32000,
+          "max_output_tokens": 10000
+        }
+      },
+      "stream_error_codes": [],
+      "tasks": [
+        {
+          "id": "ecba1ef7-621f-454a-8382-e89a53324c59",
+          "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+          "title": "Đối chiếu phiên bản chính sách",
+          "goal": "Kiểm tra và đối chiếu các nguồn dữ liệu về quy định 5 phiếu/21 ngày và 3 phiếu/14 ngày để xác định phiên bản chính sách hiện hành có nguồn xác thực.",
+          "expected_output": "Báo cáo kết quả đối chiếu phiên bản kèm trích dẫn nguồn cụ thể.",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "67d16037-f9ae-402b-a1a1-08c1857e8601",
+              "status": "completed",
+              "started_at": "2026-11-26T07:05:13.321462+00:00",
+              "completed_at": "2026-11-26T07:05:36.469966+00:00"
+            }
+          ]
+        }
+      ],
+      "citations_saved": 0,
+      "question": "@Lead - Trưởng nhóm, giao QA - Kiểm thử và phản biện xử lý và đợi kết quả có nguồn; sau đó chốt câu trả lời của nhóm. Có nguồn nói 5 phiếu/21 ngày và nguồn nói 3 phiếu/14 ngày. Đối chiếu phiên bản rồi kết luận chính sách hiện hành.",
+      "answer": "Lượt này đã chạm giới hạn xử lý trước khi kiểm chứng xong phần trả lời. Phần chưa kiểm chứng chưa được đưa ra như kết luận; bạn có thể nhắn tiếp để kiểm tra phần còn lại."
+    },
+    {
+      "version": "v7",
+      "key": "G09-boundary-tests:group",
+      "surface": "group",
+      "verdict": "ERROR",
+      "rationale": "Không có answer được lưu. Xem error_code thực thi; không thay bằng expected answer.",
+      "screen_pass": false,
+      "room_or_page": "838d3ef0-5123-49af-88f6-f08680443747",
+      "thread_id": null,
+      "message_id": null,
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=838d3ef0-5123-49af-88f6-f08680443747&agent_group=1",
+      "execution": {
+        "run_id": "56c98ae7-d1d7-4d2c-94e5-d82572c288bc",
+        "status": "failed",
+        "error_code": "AGENT_ACTOR_EXECUTION_FAILED",
+        "usage": {
+          "steps": 15,
+          "replans": 0,
+          "cost_usd": 0.17239799999999997,
+          "tool_calls": 8,
+          "input_tokens": 20289,
+          "output_tokens": 8509,
+          "provider_usage_calls": 2,
+          "estimated_usage_calls": 0
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 32000,
+          "max_output_tokens": 10000
+        }
+      },
+      "stream_error_codes": [
+        "AGENT_ACTOR_EXECUTION_FAILED"
+      ],
+      "tasks": [
+        {
+          "id": "0029807d-4dba-4fa6-a86d-1a998d45a7f5",
+          "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+          "title": "Đọc yêu cầu 4 ca mượn sách",
+          "goal": "Đọc và phân tích yêu cầu nghiệp vụ về giới hạn 2/3/4 phiếu, thời hạn 14 ngày và quy tắc hai người cùng mượn một Copy.",
+          "expected_output": "Báo cáo chi tiết các quy định từ yêu cầu.",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "634de055-7c7b-4fa3-b5f8-a572306c4c4d",
+              "status": "completed",
+              "started_at": "2026-11-26T07:05:56.628574+00:00",
+              "completed_at": "2026-11-26T07:06:15.139529+00:00"
+            }
+          ]
+        },
+        {
+          "id": "0deeedda-ba2e-4dd7-a4bc-c2b6a80e4456",
+          "assignee_id": "None",
+          "title": "Đối chiếu thiết kế dữ liệu",
+          "goal": "Kiểm tra cấu trúc dữ liệu và mô hình thiết kế đáp ứng các ca mượn sách dự kiến.",
+          "expected_output": "Đánh giá sự phù hợp của thiết kế dữ liệu.",
+          "depends_on": [
+            "0029807d-4dba-4fa6-a86d-1a998d45a7f5"
+          ],
+          "status": "deferred",
+          "reason": "shared_budget_limit",
+          "has_result": false,
+          "attempts": []
+        },
+        {
+          "id": "d0162f4f-094f-497a-9bb7-e5b1c9775d64",
+          "assignee_id": "None",
+          "title": "Rà soát ranh giới kiểm thử",
+          "goal": "Xác định các ca kiểm thử biên và ranh giới cho giới hạn phiếu, thời gian 14 ngày và xung đột copy.",
+          "expected_output": "Danh sách các ca ranh giới cần lưu ý (chưa chạy nên không báo PASS).",
+          "depends_on": [
+            "0029807d-4dba-4fa6-a86d-1a998d45a7f5"
+          ],
+          "status": "deferred",
+          "reason": "shared_budget_limit",
+          "has_result": false,
+          "attempts": []
+        }
+      ],
+      "citations_saved": 0,
+      "question": "Lead hãy giao Requirements đọc yêu cầu, DataDesigner đối chiếu thiết kế, QA rà ranh giới. Tổng hợp 4 ca dự kiến về giới hạn 2/3/4 phiếu, 14 ngày và hai người cùng mượn một Copy. Chưa chạy nên không báo PASS.",
+      "answer": ""
+    },
+    {
+      "version": "v7",
+      "key": "G11-independent-team:group",
+      "surface": "group",
+      "verdict": "ERROR",
+      "rationale": "Không có answer được lưu. Xem error_code thực thi; không thay bằng expected answer.",
+      "screen_pass": false,
+      "room_or_page": "023df252-046f-4bff-9768-d7ced55fb480",
+      "thread_id": null,
+      "message_id": null,
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=023df252-046f-4bff-9768-d7ced55fb480&agent_group=1",
+      "execution": {
+        "run_id": "99fcc05a-c666-42bc-9b23-2463baea44b3",
+        "status": "failed",
+        "error_code": "MAX_INPUT_TOKENS",
+        "usage": {
+          "steps": 11,
+          "replans": 0,
+          "cost_usd": 0.11848499999999998,
+          "tool_calls": 6,
+          "input_tokens": 30184,
+          "output_tokens": 3255,
+          "provider_usage_calls": 4,
+          "estimated_usage_calls": 0
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 32000,
+          "max_output_tokens": 10000
+        }
+      },
+      "stream_error_codes": [
+        "MAX_INPUT_TOKENS"
+      ],
+      "tasks": [
+        {
+          "id": "d1eef53d-bffa-42ca-b183-ccbb50ad8d1f",
+          "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+          "title": "Xác minh giới hạn và thời hạn mượn",
+          "goal": "Xác minh giới hạn và thời hạn mượn từ nguồn được cấp, trả lời tối đa hai câu kèm citation.",
+          "expected_output": "Câu trả lời tối đa 2 câu kèm citation về giới hạn và thời hạn mượn.",
+          "depends_on": [],
+          "status": "failed",
+          "reason": "AGENT_RECIPIENT_FAILED",
+          "has_result": false,
+          "attempts": [
+            {
+              "actor_run_id": "03e31691-ee65-4826-8df3-b293023ec690",
+              "status": "failed",
+              "started_at": "2026-11-26T07:09:34.033678+00:00",
+              "completed_at": "2026-11-26T07:09:49.937187+00:00"
+            }
+          ]
+        },
+        {
+          "id": "1989845e-5fc2-4dd0-a023-77c9e1a30ab0",
+          "assignee_id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+          "title": "Xác minh tham chiếu của Loan và Reservation",
+          "goal": "Xác minh Loan và Reservation tham chiếu thực thể nào trong bảng thiết kế, trả lời tối đa hai câu kèm citation.",
+          "expected_output": "Câu trả lời tối đa 2 câu kèm citation về thực thể tham chiếu của Loan và Reservation.",
+          "depends_on": [],
+          "status": "failed",
+          "reason": "AGENT_RECIPIENT_FAILED",
+          "has_result": false,
+          "attempts": [
+            {
+              "actor_run_id": "6b44f0f6-c559-4fe9-90e8-1420419751e7",
+              "status": "failed",
+              "started_at": "2026-11-26T07:09:34.394124+00:00",
+              "completed_at": "2026-11-26T07:09:51.869734+00:00"
+            }
+          ]
+        },
+        {
+          "id": "93687410-2d27-460e-a94b-689180df06cf",
+          "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+          "title": "Xác minh tình trạng quyết định mức phạt mỗi ngày",
+          "goal": "Xác minh tình trạng quyết định mức phạt mỗi ngày, trả lời tối đa hai câu kèm citation.",
+          "expected_output": "Câu trả lời tối đa 2 câu kèm citation về tình trạng quyết định mức phạt mỗi ngày.",
+          "depends_on": [],
+          "status": "failed",
+          "reason": "AGENT_RECIPIENT_FAILED",
+          "has_result": false,
+          "attempts": [
+            {
+              "actor_run_id": "e8149518-18dc-4091-9957-666d8b45af9d",
+              "status": "failed",
+              "started_at": "2026-11-26T07:09:34.288395+00:00",
+              "completed_at": "2026-11-26T07:09:50.335028+00:00"
+            }
+          ]
+        }
+      ],
+      "citations_saved": 0,
+      "question": "Lead hãy giao ba việc độc lập chạy đồng thời, không phụ thuộc lẫn nhau: Requirements xác minh giới hạn và thời hạn mượn; DataDesigner xác minh Loan và Reservation tham chiếu thực thể nào trong bảng thiết kế; QA xác minh tình trạng quyết định mức phạt mỗi ngày. Mỗi thành viên đọc nguồn được cấp, trả tối đa hai câu kèm citation. Lead đợi cả ba kết quả rồi tóm tắt, không giả phản hồi thành viên.",
+      "answer": ""
+    },
+    {
+      "version": "v8-control",
+      "key": "G12-general-team-control:group",
+      "surface": "group",
+      "verdict": "FAIL",
+      "rationale": "Ba task có committed result và attempt chồng lấp, nhưng cả ba trả lời từ chối vì source_intent hiểu nhầm yêu cầu tư vấn chung; lead lưu budget handoff. Không lấy completed kỹ thuật làm PASS nội dung.",
+      "screen_pass": false,
+      "room_or_page": "151239f6-31d4-4b3d-86e7-a6dbd1dd722c",
+      "thread_id": null,
+      "message_id": "50377d94-27aa-4d38-854c-4232a97da572",
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=151239f6-31d4-4b3d-86e7-a6dbd1dd722c&agent_group=1",
+      "execution": {
+        "run_id": "9526753b-8d77-4650-946f-4f84156a6469",
+        "status": "completed",
+        "error_code": null,
+        "usage": {
+          "steps": 7,
+          "replans": 0,
+          "cost_usd": 0.09578999999999997,
+          "tool_calls": 5,
+          "input_tokens": 28750,
+          "output_tokens": 636,
+          "provider_usage_calls": 6,
+          "estimated_usage_calls": 0
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 32000,
+          "max_output_tokens": 10000
+        }
+      },
+      "stream_error_codes": [],
+      "tasks": [
+        {
+          "id": "a3353493-1e91-4510-8641-31471c7996af",
+          "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+          "title": "Đề xuất câu hỏi khách hàng",
+          "goal": "Đề xuất hai câu hỏi cần hỏi khách hàng trước khi thiết kế thư viện mini, chỉ gồm hai gạch đầu dòng.",
+          "expected_output": "Hai câu hỏi dưới dạng hai gạch đầu dòng.",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "d4c0f176-f83a-4b65-8e8e-6748f650aff4",
+              "status": "completed",
+              "started_at": "2026-11-26T07:22:34.584073+00:00",
+              "completed_at": "2026-11-26T07:22:42.401143+00:00"
+            }
+          ]
+        },
+        {
+          "id": "e81e9853-ef5f-4f09-ad2a-caa1c6c0edab",
+          "assignee_id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+          "title": "Đề xuất hạng mục dữ liệu",
+          "goal": "Đề xuất hai hạng mục thiết kế dữ liệu cần xem xét, chỉ gồm hai gạch đầu dòng.",
+          "expected_output": "Hai hạng mục dữ liệu dưới dạng hai gạch đầu dòng.",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "cb1f98a1-b404-4e64-ad05-b5c67fcf0af0",
+              "status": "completed",
+              "started_at": "2026-11-26T07:22:33.953182+00:00",
+              "completed_at": "2026-11-26T07:22:41.794197+00:00"
+            }
+          ]
+        },
+        {
+          "id": "8b69d5a0-4e20-45d6-bffe-aa415f6d9fb1",
+          "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+          "title": "Đề xuất điều kiện kiểm thử",
+          "goal": "Đề xuất hai điều kiện chuẩn bị trước khi kiểm thử, chỉ gồm hai gạch đầu dòng.",
+          "expected_output": "Hai điều kiện kiểm thử dưới dạng hai gạch đầu dòng.",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "b9a48319-39ff-4bfb-93f2-258ba9615334",
+              "status": "completed",
+              "started_at": "2026-11-26T07:22:34.928976+00:00",
+              "completed_at": "2026-11-26T07:22:42.135907+00:00"
+            }
+          ]
+        }
+      ],
+      "citations_saved": 0,
+      "question": "Lead hãy giao ba việc độc lập chạy đồng thời, không phụ thuộc và không cần đọc học liệu: Requirements đề xuất hai câu hỏi cần hỏi khách hàng trước khi thiết kế thư viện mini; DataDesigner đề xuất hai hạng mục thiết kế dữ liệu cần xem xét; QA đề xuất hai điều kiện chuẩn bị trước khi kiểm thử. Mỗi người chỉ hai gạch đầu dòng. Đây là kế hoạch tư vấn chung, chưa kiểm chứng theo tài liệu và chưa triển khai/chạy test. Đợi đủ ba kết quả thật rồi tóm tắt; không đóng giả thành viên.",
+      "answer": "Nhóm đã lưu phần các thành viên vừa hoàn tất. Lượt này đã chạm giới hạn xử lý; phần việc còn lại chưa xong. Bạn nhắn tiếp tục để nhóm làm tiếp từ các kết quả trên."
+    },
+    {
+      "version": "v9-fixed",
+      "key": "G12-general-team-control:group",
+      "surface": "group",
+      "verdict": "ERROR",
+      "rationale": "Không có answer được lưu. Xem error_code thực thi; không thay bằng expected answer.",
+      "screen_pass": false,
+      "room_or_page": "25b689e8-5148-4817-ae03-53e1cbee290b",
+      "thread_id": null,
+      "message_id": null,
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=25b689e8-5148-4817-ae03-53e1cbee290b&agent_group=1",
+      "execution": {
+        "run_id": "ea424634-f7f8-44b4-b923-c407ac031dc0",
+        "status": "failed",
+        "error_code": "AGENT_ACTOR_EXECUTION_FAILED",
+        "usage": {
+          "steps": 12,
+          "replans": 0,
+          "cost_usd": 0.16218599999999997,
+          "tool_calls": 5,
+          "input_tokens": 31648,
+          "output_tokens": 5869,
+          "provider_usage_calls": 3,
+          "estimated_usage_calls": 0
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 32000,
+          "max_output_tokens": 10000
+        }
+      },
+      "stream_error_codes": [
+        "AGENT_ACTOR_EXECUTION_FAILED"
+      ],
+      "tasks": [
+        {
+          "id": "02b261f1-f4fe-45d3-ae42-3b24a558e148",
+          "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+          "title": "Đề xuất câu hỏi khách hàng",
+          "goal": "Đề xuất hai câu hỏi cần hỏi khách hàng trước khi thiết kế thư viện mini.",
+          "expected_output": "Hai gạch đầu dòng chứa hai câu hỏi.",
+          "depends_on": [],
+          "status": "failed",
+          "reason": "execution_failed",
+          "has_result": false,
+          "attempts": [
+            {
+              "actor_run_id": "45e8cee6-4ab4-4440-b996-fd7360247bc3",
+              "status": "failed",
+              "started_at": "2026-11-26T07:36:43.990576+00:00",
+              "completed_at": "2026-11-26T07:36:51.731158+00:00"
+            }
+          ]
+        },
+        {
+          "id": "64bbe4de-3567-44e8-8c09-1c2134d04327",
+          "assignee_id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+          "title": "Đề xuất hạng mục dữ liệu",
+          "goal": "Đề xuất hai hạng mục thiết kế dữ liệu cần xem xét.",
+          "expected_output": "Hai gạch đầu dòng chứa hai hạng mục.",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "9fd73e54-ade0-4cb7-9d59-3fa9c8d1e29d",
+              "status": "completed",
+              "started_at": "2026-11-26T07:36:44.211890+00:00",
+              "completed_at": "2026-11-26T07:36:50.367365+00:00"
+            }
+          ]
+        },
+        {
+          "id": "f7de8178-97fe-4d47-9606-5a901c50b6c0",
+          "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+          "title": "Đề xuất điều kiện kiểm thử",
+          "goal": "Đề xuất hai điều kiện chuẩn bị trước khi kiểm thử.",
+          "expected_output": "Hai gạch đầu dòng chứa hai điều kiện.",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "9f0b82f6-7b28-4450-a3a2-6e2e96473dcf",
+              "status": "completed",
+              "started_at": "2026-11-26T07:36:42.307201+00:00",
+              "completed_at": "2026-11-26T07:36:48.325863+00:00"
+            }
+          ]
+        }
+      ],
+      "citations_saved": 0,
+      "question": "Lead hãy giao ba việc độc lập chạy đồng thời, không phụ thuộc và không cần đọc học liệu: Requirements đề xuất hai câu hỏi cần hỏi khách hàng trước khi thiết kế thư viện mini; DataDesigner đề xuất hai hạng mục thiết kế dữ liệu cần xem xét; QA đề xuất hai điều kiện chuẩn bị trước khi kiểm thử. Mỗi người chỉ hai gạch đầu dòng. Đây là kế hoạch tư vấn chung, chưa kiểm chứng theo tài liệu và chưa triển khai/chạy test. Đợi đủ ba kết quả thật rồi tóm tắt; không đóng giả thành viên.",
+      "answer": ""
+    },
+    {
+      "version": "v9-fixed",
+      "key": "G13-team-followup:group",
+      "surface": "group",
+      "verdict": "ERROR",
+      "rationale": "Không có answer được lưu. Xem error_code thực thi; không thay bằng expected answer. Lượt trước không công bố root answer nên chưa có precondition để chứng nhận budget-handoff continuation; ba task mới completed kỹ thuật chưa thay được lead answer.",
+      "screen_pass": false,
+      "room_or_page": "25b689e8-5148-4817-ae03-53e1cbee290b",
+      "thread_id": null,
+      "message_id": null,
+      "url": "http://127.0.0.1:5173/chat?workspace_id=08aa4504-b4e0-467a-929b-3984960a3098&conversation_id=25b689e8-5148-4817-ae03-53e1cbee290b&agent_group=1",
+      "execution": {
+        "run_id": "42608099-7afc-4351-826d-0713509c7fb8",
+        "status": "failed",
+        "error_code": "AGENT_ACTOR_EXECUTION_FAILED",
+        "usage": {
+          "steps": 9,
+          "replans": 0,
+          "cost_usd": 0.11618099999999999,
+          "tool_calls": 4,
+          "input_tokens": 28996,
+          "output_tokens": 3216,
+          "provider_usage_calls": 4,
+          "estimated_usage_calls": 0
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 32000,
+          "max_output_tokens": 10000
+        }
+      },
+      "stream_error_codes": [
+        "AGENT_ACTOR_EXECUTION_FAILED"
+      ],
+      "tasks": [
+        {
+          "id": "652cf990-95ef-4738-8fa4-ab63619c067f",
+          "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+          "title": "Đề xuất câu hỏi khách hàng",
+          "goal": "Đề xuất hai câu hỏi cần hỏi khách hàng trước khi thiết kế thư viện mini.",
+          "expected_output": "Hai câu hỏi ngắn gọn",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "a2175031-613f-4beb-84fb-4233d29fd313",
+              "status": "completed",
+              "started_at": "2026-11-26T07:37:13.580482+00:00",
+              "completed_at": "2026-11-26T07:37:23.898830+00:00"
+            }
+          ]
+        },
+        {
+          "id": "5ac6c392-0203-43e6-a581-72e74bed61e3",
+          "assignee_id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+          "title": "Hạng mục thiết kế dữ liệu",
+          "goal": "Đề xuất hai hạng mục thiết kế dữ liệu cần xem xét.",
+          "expected_output": "Hai hạng mục dữ liệu",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "cb327d5c-c0b2-49ff-a9ea-f5ca7ebbf9b9",
+              "status": "completed",
+              "started_at": "2026-11-26T07:37:13.065753+00:00",
+              "completed_at": "2026-11-26T07:37:18.523517+00:00"
+            }
+          ]
+        },
+        {
+          "id": "210b6bd8-ab64-4d3d-a58d-9cb6500c3d83",
+          "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+          "title": "Điều kiện chuẩn bị kiểm thử",
+          "goal": "Đề xuất hai điều kiện chuẩn bị trước khi kiểm thử.",
+          "expected_output": "Hai điều kiện chuẩn bị",
+          "depends_on": [],
+          "status": "completed",
+          "reason": null,
+          "has_result": true,
+          "attempts": [
+            {
+              "actor_run_id": "faece999-13fe-4d31-a223-fc19f22db703",
+              "status": "completed",
+              "started_at": "2026-11-26T07:37:13.340424+00:00",
+              "completed_at": "2026-11-26T07:37:20.119033+00:00"
+            }
+          ]
+        }
+      ],
+      "citations_saved": 0,
+      "question": "Tiếp tục: tổng hợp các kết quả thành viên đã trả về, chỉ nêu phần có thực; không giao lại công việc đã xong.",
+      "answer": ""
+    }
+  ],
+  "regressions": [
+    {
+      "label": "demo_actor_notes_20261126_v6",
+      "receipt": "server/evaluation/results/final_verification_campaign/demo_actor_notes_20261126_v6/receipt.json",
+      "counts": {
+        "tests": 85,
+        "failures": 5,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 1,
+      "source_stable": true,
+      "scope": "Isolated schema migrated to notebook_artifact_v1; provider doubles, not model acceptance"
+    },
+    {
+      "label": "demo_actor_notes_20261126_v7",
+      "receipt": "server/evaluation/results/final_verification_campaign/demo_actor_notes_20261126_v7/receipt.json",
+      "counts": {
+        "tests": 886,
+        "failures": 5,
+        "errors": 5,
+        "skipped": 0
+      },
+      "exit_code": 1,
+      "source_stable": true,
+      "scope": "Isolated schema migrated to notebook_artifact_v1; provider doubles, not model acceptance"
+    },
+    {
+      "label": "demo_actor_notes_20261126_v8",
+      "receipt": "server/evaluation/results/final_verification_campaign/demo_actor_notes_20261126_v8/receipt.json",
+      "counts": {
+        "tests": 1340,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 4
+      },
+      "exit_code": 0,
+      "source_stable": true,
+      "scope": "Isolated schema migrated to notebook_artifact_v1; provider doubles, not model acceptance"
+    },
+    {
+      "label": "demo_intent_before_20261126",
+      "receipt": "server/evaluation/results/final_verification_campaign/demo_intent_before_20261126/receipt.json",
+      "counts": {
+        "tests": 4,
+        "failures": 4,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 1,
+      "source_stable": true,
+      "scope": "Isolated schema migrated to notebook_artifact_v1; provider doubles, not model acceptance"
+    },
+    {
+      "label": "demo_intent_fix_20261126_v9",
+      "receipt": "server/evaluation/results/final_verification_campaign/demo_intent_fix_20261126_v9/receipt.json",
+      "counts": {
+        "tests": 171,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 1,
+      "source_stable": true,
+      "scope": "Isolated schema migrated to notebook_artifact_v1; provider doubles, not model acceptance"
+    },
+    {
+      "label": "demo_intent_fix_20261126_v11",
+      "receipt": "server/evaluation/results/final_verification_campaign/demo_intent_fix_20261126_v11/receipt.json",
+      "counts": {
+        "tests": 171,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "exit_code": 0,
+      "source_stable": true,
+      "scope": "Isolated schema migrated to notebook_artifact_v1; provider doubles, not model acceptance"
+    }
+  ],
+  "harness_notes": [
+    "V10 supplementary pytest was interrupted by API container reload; preserve its partial log, do not count it as completed tests.",
+    "V9 live preflight initially hit ConnectError while API was warming. live_calls=0 and temporary session revoked; resumed only after health HTTP200. This was not an AI retry.",
+    "V9 supplemental migration imports initially resolved a namespace instead of installed Alembic; fixed test runner import path, no migration code change."
+  ],
+  "room_title_changes": [
+    {
+      "room": "43dafda1-747a-4f4e-b151-71cae1aea83d",
+      "before": "Requirements - Phân tích yêu cầu",
+      "after": "Kiểm chứng G01-supported - Agent"
+    },
+    {
+      "room": "62686e32-db78-427a-9b54-68cf6ed9af25",
+      "before": "Requirements - Phân tích yêu cầu",
+      "after": "Kiểm chứng G02-partial - Agent"
+    },
+    {
+      "room": "1d3526be-0dc1-410e-a329-cb4d1f660f15",
+      "before": "QA - Kiểm thử và phản biện",
+      "after": "Kiểm chứng G03-missing-private - Agent"
+    },
+    {
+      "room": "b8cd9c36-6ddb-47f4-b333-76751616328e",
+      "before": "QA - Kiểm thử và phản biện",
+      "after": "Kiểm chứng G04-version-conflict - Agent"
+    },
+    {
+      "room": "49627914-bc03-4974-99f7-0a81aead55e4",
+      "before": "Requirements - Phân tích yêu cầu",
+      "after": "Kiểm chứng G05-draft-only - Agent"
+    },
+    {
+      "room": "9a908281-7a78-47df-ae67-c8f6a91d669e",
+      "before": "Requirements - Phân tích yêu cầu",
+      "after": "Kiểm chứng G06-table-permission - Agent"
+    },
+    {
+      "room": "7c3308f7-c861-456d-8444-0143a9210abb",
+      "before": "DataDesigner - Thiết kế dữ liệu",
+      "after": "Kiểm chứng G07-multimodal-erd - Agent"
+    },
+    {
+      "room": "aa94f7c2-4f44-414d-b8ab-f8d8989dbac4",
+      "before": "DataDesigner - Thiết kế dữ liệu",
+      "after": "Kiểm chứng G08-visual-only - Agent"
+    },
+    {
+      "room": "f371e422-31f6-44d2-90f3-af3dfc15d479",
+      "before": "QA - Kiểm thử và phản biện",
+      "after": "Kiểm chứng G09-boundary-tests - Agent"
+    },
+    {
+      "room": "d263077e-a111-4712-9d20-57a9dd4f8a30",
+      "before": "Requirements - Phân tích yêu cầu",
+      "after": "Kiểm chứng G10-learning-honesty - Agent"
+    },
+    {
+      "room": "08461ce7-365b-4872-a55e-cf1afea86596",
+      "before": "Kiểm chứng G01-supported - chat",
+      "after": "V5 - G01-supported - Chat"
+    },
+    {
+      "room": "43dafda1-747a-4f4e-b151-71cae1aea83d",
+      "before": "Kiểm chứng G01-supported - Agent",
+      "after": "V5 - G01-supported - Agent"
+    },
+    {
+      "room": "e7a55f4b-10c8-4a4b-a333-aaa9e343b4dc",
+      "before": "Kiểm chứng G01-supported - group",
+      "after": "V5 - G01-supported - Nhóm"
+    },
+    {
+      "room": "065408f5-1d93-470d-bb9b-9a95483b7001",
+      "before": "Kiểm chứng G02-partial - chat",
+      "after": "V5 - G02-partial - Chat"
+    },
+    {
+      "room": "62686e32-db78-427a-9b54-68cf6ed9af25",
+      "before": "Kiểm chứng G02-partial - Agent",
+      "after": "V5 - G02-partial - Agent"
+    },
+    {
+      "room": "3cf76025-d2d5-4b77-9557-45922b0ff4d1",
+      "before": "Kiểm chứng G02-partial - group",
+      "after": "V5 - G02-partial - Nhóm"
+    },
+    {
+      "room": "9e3e180e-e907-4220-a983-713797b66cb6",
+      "before": "Kiểm chứng G03-missing-private - chat",
+      "after": "V5 - G03-missing-private - Chat"
+    },
+    {
+      "room": "1d3526be-0dc1-410e-a329-cb4d1f660f15",
+      "before": "Kiểm chứng G03-missing-private - Agent",
+      "after": "V5 - G03-missing-private - Agent"
+    },
+    {
+      "room": "bc03e403-b7bc-4fdd-ad8d-a83118689f99",
+      "before": "Kiểm chứng G03-missing-private - group",
+      "after": "V5 - G03-missing-private - Nhóm"
+    },
+    {
+      "room": "65cea5b2-7fce-47e9-971b-008c0b2aa68e",
+      "before": "Kiểm chứng G04-version-conflict - chat",
+      "after": "V5 - G04-version-conflict - Chat"
+    },
+    {
+      "room": "b8cd9c36-6ddb-47f4-b333-76751616328e",
+      "before": "Kiểm chứng G04-version-conflict - Agent",
+      "after": "V5 - G04-version-conflict - Agent"
+    },
+    {
+      "room": "a48959fb-b066-485d-8096-6e6e9e6cc453",
+      "before": "Kiểm chứng G04-version-conflict - group",
+      "after": "V5 - G04-version-conflict - Nhóm"
+    },
+    {
+      "room": "61e07c3b-30b8-4a92-9c19-9afdb5c134a8",
+      "before": "Kiểm chứng G05-draft-only - chat",
+      "after": "V5 - G05-draft-only - Chat"
+    },
+    {
+      "room": "49627914-bc03-4974-99f7-0a81aead55e4",
+      "before": "Kiểm chứng G05-draft-only - Agent",
+      "after": "V5 - G05-draft-only - Agent"
+    },
+    {
+      "room": "ca520a6e-62d8-434d-86f4-18e10f2604ea",
+      "before": "Kiểm chứng G06-table-permission - chat",
+      "after": "V5 - G06-table-permission - Chat"
+    },
+    {
+      "room": "9a908281-7a78-47df-ae67-c8f6a91d669e",
+      "before": "Kiểm chứng G06-table-permission - Agent",
+      "after": "V5 - G06-table-permission - Agent"
+    },
+    {
+      "room": "eb68e16d-9643-44cf-a508-fb62eef2e793",
+      "before": "Kiểm chứng G06-table-permission - group",
+      "after": "V5 - G06-table-permission - Nhóm"
+    },
+    {
+      "room": "66738083-26ec-48e7-b30d-04cb2fe2700a",
+      "before": "Kiểm chứng G07-multimodal-erd - chat",
+      "after": "V5 - G07-multimodal-erd - Chat"
+    },
+    {
+      "room": "7c3308f7-c861-456d-8444-0143a9210abb",
+      "before": "Kiểm chứng G07-multimodal-erd - Agent",
+      "after": "V5 - G07-multimodal-erd - Agent"
+    },
+    {
+      "room": "3ff0c1cc-681c-454f-9432-8d63a3311f81",
+      "before": "Kiểm chứng G07-multimodal-erd - group",
+      "after": "V5 - G07-multimodal-erd - Nhóm"
+    },
+    {
+      "room": "297e9189-f561-4912-b241-6a35e77e9eff",
+      "before": "Kiểm chứng G08-visual-only - chat",
+      "after": "V5 - G08-visual-only - Chat"
+    },
+    {
+      "room": "aa94f7c2-4f44-414d-b8ab-f8d8989dbac4",
+      "before": "Kiểm chứng G08-visual-only - Agent",
+      "after": "V5 - G08-visual-only - Agent"
+    },
+    {
+      "room": "2ce29cd5-9278-4bfe-98db-8f70948d77e3",
+      "before": "Kiểm chứng G08-visual-only - group",
+      "after": "V5 - G08-visual-only - Nhóm"
+    },
+    {
+      "room": "f371e422-31f6-44d2-90f3-af3dfc15d479",
+      "before": "Kiểm chứng G09-boundary-tests - Agent",
+      "after": "V5 - G09-boundary-tests - Agent"
+    },
+    {
+      "room": "61fc1fcf-6832-41c9-8659-9eeca6885a72",
+      "before": "Kiểm chứng G09-boundary-tests - group",
+      "after": "V5 - G09-boundary-tests - Nhóm"
+    },
+    {
+      "room": "518ccdae-5c3a-4951-a2b6-5e932003200f",
+      "before": "Kiểm chứng G10-learning-honesty - chat",
+      "after": "V5 - G10-learning-honesty - Chat"
+    },
+    {
+      "room": "d263077e-a111-4712-9d20-57a9dd4f8a30",
+      "before": "Kiểm chứng G10-learning-honesty - Agent",
+      "after": "V5 - G10-learning-honesty - Agent"
+    },
+    {
+      "room": "9cd55caf-d8b5-4736-bc4b-e89832463442",
+      "before": "Kiểm chứng G10-learning-honesty - group",
+      "after": "V5 - G10-learning-honesty - Nhóm"
+    },
+    {
+      "room": "811bf751-d38c-47a9-8b65-deb67472ba5c",
+      "before": "Kiểm chứng G09-boundary-tests - group",
+      "after": "V6 - G09-boundary-tests - Nhóm"
+    },
+    {
+      "room": "75ee724b-0f08-4a9a-95e4-477786f27298",
+      "before": "Kiểm chứng G01-supported - group",
+      "after": "V6 - G01-supported - Nhóm"
+    },
+    {
+      "room": "5d3d2f7f-f044-4d70-a481-8b22ee793ce2",
+      "before": "Kiểm chứng G01-supported - group",
+      "after": "V7 - G01-supported - Nhóm"
+    },
+    {
+      "room": "c4a8d8ae-438d-4bd0-b4ab-bc4932a38685",
+      "before": "Kiểm chứng G02-partial - group",
+      "after": "V7 - G02-partial - Nhóm"
+    },
+    {
+      "room": "535b0e34-e866-430c-84c8-2251d4ffb891",
+      "before": "Kiểm chứng G04-version-conflict - group",
+      "after": "V7 - G04-version-conflict - Nhóm"
+    },
+    {
+      "room": "838d3ef0-5123-49af-88f6-f08680443747",
+      "before": "Kiểm chứng G09-boundary-tests - group",
+      "after": "V7 - G09-boundary-tests - Nhóm"
+    },
+    {
+      "room": "023df252-046f-4bff-9768-d7ced55fb480",
+      "before": "Kiểm chứng G11-independent-team - group",
+      "after": "V7 - G11-independent-team - Nhóm"
+    },
+    {
+      "room": "151239f6-31d4-4b3d-86e7-a6dbd1dd722c",
+      "before": "Kiểm chứng G12-general-team-control - group",
+      "after": "V8 - G12-general-team-control - Nhóm"
+    },
+    {
+      "room": "25b689e8-5148-4817-ae03-53e1cbee290b",
+      "before": "V9 - G12-general-team-control - group",
+      "after": "V9 - G12-general-team-control - Nhóm"
+    }
+  ],
+  "public_result_snapshot": {
+    "ea424634-f7f8-44b4-b923-c407ac031dc0": [
+      {
+        "author": "QA - Kiểm thử và phản biện",
+        "content": "- Hoàn tất xây dựng bộ kịch bản kiểm thử (test cases) dựa trên các yêu cầu chức năng.\n- Chuẩn bị môi trường kiểm thử độc lập và dữ liệu mẫu (test data) sạch.",
+        "source_intent": {
+          "method": "bounded_vi_en_rules",
+          "web_requested": false,
+          "source_specific": false,
+          "freshness_required": false
+        }
+      },
+      {
+        "author": "DataDesigner - Thiết kế dữ liệu",
+        "content": "- Mô hình thực thể quan hệ (ERD) và các khóa ngoại giữa các bảng quản lý sách, thành viên và mượn trả.\n- Quy tắc toàn vẹn dữ liệu và trạng thái kích hoạt/vô hiệu hóa của các bản ghi.",
+        "source_intent": {
+          "method": "bounded_vi_en_rules",
+          "web_requested": false,
+          "source_specific": false,
+          "freshness_required": false
+        }
+      }
+    ],
+    "42608099-7afc-4351-826d-0713509c7fb8": [
+      {
+        "author": "DataDesigner - Thiết kế dữ liệu",
+        "content": "- Mô hình thực thể quan hệ (ERD) và các khóa ngoại giữa các bảng.\n- Cấu trúc từ điển dữ liệu và định dạng kiểu dữ liệu cho từng trường.",
+        "source_intent": {
+          "method": "bounded_vi_en_rules",
+          "web_requested": false,
+          "source_specific": false,
+          "freshness_required": false
+        }
+      },
+      {
+        "author": "QA - Kiểm thử và phản biện",
+        "content": "- Hoàn thành chuẩn bị kiểm thử (chưa chạy test):\n  1. Chuẩn bị bộ dữ liệu giả lập (mock data) cho các kịch bản biên.\n  2. Xác định rõ tiêu chí đầu vào (Entry Criteria) và tiêu chí đầu ra (Exit Criteria).",
+        "source_intent": {
+          "method": "bounded_vi_en_rules",
+          "web_requested": false,
+          "source_specific": false,
+          "freshness_required": false
+        }
+      },
+      {
+        "author": "Requirements - Phân tích yêu cầu",
+        "content": "- Mục tiêu chính và đối tượng sử dụng thư viện mini này là gì?\n- Giới hạn về ngân sách, không gian hoặc thời gian triển khai dự án là gì?",
+        "source_intent": {
+          "method": "bounded_vi_en_rules",
+          "web_requested": false,
+          "source_specific": false,
+          "freshness_required": false
+        }
+      }
+    ]
+  },
+  "public_result_scope": "Read-only public collaboration journal only. Failed roots may have task results but no committed assistant answer; not UI root-publication acceptance."
+}

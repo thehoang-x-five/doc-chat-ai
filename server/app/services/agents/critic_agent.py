@@ -41,7 +41,7 @@ logger = logging.getLogger(__name__)
 
 
 class CriticVerificationAgent:
-    version = "critic-verification:v12"
+    version = "critic-verification:v13"
 
     def __init__(self, budget: BudgetTracker):
         self.budget = budget
@@ -322,7 +322,6 @@ class CriticVerificationAgent:
             if (
                 not line
                 or line.startswith(("#", "```"))
-                or (line.startswith("**") and line.endswith("**"))
                 or re.fullmatch(r"[-|:\s]+", line)
                 or ("|" in line and table_separator.fullmatch(next_line))
                 or line.endswith(":")
@@ -333,12 +332,24 @@ class CriticVerificationAgent:
             split_pattern = (
                 r"(?<=[.!?])\s+"
                 if is_table_row or "(" in line or ")" in line
-                else r"(?<=[.!?])\s+|(?<=[,;])\s+(?=(?:and|but|however|và|nhưng|tuy nhiên)\b)"
+                else r"(?<=[.!?])\s+|(?<=[,;])\s+(?=(?:but|however|nhưng|tuy nhiên)\b)|(?<=;)\s+(?=(?:and|và)\b)"
             )
             # Parenthetical calculations share a sentence-final citation.
             # Splitting their comma clauses loses the amount's citation and
             # can publish only an orphaned tax fragment in a partial answer.
             claim_parts = re.split(split_pattern, line, flags=re.IGNORECASE)
+            # "Fact. [1] Next fact." cites the preceding sentence only.
+            # Use prose-marker parsing so code and Markdown links cannot grant evidence.
+            from app.services.agentic.citation_markers import leading_citation_end
+            joined_parts = []
+            for part in claim_parts:
+                end = leading_citation_end(part) if joined_parts else 0
+                if end:
+                    joined_parts[-1] = joined_parts[-1].rstrip() + " " + part[:end].strip()
+                    part = part[end:]
+                if part.strip():
+                    joined_parts.append(part)
+            claim_parts = joined_parts
             if (
                 is_table_row
                 and len(claim_parts) >= 2
@@ -598,9 +609,12 @@ Return this JSON shape:
         ) + (1024 * visual_count)
         self.last_input_tokens = input_tokens
         self.last_output_tokens = 0
-        self.budget.consume_tokens(input_tokens=input_tokens)
         output_limit = self.budget.remaining_output_tokens(3200)
+        if self.budget.input_capacity_reserver:
+            self.budget.input_capacity_reserver(self.budget.usage.input_tokens + input_tokens)
         self.budget.ensure_cost_capacity(estimate_generation_cost(input_tokens, output_limit))
+        self.budget.remaining_seconds()
+        self.budget.consume_tokens(input_tokens=input_tokens)
         manager = get_ai_provider_manager()
         from app.services.agentic.dispatch import ensure_dispatch_valid
         executor = TurnRuntime(TurnScope(
@@ -683,14 +697,17 @@ Return this JSON shape:
                     ]
                 )
                 try:
-                    self.budget.consume_tokens(input_tokens=repair_input_tokens)
                     repair_output_limit = self.budget.remaining_output_tokens(2600)
+                    if self.budget.input_capacity_reserver:
+                        self.budget.input_capacity_reserver(self.budget.usage.input_tokens + repair_input_tokens)
                     self.budget.ensure_cost_capacity(
                         estimate_generation_cost(
                             repair_input_tokens,
                             repair_output_limit,
                         )
                     )
+                    self.budget.remaining_seconds()
+                    self.budget.consume_tokens(input_tokens=repair_input_tokens)
                 except BudgetExceeded:
                     return self._bounded_refusal(
                         "Verification contract repair could not fit the remaining budget."
@@ -756,6 +773,9 @@ Return this JSON shape:
         except BudgetExceeded:
             raise
         except Exception as exc:
+            from app.services.infrastructure.ai_providers.base_provider import QuotaExceededException, RateLimitException
+            if isinstance(exc, (QuotaExceededException, RateLimitException)):
+                raise
             result = VerificationResult(
                 action=VerificationAction.REFUSE,
                 claims=[

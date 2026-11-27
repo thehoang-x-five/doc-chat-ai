@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam shadowing false
+start
+:Trang / selection / nguồn / model\nOwner, workspace, page, thread;
+:Adapter kiểm revision / idempotency\nKhóa writer, đọc history đúng scope;
+:TurnRuntime theo request\nContext trang và nguồn được chọn;
+:Model + evidence / ảnh khi có\nKhông delegation loop tự do;
+:Review, hash và source recheck;
+:Lưu nguyên tử cặp hỏi / đáp\nReceipt và revision;
+:UI nhận answer đã lưu;
+:Người dùng Chèn / Copy / Xuất\nChèn kiểm trang đã đổi và CAS;
+stop
+legend bottom
+Không dùng Conversation Chat thay thread Sổ tay.
+Không tự sửa trang; proposal UI legacy đã bỏ.
+endlegend
+@enduml

@@ -1,5 +1,76 @@
 # Checklist test Chat thủ công
 
+## Chốt Phạm Vi Kiểm Thử25/11 — Bản3.46
+
+**File nghiệm thu chính:** [Kế hoạch kiểm chứng toàn dự án](reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md).
+Giữ nguyên644 mã/lịch sử tại đó; file này chỉ bổ trợ ca Chat, không thay thế
+hoặc mở một plan kiểm thử mới.
+
+Người dùng đã chốt dừng phát triển sản phẩm. Baseline là source/serving3.46,
+backend/schema3.43 và các UML hiện hành, không phải tất cả mục tiêu lịch sử
+trong plan. Từ đây chỉ sửa/chạy test và ghi bằng chứng; không tự sửa UI/API,
+thêm chức năng hoặc bật lại chức năng đã bỏ. Lỗi sản phẩm ghi riêng để người
+dùng quyết định. Chốt phạm vi không phải tuyên bố đã nghiệm thu toàn hệ thống.
+
+| Bề mặt | Kiến trúc cần kiểm đúng | Ca chính |
+| --- | --- | --- |
+| Chat mặc định + chat nổi | Chat bounded workflow/DAG; không mặc định là Agent loop tự do. Controller chung Send/Edit/Stop, scope/nonce và GET phục hồi trạng thái | Câu hỏi thường, học liệu/citation, ảnh/tệp khi có quyền, Edit/Stop/lỗi/reload/hai tab |
+| Agent riêng | Actor độc lập theo hồ sơ/model/quyền/history riêng; có vòng gọi tool hữu hạn. Không coi hồ sơ Agent là subagent tạm do trưởng nhóm sinh ra | Tool grant, ngữ cảnh riêng, follow-up, memory, file/Study approval và explicit recovery |
+| Nhóm Agent | Lead và teammates, task/attempt có claim riêng, task độc lập được chạy song song theo thành viên và phụ thuộc; không nhầm với các hàm/subagent chỉ báo về cha | Phân công/nhận task, peer message, song song/phụ thuộc, kết quả task commit, lead tổng hợp, Stop/recovery và tab Nhiệm vụ |
+| Trợ lý Sổ tay | Request-bound theo workspace/page/thread, không có loop/delegation tự do. Đoạn bôi đen là context; neo chỉ liên kết hội thoại với đoạn | Hai lượt/follow-up, đổi thread/page, lưu draft giữ history/tệp, nguồn/ảnh, neo, Chèn/Sao chép/Xuất tệp |
+| Học tập/Hồ sơ | Hành trình chỉ GET dữ liệu đã ghi nhận; không setup/duyệt/start/hint/submit trong panel. Luyện tập và cấu hình mục tiêu hiện có là luồng riêng | Trống/saved/draft/history, assisted/độc lập, lỗi/sai goal, link bài gốc, không POST khi mở/reload |
+| Xuyên suốt | ACL/session/workspace/nguồn, provenance, ngân sách, idempotency và publication đúng vòng đời | Cross-user, revoke/nguồn đổi, gửi trùng, mất mạng, hủy/race, không file hoặc kết quả công bố muộn |
+
+Thứ tự chạy: (1) build/typecheck/unit/structural + smoke serving; (2) hồi quy
+runtime và API/DB trong môi trường riêng; (3) browser bốn bề mặt; (4) model thật
+với hội thoại2–3 lượt trên từng bề mặt và nhóm nhiều nhiệm vụ; (5) fault/ACL/file
+và đối chiếu kết quả. Không kill/revoke, xóa dữ liệu hoặc thử side effect trên
+tài khoản/dữ liệu đang dùng. Kiểm DB chỉ dùng database kiểm thử có guard.
+
+Phân loại kết quả tách riêng: unit/provider doubles, API/DB, browser doubles,
+serving smoke và live-model. Không lấy PASS ở lớp trước thay cho lớp sau.
+Ca không áp dụng ghi N/A kèm quyết định bỏ UI; ca chưa chạy ghi NOT RUN, không
+ghi PASS. Lỗi ghi ID, bề mặt, bước tái hiện, kỳ vọng/thực tế, nguồn/model (nếu
+có), run/task IDs và receipt; che thông tin nhạy cảm. Không sửa assertion chỉ
+để xanh hoặc chỉnh timeout/ngân sách sản phẩm để ca đạt.
+
+Không thuộc phạm vi UI hiện hành: Nghiên cứu nội bộ, Đề xuất sửa Sổ tay,
+setup Hành trình, tìm web và mục6 mở rộng. API/dữ liệu legacy còn được kiểm
+tương thích/ACL riêng; không lấy sự tồn tại của API làm yêu cầu bật lại UI.
+Các checklist cũ bên dưới là kho ca lịch sử, không phải toàn bộ đều bắt buộc
+đối với3.46. FINAL25 là nhóm ưu tiên, không phải tuyên bố đã test hết sản phẩm.
+
+## Ưu Tiên1–5 Ngày25/11
+
+Chạy các ca này trước chiến dịch hệ thống. Code đã nạp vào5173/8000; migration
+`notebook_artifact_v1` có backup và xác nhận dữ liệu cũ không đổi. Không chạy kill/revoke/side-effect
+trên dữ liệu người dùng. Các số PASS dưới là DB/browser doubles, không phải
+model thật hoặc chứng minh chất lượng sư phạm. Mục6 đã bỏ khỏi phạm vi.
+
+| ID | Ca ưu tiên | Kỳ vọng | Bằng chứng hiện tại |
+| --- | --- | --- | --- |
+| FINAL25-01 | Agent tạo DOCX/PDF/JSON nhưng phải duyệt trước; thử từ chối rồi đổi payload/peer | Review đúng file/content/model/nguồn; không file trước approve; reject không bị finalizer tạo lại | File approval30 PASS |
+| FINAL25-02 | Mất tiến trình sau checkpoint và giữa tool write; owner tiếp tục; gửi quyết định hai lần | Cùng root/actor/usage, không chạy nền khi chưa đồng ý; write unknown không replay, không tăng32k | Recovery11 + group1 PASS; cần live fault riêng |
+| FINAL25-03 | Nhóm có task đã xong và task đọc đang dở | Giữ result đã commit; chỉ task đọc đủ điều kiện có attempt mới sau xác nhận; lead chờ task còn lại | Group recovery PASS |
+| FINAL25-04 | Clarification hai lần, Stop, expiry, nhánh thay đổi, session/membership revoke | Wait đồng bộ contract; không revive actor cũ, không treo câu hỏi thứ hai | Actor wait37 PASS |
+| FINAL25-05 | Main/bubble Send, Edit thành công/lỗi, double-click, mất stream, F5, hai tab | Một admission/nonce; GET snapshot/cursor, không POST replay; Stop ACK trước abort, không xóa lượt mới | Main21/Bubble15 browser PASS; live fault riêng |
+| FINAL25-06 | Bản nháp Sổ tay có lịch sử → lưu, retry cùng nonce, gọi lại draft cũ; hai draft đầu tiên lưu đồng thời | Một trang cho mỗi nonce, giữ thread/files, CAS đúng; draft cũ không sinh hội thoại tách rời; entity chung không vi phạm unique | DB + browser promotion PASS; race hai draft PASS |
+| FINAL25-07 | Neo hội thoại vào đoạn, chuyển/di chuyển/xóa/lặp đoạn; đổi page/user | Đúng UUID neo và đoạn duy nhất; changed/ambiguous không cuộn đoán; scope không lẫn | DB + browser neo PASS, có kiểm đọc đồng thời |
+| FINAL25-08 | Mở Trợ lý Sổ tay có phản hồi cũ/mới, đổi trang/luồng, desktop/mobile | Không còn nút/hộp/danh sách Đề xuất sửa và không gọi proposal API; chỉ3 icon Chèn/Sao chép/Xuất tệp. Chèn vẫn hỏi lại nếu trang đổi | Đã gỡ theo yêu cầu3.44; companion72/page63 browser PASS, giữ backend/dữ liệu cũ |
+| FINAL25-09 | Mở Học tập và URL cũ `panel=research` | Không còn nút/panel Research hoặc API Research được gọi; URL trở về Học tập bình thường | UI đã gỡ theo yêu cầu3.45; browser23 PASS (API doubles), dữ liệu/API cũ giữ nguyên |
+| FINAL25-10 | URL cũ có thêm `view=profile`; xem desktop/mobile và dùng Hành trình học | Bỏ riêng tham số research, giữ profile/hoạt động; không tái hiện panel hoặc tạo báo cáo | Browser3.45 PASS; không khôi phục UI như backlog |
+| FINAL25-11 | API/tệp Research cũ | Giữ dữ liệu và tương thích; không dùng việc bỏ UI làm lý do xóa báo cáo/tệp | Renderer/ACL DB trước3.45 là bằng chứng lịch sử; không còn ca xuất qua UI Research |
+| FINAL25-12 | Hồ sơ → Hành trình: dữ liệu trống, lộ trình đã lưu, draft cũ, F5, lỗi/sai goal | Chỉ xem, không form setup/duyệt/start/practice hoặc POST; không tự tạo dữ liệu, không hiện cache khi lỗi/sai goal | Browser3.46 read-only21 PASS (API doubles) |
+| FINAL25-13 | Xem điểm server, phiên assisted/độc lập/active, mở link bài học gốc | Phân biệt trợ giúp, không suy mastery; active chỉ xem, link giữ workspace/goal/resource; không grade trong panel | Browser3.46 PASS; grader/backend giữ nguyên, không khôi phục setup UI |
+| FINAL25-14 | Bốn surface ở1440/390/320, VI/EN/dark/light; nguồn dài, lỗi/tải lại | Gọn, không tràn/chồng, chỉ một thông báo dừng; chuyển scope không lộ cache cũ | Research/Journey17 browser PASS; cần mở rộng nhánh còn thiếu |
+
+Hồi quy hiện có: `server/tests/notebook_assistant/test_surface_workflows.py`,
+`server/tests/agentic/test_actor_file_approval.py`, `test_actor_recovery.py`,
+`test_actor_wait.py`; browser `fe/scripts/workspace-browser.mjs --surface-workflows-only`
+và `--chat-core-only`, `fe/scripts/actor-wait-browser.mjs`.
+Giữ receipt fail cũ và đọc cập nhật25/11 trong IMPLEMENTATION_PLAN trước khi
+diễn giải các mục “chưa hỗ trợ” trong checklist lịch sử bên dưới.
+
 ## Duyệt Study Và Stop Chung3.40
 
 - Agent có grant Study, user yêu cầu tạo Quiz nhưng duyệt trước: phải thấy
@@ -31,7 +102,7 @@
 
 ## UI Và Hội Thoại Sổ Tay24/11
 
-- Mỗi câu trả lời Sổ tay có4 nút icon28px: chèn, sao chép, đề xuất sửa,
+- Snapshot3.40 trước yêu cầu gỡ UI3.44: mỗi câu trả lời Sổ tay có4 nút icon28px: chèn, sao chép, đề xuất sửa,
   xuất tệp. Có tooltip/aria-label; chèn xong đổi icon trạng thái và không
   cho chèn lặp. Kiểm desktop1440/mobile390/320 không tràn.
 - Header chỉ một tạo hội thoại, menu ba chấm và đóng; menu chứa Tệp của trang
@@ -79,7 +150,7 @@
 - Chỉ chèn sau click; sửa trang trước khi chèn hiện xác nhận. Model/ngôn ngữ và
   16 Study action cards vẫn hoạt động ở desktop/mobile, header52px không chồng nút.
 - Phân biệt test provider doubles với E2E model thật; kết quả đợt này nằm trong
-  [bản tổng hợp runtime](agent-build-2026-11-13/SHARED_TURN_RUNTIME_2026_11_14.md).
+  [bản tổng hợp runtime](cleanup/ARCHIVE.md#archived-3122cb895fdd69ed).
 
 ## Independent Agent Stop/reconnect (13/11)
 
@@ -130,7 +201,7 @@
 
 Receipt hồi quy `chat-agent-full-flow-regressions-20261112-v2.xml` ghi633/633,
 provider/embedding boundaries dùng doubles. Không coi đó là E2E model thật;
-đọc [bàn giao hiện hành](READ_FIRST_CURRENT_WORK.md) và review tích hợp mục14.
+đọc [bàn giao hiện hành](cleanup/ARCHIVE.md#archived-a1086fa9a4c4f5ac) và review tích hợp mục14.
 
 ## Bộ Nhớ Agent Và Nhóm (12/11)
 
@@ -235,14 +306,14 @@ triển khai bởi lượt UI này.
 ## FE workspace song song 02/11
 
 Bản `fe/` giữ các nghiệp vụ gốc trong shell mới; `frontend/` vẫn được giữ.
-Đối chiếu [ma trận chức năng và giới hạn kiểm chứng](research/reference-repo-reviews/FE_WORKSPACE_IMPLEMENTATION_2026_11_02.md).
+Đối chiếu [ma trận chức năng và giới hạn kiểm chứng](cleanup/ARCHIVE.md#archived-61eeef5c0011ce91).
 Chạy `npm run test:parity` và `npm run test:browser` trong `fe` trước khi thử
 live. Browser fixture không thay các ca API/provider/worker dưới đây.
 Kiểm thêm chọn all/selected/rỗng không mở rộng scope, citation mở đúng reader,
 draft khi đổi route, model refresh khi cập nhật key/account và drawer mobile.
 Google login thật trên cổng mới cần origin allowlist được cấu hình đúng.
 
-Đợt Sổ tay/Studio: đối chiếu [báo cáo thay đổi FE](research/reference-repo-reviews/FE_WORKSPACE_CHANGELOG_2026_11_02.md).
+Đợt Sổ tay/Studio: đối chiếu [báo cáo thay đổi FE](cleanup/ARCHIVE.md#archived-6cb2cb417301a6ac).
 Kiểm thêm redirect `/dashboard`, `/memory`, `/transformations?tab=...&run=...`;
 Studio 16 tác vụ bên phải/kết quả phía dưới; nguồn rỗng không tạo run, model
 thủ công không tự đổi; Sổ tay thêm/sửa/xóa/ghim/xuất/thoát khi chưa lưu;
@@ -528,7 +599,7 @@ build/TypeScript/scoped lint/Ruff đạt. API tài khoản thật công bố đ�
 ba model text đã trả OK qua completion/SSE, hai FLUX đã trả JPEG thật, Klein có
 binary reference. UI mock desktop/mobile đã kiểm tra filter model và credential.
 Chi tiết phạm vi, latency và giới hạn tại
-[Cloudflare validation](reports/history/CLOUDFLARE_FIVE_MODEL_VALIDATION_2026_10_14.md).
+[Cloudflare validation](cleanup/ARCHIVE.md#archived-6b238dddc8f8779e).
 Các mốc thiếu credential phía dưới là lịch sử trước lần thêm tài khoản này.
 
 | Model | Kiểm tra |

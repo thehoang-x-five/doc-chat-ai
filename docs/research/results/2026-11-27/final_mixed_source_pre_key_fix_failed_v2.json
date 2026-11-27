@@ -1,0 +1,103 @@
+{
+  "schema": "library-live-campaign:v1",
+  "created_at": "2026-11-26T23:32:53.607974+00:00",
+  "model": null,
+  "runtime_source_unchanged": true,
+  "evaluation_session_revoked": true,
+  "source_receipt_sha256": "0f18038e87d6a0be71e8c484527f0c13ab37ff60af637fef108b9c3591c89e5d",
+  "raw_receipt_location": "External experiment archive / final-mixed-source-live-v2-failed/live.json",
+  "model_policy": "Auto; not a fixed-model comparative benchmark",
+  "cases": [
+    {
+      "key": "G07-multimodal-erd:chat",
+      "case_id": "G07-multimodal-erd",
+      "surface": "chat",
+      "room_or_page": "2bf398d9-4bd1-44dd-a2a3-fce8e1fcd0f5",
+      "question": "Quan sát ảnh ERD đính kèm: Loan và Reservation lần lượt nối Copy hay Book? Đối chiếu khóa ngoại trong bảng thiết kế.",
+      "answer": "",
+      "message_id": null,
+      "execution": {
+        "run_id": "3de03a2c-3837-4c72-b483-5fcdbf6a0d9c",
+        "status": "failed",
+        "error_code": "AGENT_RUNTIME_DBAPIERROR",
+        "usage": null,
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 64000,
+          "max_output_tokens": 10000
+        }
+      },
+      "citations": [],
+      "tasks": [],
+      "screen_checks": {
+        "saved_answer": false,
+        "no_stream_error": false,
+        "saved_and_done": false,
+        "entities_and_foreign_keys": false,
+        "correct_mapping_needs_manual_review": false,
+        "not_budget_handoff": true,
+        "source_receipt_present": false
+      },
+      "screen_pass": false,
+      "semantic_review": "PENDING",
+      "error_codes": [
+        "AGENT_RUNTIME_DBAPIERROR",
+        "AGENT_RUNTIME_DBAPIERROR",
+        "AGENT_RUNTIME_DBAPIERROR"
+      ],
+      "runtime_status": "ERROR",
+      "wall_latency_ms": 41308,
+      "publication": {}
+    },
+    {
+      "key": "G08-visual-only:chat",
+      "case_id": "G08-visual-only",
+      "surface": "chat",
+      "room_or_page": "f8248441-9e4a-4080-a1f5-b034ba009375",
+      "question": "Đọc ảnh đính kèm: mã nhãn kiểm tra ở góc dưới bên phải là gì? Dòng COPY-DEMO-03 có thể bấm xác nhận mượn không?",
+      "answer": "",
+      "message_id": null,
+      "execution": {
+        "run_id": "8175977f-8f20-495f-bf21-bf42e8a6d205",
+        "status": "failed",
+        "error_code": "AGENT_RUNTIME_DBAPIERROR",
+        "usage": null,
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 64000,
+          "max_output_tokens": 10000
+        }
+      },
+      "citations": [],
+      "tasks": [],
+      "screen_checks": {
+        "saved_answer": false,
+        "no_stream_error": false,
+        "saved_and_done": false,
+        "visual_marker": false,
+        "copy_identifier": false,
+        "disabled_state": false,
+        "not_budget_handoff": true,
+        "source_receipt_present": false
+      },
+      "screen_pass": false,
+      "semantic_review": "PENDING",
+      "error_codes": [
+        "AGENT_RUNTIME_DBAPIERROR",
+        "AGENT_RUNTIME_DBAPIERROR",
+        "AGENT_RUNTIME_DBAPIERROR"
+      ],
+      "runtime_status": "ERROR",
+      "wall_latency_ms": 13988,
+      "publication": {}
+    }
+  ]
+}

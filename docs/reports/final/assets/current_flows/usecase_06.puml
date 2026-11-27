@@ -1,0 +1,25 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title AI và kết nối
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-023\nKhám phá model và chọn Auto hoặc\nthủ công" as UC_023
+  usecase "UC-024\nCấu hình và kiểm tra API key cá\nnhân" as UC_024
+  usecase "UC-025\nLiên kết tài khoản CloudCode qua\nOAuth" as UC_025
+  usecase "UC-026\nQuản lý tài khoản và quyền chia\nsẻ CloudCode" as UC_026
+  usecase "UC-027\nQuản lý trạng thái provider và\nsinh nội dung trực tiếp" as UC_027
+}
+U -- UC_023
+U -- UC_024
+U -- UC_025
+U -- UC_026
+U -- UC_027
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

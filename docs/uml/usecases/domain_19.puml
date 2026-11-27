@@ -1,0 +1,20 @@
+@startuml domain_19
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Tệp đã tạo
+left to right direction
+
+actor "Người dùng có quyền trong workspace" as A0
+rectangle "TheDocAI" {
+  usecase "UC-070\nTìm nguồn gốc và tải tệp do tác tử tạo" as UC_070
+}
+A0 --> UC_070
+legend bottom
+No inferred include/extend relations. Authorization is enforced by API/services.
+Read use_cases.json for conditions, alternatives and UI availability.
+endlegend
+@enduml

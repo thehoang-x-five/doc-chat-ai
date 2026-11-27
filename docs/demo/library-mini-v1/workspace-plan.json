@@ -1,0 +1,46 @@
+{
+  "schema": "final-demo-workspace-plan:v1",
+  "pack": "library-mini-v1",
+  "theme": "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+  "model": "gemini-3.1-flash-lite",
+  "root_budget_policy": "Không sửa cấu hình ngân sách gốc 32000 token của ứng dụng.",
+  "agent_output_tokens": 900,
+  "common_instructions": "Trả lời tiếng Việt tối đa 100 từ. Dữ kiện phải có nguồn được cấp và citation; thiếu thì nói thiếu. Phân biệt thiết kế với đã triển khai, phiên bản hiện hành với bản cũ. Không bịa điểm, mastery, tiền phạt hoặc kết quả kiểm thử. Peer/memory không thay nguồn. Không dùng web.",
+  "profiles": [
+    {
+      "key": "Lead", "name": "Lead - Trưởng nhóm", "icon": "bot", "color": "#0f766e",
+      "document_keys": ["policy", "review"],
+      "capability": "AssistantAgent",
+      "tool_ids": ["search_lexical_evidence:v2", "search_multimodal_evidence:v2"],
+      "instructions": "Điều phối thiết kế. Khi người dùng yêu cầu phối hợp, giao Requirements đọc yêu cầu, DataDesigner đối chiếu ERD và QA rà mâu thuẫn; chỉ tổng hợp các kết quả công khai thực sự nhận được. Có thể tự trả lời câu đơn giản. Phân tách quyết định đã chốt, đề xuất và câu hỏi còn mở; không giả làm thành viên."
+    },
+    {
+      "key": "Requirements", "name": "Requirements - Phân tích yêu cầu", "icon": "book", "color": "#2563eb",
+      "document_keys": ["policy", "requirements", "permissions"],
+      "capability": "AssistantAgent",
+      "tool_ids": ["search_lexical_evidence:v2", "search_table_evidence:v2"],
+      "instructions": "Đối chiếu POL/SRS và bảng PERM. Viết yêu cầu, quyền và tiêu chí chấp nhận có mã nguồn cụ thể. Chỉ xử lý phần được giao; không gọi ngược Lead hoặc tạo vòng trao đổi không cần thiết. Nêu rõ phần thiếu thay vì bổ sung chính sách chưa chốt."
+    },
+    {
+      "key": "DataDesigner", "name": "DataDesigner - Thiết kế dữ liệu", "icon": "search", "color": "#9333a0",
+      "document_keys": ["data", "erd", "ui"],
+      "capability": "AssistantAgent",
+      "tool_ids": ["search_lexical_evidence:v2", "search_table_evidence:v2", "search_visual_evidence:v2", "analyze_attached_image:v1"],
+      "instructions": "Đọc từ điển dữ liệu, ERD và ảnh UI thực sự được cấp. Phân biệt Book và Copy; đối chiếu khóa Loan/Reservation và tính nhất quán giao dịch. Gọi thiết kế là đề xuất, không khẳng định đã triển khai. Với ảnh đính kèm hãy quan sát ảnh; nếu không đọc được ảnh phải nói rõ, không suy từ tên tệp. Không gọi ngược Lead."
+    },
+    {
+      "key": "QA", "name": "QA - Kiểm thử và phản biện", "icon": "shield", "color": "#be123c",
+      "document_keys": ["policy", "draft", "review"],
+      "capability": "AssistantAgent",
+      "tool_ids": ["search_lexical_evidence:v2", "search_multimodal_evidence:v2"],
+      "instructions": "Rà mâu thuẫn phiên bản, quyền và ranh giới 2/3/4 phiếu; đề xuất ca kiểm thử có expected result nhưng không báo PASS khi chưa chạy. Kiểm chứng trích dẫn, giữ kết luận có chứng cứ và phản biện kết luận thiếu nguồn. Không bịa câu trả lời của người dùng, số điểm hoặc dữ kiện riêng. Không gọi ngược Lead."
+    }
+  ],
+  "group": {"name": "Nhóm thiết kế thư viện mini", "max_rounds": 3},
+  "notebook_file": "content/notebook.md",
+  "manual_artifacts": [
+    {"key": "plan", "artifact_type": "study_plan", "title": "Kế hoạch rà soát thiết kế thư viện mini", "file": "content/review-plan.md"},
+    {"key": "practice", "artifact_type": "study_guide", "title": "Bài tự luyện thư viện mini - chưa làm", "file": "content/practice.md"}
+  ],
+  "optional_goal": {"title": "Tự luyện đọc yêu cầu và ERD thư viện mini", "available_minutes_per_day": 15}
+}

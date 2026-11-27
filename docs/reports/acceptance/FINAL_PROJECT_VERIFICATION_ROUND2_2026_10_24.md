@@ -83,11 +83,11 @@ source/config/evidence riêng; chỉ kiểm lại các mục bị ảnh hưởng
 ## 5. Tra cứu
 
 - [Checklist hiện hành](FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md),
-  [sổ đủ 644 mã](../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/case_ledger.json),
-  [summary](../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/summary.json).
-- [API retest](../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/api_recreated/api.json),
-  [JUnit đúng image](../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/current_image_safety.xml),
-  [counterexample OTP](../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/otp_historical_counterexample.json).
-- [SMTP receipt](../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/smtp_accept_receipt.json),
-  [audit Python](../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/python_dependency_triage.json),
-  [review giữ kết quả cũ](../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/carry_forward_impact_review.json).
+  [sổ đủ 644 mã](../../cleanup/ARCHIVE.md#unavailable-ac3be161f4318c5b),
+  [summary](../../cleanup/ARCHIVE.md#unavailable-9b474949fb0ea078).
+- [API retest](../../cleanup/ARCHIVE.md#unavailable-4a11098624a66d7b),
+  [JUnit đúng image](../../cleanup/ARCHIVE.md#unavailable-1fc4a077c3d6b3a9),
+  [counterexample OTP](../../cleanup/ARCHIVE.md#unavailable-2a0006d660d2d9a4).
+- [SMTP receipt](../../cleanup/ARCHIVE.md#unavailable-e30fecb86a283338),
+  [audit Python](../../cleanup/ARCHIVE.md#unavailable-b280d27f7019d7e4),
+  [review giữ kết quả cũ](../../cleanup/ARCHIVE.md#unavailable-b23970cbf45f05ad).

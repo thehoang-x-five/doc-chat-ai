@@ -1,1 +1,0 @@
-Theo tài liệu, tập dữ liệu Iris có 150 mẫu và 4 đặc trưng [2].

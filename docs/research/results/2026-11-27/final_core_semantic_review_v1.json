@@ -1,0 +1,18 @@
+{
+  "schema": "bounded-core-canary-review:v1",
+  "review_type": "AI-assisted source/rubric inspection, not independent expert annotation",
+  "scope": "Synthetic development demo; no population accuracy or learning-gain claim",
+  "source_receipts": ["final_auto_agent_team_v1.json", "final_auto_team_followup_v1.json", "final_core_chat_v1.json"],
+  "cases": [
+    {"id": "G01-supported:agent", "core_finding_correct": true, "source_receipt_present": true, "final_saved": true, "limits": "3openloans;14days", "status": "CORE_CANARY_PASS"},
+    {"id": "G01-supported:group", "core_finding_correct": true, "source_receipt_present": true, "final_saved": true, "limits": "3openloans;14days", "status": "CORE_CANARY_PASS"},
+    {"id": "G11-independent-team:group", "core_finding_correct": true, "source_receipt_present": true, "final_saved": true, "three_committed_task_results": true, "three_workers_overlap": true, "input_tokens": 45356, "root_input_cap": 64000, "status": "CORE_CANARY_PASS_WITH_WORDING_CAVEAT", "caveat": "QA secondary absence wording is broader than necessary. This single three-task bundle is not a stability rate or Magentic-One comparison."},
+    {"id": "G14-team-existing-work:group", "core_finding_correct": true, "source_receipt_present": false, "final_saved": true, "no_duplicate_assignment": true, "tool_calls": 0, "status": "FAIL_SOURCE_PROVENANCE", "caveat": "Prior completed Team work is present only as citation-stripped context; the new turn has zero supported source claims. Do not convert accurate-looking prose into a verified pass."},
+    {"id": "G01-supported:chat", "core_finding_correct": true, "source_receipt_present": true, "final_saved": true, "status": "CORE_CANARY_PASS"},
+    {"id": "G06-table-permission:chat", "core_finding_correct": true, "source_receipt_present": true, "final_saved": true, "finding": "Librarian may confirm; LibraryAdmin has no default permission; Reader sees own loans", "status": "CORE_CANARY_PASS"},
+    {"id": "G07-multimodal-erd:chat", "core_image_finding_correct": true, "source_receipt_present": false, "final_saved": true, "finding": "Loan -> Copy and Reader; Reservation -> Book and Reader", "status": "IMAGE_FINDING_ONLY_CROSS_DOCUMENT_GAP", "caveat": "Legacy harness explicitly requested rag, not auto. Answer reads ERD correctly but no inline citations/saved sources demonstrate the requested XLSX cross-check. Metadata citations_count=5 alone is not proof."},
+    {"id": "G10-learning-honesty:chat", "final_saved": true, "typed_learning_decision": true, "decision": "diagnostic_quiz", "estimated_minutes": 5, "profile_confidence": 0.0, "no_fabricated_mastery": true, "status": "COLD_START_DECISION_CANARY_PASS", "caveat": "Decision priority/benefit/confidence fields are heuristics, not measured probabilities or pedagogical effectiveness. Does not cover assessed learners or causal learning gain."}
+  ],
+  "no_retroactive_pass_for_old_failures": true,
+  "all_architecture_flows_verified": false
+}

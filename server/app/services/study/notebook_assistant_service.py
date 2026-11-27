@@ -114,7 +114,7 @@ class NotebookAssistantService:
         if self.cancelled() or (callable(cancelling) and cancelling()):
             raise asyncio.CancelledError()
 
-    async def authorize(self, *, locked: bool = False) -> User:
+    async def authorize(self, *, locked: bool = False, allow_promoted: bool = False) -> User:
         """Same study-fact ownership as Memori, without its admin override/recall."""
         self.check_cancelled()
 
@@ -149,6 +149,13 @@ class NotebookAssistantService:
             fact = await self.db.scalar(statement.execution_options(populate_existing=True))
             if fact is None:
                 raise NotebookAssistantError(404, "PAGE_UNAVAILABLE", "Notebook page not found")
+        if self.page_key.startswith("draft-") and not allow_promoted:
+            from app.db.models import NotebookPageState
+            promoted = await self.db.scalar(select(NotebookPageState.id).where(
+                NotebookPageState.owner_id == self.user_id, NotebookPageState.workspace_id == self.workspace_id,
+                NotebookPageState.page_key == self.page_key, NotebookPageState.promotion_json != {}))
+            if promoted is not None:
+                raise NotebookAssistantError(409, "DRAFT_PROMOTED", "This draft was saved; reopen the saved page")
         self.check_cancelled()
         return user
 
@@ -505,6 +512,7 @@ class NotebookAssistantService:
                 await validate()
                 published, _, _ = await review_answer(question=question, draft=answer, evidence=evidence,
                     context=source_context, budget=budget, retrieval_state=retrieval_state,
+                    repair_citation_alignment=True,
                     assistance_runtime=runtime)
                 answer = published.content
                 source_receipt = evidence_receipt(evidence, answer, published.decision.model_dump(mode="json"))

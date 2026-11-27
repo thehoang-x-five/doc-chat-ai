@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="27.233" timestamp="2026-11-26T20:00:22.014370+00:00" hostname="466a3dfe7631"><testcase classname="team_status_regression_test" name="test_input_topup_transfers_corresponding_cost_lease_atomically[True]" time="0.373"><failure message="assert 0.0546 == 0.07500000000000001 ± 7.5e-08&#10;  &#10;  comparison failed&#10;  Obtained: 0.0546&#10;  Expected: 0.07500000000000001 ± 7.5e-08">cost_available = True
+
+    @pytest.mark.parametrize('cost_available', [True, False])
+    def test_input_topup_transfers_corresponding_cost_lease_atomically(cost_available):
+        from types import SimpleNamespace
+        from app.services.agentic.budget import BudgetTracker, estimate_generation_cost
+        from app.services.agentic.contracts import RunBudget
+        from app.services.agentic.team_scheduler import TeamScheduler
+        root = BudgetTracker(RunBudget(max_input_tokens=64000, max_cost_usd=1))
+        lease = BudgetTracker(RunBudget(max_input_tokens=5200, max_output_tokens=2600,
+            max_cost_usd=estimate_generation_cost(5200, 2600)))
+        root.usage.input_tokens = 25000
+        root.usage.cost_usd = .2 if cost_available else .999
+        lead = SimpleNamespace(ancestors=(), messages=lambda: [{'role': 'user', 'content': 'Publish results'}])
+        scheduler = TeamScheduler(SimpleNamespace(tracker=root, budget=root.budget, active_actors=[lead]))
+        old_cost = root.usage.cost_usd
+        scheduler.extend_lease_input(lease, 12000)
+        if cost_available:
+            assert lease.budget.max_input_tokens == 12000
+&gt;           assert lease.budget.max_cost_usd == pytest.approx(estimate_generation_cost(12000, 2600))
+E           assert 0.0546 == 0.07500000000000001 ± 7.5e-08
+E             
+E             comparison failed
+E             Obtained: 0.0546
+E             Expected: 0.07500000000000001 ± 7.5e-08
+
+team_status_regression_test.py:144: AssertionError</failure></testcase><testcase classname="team_status_regression_test" name="test_input_topup_transfers_corresponding_cost_lease_atomically[False]" time="0.006"><failure message="assert 12000 == 5200&#10; +  where 12000 = RunBudget(max_steps=8, max_replans=1, max_tool_calls=4, timeout_seconds=180.0, max_input_tokens=12000, max_output_tokens=2600, max_cost_usd=0.0546).max_input_tokens&#10; +    where RunBudget(max_steps=8, max_replans=1, max_tool_calls=4, timeout_seconds=180.0, max_input_tokens=12000, max_output_tokens=2600, max_cost_usd=0.0546) = &lt;app.services.agentic.budget.BudgetTracker object at 0x7e656396dc00&gt;.budget">cost_available = False
+
+    @pytest.mark.parametrize('cost_available', [True, False])
+    def test_input_topup_transfers_corresponding_cost_lease_atomically(cost_available):
+        from types import SimpleNamespace
+        from app.services.agentic.budget import BudgetTracker, estimate_generation_cost
+        from app.services.agentic.contracts import RunBudget
+        from app.services.agentic.team_scheduler import TeamScheduler
+        root = BudgetTracker(RunBudget(max_input_tokens=64000, max_cost_usd=1))
+        lease = BudgetTracker(RunBudget(max_input_tokens=5200, max_output_tokens=2600,
+            max_cost_usd=estimate_generation_cost(5200, 2600)))
+        root.usage.input_tokens = 25000
+        root.usage.cost_usd = .2 if cost_available else .999
+        lead = SimpleNamespace(ancestors=(), messages=lambda: [{'role': 'user', 'content': 'Publish results'}])
+        scheduler = TeamScheduler(SimpleNamespace(tracker=root, budget=root.budget, active_actors=[lead]))
+        old_cost = root.usage.cost_usd
+        scheduler.extend_lease_input(lease, 12000)
+        if cost_available:
+            assert lease.budget.max_input_tokens == 12000
+            assert lease.budget.max_cost_usd == pytest.approx(estimate_generation_cost(12000, 2600))
+            assert root.usage.cost_usd - old_cost == pytest.approx(estimate_generation_cost(6800, 0))
+            lease.usage.cost_usd = estimate_generation_cost(9000, 150)
+            lease.ensure_cost_capacity(estimate_generation_cost(2500, 2450))
+        else:
+&gt;           assert lease.budget.max_input_tokens == 5200
+E           assert 12000 == 5200
+E            +  where 12000 = RunBudget(max_steps=8, max_replans=1, max_tool_calls=4, timeout_seconds=180.0, max_input_tokens=12000, max_output_tokens=2600, max_cost_usd=0.0546).max_input_tokens
+E            +    where RunBudget(max_steps=8, max_replans=1, max_tool_calls=4, timeout_seconds=180.0, max_input_tokens=12000, max_output_tokens=2600, max_cost_usd=0.0546) = &lt;app.services.agentic.budget.BudgetTracker object at 0x7e656396dc00&gt;.budget
+
+team_status_regression_test.py:149: AssertionError</failure></testcase></testsuite></testsuites>

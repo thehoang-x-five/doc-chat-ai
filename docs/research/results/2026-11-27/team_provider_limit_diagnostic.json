@@ -1,0 +1,27 @@
+{
+  "cohort": "live-team-cycle-admission-k-ready",
+  "scope": "Manual review of one synthetic development canary, not general accuracy",
+  "runtime_source_unchanged": true,
+  "evaluation_session_revoked": true,
+  "root_status": "failed",
+  "reported_error_code": "AGENT_ACTOR_EXECUTION_FAILED",
+  "observed_exception_class": "QuotaExceededException",
+  "diagnostic_basis": "Sanitized backend actor_execution_failed exception-class and frame log at 2026-11-26T20:56:36Z; stored public task-result outbox and typed verification events",
+  "failure_phase": "Lead generation after three committed worker results",
+  "usage": {
+    "input_tokens": 40112,
+    "output_tokens": 4779,
+    "tool_calls": 6,
+    "input_limit": 64000
+  },
+  "worker_review": [
+    {"role": "Requirements", "core_finding": "3 open loans and 14 days", "core_finding_matches_source": true, "source_policy": "supported", "citations_present": true},
+    {"role": "DataDesigner", "core_finding": "Loan references Copy and Reader; Reservation references Book and Reader", "core_finding_matches_source": true, "source_policy": "supported", "citations_present": true},
+    {"role": "QA", "core_finding": "Daily fine remains undecided; do not invent a default", "core_finding_matches_source": true, "source_policy": "supported", "citations_present": true, "wording_caveat": "The secondary absence sentence should be scoped explicitly to the fine value, not all numbers in the document"}
+  ],
+  "acceptance": "BLOCKED_QUOTA_NOT_PASS",
+  "final_answer_saved": false,
+  "no_automatic_live_retry": true,
+  "remedy": "Wait for provider quota reset, reconnect an account with available quota, or authorize a distinct all-configurations model cohort. Never mix results across models or increase the runtime token cap to treat provider quota.",
+  "followup_fix": "Expose AI_QUOTA_EXCEEDED and AI_RATE_LIMITED without private exception messages; propagate through Critic/review instead of disguising provider limits as unanswerable evidence. Requires regression and rollout; this historical result is not rewritten."
+}

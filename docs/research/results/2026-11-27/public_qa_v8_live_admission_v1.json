@@ -1,0 +1,42 @@
+{
+  "schema": "public-mmqa-live-admission:v1",
+  "at_utc": "2026-11-27T05:32:03.688802+00:00",
+  "state": "RUNNING_NOT_SCORED",
+  "user_confirmed_new_cohort": true,
+  "confirmation_scope": "User answered OK to140questions x7configs,max4060logicalcalls,no retry/request",
+  "model": "gemini-3.5-flash-lite",
+  "plan_sha256": "562065f271bf32ce42630ef1d0d6c2cfb596ff6e92de624d401447184b5c54c1",
+  "configurations": [
+    "B0",
+    "M02",
+    "M03",
+    "M04",
+    "M05",
+    "P0",
+    "P1"
+  ],
+  "planned_questions": 140,
+  "planned_rows": 980,
+  "maximum_logical_calls": 4060,
+  "process_shards": 4,
+  "shared_case_caps": {
+    "top_k": 5,
+    "max_evidence_chars": 60000,
+    "max_image_bytes": 12000000,
+    "max_images": 5,
+    "max_input_tokens": 64000,
+    "max_output_tokens": 6000,
+    "per_call_output_tokens": 1536,
+    "max_calls_per_case": 6,
+    "max_tool_calls": 4,
+    "max_steps": 8,
+    "max_replans": 1,
+    "case_timeout_seconds": 180,
+    "call_timeout_seconds": 60
+  },
+  "no_retry": true,
+  "no_prior_prediction_reuse": true,
+  "raw_results_location": "External experiment archive/public-qa-final-v8-gemini-r2",
+  "prior_v8_r1": "Prepared only;0generationcalls; replaced by newly frozen metadata-refresh coordinator cadence32calls, same inferencecaps",
+  "completion_or_accuracy_claim": false
+}

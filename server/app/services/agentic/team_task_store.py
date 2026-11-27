@@ -37,6 +37,18 @@ def enabled(root):
         and (root.state_json or {}).get("team_task_store") == STORE_VERSION)
 
 
+def result_status(row):
+    """A published processing-limit notice is not a completed task result."""
+    if row.get("kind") == "question":
+        return "waiting_human", None
+    policy = row.get("source_policy") or {}
+    if "verification_budget_exhausted" in policy.get("gaps", []):
+        return "deferred", "AGENT_TEAM_TASK_BUDGET"
+    if policy.get("state") in {"error", "unavailable"}:
+        return "failed", "AGENT_RECIPIENT_FAILED"
+    return "completed", None
+
+
 class TeamTaskRepository:
     """Caller holds the root row first; all writes stay in its transaction."""
     def __init__(self, session):
@@ -108,7 +120,13 @@ class TeamTaskRepository:
         actor_id = context.agent_snapshot.agent_id
         actor = await self.session.get(AgentRun, context.run_id)
         coordinator = root.state_json["execution_context"]["group_snapshot"]["config"]["coordinator_id"]
-        if (str(actor_id) == str(coordinator) or actor is None or actor.workflow_version != "agent-actor:v1"
+        selected = (root.state_json["execution_context"].get("agent_snapshot") or {}).get("agent_id")
+        # A directly addressed member may ask the lead for bounded peer work.
+        # Queue tasks and unassigned work must still never be claimed by the lead.
+        addressed_lead = (task.task_key is None and task.requested_assignee_id == actor_id
+            and str(task.requester_id) == selected and selected != str(coordinator))
+        if (str(actor_id) == str(coordinator) and not addressed_lead
+                or actor is None or actor.workflow_version != "agent-actor:v1"
                 or actor.status != "running" or actor.state_json.get("parent_run_id") != str(root.id)
                 or actor.state_json.get("actor_id") != str(actor_id)
                 or (actor.user_id, actor.workspace_id, actor.conversation_id) !=
@@ -187,25 +205,27 @@ class TeamTaskRepository:
         if (persisted is None or persisted.sequence != event.sequence
                 or persisted.payload_json != event.payload):
             raise TeamTaskConflict("AGENT_TEAM_RESULT_NOT_PUBLISHED")
-        if (task.status in {"completed", "waiting_human"} and task.result_exchange_id == exchange_id
+        status, reason = result_status(row)
+        if (task.status == status and task.result_exchange_id == exchange_id
                 and task.result_event_id == event.event_id and attempt is not None
                 and attempt.status == task.status):
             return False
         task, attempt = await self.fence(root, context)
         if (event.run_id != root.id or event.event_type != "agent_message"
                 or any(event.payload.get(key) != row.get(key) for key in
-                    ("id", "kind", "reply_to", "actor_run_id", "author"))
+                    ("id", "kind", "reply_to", "actor_run_id", "author", "source_policy"))
                 or row.get("kind") not in {"response", "question"}
                 or row.get("reply_to") != str(task.id)
                 or row["author"]["id"] != str(task.assignee_id)
                 or row.get("actor_run_id") != str(context.run_id)):
             raise TeamTaskConflict("AGENT_TEAM_RESULT_INVALID")
-        task.status = "completed" if row["kind"] == "response" else "waiting_human"
+        task.status, task.reason = status, reason
         task.phase = task.status
         task.result_exchange_id, task.result_event_id = exchange_id, event.event_id
         task.completed_at = task.updated_at = now()
         task.revision += 1
         attempt.status, attempt.completed_at = task.status, task.completed_at
+        attempt.error_code = reason
         return True
 
     async def control(self, root, context, descriptor):

@@ -1,0 +1,30 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+top to bottom direction
+hide empty description
+title Vòng đời Agent độc lập và nhóm
+state "running\nActor và scheduler" as R
+state "waiting_human\nCâu hỏi / duyệt" as W
+state "resume_queued" as Q
+state "completed / refused" as D
+state "failed / cancelled" as F
+[*] --> R
+R --> W : checkpoint chờ hợp lệ
+W --> Q : owner / revision\nnonce / TTL / scope
+Q --> R : claim checkpoint
+R --> D : commit
+R --> F : hủy / lỗi
+W --> F : hết hạn / thu hồi
+D --> [*]
+F --> [*]
+legend bottom
+Task có attempt/lease và kết quả riêng.
+Commit kết quả mới mở dependency.
+Recovery có điều kiện và xác nhận của owner.
+Không replay tác dụng phụ chưa rõ kết quả.
+Khác auto-recovery P3 non-edit.
+endlegend
+@enduml

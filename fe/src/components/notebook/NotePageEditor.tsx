@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useI18n } from '@/lib/i18n';
 import { NoteDocument } from '@/components/deeptutor/NoteDocument';
 import { joinNoteMarkdown, splitNoteMarkdown } from '@/lib/notebookMarkdown';
+import { notebookLearningLink } from '@/lib/notebookEdits';
 import '@blocknote/core/style.css';
 
 const schema = BlockNoteSchema.create({
@@ -85,7 +86,7 @@ const blockLabels = {
   code_block: { vi: 'Khối mã', en: 'Code block', icon: Code, hint: 'Lưu đoạn mã nguồn', example: 'def learn():\n    return "knowledge"', shortcut: '```' },
 };
 
-export default function NotePageEditor({ initialMarkdown, onChange, disabled, decorations, onSelection, insertion, onInserted, compact = false }: { initialMarkdown: string; onChange: (markdown: string) => void; disabled: boolean; decorations?: ReactNode; onSelection?: (text: string) => void; insertion?: { id: number; text: string }; onInserted?: () => void; compact?: boolean }) {
+export default function NotePageEditor({ initialMarkdown, onChange, disabled, decorations, onSelection, insertion, onInserted, compact = false, pageKey, workspaceId, onOpenLearning }: { initialMarkdown: string; onChange: (markdown: string) => void; disabled: boolean; decorations?: ReactNode; onSelection?: (text: string) => void; insertion?: { id: number; text: string }; onInserted?: () => void; compact?: boolean; pageKey?: string; workspaceId?: string; onOpenLearning?: (target: string) => void }) {
   const { language } = useI18n();
   const vi = language === 'vi';
   const original = useRef(splitNoteMarkdown(initialMarkdown));
@@ -99,8 +100,31 @@ export default function NotePageEditor({ initialMarkdown, onChange, disabled, de
   const [activeStyles, setActiveStyles] = useState<Record<string, boolean>>({});
   const [blockType, setBlockType] = useState('paragraph');
   const inserted = useRef<number | null>(null);
-  const editor = useCreateBlockNote({ schema, dictionary: { ...en, placeholders: { ...en.placeholders, default: vi ? 'Bắt đầu viết…' : 'Start writing…' } } });
+  const linkState = useRef({ workspaceId, onOpenLearning, disabled });
+  linkState.current = { workspaceId, onOpenLearning, disabled };
+  const editor = useCreateBlockNote({ schema, dictionary: { ...en, placeholders: { ...en.placeholders, default: vi ? 'Bắt đầu viết…' : 'Start writing…' } },
+    links: { onClick: event => {
+      const href = (event.target as HTMLElement).closest('a')?.getAttribute('href') || '';
+      event.preventDefault();
+      const target = notebookLearningLink(href, linkState.current.workspaceId);
+      if (!linkState.current.disabled) {
+        if (target) linkState.current.onOpenLearning?.(target);
+        else if (/^(https?:\/\/|mailto:)/i.test(href)) window.open(href, '_blank', 'noopener,noreferrer');
+      }
+      return true;
+    } } });
   const renderHandles = useCallback(() => <BlockHandles editor={editor} />, [editor]);
+  useEffect(() => {
+    const reopen = (event: Event) => {
+      const value = (event as CustomEvent<{ pageKey?: string; text?: string }>).detail;
+      if (!pageKey || value?.pageKey !== pageKey || !value.text || !ready.current) return;
+      const candidates = [...editor.domElement.querySelectorAll<HTMLElement>('.bn-block-content')]
+        .filter(node => node.innerText.includes(value.text!));
+      if (candidates.length === 1) { candidates[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); candidates[0].focus(); }
+    };
+    window.addEventListener('notebook-open-anchor', reopen);
+    return () => window.removeEventListener('notebook-open-anchor', reopen);
+  }, [editor, pageKey]);
   const renderInsertMenu = useCallback((props: SuggestionMenuProps<DefaultReactSuggestionItem>) => <NoteInsertMenu {...props} compact={compact} />, [compact]);
   useLayoutEffect(() => {
     ready.current = false;
@@ -157,7 +181,13 @@ export default function NotePageEditor({ initialMarkdown, onChange, disabled, de
       <button type="button" disabled={disabled} onMouseDown={event => event.preventDefault()} onClick={() => editor.redo()} title={vi ? 'Làm lại' : 'Redo'} aria-label={vi ? 'Làm lại' : 'Redo'}><Redo2 size={16} /></button>
     </div>
     </PopoverContent></Popover></div>;
-  return <div className="note-page-editor" data-note-editor onClickCapture={event => { const anchor = (event.target as HTMLElement).closest('a'); if (anchor && !/^(https?:\/\/|mailto:)/i.test(anchor.getAttribute('href') || '')) event.preventDefault(); }}>
+  return <div className="note-page-editor" data-note-editor onClickCapture={event => {
+    const anchor = (event.target as HTMLElement).closest('a');
+    if (!anchor) return;
+    const href = anchor.getAttribute('href') || '';
+    const target = notebookLearningLink(href, workspaceId);
+    if (disabled || !target && !/^(https?:\/\/|mailto:)/i.test(href)) { event.preventDefault(); event.stopPropagation(); }
+  }}>
     {error ? <p role="alert" className="p-5 text-sm text-destructive">{error}</p> : <NoteDocument title={title} disabled={disabled} tools={toolsMenu} decorations={decorations} onTitle={value => {
       setTitle(value); titleRef.current = value;
       latest.current(joinNoteMarkdown(original.current, value, bodyRef.current));

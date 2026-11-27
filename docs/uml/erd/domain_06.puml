@@ -1,0 +1,169 @@
+@startuml domain_06
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Data domain 6
+hide circle
+entity "learning_concepts" as learning_concepts #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  concept_key : VARCHAR(160)
+  title : VARCHAR(500)
+  description : TEXT ?
+  metadata_json : JSONB
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "learner_mastery" as learner_mastery #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  concept_id : UUID [FK]
+  mastery : FLOAT
+  confidence : FLOAT
+  attempts_count : INTEGER
+  correct_count : INTEGER
+  last_observed_at : DATETIME ?
+  next_review_at : DATETIME ?
+  algorithm_version : VARCHAR(100)
+  source_summary_json : JSONB
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "learning_observations" as learning_observations #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  concept_id : UUID [FK] ?
+  source_type : VARCHAR(50)
+  source_id : UUID ?
+  idempotency_key : VARCHAR(180) ?
+  score : FLOAT
+  weight : FLOAT
+  evidence_json : JSONB
+  metadata_json : JSONB
+  observed_at : DATETIME
+  created_at : DATETIME
+}
+entity "learning_goals" as learning_goals #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  title : VARCHAR(500)
+  target_at : DATETIME ?
+  available_minutes_per_day : INTEGER ?
+  status : VARCHAR(30)
+  constraints_json : JSONB
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "study_recommendations" as study_recommendations #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK] ?
+  decision_id : UUID [FK] ?
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  action_type : VARCHAR(60)
+  title : VARCHAR(500)
+  rationale_summary : TEXT
+  confidence : FLOAT
+  priority_score : FLOAT
+  expected_benefit : FLOAT
+  estimated_minutes : INTEGER
+  difficulty : VARCHAR(30)
+  evidence_ids : ARRAY
+  alternatives_json : JSONB
+  approval_required : BOOLEAN
+  status : VARCHAR(30)
+  algorithm_version : VARCHAR(100)
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "learning_tasks" as learning_tasks #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  title : VARCHAR(300)
+  notes : TEXT
+  status : VARCHAR(20)
+  due_date : DATE ?
+  archived : BOOLEAN
+  link_kind : VARCHAR(30) ?
+  link_id : UUID ?
+  version : INTEGER
+  created_at : DATETIME
+  updated_at : DATETIME
+}
+entity "learning_calendar_events" as learning_calendar_events #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  title : VARCHAR(300)
+  notes : TEXT
+  start : VARCHAR(40)
+  end : VARCHAR(40)
+  tzid : VARCHAR(80)
+  all_day : BOOLEAN
+  rrule : VARCHAR(500) ?
+  excluded_keys : JSONB
+  reminders : JSONB
+  task_id : UUID [FK] ?
+  parent_id : UUID [FK] ?
+  occurrence_key : VARCHAR(40) ?
+  version : INTEGER
+  created_at : DATETIME
+  updated_at : DATETIME
+}
+entity "agent_decisions" as agent_decisions #F3F4F6 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  step_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "agent_runs" as agent_runs #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  user_id : UUID [FK]
+  conversation_id : UUID [FK] ?
+  request_message_id : UUID [FK] ?
+  response_message_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "users" as users #F3F4F6 {
+  id : UUID [PK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workspaces" as workspaces #F3F4F6 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+learning_concepts ||--o{ learner_mastery : "concept_id -> id / CASCADE"
+users ||--o{ learner_mastery : "user_id -> id / CASCADE"
+workspaces ||--o{ learner_mastery : "workspace_id -> id / CASCADE"
+learning_calendar_events |o--o{ learning_calendar_events : "parent_id -> id / CASCADE"
+learning_tasks |o--o{ learning_calendar_events : "task_id -> id / SET NULL"
+users ||--o{ learning_calendar_events : "user_id -> id / CASCADE"
+workspaces ||--o{ learning_calendar_events : "workspace_id -> id / CASCADE"
+workspaces ||--o{ learning_concepts : "workspace_id -> id / CASCADE"
+users ||--o{ learning_goals : "user_id -> id / CASCADE"
+workspaces ||--o{ learning_goals : "workspace_id -> id / CASCADE"
+learning_concepts |o--o{ learning_observations : "concept_id -> id / SET NULL"
+users ||--o{ learning_observations : "user_id -> id / CASCADE"
+workspaces ||--o{ learning_observations : "workspace_id -> id / CASCADE"
+users ||--o{ learning_tasks : "user_id -> id / CASCADE"
+workspaces ||--o{ learning_tasks : "workspace_id -> id / CASCADE"
+agent_decisions |o--o{ study_recommendations : "decision_id -> id / SET NULL"
+agent_runs |o--o{ study_recommendations : "run_id -> id / SET NULL"
+users ||--o{ study_recommendations : "user_id -> id / CASCADE"
+workspaces ||--o{ study_recommendations : "workspace_id -> id / CASCADE"
+legend bottom
+PK: primary key | FK: foreign key | UQ: unique column | ?: nullable
+Composite FK columns stay one constraint. Cross-domain entities are grey.
+JSON/ARRAY IDs are not invented SQL relationships.
+endlegend
+@enduml

@@ -1,0 +1,19 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:Chốt user/workspace/conversation và memory type;
+:Tuyến cần cá nhân hóa mới nạp recall\nĐọc bundle cache có scope và TTL;
+:Cache miss: lấy fact đã duyệt và embedding\nSimilarity + lexical rồi xếp theo context/importance;
+:Graph cá nhân giữ fact/evidence links\nKhông dùng graph học liệu thay graph bộ nhớ;
+:Giới hạn số mục/similarity và lưu bundle đầy đủ\nKể cả trường rỗng; summary nạp riêng;
+:Dùng làm ngữ cảnh, không thay nguồn hay bài kiểm;
+:Sửa/xóa/enrichment làm mới cache đúng chủ thể;
+stop
+legend bottom
+Fact pending không được recall như fact đã xác nhận.
+Không buộc recall cho mọi lượt Chat.
+endlegend
+@enduml

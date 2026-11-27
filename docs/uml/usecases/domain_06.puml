@@ -1,0 +1,31 @@
+@startuml domain_06
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - AI và kết nối
+left to right direction
+
+actor "Người dùng đã đăng nhập" as A0
+actor "Người dùng; Google OAuth" as A1
+actor "Người dùng có quyền trên account" as A2
+actor "Người dùng có quyền tương ứng" as A3
+rectangle "TheDocAI" {
+  usecase "UC-023\nKhám phá model và chọn Auto hoặc thủ công" as UC_023
+  usecase "UC-024\nCấu hình và kiểm tra API key cá nhân" as UC_024
+  usecase "UC-025\nLiên kết tài khoản CloudCode qua OAuth" as UC_025
+  usecase "UC-026\nQuản lý tài khoản và quyền chia sẻ CloudCode" as UC_026
+  usecase "UC-027\nQuản lý trạng thái provider và sinh nội dung trực tiếp" as UC_027
+}
+A0 --> UC_023
+A0 --> UC_024
+A1 --> UC_025
+A2 --> UC_026
+A3 --> UC_027
+legend bottom
+No inferred include/extend relations. Authorization is enforced by API/services.
+Read use_cases.json for conditions, alternatives and UI availability.
+endlegend
+@enduml

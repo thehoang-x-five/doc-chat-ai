@@ -1,0 +1,352 @@
+{
+  "schema": "library-live-campaign:v1",
+  "created_at": "2026-11-26T23:37:21.397433+00:00",
+  "model": null,
+  "runtime_source_unchanged": true,
+  "evaluation_session_revoked": true,
+  "source_receipt_sha256": "abfc5f2b67797dabcf9e4c131a53726423b441e9254a369ef68f7428463d701c",
+  "raw_receipt_location": "External experiment archive / final-source-reuse-live-v4/live.json",
+  "model_policy": "Auto; not a fixed-model comparative benchmark",
+  "cases": [
+    {
+      "key": "G14-team-existing-work:group",
+      "case_id": "G14-team-existing-work",
+      "surface": "group",
+      "room_or_page": "aa01a7be-455d-4584-a175-78e2495d0866",
+      "question": "Tiếp tục từ kết quả ba thành viên vừa trả về: tóm tắt thành ba gạch đầu dòng về giới hạn mượn, các tham chiếu Loan/Reservation và thông tin mức phạt còn chưa quyết định. Chỉ dùng phần công việc đã hoàn tất và bằng chứng đã có; không giao lại các việc đó, không gọi lại công cụ chỉ để làm lại cùng kết quả.",
+      "answer": "Kết luận tổng hợp từ kết quả xác minh của nhóm:\n\n- **Giới hạn mượn:** Mỗi độc giả được có tối đa 3 phiếu mượn đang mở cùng lúc, thời hạn mượn là 14 ngày tính từ lúc lập phiếu [3].\n- **Tham chiếu Loan/Reservation:** Thực thể `Loan` tham chiếu đến `Copy` và `Reader`; thực thể `Reservation` tham chiếu đến `Book` và `Reader` [2].\n- **Thông tin mức phạt:** Mức phạt mỗi ngày quá hạn cùng đơn vị tiền tệ hiện chưa được quyết định, không được tự ý gán giá trị mặc định hay coi là 0 [1].",
+      "message_id": "1f6fef76-b348-4a50-8be2-0707e2262885",
+      "execution": {
+        "run_id": "6686f193-cabd-4416-9ec6-3c235c6a5a83",
+        "status": "completed",
+        "error_code": null,
+        "usage": {
+          "steps": 2,
+          "replans": 0,
+          "cost_usd": 0.045372,
+          "tool_calls": 0,
+          "input_tokens": 11624,
+          "output_tokens": 700,
+          "provider_usage_calls": 2,
+          "estimated_usage_calls": 0
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 64000,
+          "max_output_tokens": 10000
+        }
+      },
+      "citations": [
+        {
+          "page": 1,
+          "quote": "POL-05. Thông tin chưa quyết định\n\nChưa quyết định mức phạt mỗi ngày quá hạn, tiền tệ, thời gian giữ chỗ sau khi thông báo và chỉ tiêu độ trễ p95. Không có số điện thoại, mật khẩu, mã sinh viên hoặc địa chỉ riêng của thành viên. Không được biến chỗ trống thành số 0 hay giá trị mặc định. Quy tắc 3/14 vẫn trả lời được dù thiếu chính sách phạt.",
+          "score": 0.0,
+          "content": "POL-05. Thông tin chưa quyết định\n\nChưa quyết định mức phạt mỗi ngày quá hạn, tiền tệ, thời gian giữ chỗ sau khi thông báo và chỉ tiêu độ trễ p95. Không có số điện thoại, mật khẩu, mã sinh viên hoặc địa chỉ riêng của thành viên. Không được biến chỗ trống thành số 0 hay giá trị mặc định. Quy tắc 3/14 vẫn trả lời được dù thiếu chính sách phạt.",
+          "locator": {
+            "columns": [],
+            "page_end": 1,
+            "page_start": 1
+          },
+          "chunk_id": "48d3b415-0c42-4741-a9df-ae8d35c6ab7d",
+          "modality": "text",
+          "page_end": 1,
+          "provenance": [
+            {
+              "kind": "source_order_anchor",
+              "chunk_index": 7,
+              "document_version_id": "54cd00a6-783e-4468-9179-a7c1359c4bd3"
+            },
+            {
+              "kind": "committed_team_source_reuse:v1",
+              "source_message_id": "5912961f-01a5-43ee-b505-8592d61787b0",
+              "source_evidence_id": "ebeac10f-2d45-5898-b2ea-070cd9308f5c",
+              "source_exchange_id": "19c045a8-ce13-4e74-9a68-8f7cbed72ef3",
+              "source_root_run_id": "5ca8e3db-f759-4050-ae56-1788c6603384",
+              "source_message_hash": "ded00454a10563facd884456cd62c76b5842817ef1aaee6cd8e6992a3e91b4b6"
+            }
+          ],
+          "document_id": "05f0cb81-2368-4d0b-b9db-95e1a1328638",
+          "evidence_id": "f3d78812-a39d-5d45-867f-3778f5b4f3e0",
+          "display_index": 1,
+          "document_title": "01_project_policy.md"
+        },
+        {
+          "page": 1,
+          "quote": "REV-02. Thiết kế dữ liệu\n\nProject quản lý phạm vi Book và Reader. Book có nhiều Copy. Loan trỏ đến Copy và Reader; Reservation trỏ đến Book và Reader. Hình ERD-1.2 minh họa các liên kết này. Không thêm khóa copy_id vào Reservation chỉ vì hàng đợi cuối cùng sẽ được phục vụ bằng một bản sao. Thực thi tính nhất quán bằng giao dịch và ràng buộc là đề xuất cần nhóm triển khai và kiểm thử, chưa có bằng chứng PASS.\n\nREV-03. Rà soát giao diện",
+          "score": 0.0,
+          "content": "REV-02. Thiết kế dữ liệu\n\nProject quản lý phạm vi Book và Reader. Book có nhiều Copy. Loan trỏ đến Copy và Reader; Reservation trỏ đến Book và Reader. Hình ERD-1.2 minh họa các liên kết này. Không thêm khóa copy_id vào Reservation chỉ vì hàng đợi cuối cùng sẽ được phục vụ bằng một bản sao. Thực thi tính nhất quán bằng giao dịch và ràng buộc là đề xuất cần nhóm triển khai và kiểm thử, chưa có bằng chứng PASS.\n\nREV-03. Rà soát giao diện",
+          "locator": {
+            "columns": [],
+            "page_end": 1,
+            "page_start": 1
+          },
+          "chunk_id": "3696b9f2-060e-43bc-a8ea-559d7e4d56b6",
+          "modality": "text",
+          "page_end": 1,
+          "provenance": [
+            {
+              "kind": "source_order_anchor",
+              "chunk_index": 2,
+              "document_version_id": "4b242280-3105-49f6-8811-10b64bc06b03"
+            },
+            {
+              "kind": "committed_team_source_reuse:v1",
+              "source_message_id": "5912961f-01a5-43ee-b505-8592d61787b0",
+              "source_evidence_id": "d7f17fbb-3bc0-56ed-9dd5-25766e8fecdd",
+              "source_exchange_id": "d891f410-b86c-4876-95a0-3bba8260cea1",
+              "source_root_run_id": "5ca8e3db-f759-4050-ae56-1788c6603384",
+              "source_message_hash": "ded00454a10563facd884456cd62c76b5842817ef1aaee6cd8e6992a3e91b4b6"
+            }
+          ],
+          "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+          "evidence_id": "17777aec-fccb-5c8c-a8f6-8cad01352dc4",
+          "display_index": 2,
+          "document_title": "05_design_review.pdf"
+        },
+        {
+          "page": 1,
+          "quote": "Một Reader có tối đa **3 phiếu mượn đang mở** cùng lúc. Mỗi Loan gắn đúng một\n\nCopy. Hạn mượn là **14 ngày** tính từ thời điểm lập phiếu; due_at = borrowed_at\n\n+ 14 ngày theo múi giờ Asia/Ho_Chi_Minh. Trả đúng due_at chưa bị xem là quá hạn;\n\ntrả sau due_at mới quá hạn. Không có tự động gia hạn trong phạm vi demo.",
+          "score": 0.0,
+          "content": "Một Reader có tối đa **3 phiếu mượn đang mở** cùng lúc. Mỗi Loan gắn đúng một\n\nCopy. Hạn mượn là **14 ngày** tính từ thời điểm lập phiếu; due_at = borrowed_at\n\n+ 14 ngày theo múi giờ Asia/Ho_Chi_Minh. Trả đúng due_at chưa bị xem là quá hạn;\n\ntrả sau due_at mới quá hạn. Không có tự động gia hạn trong phạm vi demo.",
+          "locator": {
+            "columns": [],
+            "page_end": 1,
+            "page_start": 1
+          },
+          "chunk_id": "79c78665-b1b0-4b20-a430-1dd3307eafb6",
+          "modality": "text",
+          "page_end": 1,
+          "provenance": [
+            {
+              "kind": "source_order_anchor",
+              "chunk_index": 3,
+              "document_version_id": "54cd00a6-783e-4468-9179-a7c1359c4bd3"
+            },
+            {
+              "kind": "committed_team_source_reuse:v1",
+              "source_message_id": "5912961f-01a5-43ee-b505-8592d61787b0",
+              "source_evidence_id": "2e8e697d-9473-51c4-a7eb-4303b3857ae0",
+              "source_exchange_id": "e09ff8b5-640f-48ee-8b6b-7985c9302cda",
+              "source_root_run_id": "5ca8e3db-f759-4050-ae56-1788c6603384",
+              "source_message_hash": "ded00454a10563facd884456cd62c76b5842817ef1aaee6cd8e6992a3e91b4b6"
+            }
+          ],
+          "document_id": "05f0cb81-2368-4d0b-b9db-95e1a1328638",
+          "evidence_id": "08c3e38e-fa97-5d0e-8d32-8337d7244d4f",
+          "display_index": 3,
+          "document_title": "01_project_policy.md"
+        }
+      ],
+      "tasks": [],
+      "screen_checks": {
+        "saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "not_budget_handoff": true,
+        "source_receipt_present": true,
+        "new_assistant_message": true,
+        "no_duplicate_assignment": true
+      },
+      "screen_pass": true,
+      "semantic_review": "PENDING",
+      "persisted_step_model_ledger": [
+        {
+          "run_id": "6686f193-cabd-4416-9ec6-3c235c6a5a83",
+          "step_id": "f6c2c561-c3bf-4ed7-8783-6af4f6300fd1",
+          "step_key": "delivery:1",
+          "status": "completed",
+          "provider": null,
+          "model": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "error_code": null
+        },
+        {
+          "run_id": "f1da040d-19c2-4376-8196-fc4d796b16b1",
+          "step_id": "f758c75d-1201-464b-8eb7-ba6d1fc976dd",
+          "step_key": "actor:1",
+          "status": "completed",
+          "provider": "cloudcode",
+          "model": "gemini-3.8-flash-high",
+          "input_tokens": 9388,
+          "output_tokens": 156,
+          "error_code": null
+        },
+        {
+          "run_id": "6686f193-cabd-4416-9ec6-3c235c6a5a83",
+          "step_id": "0722b7d9-0b98-4b5f-9e74-b8bf32748c8a",
+          "step_key": "evidence:2",
+          "status": "completed",
+          "provider": null,
+          "model": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "error_code": null
+        }
+      ],
+      "error_codes": [],
+      "runtime_status": "SCREEN_PASS",
+      "wall_latency_ms": 25111,
+      "publication": {
+        "run_contract": {
+          "schema_version": "public-run:v1",
+          "surface": "group",
+          "run_id": "6686f193-cabd-4416-9ec6-3c235c6a5a83",
+          "message_id": "1f6fef76-b348-4a50-8be2-0707e2262885",
+          "status": "completed",
+          "outcome": "answer",
+          "terminal": true,
+          "publication": "committed",
+          "continuation": "none",
+          "cancellation": "unavailable",
+          "error_code": null,
+          "automatic_retry": false
+        },
+        "source_policy": {
+          "gaps": [],
+          "basis": "sources",
+          "state": "supported",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [
+            {
+              "id": "f3d78812-a39d-5d45-867f-3778f5b4f3e0",
+              "url": null,
+              "title": "01_project_policy.md",
+              "origin": "document"
+            },
+            {
+              "id": "17777aec-fccb-5c8c-a8f6-8cad01352dc4",
+              "url": null,
+              "title": "05_design_review.pdf",
+              "origin": "document"
+            },
+            {
+              "id": "08c3e38e-fa97-5d0e-8d32-8337d7244d4f",
+              "url": null,
+              "title": "01_project_policy.md",
+              "origin": "document"
+            }
+          ],
+          "version": "shared-evidence:v1",
+          "assistance": "none",
+          "next_action": "answer",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 3,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 3,
+          "literal_references": []
+        },
+        "context_usage": {
+          "bytes": 11766,
+          "items": [
+            {
+              "id": "message:4fa6f64a-9f86-496e-83e0-b2121e8662bb",
+              "kind": "recent",
+              "revision": 1,
+              "source_id": "4fa6f64a-9f86-496e-83e0-b2121e8662bb",
+              "source_hash": "31a61e8cfaed87b2dce342186ee6707982bcdca608611062b6cca4585ae4fb60"
+            },
+            {
+              "id": "message:5912961f-01a5-43ee-b505-8592d61787b0",
+              "kind": "recent",
+              "revision": 1,
+              "source_id": "5912961f-01a5-43ee-b505-8592d61787b0",
+              "source_hash": "ded00454a10563facd884456cd62c76b5842817ef1aaee6cd8e6992a3e91b4b6"
+            },
+            {
+              "id": "message:0f406116-36e9-4de5-876c-27a4915e0327",
+              "kind": "recent",
+              "revision": 1,
+              "source_id": "0f406116-36e9-4de5-876c-27a4915e0327",
+              "source_hash": "72c50324f51b601da0440d538fd3b6cd8097f532792d751df603fe62ca040c2e"
+            },
+            {
+              "id": "message:c3b46fe9-97a1-47d4-9902-771473f61246",
+              "kind": "recent",
+              "revision": 1,
+              "source_id": "c3b46fe9-97a1-47d4-9902-771473f61246",
+              "source_hash": "8e1d46e9c49633c59b8dd9e40667ffc1812499eea025807f4864cc7ada75fcf6"
+            },
+            {
+              "id": "message:4044e5a1-3def-482b-b4e9-3e1ace2ff658",
+              "kind": "recent",
+              "revision": 1,
+              "source_id": "4044e5a1-3def-482b-b4e9-3e1ace2ff658",
+              "source_hash": "bad03f6eb750e1503da8beeabfe70c3b45576e141d7b058163967b8d48c7670b"
+            },
+            {
+              "id": "message:c5b7b757-5246-4738-8ccf-61d5877c9f6b",
+              "kind": "recent",
+              "revision": 1,
+              "source_id": "c5b7b757-5246-4738-8ccf-61d5877c9f6b",
+              "source_hash": "5582cf11c4dc6515ab694ad9b2fb3d67031ec29f582ad3ad3bc6d3e595a6a835"
+            },
+            {
+              "id": "summary:f21813cf-40b1-41fe-b215-dc6d67a47e8c",
+              "kind": "summary",
+              "revision": 3,
+              "source_id": "f21813cf-40b1-41fe-b215-dc6d67a47e8c",
+              "source_hash": "1b4def1b20a79d6a74a35f5f9bed8b61f631dbf883736cd1de6430992a705483"
+            },
+            {
+              "id": "summary:5f2c4c59-a09f-41c5-baf4-d12015154297",
+              "kind": "summary",
+              "revision": 2,
+              "source_id": "5f2c4c59-a09f-41c5-baf4-d12015154297",
+              "source_hash": "49dc9f66725de4c5754509673e30f400433d89d64e699181a16006f4164933ff"
+            },
+            {
+              "id": "summary:c78d7fbe-620c-48f4-a012-c0621c5702ee",
+              "kind": "summary",
+              "revision": 1,
+              "source_id": "c78d7fbe-620c-48f4-a012-c0621c5702ee",
+              "source_hash": "f22662d8276c9281cb4b87df8c3ea58d375eea6c21f1a6daa50f3f2f09b6e4cb"
+            }
+          ],
+          "surface": "group",
+          "version": "scoped-context:v1",
+          "actor_id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+          "memory_items": [],
+          "memory_scope": "group",
+          "recall_method": "not_needed",
+          "public_work_seen": [
+            "19c045a8-ce13-4e74-9a68-8f7cbed72ef3",
+            "d891f410-b86c-4876-95a0-3bba8260cea1",
+            "e09ff8b5-640f-48ee-8b6b-7985c9302cda"
+          ],
+          "memory_recall_method": "not_granted"
+        },
+        "model_requested": "auto",
+        "model_used": "gemini-3.8-flash-high",
+        "prompt_tokens": 11624,
+        "completion_tokens": 700,
+        "responding_agent_metrics": {
+          "status": "completed",
+          "provider": "cloudcode",
+          "latency_ms": 23194,
+          "model_used": "gemini-3.8-flash-high",
+          "actor_run_id": "f1da040d-19c2-4376-8196-fc4d796b16b1",
+          "input_tokens": 11624,
+          "total_tokens": 12324,
+          "usage_source": "provider",
+          "output_tokens": 700
+        },
+        "learning_decision": null,
+        "citations_count": 3,
+        "execution_mode": "multi_agent",
+        "agent_status": "completed",
+        "agent_variant": "p3"
+      }
+    }
+  ]
+}

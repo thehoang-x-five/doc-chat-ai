@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title Hành trình học
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-069\nXem lộ trình và tiến độ học đã\nlưu" as UC_069
+}
+U -- UC_069
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

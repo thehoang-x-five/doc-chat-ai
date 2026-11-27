@@ -22,6 +22,12 @@ env
 htmlcov
 *.log
 logs
+
+# Generated semantic-cache databases and private database backups
+sqlite.db
+sqlite.db-*
+faiss.index
+*.dump
 .DS_Store
 .vscode
 .idea

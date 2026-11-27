@@ -7,7 +7,9 @@ import unicodedata
 
 
 class LearningDecisionPolicy:
-    version = "learning-decision-policy:v2"
+    version = "learning-decision-policy:v3"
+    _EXPLICIT_DECISION = re.compile(r"\b(?:ra|dua ra|de xuat|goi y) (?:mot )?quyet dinh hoc tap\b", re.I)
+    _PERSONAL = re.compile(r"\b(?:toi|minh|ca nhan)\b", re.I)
     _PATTERN = re.compile(
         r"\b(weak(?:est|ness)?|mastery|progress|score|mistake|review schedule|study plan|"
         r"learn next|what should i learn|personalized|"
@@ -23,7 +25,9 @@ class LearningDecisionPolicy:
     )
 
     def requires_decision(self, goal: str) -> bool:
-        return bool(self._PATTERN.search(self._normalize(goal)))
+        normalized = self._normalize(goal)
+        return bool(self._PATTERN.search(normalized) or (
+            self._EXPLICIT_DECISION.search(normalized) and self._PERSONAL.search(normalized)))
 
     @staticmethod
     def _normalize(goal: str) -> str:
@@ -40,6 +44,6 @@ class LearningDecisionPolicy:
         normalized = self._normalize(goal)
         if self._DOCUMENT_PATTERN.search(normalized):
             return "all_documents"
-        if self._PATTERN.search(normalized):
+        if self.requires_decision(goal):
             return "learner_only"
         return "all_documents"

@@ -1,0 +1,73 @@
+{
+  "scope": "Selected technical JUnit; original live receipts stay local",
+  "files": [
+    {
+      "path": "submission-core-before-20261126-v1.xml",
+      "sha256": "8a83fec0f98d80883af4afb07cce4946c523f84d48a2978c9d1e77f93fc4a107"
+    },
+    {
+      "path": "submission-core-regression-20261126-v1.xml",
+      "sha256": "df2f95a7aac9f7bed11ef652fae44f0313253304b4f5d419720c48eb1c39fd78"
+    },
+    {
+      "path": "submission-critic-lease-regression-20261126-v1.xml",
+      "sha256": "6d88ecc50d6de0390d55809ed7fd91c4f561604831a3cecd142f4b616e7e07ca"
+    },
+    {
+      "path": "submission-evidence-post-budget-20261126-v1.xml",
+      "sha256": "771dae94f7f59a882a39f4bf540f9b5827bb4472c4b2d97cf3bf67ab4163d6af"
+    },
+    {
+      "path": "submission-explicit-learning-route-20261126-v1.xml",
+      "sha256": "a17f1912fc6a6a896e2bb0436f46e6218d0380294cfcdd1ad97c62b2570c741b"
+    },
+    {
+      "path": "submission-final-repair-regression-20261126-v1.xml",
+      "sha256": "290fb37873905adabf8953ae7fcd51d9a59f5470f29a34f450f8dc687c7af2a5"
+    },
+    {
+      "path": "submission-final-surface-20261126-v1.xml",
+      "sha256": "1f981eb92167a396b73112173c4981dadcee5cf6fde3deb11dc4c2a489329194"
+    },
+    {
+      "path": "submission-final-targeted-20261126-v1.xml",
+      "sha256": "1f4f34ee881f61835bd31c2e73f5486fd0836d9b6b0af05f4df61966c37e330b"
+    },
+    {
+      "path": "submission-group-budget-regression-20261126-v1.xml",
+      "sha256": "7ef46640621e83aa287a5db3b06a1971f82ff78eca03d10e9081c504a0247c65"
+    },
+    {
+      "path": "submission-group-budget-regression-20261126-v2.xml",
+      "sha256": "cc156f8d413e5785b788c92834ac207f8d3513baa5b8be082fa8a788c28c5dfb"
+    },
+    {
+      "path": "submission-learning-regression-20261126-v1.xml",
+      "sha256": "e17e6107b6eae97888cb1a56b39925dc61ed4ded5e488184f975d7154cdb9c0d"
+    },
+    {
+      "path": "submission-literal-final-20261126-v1.xml",
+      "sha256": "8c81c983b94e106c5de9c7bba5f7563763656b989537909d59071e26fb7e3f6c"
+    },
+    {
+      "path": "submission-multimodal-ingestion-20261126-v1.xml",
+      "sha256": "142ce16f69e1141c172f551642a4cb1946dc39b384e583ab1df44ddff6ea885c"
+    },
+    {
+      "path": "submission-team-vision-fix-20261126-v1.xml",
+      "sha256": "2fe806038e9f072fe75c3237a20022faf3dbbc8e4f1caecd631009d92055dd2e"
+    },
+    {
+      "path": "submission-vietnamese-guidance-20261126-v1.xml",
+      "sha256": "15ff08ab35a37df1d975977c5946515c909f1c5bf76a0c9ed8c8ccac946822de"
+    },
+    {
+      "path": "submission-vietnamese-guidance-20261126-v2.xml",
+      "sha256": "811bf762ded8060a64a714c2df61bb4abc84d67aeb30a8a816e2fe2f8dd1fc0d"
+    },
+    {
+      "path": "live_case_ledger.json",
+      "sha256": "025628cf3b7e67b2e51e38705316f55deaca7c7242295aabd1ed53b1f9518d15"
+    }
+  ]
+}

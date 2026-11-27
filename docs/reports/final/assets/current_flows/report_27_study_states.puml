@@ -1,0 +1,41 @@
+@startuml report_27_study_states
+!theme plain
+title Vòng đời Study Job, kết quả và export
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam legendFontSize 18
+skinparam shadowing false
+hide empty description
+state "QUEUED\nJob bền vững, dispatch pending" as Q
+state "RUNNING\nTruy xuất / sinh / kiểm / lưu" as R
+state "DONE\nĐầu ra học liệu đã lưu" as D
+state "ERROR\nThất bại có lý do" as E
+state "CANCELED\nHủy có kiểm tra checkpoint" as C
+[*] --> Q : create có idempotency key
+Q --> R : worker nhận Job
+R --> D : qua quality gate / persist
+R --> E : lỗi terminal
+Q --> C : cancel
+R --> C : cancel
+E --> Q : user retry, còn attempt và capacity
+D --> [*]
+C --> [*]
+note right of Q
+Broker lỗi giữ dispatch pending.
+Dispatcher đọc Job QUEUED,
+không tự publish trạng thái khác.
+end note
+note right of D
+Quiz / deck / artifact là kết quả.
+Export media có trạng thái riêng:
+queued -> processing -> completed / failed.
+Chỉ download khi object và policy hợp lệ.
+end note
+legend bottom
+Cancel không kill cứng process, worker dừng ở checkpoint.
+Generated checkpoint hợp lệ tránh gọi LLM lại khi thử tiếp.
+ERROR hết attempt không được retry; xóa run chỉ khi terminal.
+RETRYING có trong enum chung; không vẽ nhánh chưa thấy execute() thực hiện.
+endlegend
+@enduml
+

@@ -1,0 +1,81 @@
+{
+  "schema": "core-source-diagram-refresh:v1",
+  "renderer": "Local PlantUML1.2024.3; Java21",
+  "syntax_check_exit_code": 0,
+  "files": [
+    {
+      "source": "docs/uml/06_chat_full_flow.puml",
+      "source_sha256": "10bd0278af99ca80c001fab4f1f6bfa5f51843871b481154d237031f435cb301",
+      "svg": {
+        "path": "docs/uml/chat_full_flow.svg",
+        "sha256": "a47d504e473f44357693e42c96613069940efc20c05c1c3336258637ebf156b4",
+        "width": "1888.3396px",
+        "height": "3800.042px"
+      },
+      "png": {
+        "path": "docs/uml/chat_full_flow.png",
+        "sha256": "dfa3094d2e16d3dd02fd9d63d7fbf04f8e7589fe90dba91fd931d4d71964fc9f",
+        "dimensions": [
+          1888,
+          3800
+        ]
+      }
+    },
+    {
+      "source": "docs/uml/07_agent_full_flow.puml",
+      "source_sha256": "a3d746d15335e95089fbff95f2967fd3380bcf64879dc3a55ea1033aaf4288ca",
+      "svg": {
+        "path": "docs/uml/agent_full_flow.svg",
+        "sha256": "f8ad82f91c51311da30ebd8f93cceeeb6455705b447bc2709f0eeae025425605",
+        "width": "3800.0866px",
+        "height": "3637.968px"
+      },
+      "png": {
+        "path": "docs/uml/agent_full_flow.png",
+        "sha256": "20ba21ea08ec3f2c3ce81d47a0d73d10e6a291a5f6d3848b16f9b152e60485f7",
+        "dimensions": [
+          3800,
+          3637
+        ]
+      }
+    },
+    {
+      "source": "docs/uml/surfaces/01_default_chat_architecture.puml",
+      "source_sha256": "e4970ab74ed24a757c522d0a364da442be552d6d857b9bae9d159a72a5c57649",
+      "svg": {
+        "path": "docs/uml/surfaces/default_chat_architecture.svg",
+        "sha256": "d199ad3285cc3a273dd62785ac5789c2387767e01501c411a15c4f7ac9095db2",
+        "width": "2302px",
+        "height": "2124px"
+      },
+      "png": {
+        "path": "docs/uml/surfaces/default_chat_architecture.png",
+        "sha256": "fd2613b9ce2a88c6723f8aa6852c6aa6289c554df0814f742b56f5b4fcbf70c3",
+        "dimensions": [
+          2301,
+          2123
+        ]
+      }
+    },
+    {
+      "source": "docs/uml/surfaces/03_agent_team_architecture.puml",
+      "source_sha256": "277b6bfd2ee3054a58c729a9cda6a4693fff36a68e161b128587d25a53f46da4",
+      "svg": {
+        "path": "docs/uml/surfaces/agent_team_architecture.svg",
+        "sha256": "7e15f41acc7e9a99b25678ccac6bd56d71d24066189e2bdb08d1b21ac301bac2",
+        "width": "2159px",
+        "height": "3532px"
+      },
+      "png": {
+        "path": "docs/uml/surfaces/agent_team_architecture.png",
+        "sha256": "c3fc90218628cd76e3d2fbf092615cb1e07d7f497bbea68960b57fefbc00094c",
+        "dimensions": [
+          2158,
+          3531
+        ]
+      }
+    }
+  ],
+  "visual_review": "Team overview inspected; all PNGs nonblank and SVGs parseable.",
+  "limitations": "Rendering does not certify architecture behavior. Frozen report figures were not replaced."
+}

@@ -1,0 +1,214 @@
+{
+  "scope": "Post-analysis on frozen MMQA development sample. Recall is not answer correctness.",
+  "input_sha256": "dc84f0284ba4bfe908bc40d97eacb202d131e4092050a117791969ef94385fb1",
+  "selection_sha256": "4963ac9dd1a8cd6a921071e522bcef79a508013173d1af5017cd8ddf6b2e2bde",
+  "weights": {
+    "bm25": 0.2,
+    "vector": 0.4,
+    "visual": 0.3,
+    "table": 0.3
+  },
+  "channel_ablations": "Remove only visual or table contribution; retain rankings, thresholds and fixed product weights. No fitting after seeing results.",
+  "metrics": {
+    "bm25": {
+      "overall_recall_at_5": 0.6862528344671202,
+      "by_modality": {
+        "image": 0.5666666666666667,
+        "image+table": 0.34404761904761905,
+        "image+text": 0.4513888888888889,
+        "table": 0.9166666666666666,
+        "table+table": 0.9333333333333333,
+        "table+text": 0.75,
+        "text": 0.8416666666666667
+      }
+    },
+    "dense": {
+      "overall_recall_at_5": 0.6862528344671202,
+      "by_modality": {
+        "image": 0.6333333333333333,
+        "image+table": 0.42738095238095236,
+        "image+text": 0.4375,
+        "table": 0.9166666666666666,
+        "table+table": 0.9666666666666667,
+        "table+text": 0.6472222222222223,
+        "text": 0.775
+      }
+    },
+    "weighted_text_rrf": {
+      "overall_recall_at_5": 0.7124433106575964,
+      "by_modality": {
+        "image": 0.6333333333333333,
+        "image+table": 0.41904761904761906,
+        "image+text": 0.4236111111111111,
+        "table": 0.9666666666666667,
+        "table+table": 0.9833333333333333,
+        "table+text": 0.7527777777777778,
+        "text": 0.8083333333333333
+      }
+    },
+    "native_hybrid_rrf": {
+      "overall_recall_at_5": 0.6582482993197278,
+      "by_modality": {
+        "image": 0.8277777777777777,
+        "image+table": 0.7035714285714286,
+        "image+text": 0.3986111111111111,
+        "table": 1.0,
+        "table+table": 1.0,
+        "table+text": 0.5027777777777778,
+        "text": 0.175
+      }
+    },
+    "native_without_table": {
+      "overall_recall_at_5": 0.36941609977324263,
+      "by_modality": {
+        "image": 0.8777777777777778,
+        "image+table": 0.3011904761904762,
+        "image+text": 0.46805555555555556,
+        "table": 0.2833333333333333,
+        "table+table": 0.31666666666666665,
+        "table+text": 0.09722222222222222,
+        "text": 0.24166666666666667
+      }
+    },
+    "native_without_visual": {
+      "overall_recall_at_5": 0.7267290249433107,
+      "by_modality": {
+        "image": 0.6,
+        "image+table": 0.49404761904761907,
+        "image+text": 0.4152777777777778,
+        "table": 1.0,
+        "table+table": 1.0,
+        "table+text": 0.8194444444444444,
+        "text": 0.7583333333333333
+      }
+    }
+  },
+  "paired_comparisons": [
+    {
+      "candidate": "native_hybrid_rrf",
+      "baseline": "bm25",
+      "metric": "Recall@5 candidate minus baseline; positive favors candidate",
+      "mean_delta": -0.02800453514739229,
+      "ci95": [
+        -0.07292011932383162,
+        0.01725327812284334
+      ],
+      "source_components": 385,
+      "questions": 420,
+      "resamples": 10000,
+      "seed": 20261127,
+      "unit": "connected components of shared gold support document IDs",
+      "by_modality_delta": {
+        "image": 0.2611111111111111,
+        "image+table": 0.3595238095238095,
+        "image+text": -0.05277777777777778,
+        "table": 0.08333333333333333,
+        "table+table": 0.06666666666666667,
+        "table+text": -0.24722222222222223,
+        "text": -0.6666666666666666
+      }
+    },
+    {
+      "candidate": "native_hybrid_rrf",
+      "baseline": "dense",
+      "metric": "Recall@5 candidate minus baseline; positive favors candidate",
+      "mean_delta": -0.02800453514739229,
+      "ci95": [
+        -0.0688343133863715,
+        0.012687234518220434
+      ],
+      "source_components": 385,
+      "questions": 420,
+      "resamples": 10000,
+      "seed": 20261127,
+      "unit": "connected components of shared gold support document IDs",
+      "by_modality_delta": {
+        "image": 0.19444444444444445,
+        "image+table": 0.2761904761904762,
+        "image+text": -0.03888888888888889,
+        "table": 0.08333333333333333,
+        "table+table": 0.03333333333333333,
+        "table+text": -0.14444444444444443,
+        "text": -0.6
+      }
+    },
+    {
+      "candidate": "native_hybrid_rrf",
+      "baseline": "weighted_text_rrf",
+      "metric": "Recall@5 candidate minus baseline; positive favors candidate",
+      "mean_delta": -0.054195011337868484,
+      "ci95": [
+        -0.09490196078431373,
+        -0.014240684453450413
+      ],
+      "source_components": 385,
+      "questions": 420,
+      "resamples": 10000,
+      "seed": 20261127,
+      "unit": "connected components of shared gold support document IDs",
+      "by_modality_delta": {
+        "image": 0.19444444444444445,
+        "image+table": 0.2845238095238095,
+        "image+text": -0.025,
+        "table": 0.03333333333333333,
+        "table+table": 0.016666666666666666,
+        "table+text": -0.25,
+        "text": -0.6333333333333333
+      }
+    },
+    {
+      "candidate": "native_hybrid_rrf",
+      "baseline": "native_without_table",
+      "metric": "Recall@5 candidate minus baseline; positive favors candidate",
+      "mean_delta": 0.28883219954648526,
+      "ci95": [
+        0.24499491007804547,
+        0.3328106852497097
+      ],
+      "source_components": 385,
+      "questions": 420,
+      "resamples": 10000,
+      "seed": 20261127,
+      "unit": "connected components of shared gold support document IDs",
+      "by_modality_delta": {
+        "image": -0.05,
+        "image+table": 0.4023809523809524,
+        "image+text": -0.06944444444444445,
+        "table": 0.7166666666666667,
+        "table+table": 0.6833333333333333,
+        "table+text": 0.40555555555555556,
+        "text": -0.06666666666666667
+      }
+    },
+    {
+      "candidate": "native_hybrid_rrf",
+      "baseline": "native_without_visual",
+      "metric": "Recall@5 candidate minus baseline; positive favors candidate",
+      "mean_delta": -0.06848072562358276,
+      "ci95": [
+        -0.10671869697997964,
+        -0.0309185285488603
+      ],
+      "source_components": 385,
+      "questions": 420,
+      "resamples": 10000,
+      "seed": 20261127,
+      "unit": "connected components of shared gold support document IDs",
+      "by_modality_delta": {
+        "image": 0.22777777777777777,
+        "image+table": 0.20952380952380953,
+        "image+text": -0.016666666666666666,
+        "table": 0.0,
+        "table+table": 0.0,
+        "table+text": -0.31666666666666665,
+        "text": -0.5833333333333334
+      }
+    }
+  ],
+  "limitations": [
+    "Development set, per-question candidate contexts, not full-corpus retrieval",
+    "Gold-source clusters do not remove all dependence through distractors or related topics",
+    "Exploratory post-analysis; five CIs are not simultaneous family-wise confidence intervals",
+    "No exact Self-RAG/CRAG/MAIN-RAG generation comparison and no learning-gain inference"
+  ]
+}

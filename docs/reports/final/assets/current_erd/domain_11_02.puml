@@ -1,0 +1,38 @@
+@startuml
+!theme plain
+title Agent riêng, nhóm và kỹ năng
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "conversation_agent_groups" as conversation_agent_groups #EAF3F8 {
+  conversation_id : UUID [PK,FK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  revision : INTEGER
+  config_json : JSONB
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "agent_skills" as agent_skills #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  revision : INTEGER
+  markdown : TEXT
+  .. thuộc tính chi tiết bên dưới ..
+}
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem từ điển dữ liệu của miền.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

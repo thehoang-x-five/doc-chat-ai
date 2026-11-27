@@ -1,0 +1,99 @@
+{
+  "schema": "critic-source-paired-uncertainty:v1",
+  "predictions_sha256": "0ced2d8518cdf1e3ee72f857168b6c190b8e2bd9f0b6c5c4c2b94cdd356ec13e",
+  "n_sources": 150,
+  "n_positive": 24,
+  "n_negative": 126,
+  "seed": 20261127,
+  "bootstrap_replicates": 5000,
+  "bootstrap_method": "Percentile paired resampling by source; one response per source; unstratified",
+  "selection_or_threshold_tuned_after_labels": false,
+  "descriptive_analysis_after_inference": true,
+  "recall": {
+    "estimate": 0.9583333333333334,
+    "ci95": [
+      0.7975819352134407,
+      0.9926065438344941
+    ],
+    "numerator": 23,
+    "denominator": 24,
+    "method": "Wilson binomial"
+  },
+  "false_positive_rate": {
+    "estimate": 0.30158730158730157,
+    "ci95": [
+      0.2282982878141441,
+      0.38661669809149013
+    ],
+    "numerator": 38,
+    "denominator": 126,
+    "method": "Wilson binomial"
+  },
+  "precision": {
+    "estimate": 0.3770491803278688,
+    "ci95": [
+      0.26614510331117014,
+      0.5025214215818083
+    ],
+    "numerator": 23,
+    "denominator": 61,
+    "method": "Wilson binomial"
+  },
+  "accuracy": {
+    "estimate": 0.74,
+    "ci95": [
+      0.6644356718314847,
+      0.8035786108718385
+    ],
+    "numerator": 111,
+    "denominator": 150,
+    "method": "Wilson binomial"
+  },
+  "f1": {
+    "estimate": 0.5411764705882353,
+    "ci95": [
+      0.4050632911392405,
+      0.6597938144329897
+    ]
+  },
+  "paired_control_deltas": {
+    "always_accept": {
+      "accuracy": {
+        "critic_minus_control": -0.09999999999999998,
+        "ci95": [
+          -0.19999999999999996,
+          0.0
+        ]
+      },
+      "f1": {
+        "critic_minus_control": 0.5411764705882353,
+        "ci95": [
+          0.4050632911392405,
+          0.6597938144329897
+        ]
+      }
+    },
+    "always_reject": {
+      "accuracy": {
+        "critic_minus_control": 0.58,
+        "ci95": [
+          0.4933333333333334,
+          0.66
+        ]
+      },
+      "f1": {
+        "critic_minus_control": 0.265314401622718,
+        "ci95": [
+          0.1897034950343774,
+          0.3440091464040427
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "A selected, development-exposed source subset and only24 positives.",
+    "Intervals describe sampling variability within this cohort, not new datasets, models or seeds.",
+    "No causal learning gain, span-level score or full-system superiority is inferred.",
+    "High recall trades off38 false alarms; always-accept accuracy is higher because classes are imbalanced."
+  ]
+}

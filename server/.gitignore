@@ -44,6 +44,9 @@ htmlcov/
 # Logs
 *.log
 logs/
+!/logs/
+/logs/*
+!/logs/.gitkeep
 test_output/
 
 # Environment

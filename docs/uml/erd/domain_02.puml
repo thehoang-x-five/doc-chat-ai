@@ -1,0 +1,174 @@
+@startuml domain_02
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Data domain 2
+hide circle
+entity "document_categories" as document_categories #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  name : VARCHAR(255)
+  slug : VARCHAR(255)
+  description : TEXT ?
+  content_summary : TEXT ?
+  keywords : ARRAY ?
+  icon : VARCHAR(50) ?
+  color : VARCHAR(20) ?
+  display_order : INTEGER
+  is_auto_generated : BOOLEAN
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "documents" as documents #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  category_id : UUID [FK] ?
+  title : VARCHAR(500)
+  doc_type : VARCHAR(50)
+  source : VARCHAR(50)
+  status : VARCHAR(20)
+  content_checksum_sha256 : VARCHAR(64) ?
+  processing_progress : INTEGER
+  processing_step : VARCHAR(500) ?
+  content_summary : TEXT ?
+  main_headings : ARRAY ?
+  created_by : UUID [FK] ?
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "document_versions" as document_versions #EAF3F8 {
+  id : UUID [PK]
+  document_id : UUID [FK]
+  version : INTEGER
+  original_file_key : VARCHAR(500)
+  mime_type : VARCHAR(100) ?
+  size_bytes : BIGINT ?
+  checksum_sha256 : VARCHAR(64) ?
+  parser : VARCHAR(50)
+  parse_method : VARCHAR(20)
+  language_detected : VARCHAR(10) ?
+  page_count : INTEGER ?
+  extracted_text_key : VARCHAR(500) ?
+  extracted_md_key : VARCHAR(500) ?
+  structured_json_key : VARCHAR(500) ?
+  created_at : DATETIME
+}
+entity "chunks" as chunks #EAF3F8 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  chunk_index : INTEGER
+  content : TEXT ?
+  token_count : INTEGER ?
+  page_start : INTEGER ?
+  page_end : INTEGER ?
+  bbox_json : JSONB ?
+  section_title : VARCHAR(500) ?
+  section_path : JSONB ?
+  timestamp_start : FLOAT ?
+  timestamp_end : FLOAT ?
+  parser : VARCHAR(100) ?
+  source_metadata : JSONB ?
+  hash : VARCHAR(64) ?
+  chunk_type : VARCHAR(50) ?
+  entities : ARRAY ?
+  topics : ARRAY ?
+  summary : VARCHAR(500) ?
+  importance_score : FLOAT ?
+  created_at : DATETIME
+  embedding : VECTOR(768) ?
+}
+entity "graph_chunk_mappings" as graph_chunk_mappings #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  document_id : UUID [FK]
+  document_version_id : UUID [FK]
+  chunk_id : UUID [FK]
+  lightrag_chunk_id : VARCHAR(255)
+  source_path : VARCHAR(500) ?
+  match_score : FLOAT
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "agent_evidence" as agent_evidence #F3F4F6 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  document_id : UUID [FK] ?
+  chunk_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "chunk_embeddings" as chunk_embeddings #F3F4F6 {
+  id : UUID [PK]
+  chunk_id : UUID [FK]
+  embedding_model_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "citations" as citations #F3F4F6 {
+  id : UUID [PK]
+  message_id : UUID [FK]
+  chunk_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "document_index_capabilities" as document_index_capabilities #F3F4F6 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "extraction_results" as extraction_results #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  template_id : UUID [FK]
+  document_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "jobs" as jobs #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  document_version_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "multimodal_assets" as multimodal_assets #F3F4F6 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  parent_chunk_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "users" as users #F3F4F6 {
+  id : UUID [PK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workspaces" as workspaces #F3F4F6 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+chunks |o--o{ agent_evidence : "chunk_id -> id / SET NULL"
+documents |o--o{ agent_evidence : "document_id -> id / SET NULL"
+chunks ||--o{ chunk_embeddings : "chunk_id -> id / CASCADE"
+document_versions ||--o{ chunks : "document_version_id -> id / CASCADE"
+chunks ||--o{ citations : "chunk_id -> id / CASCADE"
+workspaces ||--o{ document_categories : "workspace_id -> id / CASCADE"
+document_versions ||--o{ document_index_capabilities : "document_version_id -> id / CASCADE"
+documents ||--o{ document_versions : "document_id -> id / CASCADE"
+document_categories |o--o{ documents : "category_id -> id / SET NULL"
+users |o--o{ documents : "created_by -> id"
+workspaces ||--o{ documents : "workspace_id -> id / CASCADE"
+documents ||--o{ extraction_results : "document_id -> id / CASCADE"
+chunks ||--o{ graph_chunk_mappings : "chunk_id -> id / CASCADE"
+documents ||--o{ graph_chunk_mappings : "document_id -> id / CASCADE"
+document_versions ||--o{ graph_chunk_mappings : "document_version_id -> id / CASCADE"
+workspaces ||--o{ graph_chunk_mappings : "workspace_id -> id / CASCADE"
+document_versions |o--o{ jobs : "document_version_id -> id / SET NULL"
+document_versions ||--o{ multimodal_assets : "document_version_id -> id / CASCADE"
+chunks ||--o{ multimodal_assets : "parent_chunk_id -> id / CASCADE"
+legend bottom
+PK: primary key | FK: foreign key | UQ: unique column | ?: nullable
+Composite FK columns stay one constraint. Cross-domain entities are grey.
+JSON/ARRAY IDs are not invented SQL relationships.
+endlegend
+@enduml

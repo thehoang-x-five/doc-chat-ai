@@ -1,0 +1,19 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title Tra cứu
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-041\nTìm kiếm hợp nhất và xem dòng\nthời gian" as UC_041
+  usecase "UC-042\nTra cứu metadata học liệu bằng\ncông cụ nội bộ" as UC_042
+}
+U -- UC_041
+U -- UC_042
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

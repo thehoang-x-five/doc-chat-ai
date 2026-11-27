@@ -1,0 +1,37 @@
+{
+  "schema": "targeted-source-fix-regressions:v1",
+  "status": "passed",
+  "provider_calls": 0,
+  "production_database_calls": 0,
+  "network": "isolated Docker containers with --network none",
+  "source_key_tests": {
+    "tests": 72,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_sha256": "6a114597123b690c0e2c1f7f6871bd6cba363d7bd3f46fab6db83e5f73f73cf1",
+    "scope": "66 source-reuse authorization/lineage tests and6 attached-image key/schema tests; actual applied app imports"
+  },
+  "mixed_routing_tests": {
+    "tests": 19,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "receipt_sha256": "585b51806e18bd9704fbc35c2122939292248645de6897bdfb7cb30a4c1de556",
+    "scope": "Actual production AST slices for response cache, routing, image intent/warnings and delegation; actual Pydantic request definitions; in-memory doubles. Not full DB/SSE/provider integration.",
+    "source_unchanged": true
+  },
+  "source_hashes_at_publication": {
+    "actor_execution.py": "549d8da9ef1103465be69da874d876142bff76f7b15680e8aeba9578927cca99",
+    "actor_wait.py": "c3e09ee20164e10930c3ad5b26e42c5b94971137d1ff821103f6df3121aaa5d0",
+    "chat_context.py": "09a5c1fefcf431806c40e30f0c4f1e22ac29deb1f2cee55432a609df0679ea95",
+    "finalizer.py": "fd6e6652c40e98029ad71d65d4e7dcef85516cc2473b201899d4ba6bbce0e67b",
+    "team_reuse.py": "16999ea871be84592e13a24265f9e41b92bdf83ad5f599ca30ecddda0cb3bcba",
+    "workflow_engine.py": "bcef45e7394151deade47cc43e0342e867280d5fbdc0f935959d4b3985fff24b"
+  },
+  "limitations": [
+    "Fixture tests, not live-model quality or a full architecture acceptance campaign.",
+    "Source-key tests use doubles; they do not replace a real transactional DB/HTTP publication test.",
+    "Mixed tests execute actual production AST slices with in-memory boundary doubles."
+  ]
+}

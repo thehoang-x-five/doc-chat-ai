@@ -1,0 +1,13 @@
+{
+  "locked_at": "2026-11-26T22:21:13.515022+00:00",
+  "selected_epoch": 32,
+  "best_dev_log_loss": 0.5682680989847266,
+  "completed_epochs": 40,
+  "stop_reason": "dev_early_stopping",
+  "training_seconds": 55.966910961000394,
+  "protocol_sha256": "db9ff790f004499ee38b8fe5cffd38aa95ef81c0adcf57ddc14e07998290d25a",
+  "checkpoint_sha256": "e90970bc99815333b9f804bc5ea2f1824bc9afa20a220257a2acd0ef6e340e4c",
+  "trained_parameters_sha256": "68e96404824c55144bed036836677fc9500bda05e7fddc5b4b42ba36adfeb127",
+  "test_prediction_passes_before_lock": 0,
+  "selection_used_test": false
+}

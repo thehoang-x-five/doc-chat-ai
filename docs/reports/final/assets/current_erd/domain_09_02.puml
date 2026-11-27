@@ -1,0 +1,38 @@
+@startuml
+!theme plain
+title Phiên và bản ghi xử lý bộ nhớ
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "memori_conversations" as memori_conversations #EAF3F8 {
+  id : INTEGER [PK]
+  session_id : INTEGER [FK]
+  conversation_id : UUID [FK] ?
+  summary : TEXT ?
+  created_at : DATETIME
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "memori_conversation_messages" as memori_conversation_messages #EAF3F8 {
+  id : INTEGER [PK]
+  conversation_id : INTEGER [FK]
+  role : str
+  message_type : str ?
+  .. thuộc tính chi tiết bên dưới ..
+}
+memori_conversations ||--o{ memori_conversation_messages : conversation_id
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem từ điển dữ liệu của miền.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

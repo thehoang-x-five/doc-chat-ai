@@ -90,6 +90,16 @@ def citation_indices(value: str) -> set[int]:
     return indices
 
 
+def leading_citation_end(value: str) -> int:
+    """End of consecutive prose citations before any substantive text."""
+    end = 0
+    for marker in _prose_markers(value or ""):
+        if value[end:marker.start()].strip():
+            break
+        end = marker.end()
+    return end
+
+
 def remap_citation_markers(value: str, mapping: dict[int, int]) -> str:
     """Rewrite valid numeric markers through a canonical citation mapping."""
     def replace(marker: re.Match[str]) -> str:

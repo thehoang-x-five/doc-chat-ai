@@ -1,0 +1,106 @@
+@startuml domain_03
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Data domain 3
+hide circle
+entity "multimodal_assets" as multimodal_assets #EAF3F8 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  parent_chunk_id : UUID [FK]
+  asset_key : VARCHAR(160)
+  modality : VARCHAR(20)
+  object_key : VARCHAR(500) ?
+  mime_type : VARCHAR(100) ?
+  search_text : TEXT
+  locator_json : JSONB
+  source_metadata : JSONB
+  content_hash : VARCHAR(64)
+  status : VARCHAR(20)
+  created_at : DATETIME
+}
+entity "multimodal_asset_embeddings" as multimodal_asset_embeddings #EAF3F8 {
+  id : UUID [PK]
+  asset_id : UUID [FK]
+  model_name : VARCHAR(255)
+  native_dimension : INTEGER
+  storage_dimension : INTEGER
+  created_at : DATETIME
+  embedding : VECTOR(768)
+}
+entity "document_index_capabilities" as document_index_capabilities #EAF3F8 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  capability : VARCHAR(30)
+  status : VARCHAR(30)
+  model_name : VARCHAR(255) ?
+  item_count : INTEGER
+  error_code : VARCHAR(100) ?
+  details_json : JSONB
+  created_at : DATETIME
+  updated_at : DATETIME
+}
+entity "embedding_models" as embedding_models #EAF3F8 {
+  id : UUID [PK]
+  name : VARCHAR(255) [UQ]
+  provider : VARCHAR(50)
+  dimension : INTEGER
+  is_active : BOOLEAN
+  is_default : BOOLEAN
+  config_json : JSONB ?
+  created_at : DATETIME
+}
+entity "chunk_embeddings" as chunk_embeddings #EAF3F8 {
+  id : UUID [PK]
+  chunk_id : UUID [FK]
+  embedding_model_id : UUID [FK]
+  created_at : DATETIME
+  embedding : VECTOR(768)
+}
+entity "workspace_graph_publications" as workspace_graph_publications #EAF3F8 {
+  workspace_id : UUID [PK,FK]
+  status : VARCHAR(20)
+  publishing_job_id : UUID [FK] ?
+  last_error : TEXT ?
+  started_at : DATETIME ?
+  updated_at : DATETIME
+}
+entity "chunks" as chunks #F3F4F6 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "document_versions" as document_versions #F3F4F6 {
+  id : UUID [PK]
+  document_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "jobs" as jobs #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  document_version_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workspaces" as workspaces #F3F4F6 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+chunks ||--o{ chunk_embeddings : "chunk_id -> id / CASCADE"
+embedding_models ||--o{ chunk_embeddings : "embedding_model_id -> id"
+document_versions ||--o{ document_index_capabilities : "document_version_id -> id / CASCADE"
+multimodal_assets ||--o{ multimodal_asset_embeddings : "asset_id -> id / CASCADE"
+document_versions ||--o{ multimodal_assets : "document_version_id -> id / CASCADE"
+chunks ||--o{ multimodal_assets : "parent_chunk_id -> id / CASCADE"
+jobs |o--o{ workspace_graph_publications : "publishing_job_id -> id / SET NULL"
+workspaces ||--o| workspace_graph_publications : "workspace_id -> id / CASCADE"
+legend bottom
+PK: primary key | FK: foreign key | UQ: unique column | ?: nullable
+Composite FK columns stay one constraint. Cross-domain entities are grey.
+JSON/ARRAY IDs are not invented SQL relationships.
+endlegend
+@enduml

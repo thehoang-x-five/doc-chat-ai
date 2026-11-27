@@ -40,6 +40,7 @@ class BudgetTracker:
         self.budget = budget
         self.usage = BudgetUsage()
         self.started = time.monotonic()
+        self.input_capacity_reserver = None
 
     def check_deadline(self) -> None:
         if time.monotonic() - self.started > self.budget.timeout_seconds:
@@ -76,6 +77,8 @@ class BudgetTracker:
     def consume_tokens(self, input_tokens: int = 0, output_tokens: int = 0) -> None:
         input_increment = max(0, input_tokens)
         projected_input = self.usage.input_tokens + input_increment
+        if projected_input > self.budget.max_input_tokens and self.input_capacity_reserver:
+            self.input_capacity_reserver(projected_input)
         if projected_input > self.budget.max_input_tokens:
             # Input size is known before the provider call. Rejecting it must not
             # report tokens that were never sent as consumed runtime usage.
@@ -106,6 +109,8 @@ class BudgetTracker:
             self.usage.provider_usage_calls += 1
         else:
             self.usage.estimated_usage_calls += 1
+        if projected_input > self.budget.max_input_tokens and self.input_capacity_reserver:
+            self.input_capacity_reserver(projected_input)
         if projected_input > self.budget.max_input_tokens:
             raise BudgetExceeded("MAX_INPUT_TOKENS")
         if projected_output > self.budget.max_output_tokens:

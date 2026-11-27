@@ -1,0 +1,187 @@
+@startuml domain_04
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Data domain 4
+hide circle
+entity "conversations" as conversations #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  title : VARCHAR(500) ?
+  created_by : UUID [FK] ?
+  created_at : DATETIME
+  updated_at : DATETIME ?
+  deleted_at : DATETIME ?
+  is_pinned : BOOLEAN
+  is_archived : BOOLEAN
+  note : TEXT ?
+}
+entity "messages" as messages #EAF3F8 {
+  id : UUID [PK]
+  conversation_id : UUID [FK]
+  role : VARCHAR(20)
+  content : TEXT
+  provider : VARCHAR(50) ?
+  model : VARCHAR(100) ?
+  prompt_tokens : INTEGER ?
+  completion_tokens : INTEGER ?
+  latency_ms : INTEGER ?
+  policy_mode : VARCHAR(20) ?
+  best_retrieval_score : FLOAT ?
+  fallback_used : BOOLEAN
+  attached_image : TEXT ?
+  metadata : JSONB ?
+  created_by : UUID [FK] ?
+  created_at : DATETIME
+  updated_at : DATETIME ?
+}
+entity "citations" as citations #EAF3F8 {
+  id : UUID [PK]
+  message_id : UUID [FK]
+  chunk_id : UUID [FK]
+  score : FLOAT
+  position : INTEGER
+  quote : TEXT ?
+  page : INTEGER ?
+  created_at : DATETIME
+}
+entity "conversation_summaries" as conversation_summaries #EAF3F8 {
+  id : UUID [PK]
+  conversation_id : UUID [FK]
+  summary_text : TEXT
+  messages_summarized : INTEGER
+  version : INTEGER
+  parent_version : INTEGER ?
+  is_latest : BOOLEAN
+  summary_type : VARCHAR(50)
+  token_count : INTEGER ?
+  meta_json : JSONB ?
+  created_at : DATETIME
+}
+entity "summaries" as summaries #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  document_ids : ARRAY
+  audience : VARCHAR(20)
+  format : VARCHAR(20)
+  language : VARCHAR(10)
+  content : TEXT
+  citations_json : JSONB ?
+  word_count : INTEGER
+  focus_topics : ARRAY ?
+  created_by : UUID [FK] ?
+  created_at : DATETIME
+}
+entity "agent_memory_entries" as agent_memory_entries #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  agent_id : UUID [FK] ?
+  conversation_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "agent_runs" as agent_runs #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  user_id : UUID [FK]
+  conversation_id : UUID [FK] ?
+  request_message_id : UUID [FK] ?
+  response_message_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "ai_usage" as ai_usage #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  job_id : UUID [FK] ?
+  message_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "chunks" as chunks #F3F4F6 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "conversation_agent_groups" as conversation_agent_groups #F3F4F6 {
+  conversation_id : UUID [PK,FK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "conversation_agent_memberships" as conversation_agent_memberships #F3F4F6 {
+  id : UUID [PK]
+  conversation_id : UUID [FK]
+  agent_id : UUID [FK]
+  workspace_id : UUID [FK]
+  added_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "function_calls" as function_calls #F3F4F6 {
+  id : UUID [PK]
+  message_id : UUID [FK] ?
+  workspace_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_conversations" as memori_conversations #F3F4F6 {
+  id : INTEGER [PK]
+  session_id : INTEGER [FK]
+  conversation_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_entity_facts" as memori_entity_facts #F3F4F6 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK]
+  conversation_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_knowledge_graph" as memori_knowledge_graph #F3F4F6 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK]
+  conversation_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "memori_pending_facts" as memori_pending_facts #F3F4F6 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK]
+  conversation_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "users" as users #F3F4F6 {
+  id : UUID [PK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workspaces" as workspaces #F3F4F6 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+conversations |o--o{ agent_memory_entries : "conversation_id,workspace_id -> id,workspace_id / CASCADE"
+conversations |o--o{ agent_runs : "conversation_id -> id / SET NULL"
+messages |o--o{ agent_runs : "request_message_id -> id / SET NULL"
+messages |o--o| agent_runs : "response_message_id -> id / SET NULL"
+messages |o--o{ ai_usage : "message_id -> id / SET NULL"
+chunks ||--o{ citations : "chunk_id -> id / CASCADE"
+messages ||--o{ citations : "message_id -> id / CASCADE"
+conversations ||--o{ conversation_agent_groups : "conversation_id,workspace_id -> id,workspace_id / CASCADE"
+conversations ||--o{ conversation_agent_memberships : "conversation_id,workspace_id -> id,workspace_id / CASCADE"
+conversations ||--o{ conversation_summaries : "conversation_id -> id / CASCADE"
+users |o--o{ conversations : "created_by -> id"
+workspaces ||--o{ conversations : "workspace_id -> id / CASCADE"
+messages |o--o{ function_calls : "message_id -> id / SET NULL"
+conversations |o--o{ memori_conversations : "conversation_id -> id / SET NULL"
+conversations |o--o{ memori_entity_facts : "conversation_id -> id / SET NULL"
+conversations |o--o{ memori_knowledge_graph : "conversation_id -> id / SET NULL"
+conversations |o--o{ memori_pending_facts : "conversation_id -> id / CASCADE"
+conversations ||--o{ messages : "conversation_id -> id / CASCADE"
+users |o--o{ messages : "created_by -> id / SET NULL"
+users |o--o{ summaries : "created_by -> id"
+workspaces ||--o{ summaries : "workspace_id -> id / CASCADE"
+legend bottom
+PK: primary key | FK: foreign key | UQ: unique column | ?: nullable
+Composite FK columns stay one constraint. Cross-domain entities are grey.
+JSON/ARRAY IDs are not invented SQL relationships.
+endlegend
+@enduml

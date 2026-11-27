@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="5" time="5.321" timestamp="2026-11-26T20:14:43.770358+00:00" hostname="466a3dfe7631"><testcase classname="publication_regression_test" name="test_current_citation_number_is_not_a_current_world_fact[Tra toi da hai cau kem citation so hien tai.-False]" time="0.070"><failure message="AssertionError: assert True is False&#10; +  where True = SourceIntent(source_specific=False, freshness_required=True, web_requested=False, method='bounded_vi_en_rules').freshness_required&#10; +    where SourceIntent(source_specific=False, freshness_required=True, web_requested=False, method='bounded_vi_en_rules') = &lt;function source_intent at 0x7189a60d8160&gt;('Tra toi da hai cau kem citation so hien tai.')">question = 'Tra toi da hai cau kem citation so hien tai.', fresh = False
+
+    @pytest.mark.parametrize('question,fresh', [
+        ('Tra toi da hai cau kem citation so hien tai.', False),
+        ('Tra loi kem trich dan so hien tai.', False),
+        ('Gia hien tai la bao nhieu, kem citation so hien tai?', True),
+        ('Ai la tong thong hien tai?', True),
+        ('What is the latest price, using current citation indices?', True),
+    ])
+    def test_current_citation_number_is_not_a_current_world_fact(question, fresh):
+        from app.services.conversation.evidence_policy import source_intent
+&gt;       assert source_intent(question).freshness_required is fresh
+E       AssertionError: assert True is False
+E        +  where True = SourceIntent(source_specific=False, freshness_required=True, web_requested=False, method='bounded_vi_en_rules').freshness_required
+E        +    where SourceIntent(source_specific=False, freshness_required=True, web_requested=False, method='bounded_vi_en_rules') = &lt;function source_intent at 0x7189a60d8160&gt;('Tra toi da hai cau kem citation so hien tai.')
+
+publication_regression_test.py:73: AssertionError</failure></testcase><testcase classname="publication_regression_test" name="test_current_citation_number_is_not_a_current_world_fact[Tra loi kem trich dan so hien tai.-False]" time="0.002"><failure message="AssertionError: assert True is False&#10; +  where True = SourceIntent(source_specific=False, freshness_required=True, web_requested=False, method='bounded_vi_en_rules').freshness_required&#10; +    where SourceIntent(source_specific=False, freshness_required=True, web_requested=False, method='bounded_vi_en_rules') = &lt;function source_intent at 0x7189a60d8160&gt;('Tra loi kem trich dan so hien tai.')">question = 'Tra loi kem trich dan so hien tai.', fresh = False
+
+    @pytest.mark.parametrize('question,fresh', [
+        ('Tra toi da hai cau kem citation so hien tai.', False),
+        ('Tra loi kem trich dan so hien tai.', False),
+        ('Gia hien tai la bao nhieu, kem citation so hien tai?', True),
+        ('Ai la tong thong hien tai?', True),
+        ('What is the latest price, using current citation indices?', True),
+    ])
+    def test_current_citation_number_is_not_a_current_world_fact(question, fresh):
+        from app.services.conversation.evidence_policy import source_intent
+&gt;       assert source_intent(question).freshness_required is fresh
+E       AssertionError: assert True is False
+E        +  where True = SourceIntent(source_specific=False, freshness_required=True, web_requested=False, method='bounded_vi_en_rules').freshness_required
+E        +    where SourceIntent(source_specific=False, freshness_required=True, web_requested=False, method='bounded_vi_en_rules') = &lt;function source_intent at 0x7189a60d8160&gt;('Tra loi kem trich dan so hien tai.')
+
+publication_regression_test.py:73: AssertionError</failure></testcase><testcase classname="publication_regression_test" name="test_current_citation_number_is_not_a_current_world_fact[Gia hien tai la bao nhieu, kem citation so hien tai?-True]" time="0.001" /><testcase classname="publication_regression_test" name="test_current_citation_number_is_not_a_current_world_fact[Ai la tong thong hien tai?-True]" time="0.001" /><testcase classname="publication_regression_test" name="test_current_citation_number_is_not_a_current_world_fact[What is the latest price, using current citation indices?-True]" time="0.001" /></testsuite></testsuites>

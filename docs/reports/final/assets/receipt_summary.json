@@ -1,0 +1,90 @@
+{
+  "submission-explicit-learning-route-20261126-v1.xml": {
+    "tests": 47,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 47,
+    "sha256": "a17f1912fc6a6a896e2bb0436f46e6218d0380294cfcdd1ad97c62b2570c741b"
+  },
+  "submission-final-repair-regression-20261126-v1.xml": {
+    "tests": 137,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 137,
+    "sha256": "290fb37873905adabf8953ae7fcd51d9a59f5470f29a34f450f8dc687c7af2a5"
+  },
+  "submission-literal-final-20261126-v1.xml": {
+    "tests": 85,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 85,
+    "sha256": "8c81c983b94e106c5de9c7bba5f7563763656b989537909d59071e26fb7e3f6c"
+  },
+  "submission-final-surface-20261126-v1.xml": {
+    "tests": 429,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 4,
+    "passed": 425,
+    "sha256": "1f981eb92167a396b73112173c4981dadcee5cf6fde3deb11dc4c2a489329194"
+  },
+  "submission-team-vision-fix-20261126-v1.xml": {
+    "tests": 71,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 71,
+    "sha256": "2fe806038e9f072fe75c3237a20022faf3dbbc8e4f1caecd631009d92055dd2e"
+  },
+  "submission-core-regression-20261126-v1.xml": {
+    "tests": 436,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 436,
+    "sha256": "df2f95a7aac9f7bed11ef652fae44f0313253304b4f5d419720c48eb1c39fd78"
+  },
+  "submission-learning-regression-20261126-v1.xml": {
+    "tests": 150,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 150,
+    "sha256": "e17e6107b6eae97888cb1a56b39925dc61ed4ded5e488184f975d7154cdb9c0d"
+  },
+  "submission-multimodal-ingestion-20261126-v1.xml": {
+    "tests": 100,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 100,
+    "sha256": "142ce16f69e1141c172f551642a4cb1946dc39b384e583ab1df44ddff6ea885c"
+  },
+  "submission-group-budget-regression-20261126-v2.xml": {
+    "tests": 92,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 92,
+    "sha256": "cc156f8d413e5785b788c92834ac207f8d3513baa5b8be082fa8a788c28c5dfb"
+  },
+  "submission-evidence-post-budget-20261126-v1.xml": {
+    "tests": 257,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 257,
+    "sha256": "771dae94f7f59a882a39f4bf540f9b5827bb4472c4b2d97cf3bf67ab4163d6af"
+  },
+  "submission-critic-lease-regression-20261126-v1.xml": {
+    "tests": 83,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 83,
+    "sha256": "6d88ecc50d6de0390d55809ed7fd91c4f561604831a3cecd142f4b616e7e07ca"
+  }
+}

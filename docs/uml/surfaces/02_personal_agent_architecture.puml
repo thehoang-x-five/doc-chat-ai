@@ -1,6 +1,6 @@
 @startuml personal_agent_architecture
 !theme plain
-title TheDocAI - Kiến trúc Chat Agent riêng\nIndependentAgentExecution v3 | actor-wait:v1 / scoped-context:v2 | 24/11/2026
+title TheDocAI - Kiến trúc Chat Agent riêng\nIndependentAgentExecution v3 | reviewed 26/11/2026 | actor-wait:v1
 top to bottom direction
 skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 13
@@ -46,6 +46,7 @@ package "5. Kiểm chứng và lưu kết quả" as L5 #FCEFF0 {
   component "AgentRunRepository / outbox\nRuns, steps, checkpoint, public events\nUI chỉ nhận metadata an toàn\nKhông công khai private reasoning/tool args" as Journal
   component "Scoped file APIs\nTác giả agent_id thực, không suy từ room\nSaved source-ID export / preview / download\nKiểm owner, branch và nguồn còn hợp lệ" as Files
   component "ActorWaitReply / actor_wait.py\nClarification / duyệt Study quiescent\nReply hoặc decision nonce/hash/TTL/ACL\nClaim worker độc quyền, cùng root/actor\nUsage và active-time budget còn lại" as Wait
+  component "actor_recovery / action_journal\nCheckpoint private trước model/tool\nReconcile stale -> owner xác nhận tiếp tục\nGiữ usage, không tính offline thành active time\nWrite unknown chặn replay, không tự cấp quyền\nDuyệt thêm file đã có grant, payload cố định" as Recovery
 }
 package "6. Hạ tầng dùng chung" as L6 #F4F4F4 {
   database "PostgreSQL + pgvector\nDefinitions/revisions/memberships\nRuns/steps/events/outbox, Messages\nAgentMemoryEntry, Chunks, artifacts" as DB
@@ -55,6 +56,9 @@ package "6. Hạ tầng dùng chung" as L6 #F4F4F4 {
   storage "Storage\nNguồn và tệp/ảnh có provenance" as Storage
 }
 User --> UI
+Actor --> Recovery : checkpoint / action receipt
+Recovery --> Wait : explicit recovery decision
+Recovery --> DB : root/actor fences
 UI -right-> API
 API -right-> Snapshot
 Snapshot -down-> Execution
@@ -105,8 +109,10 @@ legend bottom
   Stop/fail/expiry/supersede bỏ checkpoint riêng và đồng bộ question/public contract.
   Stop/disconnect/revoke ngăn kết quả muộn; root đã biết cần Stop ACK.
   Không tự nâng quyền/ngân sách, tự đổi model hay giả hoàn thành task.
-  Clarification quiescent tiếp tục cùng actor; wait khác giữ fallback lượt mới.
-  Max3/256KiB/TTL24h, không gia hạn khi retry hoặc nâng32k.
+  Clarification quiescent tiếp tục cùng actor; recovery đọc checkpoint sau process loss.
+  Recovery cần owner xác nhận; không tự resume khi reload hoặc reconciler chạy.
+  Action journal durable: completed có receipt; started/unknown chặn write replay cả payload mới.
+  Max3/256KiB/TTL24h, không gia hạn hoặc tự nâng root budget khi retry.
   Thời gian user chờ không tính active processing; consumption không reset.
   Public SSE/saved/done/context_usage trở về UI; không lộ private reasoning.
   Mũi tên chỉ giao tiếp chính; scope/tool gates và storage dependencies được gom theo tầng.
@@ -119,11 +125,11 @@ legend bottom
   Admin-only summary/trace/ack + Settings; cảnh báo error-rate/p95 nội bộ.
   Retention telemetry có audit; dropped/stale/unclosed không được xem là success.
   Export best-effort, không log nội dung và không replay AI; legacy coverage còn mở.
-  actor-action-approval:v1: chỉ Study có grant + explicit request, payload/sources cố định.
+  actor-action-approval:v1: Study hoặc file đã có grant + explicit request, payload/sources cố định.
   Duyệt gọi đúng tool trước model tiếp; từ chối chặn tool xuyên root, không né qua peer.
   Approval TTL theo config; clarification TTL24h. Public continuation=actor_approval.
-  Main/bubble Stop dùng chung ACK + ownership; Send/Edit/reconnect đầy đủ còn mở.
-  Approval action khác, tool/peer dở và generic crash recovery chưa hoàn tất.
+  Main/bubble Send/Edit/Stop và GET snapshot/cursor có kiểm browser doubles25/11.
+  Recovery hữu hạn không phải exactly-once upstream hoặc process tự chạy lại.
   public-run:v1: root wait từ action thật; terminal không chứng minh task hoàn tất.
   History sau commit nhất quán, adapter giữ grant/consent; unknown risky tool bị chặn.
   Không bật generic exec/HTTP/MCP từ việc có approval Study hoặc public DTO.

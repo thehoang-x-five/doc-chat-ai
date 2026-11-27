@@ -52,6 +52,7 @@ services:
       # Directly published API: no implicit trust of client-supplied XFF.
       # Set only explicit reverse-proxy IPs in the shell/root Compose .env.
       - FORWARDED_ALLOW_IPS=${FORWARDED_ALLOW_IPS:-}
+      - AGENTIC_MAX_INPUT_TOKENS=${AGENTIC_MAX_INPUT_TOKENS:-64000}
       # The API still mounts development source; static FE alone does not
       # make the full stack production-ready. Production deployments must set
       # APP_ENV=prod and provide MALWARE_SCAN_MODE=required + ClamAV explicitly.
@@ -304,6 +305,7 @@ services:
     command: ["celery", "-A", "app.queue.celery_app", "worker", "--include", "app.queue.tasks.agentic", "-Q", "agentic", "-l", "info", "--concurrency", "2", "--prefetch-multiplier", "1"]
     environment:
       - PYTHONUNBUFFERED=1
+      - AGENTIC_MAX_INPUT_TOKENS=${AGENTIC_MAX_INPUT_TOKENS:-64000}
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/thedocai
       - REDIS_URL=redis://redis:6379/0
       - CACHE_REDIS_URL=redis://redis:6379/0

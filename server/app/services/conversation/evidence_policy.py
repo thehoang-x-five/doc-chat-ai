@@ -18,6 +18,7 @@ from markdown_it import MarkdownIt
 from app.services.agentic.citation_markers import citation_indices, strip_citation_markers
 from app.services.agentic.contracts import Evidence, EvidenceLocator, VerificationResult
 from app.services.agents.critic_agent import CriticVerificationAgent
+from app.services.conversation.literal_references import LiteralPartition, LiteralReferenceReceipt
 
 POLICY_VERSION = "shared-evidence:v1"
 EvidenceState = Literal["supported", "partial", "missing", "conflict", "unavailable", "error"]
@@ -108,8 +109,10 @@ def source_intent(question: str) -> SourceIntent:
     # Waiving generic materials is not requesting document facts. Keep other
     # source mentions (especially invoices/contracts) in the same question.
     source_text = re.sub(
-        r"\b(?:khong|chang) (?:can(?: (?:den|dung|su dung|tra|tra cuu|tham khao))?|dung|su dung|dua vao|tham chieu) "
+        r"\b(?:khong|chang) (?:can(?: (?:den|doc|dung|su dung|tra|tra cuu|tham khao))?|dung|su dung|dua vao|tham chieu) "
         r"(?:bat ky )?(?:nguon(?: hoc lieu)?|hoc lieu|tai lieu)(?: nao)?\b|"
+        r"\b(?:chua|khong) (?:duoc )?(?:kiem chung|xac minh) (?:theo|dua (?:tren|vao)) "
+        r"(?:nguon(?: hoc lieu)?|hoc lieu|tai lieu)\b(?=\s*(?:[,.;:]|va\b|$))|"
         r"\bwithout (?:using |referring to )?(?:the |any )?(?:uploaded |attached )?"
         r"(?:documents?|files?|sources?|reference materials?)\b|"
         r"\bno (?:documents?|sources?|materials?) (?:are )?(?:needed|required)\b",
@@ -121,10 +124,12 @@ def source_intent(question: str) -> SourceIntent:
         r"theo (?:nguon|giao trinh|sach)|trong (?:sach|pdf|docx)|"
         r"so tai khoan(?: ngan hang| thanh toan)? (?:cua|de thanh toan)|"
         r"(?:my|our|user's) (?:bank |payment )?account(?: number)?)\b", source_text))
+    # Current citation indices refer to this inbox, not time-sensitive world facts.
+    freshness_text = re.sub(r"\b(?:citations?|trich dan)(?: (?:so|chi so))? hien tai\b", " ", text)
     fresh = bool(re.search(
         r"\b(?:latest|up.to.date|current (?:price|version|news|law|rate|president)|"
         r"today.s (?:news|price|weather)|moi nhat|hien nay|hien tai|"
-        r"gia hom nay|tin hom nay|thoi tiet hom nay)\b", text))
+        r"gia hom nay|tin hom nay|thoi tiet hom nay)\b", freshness_text))
     web = bool(re.search(r"\b(?:search (?:the )?(?:web|internet)|look (?:it )?up online|"
                          r"tim (?:kiem )?(?:tren )?(?:web|mang|internet)|tra cuu tren mang)\b", text))
     return SourceIntent(source_specific=private, freshness_required=fresh, web_requested=web)
@@ -145,6 +150,7 @@ class EvidenceDecision(BaseModel):
     score_semantics: Literal["not_accuracy_probability"] = "not_accuracy_probability"
     sources: list[dict] = Field(default_factory=list)
     assistance: Literal["none", "general", "guidance"] = "none"
+    literal_references: list[LiteralReferenceReceipt] = Field(default_factory=list)
 
 
 class PublishedAnswer(BaseModel):
@@ -153,7 +159,8 @@ class PublishedAnswer(BaseModel):
 
 
 def limitation(question: str, state: EvidenceState, *, fresh: bool = False,
-               verification_failed: bool = False, verification_budget_error: str | None = None) -> str:
+               verification_failed: bool = False, verification_budget_error: str | None = None,
+               partial: bool = False) -> str:
     vi = bool(re.search(r"[^\x00-\x7f]", question))
     if state in {"error", "unavailable"}:
         if verification_budget_error:
@@ -176,6 +183,10 @@ def limitation(question: str, state: EvidenceState, *, fresh: bool = False,
         return ("Các nguồn hoặc kết luận đang mâu thuẫn; chưa thể xác nhận phần còn lại. "
                 "Cần đối chiếu phiên bản và nguồn gốc trước khi kết luận." if vi else
                 "The sources or claims conflict. Check their versions and provenance before concluding.")
+    if partial:
+        return ("Các thông tin có dẫn nguồn ở trên đã được kiểm chứng; những ý còn lại của bản trả lời "
+                "chưa được xác minh trong lượt này." if vi else
+                "The cited facts above were verified; the remaining draft claims were not verified this turn.")
     # Last-resort text only: the bounded assistance pass normally replaces it.
     # Do not turn an unavailable fact into a demand to upload more material.
     return ("Mình chưa xác nhận được chi tiết bạn hỏi từ phần tài liệu hiện có." if vi else
@@ -186,7 +197,7 @@ def publish_answer(*, question: str, draft: str, evidence: list[Evidence],
                    verification: VerificationResult | None = None, source_only: bool = False,
                    retrieval_state: Literal["ok", "error", "unavailable"] = "ok",
                    verification_failed: bool = False, identity_question: str | None = None,
-                   verification_budget_error: str | None = None) -> PublishedAnswer:
+                   verification_budget_error: str | None = None, literal_request: bool = False) -> PublishedAnswer:
     """Fail closed on source claims, without forbidding general explanations."""
     intent = source_intent(question)
     indices = citation_indices(draft)
@@ -206,7 +217,7 @@ def publish_answer(*, question: str, draft: str, evidence: list[Evidence],
                  and all(item in {e.id for e in evidence} for item in checked[c.id].evidence_ids)]
     fresh_sources = any(e.source_type == "web" and e.document_id is None and e.tool_name == "web_research"
         and any(p.get("kind") == "consented_web_fetch" for p in e.provenance) for e in evidence)
-    require_sources = source_only or intent.source_specific or intent.freshness_required or intent.web_requested
+    require_sources = source_only or literal_request or intent.source_specific or intent.freshness_required or intent.web_requested
     state: EvidenceState = ("error" if retrieval_state == "error" or verification_failed else
                             "unavailable" if retrieval_state == "unavailable" else
                             "conflict" if contradictory else "partial" if evidence else "missing")
@@ -253,12 +264,27 @@ def publish_answer(*, question: str, draft: str, evidence: list[Evidence],
         gaps.append("unsupported_claims")
     content = (content + "\n\n" if content else "") + limitation(question, state, fresh=intent.freshness_required,
         verification_failed=verification_failed and retrieval_state == "ok",
-        verification_budget_error=verification_budget_error if retrieval_state == "ok" else None)
+        verification_budget_error=verification_budget_error if retrieval_state == "ok" else None,
+        partial=bool(usable))
     return PublishedAnswer(content=content, decision=EvidenceDecision(state=state, basis="sources" if usable else "limitation",
         intent=intent, supported_claims=len(usable), assessed_claims=len(factual), gaps=list(dict.fromkeys(gaps)),
         next_action="retry" if state in {"error", "unavailable"} else
                     "ask_source",
         source_only=source_only, sources=source_references(usable, evidence)))
+
+
+def compose_literal_references(published: PublishedAnswer, partition: LiteralPartition) -> PublishedAnswer:
+    """Keep exact conversation references separate from reviewed source claims."""
+    if not partition.lines or published.decision.source_only:
+        return published
+    decision = published.decision.model_copy(update={"literal_references": list(partition.receipts)})
+    content = "\n\n".join(partition.lines)
+    if partition.source_draft.strip():
+        content = published.content + "\n\n" + content
+    else:
+        decision = decision.model_copy(update={"basis": "background", "state": "missing",
+            "next_action": "answer", "gaps": ["not_source_verified"]})
+    return PublishedAnswer(content=content, decision=decision)
 
 
 def source_references(claims, evidence):

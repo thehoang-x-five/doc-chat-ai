@@ -1,0 +1,21 @@
+{
+  "main_matrix": "05_Ma_tran_thuc_nghiem",
+  "statuses": {
+    "E01": "NOT_RUN",
+    "E02": "PARTIAL_RETRIEVAL_ONLY",
+    "E03": "PARTIAL_RETRIEVAL_ONLY",
+    "E04": "PARTIAL_RETRIEVAL_ONLY",
+    "E05": "NOT_RUN",
+    "E06": "NOT_RUN",
+    "E07": "NOT_RUN",
+    "E08": "NOT_RUN",
+    "E09": "COMPLETE_COMPONENT_ONLY",
+    "E10": "COMPLETE_DEV_ONLY",
+    "E11": "NOT_RUN",
+    "E12": "BLOCKED_QUOTA_NOT_PASS",
+    "E13": "COMPLETE_COMPONENT_ONLY",
+    "E14": "NOT_RUN"
+  },
+  "all_experiments_complete": false,
+  "no_estimated_results_inserted": true
+}

@@ -1,0 +1,22 @@
+@startuml domain_09
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Tra cứu
+left to right direction
+
+actor "Thành viên workspace" as A0
+rectangle "TheDocAI" {
+  usecase "UC-041\nTìm kiếm hợp nhất và xem dòng thời gian" as UC_041
+  usecase "UC-042\nTra cứu metadata học liệu bằng công cụ nội bộ" as UC_042
+}
+A0 --> UC_041
+A0 --> UC_042
+legend bottom
+No inferred include/extend relations. Authorization is enforced by API/services.
+Read use_cases.json for conditions, alternatives and UI availability.
+endlegend
+@enduml

@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:Kiểm user/workspace/nguồn; dựng retrieval plan\nPattern planner không tự gọi LLM/retrieval;
+:Dense rồi FTS trên cùng DB session\nNative ảnh/bảng chỉ khi kênh/capability cho phép;
+:Graph dùng kết nối riêng, kiểm publication fence\nMap kết quả về Chunk PostgreSQL thật;
+:Weighted RRF, dedup, giữ locator\nFallback truy vấn hữu hạn nếu evidence yếu;
+:Pattern xử lý cùng EvidenceBundle\nKhông tự gọi model hoặc tìm nguồn thêm;
+:Kiểm nguồn và relevance; rerank khi phù hợp\nGiữ thứ tự tool/native table khi hợp đồng yêu cầu;
+:Top-k, prompt có nguồn đánh số và sinh đáp án;
+:Kiểm chất lượng, sửa trên cùng evidence khi cần\nLưu answer/citation/metadata, không bịa nguồn;
+stop
+legend bottom
+Sơ đồ Standard RAG, không phải DAG P3 hoặc actor loop.
+Điểm retrieval/relevance không phải xác suất claim đúng.
+endlegend
+@enduml

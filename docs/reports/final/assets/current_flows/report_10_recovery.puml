@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:Workflow P3 non-edit lưu checkpoint an toàn\nRun, step, evidence và event có provenance;
+:Reconciler đóng attempt stale và queue resume\nWorker CAS claim lease với token riêng;
+:Delivery trùng không sửa owner đang chạy\nKhôi phục result_ready hoặc replay pha hợp lệ;
+:Idempotency và fence bảo vệ finalize một lần\nHết retry không ghi đè run đã bị claim khác;
+:Outbox theo sequence, SKIP LOCKED\nPublish Redis; retry/backoff, dead-letter có cascade;
+:UI hợp nhất event ID/sequence và đọc status thật;
+:HumanApproval chỉ resolve khi run completed\nOwner/membership/revision được kiểm lại;
+:Approve stage một Study Job theo approval ID\nCommit rồi dispatch; reject không tạo Job;
+stop
+legend bottom
+P0–P2 và Edit stale fail-closed; không resume giữa token.
+Đây không phải actor recovery hoặc scheduler durable toàn hệ thống.
+endlegend
+@enduml

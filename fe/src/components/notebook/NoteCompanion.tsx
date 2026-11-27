@@ -1,8 +1,8 @@
 // Interaction design inspired by DeepTutor NoteCompanion.tsx (Apache-2.0).
 // Uses TheDocAI's persisted notebook assistant and shared Chat stream transport.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
-import { AlignLeft, ArrowDownToLine, ArrowUp, Check, Copy, FilePenLine, FileText, FolderOpen, ImagePlus, Lightbulb, ListPlus, Loader2, MessageSquare, MessageSquarePlus, MoreHorizontal, PenLine, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal, Sparkles, Square, Trash2, X } from 'lucide-react';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlignLeft, ArrowDownToLine, ArrowUp, Check, Copy, FileText, FolderOpen, ImagePlus, Lightbulb, ListPlus, Loader2, MessageSquare, MessageSquarePlus, MoreHorizontal, PenLine, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal, Sparkles, Square, Trash2, X } from 'lucide-react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { apiClient, ApiRequestError, type NotebookAssistantHistory, type NotebookAssistantMessage } from '@/lib/api';
 import { notebookAssistantNeedsConfirmation, notebookAssistantPageHash, notebookAssistantScope } from '@/lib/notebookAssistant';
 import { isCurrentSession, sessionGeneration } from '@/lib/sessionScope';
@@ -20,11 +20,11 @@ import { NoteStudyTasks } from './NoteStudyTasks';
 import { editableImageAttachment } from '@/lib/surfaceCapabilities';
 import { GeneratedFilesPanel } from '@/components/chat/GeneratedFilesPanel';
 import { fileAnswerAvailable } from '@/lib/generatedFiles';
-import { NoteEditProposals } from './NoteEditProposals';
 import type { NoteThread } from '@/lib/notebookEdits';
+import { NoteThreadAnchor } from './NoteThreadAnchor';
 
 type Props = { markdown: string; selection: string; onInsert: (text: string) => void; onClose: () => void; disabled: boolean; pageKey: string;
-  savedMarkdown?: string; onPageApplied?: (before: string, after: string) => void; onPageApplying?: (busy: boolean) => void };
+  savedMarkdown?: string };
 type SessionIdentity = { workspaceId: string | null; principal: string; language: 'vi' | 'en'; generation: number; scope: string; scopeRef: MutableRefObject<string> };
 type ThreadControls = { threadId?: string; threads: NoteThread[]; threadsError: boolean; threadsBusy: boolean; hasMoreThreads: boolean;
   onMoreThreads: () => void; onRetryThreads: () => void; onThread: (id: string) => void; onCreateThread: () => void;
@@ -80,12 +80,10 @@ function NoteCompanionPage(props: Props & SessionIdentity) {
 }
 
 function NoteCompanionSession({ markdown, selection, onInsert, onClose, disabled, pageKey, workspaceId, principal, language, generation, scope, scopeRef,
-  savedMarkdown, onPageApplied, onPageApplying, threadId, threads, threadsError, threadsBusy, hasMoreThreads, onMoreThreads, onRetryThreads, onThread, onCreateThread,
+  savedMarkdown, threadId, threads, threadsError, threadsBusy, hasMoreThreads, onMoreThreads, onRetryThreads, onThread, onCreateThread,
   modelValue: model, onModelChange: setModel, outputLanguageValue: outputLanguage, onOutputLanguageChange: setOutputLanguage }: Props & SessionIdentity & ThreadControls) {
   const vi = language === 'vi';
-  const client = useQueryClient();
   const [threadIntent, setThreadIntent] = useState<string | null>(null);
-  const [proposalMessage, setProposalMessage] = useState<NotebookAssistantMessage | null>(null);
   const { documents } = useWorkspace();
   const [sourceIds, setSourceIds] = useState<string[]>([]);
   const [sourcesOpen, setSourcesOpen] = useState(false);
@@ -96,7 +94,7 @@ function NoteCompanionSession({ markdown, selection, onInsert, onClose, disabled
   const [history, setHistory] = useState<NotebookAssistantHistory | null>(null);
   const [historyReady, setHistoryReady] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
-  const [busy, setBusy] = useState<'loading' | 'sending' | 'resetting' | 'editing' | null>('loading');
+  const [busy, setBusy] = useState<'loading' | 'sending' | 'resetting' | null>('loading');
   const [error, setError] = useState('');
   const [progress, setProgress] = useState('');
   const [copied, setCopied] = useState<string | null>(null);
@@ -219,8 +217,7 @@ function NoteCompanionSession({ markdown, selection, onInsert, onClose, disabled
     owner.current = operation; setBusy('resetting'); setError(''); setResetOpen(false); setConfirmation(null);
     try {
       const result = await apiClient.resetNotebookAssistantHistory(pageKey, workspaceId, history.revision, operation.controller.signal, threadId);
-      if (valid(operation)) { setHistory(result); sources.current.clear(); setInserted(new Set()); setCopied(null); setImage(null); setProposalMessage(null);
-        void client.invalidateQueries({ queryKey: ['notebook-proposals', scope, threadId || 'default'] }); }
+      if (valid(operation)) { setHistory(result); sources.current.clear(); setInserted(new Set()); setCopied(null); setImage(null); }
     } catch (failure) {
       if (!current() || owner.current !== operation) return;
       const notice = failure instanceof ApiRequestError && failure.status === 409
@@ -270,7 +267,11 @@ function NoteCompanionSession({ markdown, selection, onInsert, onClose, disabled
         ? <p role="status" className="note-assistant-status">{vi ? 'Nguồn đối chiếu của phản hồi cũ không còn khả dụng.' : 'The reference source for this earlier reply is no longer available.'}</p>
         : <MessageContent content={message.content} citations={message.citations} />}
       {fileAnswerAvailable({ quality: message.quality }) && <DocumentFileLinks files={message.document_files} error={message.document_file_error} vi={vi} />}
-      {message.content.trim() && <div className="note-companion-reply-actions"><button type="button" disabled={blocked || inserted.has(message.id)} onClick={() => requestInsert(message)} title={inserted.has(message.id) ? (vi ? 'Đã chèn' : 'Inserted') : (vi ? 'Chèn vào trang' : 'Insert into page')} aria-label={inserted.has(message.id) ? (vi ? 'Đã chèn' : 'Inserted') : (vi ? 'Chèn vào trang' : 'Insert into page')}>{inserted.has(message.id) ? <Check size={14} /> : <ArrowDownToLine size={14} />}</button><button type="button" onClick={() => void copy(message)} title={vi ? 'Sao chép' : 'Copy'} aria-label={vi ? 'Sao chép' : 'Copy'}>{copied === message.id ? <Check size={14} /> : <Copy size={14} />}</button>{fileAnswerAvailable({ quality: message.quality }) && <><button type="button" data-note-suggest disabled={blocked || !pageKey.startsWith('note-')} onClick={() => setProposalMessage(message)} title={vi ? 'Đề xuất sửa' : 'Propose edit'} aria-label={vi ? 'Đề xuất sửa' : 'Propose edit'}><FilePenLine size={14} /></button><DocumentExportMenu workspaceId={workspaceId} messageId={message.id} pageKey={pageKey} vi={vi} /></>}</div>}
+      {message.content.trim() && <div className="note-companion-reply-actions">
+        <button type="button" disabled={blocked || inserted.has(message.id)} onClick={() => requestInsert(message)} title={inserted.has(message.id) ? (vi ? 'Đã chèn' : 'Inserted') : (vi ? 'Chèn vào trang' : 'Insert into page')} aria-label={inserted.has(message.id) ? (vi ? 'Đã chèn' : 'Inserted') : (vi ? 'Chèn vào trang' : 'Insert into page')}>{inserted.has(message.id) ? <Check size={14} /> : <ArrowDownToLine size={14} />}</button>
+        <button type="button" onClick={() => void copy(message)} title={vi ? 'Sao chép' : 'Copy'} aria-label={vi ? 'Sao chép' : 'Copy'}>{copied === message.id ? <Check size={14} /> : <Copy size={14} />}</button>
+        {fileAnswerAvailable({ quality: message.quality }) && <DocumentExportMenu workspaceId={workspaceId} messageId={message.id} pageKey={pageKey} vi={vi} />}
+      </div>}
     </>}
   </section>;
 
@@ -298,16 +299,15 @@ function NoteCompanionSession({ markdown, selection, onInsert, onClose, disabled
       {threadsError && <button type="button" className="workspace-icon-button" disabled={disabled || threadsBusy || Boolean(busy)} onClick={onRetryThreads} title={vi ? 'Tải lại hội thoại' : 'Retry conversations'} aria-label={vi ? 'Tải lại hội thoại' : 'Retry conversations'}><RefreshCw size={14} /></button>}
       {hasMoreThreads && <button type="button" className="workspace-icon-button" disabled={blocked || threadsBusy} onClick={onMoreThreads} title={vi ? 'Tải thêm hội thoại' : 'More conversations'} aria-label={vi ? 'Tải thêm hội thoại' : 'More conversations'}><ListPlus size={14} /></button>}
     </div>}
+    {workspaceId && <NoteThreadAnchor key={`${scope}:${threadId || 'default'}`} workspaceId={workspaceId} pageKey={pageKey}
+      threadId={threadId || history?.thread_id || undefined} markdown={markdown} savedMarkdown={savedMarkdown}
+      selection={selection} vi={vi} current={current} />}
     <div className="note-companion-scroll" ref={scroll} aria-busy={Boolean(busy)}>
       {selection && <blockquote data-note-selection>{selection}</blockquote>}
       {busy === 'loading' && <p role="status" className="note-assistant-status"><Loader2 size={14} className="animate-spin" />{vi ? 'Đang tải lịch sử...' : 'Loading history...'}</p>}
       {!principal || !workspaceId ? <p role="status">{vi ? 'Chọn không gian làm việc để tiếp tục.' : 'Select a workspace to continue.'}</p> : null}
       {historyReady && !history?.messages.length && !pending && <div className="note-companion-actions">{actions.map(({ Icon, label, prompt }) => <button type="button" key={label} disabled={blocked || !markdown.trim()} onClick={() => void send(prompt)}><Icon size={16} />{label}</button>)}</div>}
       {history?.messages.map(renderMessage)}
-      {workspaceId && historyReady && <NoteEditProposals workspaceId={workspaceId} pageKey={pageKey} threadId={threadId} scope={scope}
-        markdown={markdown} savedMarkdown={savedMarkdown} selection={selection} message={proposalMessage} disabled={blocked} vi={vi} current={current}
-        onDismiss={() => setProposalMessage(null)} onApplied={onPageApplied}
-        onApplying={value => { onPageApplying?.(value); if (current()) setBusy(value ? 'editing' : null); }} />}
       {pending && <section className="note-companion-reply" data-note-pending><div className="note-companion-question"><MessageContent content={pending.question} /></div><p className="note-companion-metadata">{[pending.model, pending.provider].filter(Boolean).join(' · ')}</p>{pending.content && <MessageContent content={pending.content} />}<p role="status" className="note-assistant-status"><Loader2 size={14} className="animate-spin" />{progress || (vi ? 'Đang viết...' : 'Writing...')}</p></section>}
       {busy === 'resetting' && <p role="status">{vi ? 'Đang xóa lịch sử...' : 'Resetting history...'}</p>}
       {error && <div className="note-assistant-error" role="alert"><p>{error}</p><button type="button" disabled={Boolean(busy)} onClick={() => void loadHistory()}><RotateCcw size={14} />{vi ? 'Tải lại lịch sử' : 'Reload history'}</button></div>}

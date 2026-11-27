@@ -1,0 +1,147 @@
+{
+  "schema": "library-live-campaign:v1",
+  "created_at": "2026-11-26T22:25:53.190854+00:00",
+  "model": null,
+  "runtime_source_unchanged": true,
+  "evaluation_session_revoked": true,
+  "source_receipt_sha256": "5d2412ddd39af245f29a47ff063c2b32190311432574be9b3a722144f0986321",
+  "raw_receipt_location": "External experiment archive / final-auto-team-followup-v1/live.json",
+  "model_policy": "Auto; not a fixed-model comparative benchmark",
+  "cases": [
+    {
+      "key": "G14-team-existing-work:group",
+      "case_id": "G14-team-existing-work",
+      "surface": "group",
+      "room_or_page": "aa01a7be-455d-4584-a175-78e2495d0866",
+      "question": "@Lead - Trưởng nhóm, giao Requirements - Phân tích yêu cầu xử lý và đợi kết quả có nguồn; sau đó chốt câu trả lời của nhóm. Tiếp tục từ kết quả ba thành viên vừa trả về: tóm tắt thành ba gạch đầu dòng về giới hạn mượn, các tham chiếu Loan/Reservation và thông tin mức phạt còn chưa quyết định. Chỉ dùng phần công việc đã hoàn tất và bằng chứng đã có; không giao lại các việc đó, không gọi lại công cụ chỉ để làm lại cùng kết quả.",
+      "answer": "Kết luận tổng hợp từ kết quả xác minh của nhóm:\n\n- **Giới hạn và thời hạn mượn:** Mỗi độc giả được có tối đa 3 phiếu mượn đang mở cùng lúc, thời hạn mượn tối đa là 14 ngày kể từ khi lập phiếu.\n- **Tham chiếu Loan và Reservation:** Trong thiết kế cơ sở dữ liệu, bảng `Loan` tham chiếu đến `Copy` và `Reader`; bảng `Reservation` tham chiếu đến `Book` và `Reader`.\n- **Thông tin mức phạt:** Mức phạt mỗi ngày quá hạn cùng đơn vị tiền tệ hiện vẫn chưa được quyết định, không được tự ý gán giá trị mặc định hay coi là 0.",
+      "message_id": "c3b46fe9-97a1-47d4-9902-771473f61246",
+      "execution": {
+        "run_id": "a644731b-a425-45dd-ab31-08f49e57a3af",
+        "status": "completed",
+        "error_code": null,
+        "usage": {
+          "steps": 1,
+          "replans": 0,
+          "cost_usd": 0.024615,
+          "tool_calls": 0,
+          "input_tokens": 7405,
+          "output_tokens": 160,
+          "provider_usage_calls": 1,
+          "estimated_usage_calls": 0
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 64000,
+          "max_output_tokens": 10000
+        }
+      },
+      "citations": [],
+      "tasks": [],
+      "screen_checks": {
+        "saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "not_budget_handoff": true,
+        "real_task_result": false,
+        "source_receipt_present": false,
+        "new_assistant_message": true,
+        "no_duplicate_assignment": true
+      },
+      "screen_pass": false,
+      "semantic_review": "PENDING",
+      "publication": {
+        "run_contract": {
+          "schema_version": "public-run:v1",
+          "surface": "group",
+          "run_id": "a644731b-a425-45dd-ab31-08f49e57a3af",
+          "message_id": "c3b46fe9-97a1-47d4-9902-771473f61246",
+          "status": "completed",
+          "outcome": "answer",
+          "terminal": true,
+          "publication": "committed",
+          "continuation": "none",
+          "cancellation": "unavailable",
+          "error_code": null,
+          "automatic_retry": false
+        },
+        "source_policy": {
+          "gaps": [
+            "not_source_verified"
+          ],
+          "basis": "background",
+          "state": "missing",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [],
+          "version": "shared-evidence:v1",
+          "assistance": "none",
+          "next_action": "answer",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 3,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 0,
+          "literal_references": []
+        },
+        "context_usage": {
+          "bytes": 6620,
+          "items": [
+            {
+              "id": "message:4fa6f64a-9f86-496e-83e0-b2121e8662bb",
+              "kind": "recent",
+              "revision": 1,
+              "source_id": "4fa6f64a-9f86-496e-83e0-b2121e8662bb",
+              "source_hash": "31a61e8cfaed87b2dce342186ee6707982bcdca608611062b6cca4585ae4fb60"
+            },
+            {
+              "id": "message:5912961f-01a5-43ee-b505-8592d61787b0",
+              "kind": "recent",
+              "revision": 1,
+              "source_id": "5912961f-01a5-43ee-b505-8592d61787b0",
+              "source_hash": "ded00454a10563facd884456cd62c76b5842817ef1aaee6cd8e6992a3e91b4b6"
+            },
+            {
+              "id": "summary:c78d7fbe-620c-48f4-a012-c0621c5702ee",
+              "kind": "summary",
+              "revision": 1,
+              "source_id": "c78d7fbe-620c-48f4-a012-c0621c5702ee",
+              "source_hash": "f22662d8276c9281cb4b87df8c3ea58d375eea6c21f1a6daa50f3f2f09b6e4cb"
+            }
+          ],
+          "surface": "group",
+          "version": "scoped-context:v1",
+          "actor_id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+          "memory_items": [],
+          "memory_scope": "group",
+          "recall_method": "not_needed",
+          "public_work_seen": [],
+          "memory_recall_method": "not_granted"
+        },
+        "model_requested": "auto",
+        "model_used": "gemini-3.8-flash-high",
+        "prompt_tokens": 7405,
+        "completion_tokens": 160,
+        "responding_agent_metrics": {
+          "status": "completed",
+          "provider": "cloudcode",
+          "latency_ms": 15340,
+          "model_used": "gemini-3.8-flash-high",
+          "actor_run_id": "8cdf0922-83da-419e-a23e-31ba3db8227e",
+          "input_tokens": 7405,
+          "total_tokens": 7565,
+          "usage_source": "provider",
+          "output_tokens": 160
+        }
+      }
+    }
+  ]
+}

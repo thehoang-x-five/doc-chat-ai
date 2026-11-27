@@ -1,0 +1,59 @@
+﻿{
+    "completed_at_utc":  "2026-11-26T14:35:29.8729970Z",
+    "scope":  "User-authorized removal of eight frontend cleanup targets",
+    "targets":  [
+                    {
+                        "path":  "fe/dist",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "fe/Dockerfile",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "fe/components.json",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "fe/src/App.css",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "fe/public/placeholder.svg",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "fe/src/components/learning/InternalResearchPanel.tsx",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "fe/src/components/notebook/NoteEditProposals.tsx",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "fe/UPSTREAM_REFERENCES.md",
+                        "exists_after":  false
+                    }
+                ],
+    "remaining_live_references":  [
+
+                                  ],
+    "compose_config_exit_code":  0,
+    "health":  [
+                   {
+                       "url":  "http://127.0.0.1:5173/healthz",
+                       "status_code":  200
+                   },
+                   {
+                       "url":  "http://127.0.0.1:8000/api/health",
+                       "status_code":  200
+                   }
+               ],
+    "docker_build_rerun":  false,
+    "build_note":  "Host node_modules removed by user; no fresh build claimed. Existing Docker services were checked, not restarted.",
+    "production_dockerfile_kept":  true,
+    "package_lock_kept":  true,
+    "node_modules_recreated":  false,
+    "volumes_deleted":  false,
+    "git_index_modified":  false
+}

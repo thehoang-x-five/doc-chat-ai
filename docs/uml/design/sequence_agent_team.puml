@@ -1,0 +1,56 @@
+@startuml sequence_agent_team
+!theme plain
+skinparam defaultFontName Arial
+skinparam shadowing false
+title Agent Team - independent loops and shared task results
+actor User
+participant "Chat API / dispatch" as API
+participant "Lead AgentActor" as Lead
+participant TeamScheduler as Scheduler
+participant "Teammate[i]\nEvery eligible member" as Member
+participant "TurnRuntime / ToolRegistry" as Tools
+database "TeamTaskRepository\nTask / Attempt / Outbox" as DB
+User -> API : requirement and group
+API -> Lead : checked group snapshot and common root budget
+Lead -> Scheduler : create_tasks(owner, task, expected_output, depends_on)
+Scheduler -> DB : committed tasks and assignment messages
+loop dispatch all eligible ready tasks
+  Scheduler -> DB : root lock, dependencies and exclusive claim
+  DB --> Scheduler : fenced attempt and budget lease
+  Scheduler ->> Member : own context and claimed task
+end
+par scheduler remains active
+  Lead -> Scheduler : create_tasks(wait_for_results=true|"all") or wait_for_tasks
+  Scheduler -> Scheduler : FIRST_COMPLETED; no fixed two-member batches
+else every claimed member executes independently
+  loop bounded model/tool actions
+    Member -> Tools : analyze task and call authorized tool
+    Tools --> Member : result / explicit error
+  end
+  Member -> Tools : verify source claims and apply citation gate
+  Tools --> Member : supported / partial / error / budget exhausted
+  Member -> DB : result + matching task status + public outbox atomically
+  DB --> Scheduler : completion or failed/deferred receipt
+end
+Scheduler --> Lead : next or all-plan results / human question / errors
+Lead -> Lead : synthesize received public results, retain gaps
+Lead -> DB : reviewed final answer and terminal publication
+API --> User : saved responses and inline recipients
+User -> API : GET tasks / events
+API --> User : assignment, expected output, status and result
+note over Lead,DB
+Teammate[i] means every eligible member, not a two-Agent limit.
+Task completion differs from overall goal completion.
+Dependencies require correlated committed results.
+Verification budget exhausted is deferred, not completed.
+The root input budget defaults to 64,000 cumulative tokens, not per member.
+Optional wait_for_results avoids a model call just to start waiting.
+All-results is a lead barrier, not a scheduler batch barrier.
+Admission reserves source action + draft + Critic and lead synthesis/review.
+An unleased input/cost buffer backs bounded worker top-ups.
+Workers omit optional general-help generation after task review.
+Literal quote repairs require independent review; absence gates stay enforced.
+Its compatible false default preserves immediate human clarification.
+Stop cancels child work; recovery never renews the root budget.
+end note
+@enduml

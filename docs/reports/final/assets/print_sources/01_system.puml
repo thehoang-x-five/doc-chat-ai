@@ -1,0 +1,27 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam shadowing false
+skinparam componentStyle rectangle
+top to bottom direction
+component "React / TypeScript\nHTTP + SSE" as UI
+component "FastAPI\nSession, workspace, ACL" as API
+component "Chat\nStandard / workflow" as C
+component "Actor runtime\nAgent / Team" as A
+component "Sổ tay / Study\nTheo trang / tác vụ" as N
+component "Năng lực dùng chung\nContext, retrieval, model adapters\nEvidence review, budget, publication" as S
+database "PostgreSQL / pgvector\nNghiệp vụ, task, evidence, outbox" as P
+queue "Redis / Celery\nIngest và công việc nền" as Q
+cloud "MinIO / Neo4j\nBytes nguồn / đồ thị" as D
+UI --> API
+API --> C
+API --> A
+API --> N
+C --> S
+A --> S
+N --> S
+S --> P
+S --> Q
+S --> D
+@enduml

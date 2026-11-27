@@ -1,0 +1,503 @@
+{
+  "schema": "project-aligned-research-matrix:v2",
+  "created_at_utc": "2026-11-26T21:51:20.155491+00:00",
+  "project_title": "Phát triển hệ thống AI đa tác tử tự chủ hỗ trợ phân tích học liệu đa phương thức và ra quyết định học tập cá nhân",
+  "previous_workbook_sha256": "4ca856a46043e29e6c0f8f1686df38eb0d6501286e2d0596e78b051ec66a1af6",
+  "backup_path": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\backups\\research-matrix-before-rebuild-20261126T214902Z",
+  "workbook_sha256": "ddeb68459f445e8d7725ce29217839ab6d8219ee7a8c6fbd962051f49d6ced8b",
+  "sheet_names": [
+    "00_Tong_quan",
+    "01_60_Papers",
+    "02_15_Doc_chi_tiet",
+    "03_5_Mo_hinh_doi_sanh",
+    "04_Datasets",
+    "05_Ma_tran_thuc_nghiem"
+  ],
+  "counts": {
+    "papers": 60,
+    "detailed": 15,
+    "comparison_methods": 5,
+    "datasets": 5,
+    "experiment_rows": 31
+  },
+  "paper_groups": {
+    "MM": 10,
+    "QA": 10,
+    "AUT": 10,
+    "TEAM": 10,
+    "LRN": 10,
+    "EVAL": 10
+  },
+  "papers_reselected_from_foundational_old_titles": 29,
+  "comparison_papers": {
+    "P42": "M01",
+    "P11": "M02",
+    "P21": "M03",
+    "P08": "M04",
+    "P37": "M05"
+  },
+  "experiment_status_counts": {
+    "COMPONENT_ONLY": 6,
+    "NOT_RUN": 20,
+    "LIVE_CANARY_ONLY": 1,
+    "ACCESS_AND_ADAPTER_PENDING": 1,
+    "BLOCKED_QUOTA": 1,
+    "DEVELOPMENT_ONLY": 1,
+    "REGRESSION_ONLY": 1
+  },
+  "primary_sources": [
+    {
+      "id": "P01",
+      "url": "https://arxiv.org/abs/2204.08387",
+      "title": "LayoutLMv3: Pre-training for Document AI with Unified Text and Image Masking",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P02",
+      "url": "https://arxiv.org/abs/2111.15664",
+      "title": "OCR-free Document Understanding Transformer",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P03",
+      "url": "https://arxiv.org/abs/2210.03347",
+      "title": "Pix2Struct: Screenshot Parsing as Pretraining for Visual Language Understanding",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P04",
+      "url": "https://arxiv.org/abs/2007.00398",
+      "title": "DocVQA: A Dataset for VQA on Document Images",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P05",
+      "url": "https://arxiv.org/abs/2104.12756",
+      "title": "InfographicVQA",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P06",
+      "url": "https://arxiv.org/abs/2203.10244",
+      "title": "ChartQA: A Benchmark for Question Answering about Charts with Visual and Logical Reasoning",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P07",
+      "url": "https://arxiv.org/abs/2104.06039",
+      "title": "MultiModalQA: Complex Question Answering over Text, Tables and Images",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P08",
+      "url": "https://arxiv.org/abs/2303.11381",
+      "title": "MM-REACT: Prompting ChatGPT for Multimodal Reasoning and Action",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P09",
+      "url": "https://arxiv.org/abs/2407.01449",
+      "title": "ColPali: Efficient Document Retrieval with Vision Language Models",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P10",
+      "url": "https://arxiv.org/abs/2212.04356",
+      "title": "Robust Speech Recognition via Large-Scale Weak Supervision",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P11",
+      "url": "https://arxiv.org/abs/2005.11401",
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P12",
+      "url": "https://arxiv.org/abs/2004.04906",
+      "title": "Dense Passage Retrieval for Open-Domain Question Answering",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P13",
+      "url": "https://arxiv.org/abs/2007.01282",
+      "title": "Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P14",
+      "url": "https://arxiv.org/abs/2004.12832",
+      "title": "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P15",
+      "url": "https://arxiv.org/abs/2310.11511",
+      "title": "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P16",
+      "url": "https://arxiv.org/abs/2401.15884",
+      "title": "Corrective Retrieval Augmented Generation",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P17",
+      "url": "https://arxiv.org/abs/2501.00332",
+      "title": "MAIN-RAG: Multi-Agent Filtering Retrieval-Augmented Generation",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P18",
+      "url": "https://arxiv.org/abs/2305.14627",
+      "title": "Enabling Large Language Models to Generate Text with Citations",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P19",
+      "url": "https://arxiv.org/abs/2309.15217",
+      "title": "Ragas: Automated Evaluation of Retrieval Augmented Generation",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P20",
+      "url": "https://arxiv.org/abs/2401.00396",
+      "title": "RAGTruth: A Hallucination Corpus for Developing Trustworthy Retrieval-Augmented Language Models",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P21",
+      "url": "https://arxiv.org/abs/2210.03629",
+      "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P22",
+      "url": "https://arxiv.org/abs/2303.11366",
+      "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P23",
+      "url": "https://arxiv.org/abs/2302.04761",
+      "title": "Toolformer: Language Models Can Teach Themselves to Use Tools",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P24",
+      "url": "https://arxiv.org/abs/2205.00445",
+      "title": "MRKL Systems: A modular, neuro-symbolic architecture that combines large language models, external knowledge sources and discrete reasoning",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P25",
+      "url": "https://arxiv.org/abs/2305.04091",
+      "title": "Plan-and-Solve Prompting: Improving Zero-Shot Chain-of-Thought Reasoning by Large Language Models",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P26",
+      "url": "https://arxiv.org/abs/2312.04511",
+      "title": "An LLM Compiler for Parallel Function Calling",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P27",
+      "url": "https://arxiv.org/abs/2310.04406",
+      "title": "Language Agent Tree Search Unifies Reasoning Acting and Planning in Language Models",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P28",
+      "url": "https://arxiv.org/abs/2310.08560",
+      "title": "MemGPT: Towards LLMs as Operating Systems",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P29",
+      "url": "https://arxiv.org/abs/2407.01489",
+      "title": "Agentless: Demystifying LLM-based Software Engineering Agents",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P30",
+      "url": "https://arxiv.org/abs/2405.15793",
+      "title": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P31",
+      "url": "https://arxiv.org/abs/2308.08155",
+      "title": "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P32",
+      "url": "https://arxiv.org/abs/2308.00352",
+      "title": "MetaGPT: Meta Programming for A Multi-Agent Collaborative Framework",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P33",
+      "url": "https://arxiv.org/abs/2303.17760",
+      "title": "CAMEL: Communicative Agents for \"Mind\" Exploration of Large Language Model Society",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P34",
+      "url": "https://arxiv.org/abs/2307.07924",
+      "title": "ChatDev: Communicative Agents for Software Development",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P35",
+      "url": "https://arxiv.org/abs/2305.14325",
+      "title": "Improving Factuality and Reasoning in Language Models through Multiagent Debate",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P36",
+      "url": "https://arxiv.org/abs/2308.10848",
+      "title": "AgentVerse: Facilitating Multi-Agent Collaboration and Exploring Emergent Behaviors",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P37",
+      "url": "https://arxiv.org/abs/2411.04468",
+      "title": "Magentic-One: A Generalist Multi-Agent System for Solving Complex Tasks",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P38",
+      "url": "https://arxiv.org/abs/2410.10762",
+      "title": "AFlow: Automating Agentic Workflow Generation",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P39",
+      "url": "https://arxiv.org/abs/2310.02170",
+      "title": "A Dynamic LLM-Powered Agent Network for Task-Oriented Agent Collaboration",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P40",
+      "url": "https://arxiv.org/abs/2503.13657",
+      "title": "Why Do Multi-Agent LLM Systems Fail?",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P41",
+      "url": "https://arxiv.org/abs/1506.05908",
+      "title": "Deep Knowledge Tracing",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P42",
+      "url": "https://arxiv.org/abs/1907.06837",
+      "title": "A Self-Attentive model for Knowledge Tracing",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P43",
+      "url": "https://arxiv.org/abs/2007.12324",
+      "title": "Context-Aware Attentive Knowledge Tracing",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P44",
+      "url": "https://arxiv.org/abs/1611.08108",
+      "title": "Dynamic Key-Value Memory Networks for Knowledge Tracing",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P45",
+      "url": "https://arxiv.org/abs/2302.06881",
+      "title": "simpleKT: A Simple But Tough-to-Beat Baseline for Knowledge Tracing",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P46",
+      "url": "https://arxiv.org/abs/2206.11460",
+      "title": "pyKT: A Python Library to Benchmark Deep Learning based Knowledge Tracing Models",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P47",
+      "url": "https://arxiv.org/abs/1912.03072",
+      "title": "EdNet: A Large-Scale Hierarchical Dataset in Education",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P48",
+      "url": "https://aclanthology.org/P16-1174/",
+      "title": "A Trainable Spaced Repetition Model for Language Learning",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P49",
+      "url": "https://link.springer.com/article/10.1007/BF01099821",
+      "title": "Knowledge tracing: Modeling the acquisition of procedural knowledge",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P50",
+      "url": "https://arxiv.org/abs/1712.01856",
+      "title": "Optimizing Human Learning",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P51",
+      "url": "https://arxiv.org/abs/2308.03688",
+      "title": "AgentBench: Evaluating LLMs as Agents",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P52",
+      "url": "https://arxiv.org/abs/2311.12983",
+      "title": "GAIA: a benchmark for General AI Assistants",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P53",
+      "url": "https://arxiv.org/abs/2406.13352",
+      "title": "AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P54",
+      "url": "https://arxiv.org/abs/2406.12045",
+      "title": "tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P55",
+      "url": "https://arxiv.org/abs/2307.16789",
+      "title": "ToolLLM: Facilitating Large Language Models to Master 16000+ Real-world APIs",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P56",
+      "url": "https://arxiv.org/abs/2310.06770",
+      "title": "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P57",
+      "url": "https://arxiv.org/abs/2307.03172",
+      "title": "Lost in the Middle: How Language Models Use Long Contexts",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P58",
+      "url": "https://arxiv.org/abs/2308.14508",
+      "title": "LongBench: A Bilingual, Multitask Benchmark for Long Context Understanding",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P59",
+      "url": "https://arxiv.org/abs/2305.14251",
+      "title": "FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "id": "P60",
+      "url": "https://arxiv.org/abs/2306.05685",
+      "title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+      "checked_on": "2026-11-27"
+    }
+  ],
+  "new_inference_performed": false,
+  "original_raw_evidence_unchanged": true,
+  "original_raw_evidence_sha256": {
+    "cloud-cohort-b-initialized_capacity.json": "1e67a7ca29c4a86b6f1b16ebe14075d74cc544b92eca2fa705ec90b903456496",
+    "cloud-cohort-b-serving_capacity.json": "d077002bb1af6b5f318b78abcf86a28a358e1b6cf597d598e54e6eb8e6d5d900",
+    "cloud-cohort-b_capacity.json": "3b2ad85f3d909795d48b2bf50f0ba361943ebaa1cbf0f4d281dd4c947973d989",
+    "cloud-cohort-c-sonnet_capacity.json": "d2cfce71c88e5947971c9172650eab569e5d370605734b59fb3ac60050430d51",
+    "collected_capacity.json": "1b733e81e099de3f532f71eeaf5f3d831faa2a01fee15ffd4d53af00bbb6a563",
+    "experiment_matrix_coverage.json": "2b69e7fbaa4ca3160ada0310981e31812ead1a8c22a8f74498b675a22c39a5e7",
+    "learner_cluster_bootstrap.json": "413a4042d795a16f4d9d76f98401146bf604b340f126d9b3dfb43aa557f59e72",
+    "learner_decision_predictions.jsonl": "4b43aa146969d9e798bc6c2889c3853bb59c62517eb8e352ac422492332b1856",
+    "learner_predictions.jsonl": "b7f5df31b8caf8e6374dab0f87298ad709db788eab6cb3865e73ac392e765430",
+    "learner_protocol_before_inference.json": "38c0e1ddac38770c884244ec31fa8968a0f9aa3af3e57a01f036a6d1bc4693a0",
+    "learner_scenario_specification.json": "517e2728490502cf526bc86a74317a35525c24a034e4a7159648a4f66195997c",
+    "learner_summary.json": "00893b89987a93033b8af87ed8166f9c5166133f6b85e65349d3db2c82d590b2",
+    "learner_trained_parameters.json": "6669bc716aa2872735084ba94c041500aca18bdd1a8180f2213ca21d26b45b61",
+    "live_sanitized_cases.json": "02401e7dcc228e84af7a33bb754859500c220369274db91410cc53562dd32220",
+    "mmqa-retrieval-bounded-cpu_multimodalqa_image_hashes.json": "5ca00d368e9a9701f956902edadc6fb1245dafa1d6a1f8d36b7314dbae4c60f4",
+    "mmqa-retrieval-bounded-cpu_multimodalqa_retrieval_predictions.jsonl": "dc84f0284ba4bfe908bc40d97eacb202d131e4092050a117791969ef94385fb1",
+    "mmqa-retrieval-bounded-cpu_multimodalqa_selection.json": "4963ac9dd1a8cd6a921071e522bcef79a508013173d1af5017cd8ddf6b2e2bde",
+    "mmqa-retrieval-bounded-cpu_paired_ablation.json": "0ab95cb15673eb255717f87e21acb2858230f73ab739bfe6294606dc51074ff2",
+    "mmqa-retrieval-bounded-cpu_runtime_after.json": "d2314ee1671ada1434fece4e0140ee934b0d8032498c5c879d3b02f7f1992ed8",
+    "mmqa-retrieval-bounded-cpu_runtime_before.json": "9dddf79d19b59f5cae2b9e9748a0f269ca45db3947a3f17a655d1c07808693cb",
+    "mmqa-retrieval-bounded-cpu_summary.json": "25c02db77555672af8279bdcb8ef143be8212eccc3baafa04afbe373433988ae",
+    "policy_sonnet_predictions.jsonl": "588e6e3693a852472705be709a284e5d7e410a90eb9c0fa992eb4c3b6d106d7c",
+    "policy_sonnet_protocol_before_inference.json": "44e2601cb90f4eda81166c17c511c44b16d8710afb503cfde4ee6fc2691afa2c",
+    "policy_sonnet_summary.json": "e3136b0fb85ec9988130dae34cebce64c7c114606687c881fb6a698f6494c07e",
+    "publication_verification_receipt.json": "6ac7aa14f8f53eacac25ad6dc960e86d5fea33050515ffa4d5b1f8b1e2c56b55",
+    "quota_capacity_refresh.json": "ab229b9323dcee295ce11cf1eda69afe3a51e01587a5c77062e3279f7c102c41",
+    "regression-citation-freshness-before_receipt.json": "0a576eeaf7ea1e03cfd9eaa8897d84947bf5f551b140b4befe3d6f8461b56f33",
+    "regression-citation-freshness-before_tests.xml": "779c3a50060b343f34578d2a2611d43fe330fc7e311f117b0c23847269d1d013",
+    "regression-final-01_receipt.json": "b495ebfcae7a066da34f57680ed7bf8649db2d8dc80ed7e91ccdb4f01feee038",
+    "regression-final-01_tests.xml": "3beecd4fff0495ef692676ea4dcc15be1da437399a9bb9b71a323019d42321e0",
+    "regression-final-publication-team_receipt.json": "f2e2ff9bbd65470ab3189b7e398ca4cde2edb9f216b08f4068d4eb90d03343d2",
+    "regression-final-publication-team_tests.xml": "5bc0397383c42d355e2522562394f549cb7931478635606d1bbce173d318e112",
+    "regression-final-task-budget_receipt.json": "ca83ee60c97f915aa172e3a0b24781d338916a15bada626a12887b7756df75ff",
+    "regression-final-task-budget_tests.xml": "a8dd7c704bf354e3aec6e70ccea96e2f0107d1369fc55c72f80e5439d1edfe5a",
+    "regression-freshness-publication-final_receipt.json": "796b3e583f018aac812965dd731c5d866b552c281406820347137982b99d394e",
+    "regression-freshness-publication-final_tests.xml": "82347dcf7be585786db1e74ad8590e1e16b4c1f9e163f9df7b48a8a6654c13d8",
+    "regression-learning-safety_receipt.json": "cc4c0c5f45e6f031713711eb0b91f38e90e9817b43ad3c73130bf28ec3db42c0",
+    "regression-learning-safety_tests.xml": "74eb1d342101e9bd7bddba14ff30eedfbfc21739264f354c793a470c28842567",
+    "regression-publication-acceptance_receipt.json": "4d805668d7f10e5e9e991cf6e4d18dd0a353b93b79e8bb6e71e18e10d63693df",
+    "regression-publication-acceptance_tests.xml": "e877bd98235811e87d35414398918af44855fe1fa0877c5dcc5e2b30f821d99d",
+    "regression-publication-after_receipt.json": "7a859e3c20e425d51a36bd482d8532da65a16db4b2d4d07227f9909d2dd85120",
+    "regression-publication-after_tests.xml": "62795dc16907ad1a630031b5341ce9d7e6b3920447649128061d5dd11648db59",
+    "regression-publication-before_receipt.json": "849c7e859b885a6cf2eebe9c257f2ca7e9ca519b74a5340df1d9e1775ff6fe11",
+    "regression-publication-before_tests.xml": "9d8868c65e64ce96faf4b0ce215a78e52cd30d9a01004f80b740cd78acab06bf",
+    "regression-publication-corrected_receipt.json": "0eedfad113846bab554c53c0232d3b9a7f2f28170f30695d5a6cdf6c8cb8e702",
+    "regression-publication-corrected_tests.xml": "7389b7d37b82a9c31c88ce6a6ed671b9f85c2f1f454faf3cac1e00cc7b1ca21e",
+    "regression-publication-final_receipt.json": "0d4da97a261039dc2da0274b867123f15cd4901d6482033ef1afc7f00cb9a054",
+    "regression-publication-final_tests.xml": "2f37b15ce663c7b39b7388074fde8a124754f57b15be121ae90bfe354f699e6f",
+    "regression-team-architecture-cycle-final_receipt.json": "bc6b3d62d37f8972461cb29725442c574c83f59431e3cd303535c6ed915a582a",
+    "regression-team-architecture-cycle-final_tests.xml": "4036fc296ae3a4ea1f8a172e22869ddd556d36fd1020f0ef458ec0f1f84c5c9c",
+    "regression-team-architecture-cycle_receipt.json": "6ed545fba20e66a2f4341093dbfef269f5fedfca666414460ce385c8ea0c31b0",
+    "regression-team-architecture-cycle_tests.xml": "109a6dea6a840e67893f4be34223e4f7670deaa3bbbc68168a8895c321236a4c",
+    "regression-team-architecture-quota-final_receipt.json": "dda1e7721e91f197926a9f628988645278a25bfb4da6e78e3efac0cce91d28f3",
+    "regression-team-architecture-quota-final_tests.xml": "113d77708f012aa7728bee49f087b33d434a957b323470484d0b811088e4a11d",
+    "regression-team-cost-before_receipt.json": "71c3619be40c28a6dbd17c83013140a09bc294cb391284ff129295cb1d92b8a4",
+    "regression-team-cost-before_tests.xml": "4dcbfb37c1d188985468e66ee796bff9b9c885a5153e26d7ddff16bf1638c205",
+    "regression-team-final-lease-compact_receipt.json": "f2eb45130d2c3d4fdec59ed6ec6300f9fe804b37a21e4a8cc154284fd4a2fce1",
+    "regression-team-final-lease-compact_tests.xml": "df8c9090b355dca15bfc95cba4374bf453929a38106528136095f5b89245bacb",
+    "regression-team-no-empty-poll_receipt.json": "9e4d3b4fb909600da18f6075d9f340ab16e725bbbb5f5994e6575e8544dba7b5",
+    "regression-team-no-empty-poll_tests.xml": "1156f25563eecbfb087642190f1fd6047b1e14921fc33521c043b4d6b03ecc5e",
+    "regression-team-no-poll-validated_receipt.json": "9d0ebfb3fd96db1e2393412c7737dffcde6b68a53cbd30d943ea2ba8c4581f09",
+    "regression-team-no-poll-validated_tests.xml": "bdcd2630fe6b9ebf37e20e1214b7c97b3484cbbfeb45e1cdcc998a8199d5183b",
+    "regression-team-optional-wait_receipt.json": "322446737803efcff093de6fade1b99e598bbfb235fa6937ae86093bff394cad",
+    "regression-team-optional-wait_tests.xml": "eaed37f55da2eae079fafd1ff9023761d99b02a9d914c9edd33d457776d0ec18",
+    "regression-team-status-fixed_receipt.json": "4d120c1d10e38b612bcfa0dae106ed9781efd612b8689ccf064a09bb0421b6d3",
+    "regression-team-status-fixed_tests.xml": "1b377ae597254ce719a683e694104c3fd15bc51af6882e0266245c7a39be7eec",
+    "regression-team-status_receipt.json": "3471bd50d129f361581d44fd5a878bbf46b6ac1c5187ff4b94827ea0b0079a56",
+    "regression-team-status_tests.xml": "13cf0562bcfc4658ab86c9705c017f795034360c783327f6603bf3ba0fa54bee",
+    "regression-team-token-cost-transfer_receipt.json": "2fcc8abc700302bc9ae030754ec7a0d0d26209b366c6b271282b8bed08cbe915",
+    "regression-team-token-cost-transfer_tests.xml": "9f3c89b3154683f84d772bb85e5070fb8e5710b6edacf0460e50c2731dddca14",
+    "regression_receipt.json": "5e28dd7332aa05addae25f6f535f9e87f0eec1df2804c7328d17444d698cecbe",
+    "regression_tests.xml": "5e932d6b4a893eebd5664f95ce9052d08163c8f2ab85c11f8d95f9cc22c68a79",
+    "team_provider_limit_diagnostic.json": "b2cd7e8c9fffe8f36052b2b0228fe5746fe6659d156eacdb9aefb858351b73af"
+  },
+  "validation": {
+    "six_sheet_contract": true,
+    "unique_sources": 60,
+    "selected_subset": true,
+    "required_cells_nonempty": true,
+    "excel_error_cells": 0,
+    "zip_crc": "passed",
+    "native_excel_readonly_open": true,
+    "native_excel_tables_preserved": true,
+    "native_excel_repair_property": null
+  },
+  "note": "Metadata/abstract review plus methodological synthesis, not full-text-reading or reproduction claims. Raw experiment artifacts retain their historical scope and failures. Native Excel opened all six tables; RepairMode property was unavailable, not asserted false.",
+  "published_workbook": "docs/research/THEDOCAI_PAPER_REVIEW_MATRIX_NEW.xlsx",
+  "replacement_target": "docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
+  "installation_state": "READY_ORIGINAL_LOCKED_IN_EXCEL",
+  "ready_at_utc": "2026-11-26T21:52:52.022055+00:00"
+}

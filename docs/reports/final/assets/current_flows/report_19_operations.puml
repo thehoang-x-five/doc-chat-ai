@@ -1,0 +1,19 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:Dashboard/Analytics kiểm JWT và membership\nTách loading, empty và error; không giả số 0;
+:Usage/provider/cost theo scope\nMonitoring/export quản trị có quyền riêng;
+:Feedback kiểm message và hội thoại\nHiện còn process-local, không bền qua restart;
+:Job terminal tạo notification xác định\nRecipient và membership kiểm trong transaction;
+:Header poll inbox; chỉ recipient đánh dấu đọc\nNhắc ôn browser opt-in, không có server push;
+:Startup kiểm dịch vụ bắt buộc/degraded;
+:Loop outbox/reconcile/cứu dispatch pending\nShutdown cancel, drain và đóng client/session;
+stop
+legend bottom
+Readiness không chứng minh mọi model còn quota hoặc gọi được.
+Quan sát trạng thái phần mềm không thay benchmark chất lượng AI.
+endlegend
+@enduml

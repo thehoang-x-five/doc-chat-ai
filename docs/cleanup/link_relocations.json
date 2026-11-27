@@ -1,0 +1,440 @@
+{
+  "schema": "documentation-link-relocations:v1",
+  "links": [
+    {
+      "source": "docs/cleanup/CLEANUP_2026_11_26.md",
+      "old_target": "cleanup/receipt.json",
+      "original_resolved_path": "docs/cleanup/receipt.json",
+      "new_target": "receipt.json",
+      "reason": "relative link rebased after move"
+    },
+    {
+      "source": "docs/cleanup/CLEANUP_2026_11_26.md",
+      "old_target": "cleanup/CURRENT_SOURCE_TREE.md",
+      "original_resolved_path": "docs/cleanup/CURRENT_SOURCE_TREE.md",
+      "new_target": "CURRENT_SOURCE_TREE.md",
+      "reason": "relative link rebased after move"
+    },
+    {
+      "source": "docs/cleanup/CLEANUP_2026_11_26.md",
+      "old_target": "README.md",
+      "original_resolved_path": "docs/README.md",
+      "new_target": "../README.md",
+      "reason": "relative link rebased after move"
+    },
+    {
+      "source": "docs/final/BAN_GIAO_NOP_DU_AN_2026_11_26.md",
+      "old_target": "../CLEANUP_2026_11_26.md",
+      "original_resolved_path": "docs/CLEANUP_2026_11_26.md",
+      "new_target": "../cleanup/CLEANUP_2026_11_26.md",
+      "reason": "moved cleanup receipt"
+    },
+    {
+      "source": "docs/final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md",
+      "old_target": "../MO_TA_CHI_TIET_DE_TAI_THEDOCAI_2026_11_16.md",
+      "original_resolved_path": "docs/MO_TA_CHI_TIET_DE_TAI_THEDOCAI_2026_11_16.md",
+      "new_target": "../cleanup/ARCHIVE.md#archived-e12970247013fd96",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md",
+      "old_target": "../../server/tests/notebook_assistant/test_surface_workflows.py#L31",
+      "original_resolved_path": "server/tests/notebook_assistant/test_surface_workflows.py",
+      "new_target": "../cleanup/ARCHIVE.md#unavailable-0e654f30a8b88a51",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/final/study-guide-sections/21_notebook_learning_runtime.md",
+      "old_target": "../../../server/tests/notebook_assistant/test_surface_workflows.py#L31",
+      "original_resolved_path": "server/tests/notebook_assistant/test_surface_workflows.py",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-0e654f30a8b88a51",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/MANUAL_CHAT_TEST_PLAN.md",
+      "old_target": "agent-build-2026-11-13/SHARED_TURN_RUNTIME_2026_11_14.md",
+      "original_resolved_path": "docs/agent-build-2026-11-13/SHARED_TURN_RUNTIME_2026_11_14.md",
+      "new_target": "cleanup/ARCHIVE.md#archived-3122cb895fdd69ed",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/MANUAL_CHAT_TEST_PLAN.md",
+      "old_target": "READ_FIRST_CURRENT_WORK.md",
+      "original_resolved_path": "docs/READ_FIRST_CURRENT_WORK.md",
+      "new_target": "cleanup/ARCHIVE.md#archived-a1086fa9a4c4f5ac",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/MANUAL_CHAT_TEST_PLAN.md",
+      "old_target": "research/reference-repo-reviews/FE_WORKSPACE_IMPLEMENTATION_2026_11_02.md",
+      "original_resolved_path": "docs/research/reference-repo-reviews/FE_WORKSPACE_IMPLEMENTATION_2026_11_02.md",
+      "new_target": "cleanup/ARCHIVE.md#archived-61eeef5c0011ce91",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/MANUAL_CHAT_TEST_PLAN.md",
+      "old_target": "research/reference-repo-reviews/FE_WORKSPACE_CHANGELOG_2026_11_02.md",
+      "original_resolved_path": "docs/research/reference-repo-reviews/FE_WORKSPACE_CHANGELOG_2026_11_02.md",
+      "new_target": "cleanup/ARCHIVE.md#archived-6cb2cb417301a6ac",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/MANUAL_CHAT_TEST_PLAN.md",
+      "old_target": "reports/history/CLOUDFLARE_FIVE_MODEL_VALIDATION_2026_10_14.md",
+      "original_resolved_path": "docs/reports/history/CLOUDFLARE_FIVE_MODEL_VALIDATION_2026_10_14.md",
+      "new_target": "cleanup/ARCHIVE.md#archived-6b238dddc8f8779e",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/reports/acceptance/EMAIL_DELIVERY_CONFIRMATION_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/smtp_accept_receipt.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round2/20261024_safety_fix/smtp_accept_receipt.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-e30fecb86a283338",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_CAMPAIGN_2026_10_25.md",
+      "old_target": "../../../server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-6d002de178c7ffd6",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_CAMPAIGN_2026_10_25.md",
+      "old_target": "../../../server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.csv",
+      "original_resolved_path": "server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.csv",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-be72a3725d9e8f08",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_CAMPAIGN_2026_10_25.md",
+      "old_target": "../../../server/evaluation/results/final_verification_campaign/20261025_product_fix_batch/review.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_campaign/20261025_product_fix_batch/review.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-f099daf567dfb846",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "old_target": "../../CLEANUP_2026_11_26.md",
+      "original_resolved_path": "docs/CLEANUP_2026_11_26.md",
+      "new_target": "../../cleanup/CLEANUP_2026_11_26.md",
+      "reason": "moved cleanup receipt"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "old_target": "../../research/reference-repo-reviews/INTEGRATED_UPGRADE_ARCHITECTURE_2026_11_02.md",
+      "original_resolved_path": "docs/research/reference-repo-reviews/INTEGRATED_UPGRADE_ARCHITECTURE_2026_11_02.md",
+      "new_target": "../../cleanup/ARCHIVE.md#archived-6ebdb5a5337654f3",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "old_target": "../midterm/TONG_HOP_PHAT_HIEN_VA_DE_XUAT_2026_10_28.md",
+      "original_resolved_path": "docs/reports/midterm/TONG_HOP_PHAT_HIEN_VA_DE_XUAT_2026_10_28.md",
+      "new_target": "../../cleanup/ARCHIVE.md#archived-12eac5d2b0e0b98b",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round1/20261024_round1/case_ledger.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round1/20261024_round1/case_ledger.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-908821fe1874bd4b",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/case_ledger.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round2/20261024_safety_fix/case_ledger.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-ac3be161f4318c5b",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round3/20261024_closeout/case_ledger.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round3/20261024_closeout/case_ledger.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-76f677832c1d0702",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-6d002de178c7ffd6",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "old_target": "../../agent-build-2026-11-13/NATURAL_SOURCE_RESPONSES_2026_11_16.md",
+      "original_resolved_path": "docs/agent-build-2026-11-13/NATURAL_SOURCE_RESPONSES_2026_11_16.md",
+      "new_target": "../../cleanup/ARCHIVE.md#archived-0fed7a8c99188b15",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "old_target": "../../agent-build-2026-11-13/HUHUHU_WORKSPACE_TEST_2026_11_16.md",
+      "original_resolved_path": "docs/agent-build-2026-11-13/HUHUHU_WORKSPACE_TEST_2026_11_16.md",
+      "new_target": "../../cleanup/ARCHIVE.md#archived-535a8b38dc316da3",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "old_target": "../../agent-build-2026-11-13/WORKSPACE_TEST_CONTINUATION_2026_11_16.md",
+      "original_resolved_path": "docs/agent-build-2026-11-13/WORKSPACE_TEST_CONTINUATION_2026_11_16.md",
+      "new_target": "../../cleanup/ARCHIVE.md#archived-0efe62daa253ec28",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "old_target": "../../agent-build-2026-11-13/AGENT_NOTEBOOK_COMPLETION_2026_11_21.md",
+      "original_resolved_path": "docs/agent-build-2026-11-13/AGENT_NOTEBOOK_COMPLETION_2026_11_21.md",
+      "new_target": "../../cleanup/ARCHIVE.md#archived-6fd7311a84f5e153",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "old_target": "../../agent-build-2026-11-13/DOCUMENT_FILES_2026_11_22.md",
+      "original_resolved_path": "docs/agent-build-2026-11-13/DOCUMENT_FILES_2026_11_22.md",
+      "new_target": "../../cleanup/ARCHIVE.md#archived-6e3399d70e390085",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "old_target": "../../agent-build-2026-11-13/AGENT_PROFILE_UI_2026_11_21.md",
+      "original_resolved_path": "docs/agent-build-2026-11-13/AGENT_PROFILE_UI_2026_11_21.md",
+      "new_target": "../../cleanup/ARCHIVE.md#archived-259de8eed74f8c8a",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round1/20261024_round1/case_ledger.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round1/20261024_round1/case_ledger.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-908821fe1874bd4b",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round1/20261024_round1/summary.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round1/20261024_round1/summary.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-1e939f703510e023",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round1/20261024_round1/api/api.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round1/20261024_round1/api/api.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-efa651896f8b9ae3",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round1/20261024_round1/api/mail_receipt.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round1/20261024_round1/api/mail_receipt.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-37a0eb39800dbf76",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round1/20261024_round1/contracts_cli_retry/backend.xml",
+      "original_resolved_path": "server/evaluation/results/final_verification_round1/20261024_round1/contracts_cli_retry/backend.xml",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-cdfa06f82236768f",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/full_flow_55/20261024_round1_browser/probe.json",
+      "original_resolved_path": "server/evaluation/results/full_flow_55/20261024_round1_browser/probe.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-7351296a5cdf536d",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round1/20261024_round1/learning_offline/independent_artifact_audit_v2.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round1/20261024_round1/learning_offline/independent_artifact_audit_v2.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-26ff952732545cfd",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/case_ledger.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round2/20261024_safety_fix/case_ledger.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-ac3be161f4318c5b",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/summary.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round2/20261024_safety_fix/summary.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-9b474949fb0ea078",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/api_recreated/api.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round2/20261024_safety_fix/api_recreated/api.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-4a11098624a66d7b",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/current_image_safety.xml",
+      "original_resolved_path": "server/evaluation/results/final_verification_round2/20261024_safety_fix/current_image_safety.xml",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-1fc4a077c3d6b3a9",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/otp_historical_counterexample.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round2/20261024_safety_fix/otp_historical_counterexample.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-2a0006d660d2d9a4",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/smtp_accept_receipt.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round2/20261024_safety_fix/smtp_accept_receipt.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-e30fecb86a283338",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/python_dependency_triage.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round2/20261024_safety_fix/python_dependency_triage.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-b280d27f7019d7e4",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/carry_forward_impact_review.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round2/20261024_safety_fix/carry_forward_impact_review.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-b23970cbf45f05ad",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND3_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round3/20261024_closeout/case_ledger.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round3/20261024_closeout/case_ledger.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-76f677832c1d0702",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND3_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round3/20261024_workspace_after/api.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round3/20261024_workspace_after/api.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-cec5781fe2f8f8a4",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND3_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round3/20261024_workspace_regression/receipt.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round3/20261024_workspace_regression/receipt.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-6f1b488627ccf54d",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND3_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round3/20261024_identity_browser_v8/probe.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round3/20261024_identity_browser_v8/probe.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-c5a4420bd46dc5f0",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND3_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round3/20261024_patch_image_regression/python_dependency_triage.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round3/20261024_patch_image_regression/python_dependency_triage.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-3279230cd15bbcdc",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND3_2026_10_24.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round3/20261024_security_identity/deployment_receipt.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round3/20261024_security_identity/deployment_receipt.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-3957f2162d79fc3d",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_STUDY_ACCEPTANCE_FOLLOWUP_2026_10_26.md",
+      "old_target": "../../../server/evaluation/results/final_verification_campaign/20261101_to170_review_v3/review.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_campaign/20261101_to170_review_v3/review.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-a3f72dcd9c53dd2a",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_STUDY_ACCEPTANCE_FOLLOWUP_2026_10_26.md",
+      "old_target": "../../../server/evaluation/results/final_verification_campaign/20261101_to200_review_v2/review.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_campaign/20261101_to200_review_v2/review.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-3e46ff741289a57b",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/FINAL_STUDY_ACCEPTANCE_FOLLOWUP_2026_10_26.md",
+      "old_target": "../../../server/evaluation/results/final_verification_campaign/20261101_to255_review_v1/review.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_campaign/20261101_to255_review_v1/review.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-36acf5c55904f4e0",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/UNIFIED_CHAT_REMOVAL_2026_11_02.md",
+      "old_target": "../../chat_modes_matrix.md",
+      "original_resolved_path": "docs/chat_modes_matrix.md",
+      "new_target": "../../cleanup/ARCHIVE.md#archived-377ce8226efd1bc9",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/reports/acceptance/UNIFIED_CHAT_REMOVAL_2026_11_02.md",
+      "old_target": "../midterm/README.md",
+      "original_resolved_path": "docs/reports/midterm/README.md",
+      "new_target": "../../cleanup/ARCHIVE.md#archived-112ace9557fa6bbd",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/reports/acceptance/VERIFICATION_PLAN_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "old_target": "../midterm/TONG_HOP_PHAT_HIEN_VA_DE_XUAT_2026_10_28.md",
+      "original_resolved_path": "docs/reports/midterm/TONG_HOP_PHAT_HIEN_VA_DE_XUAT_2026_10_28.md",
+      "new_target": "../../cleanup/ARCHIVE.md#archived-12eac5d2b0e0b98b",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/reports/acceptance/VERIFICATION_PLAN_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round1/20261024_round1/case_ledger.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round1/20261024_round1/case_ledger.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-908821fe1874bd4b",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/VERIFICATION_PLAN_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/case_ledger.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round2/20261024_safety_fix/case_ledger.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-ac3be161f4318c5b",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/VERIFICATION_PLAN_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "old_target": "../../../server/evaluation/results/final_verification_round3/20261024_closeout/case_ledger.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_round3/20261024_closeout/case_ledger.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-76f677832c1d0702",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/reports/acceptance/VERIFICATION_PLAN_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "old_target": "../../../server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.json",
+      "original_resolved_path": "server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.json",
+      "new_target": "../../cleanup/ARCHIVE.md#unavailable-6d002de178c7ffd6",
+      "reason": "reference was already absent before docs restructuring"
+    },
+    {
+      "source": "docs/research/LEARNING_DECISION_PROTOCOL.md",
+      "old_target": "../reports/history/LEARNING_DECISION_AND_CITATION_FIX_2026_10_23.md",
+      "original_resolved_path": "docs/reports/history/LEARNING_DECISION_AND_CITATION_FIX_2026_10_23.md",
+      "new_target": "../cleanup/ARCHIVE.md#archived-0e6f7d2fe7b791ed",
+      "reason": "archived documentation; original retained outside repository"
+    },
+    {
+      "source": "docs/RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md",
+      "old_target": "reports/submission/SUBMISSION_STATUS_2026_10_23.md",
+      "original_resolved_path": "docs/reports/submission/SUBMISSION_STATUS_2026_10_23.md",
+      "new_target": "cleanup/ARCHIVE.md#archived-ce0c56bd49075291",
+      "reason": "archived documentation; original retained outside repository"
+    }
+  ],
+  "new_unresolved": []
+}

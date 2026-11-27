@@ -1,0 +1,37 @@
+@startuml report_12_graph
+!theme plain
+title Graph: staging, fence và vòng đời nguồn
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam legendFontSize 18
+skinparam shadowing false
+start
+:Enrichment nạp structured.json;
+:Tạo namespace / thư mục staging riêng cho Job;\ndoc_id gắn DocumentVersion và Job;
+:LightRAG custom chunks có journal, ID theo nguồn;\ntext giống nhau vẫn giữ hai danh tính tài liệu;
+:Trích entity / relation, kiểm provenance trong\nchunks, full document và processing status;
+if (Staging và provenance hợp lệ?) then (Không)
+  :Job ERROR / retry, không Enriched giả;
+  stop
+endif
+:Giữ khóa ghi Graph workspace;\nreader dùng khóa đọc tương ứng;
+:Ghi fence publishing trước khi sửa Graph active;
+:Đưa nội dung đã kiểm vào active và xác minh;\nmap Graph chunk về Chunk PostgreSQL thật;
+if (Active đã xác minh?) then (Có)
+  :Ghi ID mới; retire nguồn / mapping cũ sau xác minh;\nlưu cleanup lỗi để retry;
+  :Fence stable, capability ready, READY_ENRICHED;
+else (Không)
+  :Dọn active dở trước nhả khóa;\nchỉ mở fence nếu cleanup an toàn;
+  :Non-strict giữ BASIC; strict theo retry / bản cũ;\nkhông làm mất version đã xuất bản;
+endif
+:Commit Job / trạng thái, nhả khóa;
+:Reader chỉ dùng Graph khi fence stable;\ncrash để publishing thì chặn Graph dở;
+:Retry enrichment không OCR / chunk / tạo version lại;\nreindex tạo version mới, xóa nguồn queue cleanup;
+stop
+legend bottom
+Fence còn tồn tại sau khi worker chết và khóa PostgreSQL tự nhả.
+Neo4j / MinIO không cùng giao dịch phân tán với PostgreSQL.
+Xóa nguồn A không được xóa evidence của nguồn B có text giống nhau.
+endlegend
+@enduml
+

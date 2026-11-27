@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:QueryAnalyzer phân tích miền và độ phức tạp;
+:SmartRouter: luật và heuristic\nChọn tối đa hai pattern; thấp confidence dùng adaptive;
+:Chốt RAGExecutionPlan bất biến;
+:Dịch vụ retrieval thu EvidenceBundle\nFallback có deadline và phạm vi;
+:PatternOrchestrator xử lý cùng evidence\nChọn/rút gọn chunk hoặc trả metadata;
+:Không gọi LLM/retrieval từ pattern processor\nLỗi/quá hạn giữ evidence gốc và nhãn degraded;
+:Kiểm citation, rerank/top-k và xây prompt;
+:Sinh và kiểm chất lượng theo tuyến Standard;
+stop
+legend bottom
+Tên pattern không chứng minh đã tái lập paper gốc.
+Tool-context và Critic/retrieve_more P3 là các đường riêng.
+endlegend
+@enduml

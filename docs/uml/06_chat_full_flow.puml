@@ -1,7 +1,7 @@
 @startuml chat_full_flow
 !theme plain
 scale max 3800*3800
-title TheDocAI — Chat thường + Agent riêng + nhóm Agent + Trợ lý Sổ tay — shared-turn:v1 / scoped-context:v2 / shared-task-team:v2 (2026-11-23)
+title TheDocAI — Chat thường + Agent riêng + nhóm Agent + Trợ lý Sổ tay — shared-turn:v1 / scoped-context:v2 / shared-task-team:v2 (26/11/2026)
 skinparam linetype ortho
 skinparam backgroundColor #FFFFFF
 skinparam activityBackgroundColor #E3F2FD
@@ -19,14 +19,14 @@ skinparam noteBorderColor #FBC02D
 
 |#D1F2EB|Bề mặt và lõi thực thi chung|
 start
-:Chat chính/chat nổi chung controller FE3.41;
+:Chat chính/chat nổi dùng chung controller điều khiển lượt;
 note right
   beginChatTurn admits once before optimistic writes; one nonce/transport.
   executeChatTurn owns Send/Edit; every callback checks session/ownership.
   Stop awaits server ACK. Per-request buffers cannot mix room output.
   useChatRunControl reads snapshots + bounded GET event cursor pages.
   Reconnect never submits POST, resumes a model or replays a tool.
-  Backend remains3.40; main-Chat Edit/fault/live acceptance is separate.
+  Diagram/source review is distinct from live-model acceptance.
 end note
 :Native document-file:v1: MD/TXT/CSV/JSON/DOCX/XLSX/PDF/PPTX;
 note right
@@ -38,7 +38,7 @@ note right
   Receipts stay with one spoken response; publication/Edit owns commit.
   Download rechecks owner/workspace/branch/page/session/source hashes.
   Notebook reset purges copies. No arbitrary paths/network/macros/exec.
-  Native files bypass durable media export queues. Group cap stays32k.
+  Native files bypass durable media export queues. Group input defaults to64k.
   Partial review retains only complete verified table rows with scaffolding.
   Chat file draft: at most one same-model/evidence rewrite plus fresh review,
   within existing budget; accept supported only. No repair on review outage.
@@ -47,7 +47,8 @@ note right
   Files dock replaces image-only header; format combobox, owner no-store
   list with source/branch validation. Notebook lists only its page files.
   Failed historical answers expose no download/export; receipts stay intact.
-  Group profile no longer duplicates file management. Creation uses one form.
+  Agent/group files use scoped configuration popovers below bound sources.
+  Creation uses one form; configuration drafts stay inside their own tab.
 end note
 :Chọn bề mặt: Chat thường / Agent riêng / nhóm Agent / Sổ tay;
 note right
@@ -125,7 +126,7 @@ if (Trợ lý Sổ tay?) then (có)
     endif
     if (Có ảnh raster upload tường minh?) then (có)
       :Kiểm PNG/JPEG/WebP/GIF, MIME/hash/10MiB, không URL;
-      :Vision cùng model/TurnRuntime trong32k input,
+      :Vision cùng model/TurnRuntime trong root input budget (mặc định64k),
       observation thành Evidence ảnh để draft/Critic kiểm;
     endif
     |#D1F2EB|TurnRuntime — shared-turn:v1|
@@ -261,7 +262,7 @@ note right
   Policy hiện hành:
   - Giữ ACL, selected documents, safety và attribution.
   - Chat có thể dùng approved memory theo scope cá nhân.
-  - Web Research/consent chưa triển khai trong bước này.
+  - Không mở Web Research/consent trên UI hiện hành; API cũ giữ tương thích.
 end note
 
   |#E3F2FD|Frontend (Chat.tsx)|
@@ -476,9 +477,9 @@ partition "? Dedup Cache (Redis)" #FFF3E0 {
    model, documents, query_hash];
   :Detect deterministic study artifact command
   (including common typing variants);
-  if (Study artifact command?) then (yes)
+  if (Study artifact command or ordinary selected-doc + image analysis candidate?) then (yes)
     :Bypass response cache because the request
-    creates a durable side effect;
+    creates a durable side effect or must pass mixed-source verification;
   else (normal answer request)
     :DedupCache.get(user_id, workspace_id, cache_query);
 
@@ -589,11 +590,19 @@ if (Addressed Agent or enabled group?) then (yes)
     :GroupContextAssembler dựng goal/assignment riêng/publication status từ ledger;
     :group-context:v2 liên kết public request/result theo reply_to,
     không coi published response là user đã duyệt hoàn thành;
+    :Lead mới có thể nạp lại tối đa3 public exchanges từ Team message
+    đã được ContextService chọn, tối đa5 nguồn và4200 ký tự public;
+    :team_reuse kiểm committed outbox/root/child/member, owner/room/branch,
+    current document version + canonical chunk/hash và quyền hiện tại;
+    :Chỉ nguồn chunk đã được citation công khai mới vào evidence lượt mới,
+    remap source indices, không dùng verdict hay citation số của lượt cũ;
+    :Nguồn cũ không hợp lệ thì bỏ toàn bộ exchange, cho phép đọc nguồn mới,
+    sau khi nạp phải revalidate trước model và dưới publication lock;
     :Trước mỗi actor call: team-continuation:v1 đặt public response mới nhất
     sau history, kèm tác giả/task/role và exchange IDs, không lặp trong action result;
     :Agent làm phần việc mới; phản biện kiểm tra/chỉnh/bổ sung,
     trưởng nhóm chốt quyết định/bước tiếp theo thay vì chép lại đáp án;
-    :Nếu gần nguyên văn public work cũ, tối đa1 delta rewrite trong32k/caller reserve,
+    :Nếu gần nguyên văn public work cũ, tối đa1 delta rewrite trong root budget/caller reserve,
     vẫn chạy EvidencePolicy/Critic, không cắt câu mù hoặc bịa novelty;
     note right
       Chỉ công bố response/file không có nghĩa user đã xác nhận task hoàn tất.
@@ -617,11 +626,22 @@ if (Addressed Agent or enabled group?) then (yes)
       elseif (create_tasks / wait_for_tasks - team lead?) then (yes)
         :Lead tao title, objective, expected output va dependency keys;
         :Server cap task UUID, validate DAG/quota, luu public task board;
+        note left
+          Admission budgets the source worker's initial action, draft and review,
+          plus a separate lead synthesis + Critic reserve. Keep an unleased
+          input/cost buffer for observed-size top-ups; never borrow live leases.
+          create_tasks.wait_for_results=true waits for the next result;
+          "all" waits for the current plan before another lead model call.
+          wait_for_tasks also supports "all". Compatible defaults are unchanged.
+          An early lead finish waits at the all-results barrier before redrafting.
+          This is a lead barrier, not a batch barrier in the DAG scheduler.
+          Human questions release control; Stop/deadline/revoke still fence work.
+        end note
         note right
           24/11 team-task-store:v1: new independent team roots persist tasks
           and attempts in SQL; legacy JSON/public events remain compatible.
           Root lock -> task/attempt claim; one active attempt per task.
-          Immutable lease expires at root deadline +30s, never resets32k.
+          Immutable lease expires at root deadline +30s, never resets root budget.
           Dependency requires committed public result, not completed activity.
           Public outbox and result receipt commit together.
           Stop/fail/stale reconciliation closes unfinished tasks and children;
@@ -632,7 +652,7 @@ if (Addressed Agent or enabled group?) then (yes)
         :Thanh vien ranh claim viec san sang duoi root lock,
         loop/model/tool/context va AsyncSession rieng;
         :FIRST_COMPLETED tra ket qua tung viec, mo dependency ngay,
-        khong cho ca dot hoac cap moi worker32k;
+        khong cho ca dot hoac cap moi worker nguyen root budget;
         :Ngu ngan sach khong chong lan, top-up chi tu phan chua reserve,
         giu publication/time/cost chung;
         :Human wait/budget pause hoan viec chua xong; Stop await tat ca worker;
@@ -640,7 +660,7 @@ if (Addressed Agent or enabled group?) then (yes)
           :Server tao task UUID va assignee theo viec doc lap/thanh vien ranh,
           toi da7 worker va quota giao viec con lai, khong co dinh2;
           :Preflight prompt/history tung worker, thieu budget tu choi ca dot;
-        :Reserve ngan sach con khong chong lan trong32k/deadline/cost chung,
+        :Reserve ngan sach con khong chong lan trong root input/deadline/cost chung,
         giu caller publication reserve;
         :Loop song song bang AsyncSession/model/tool/history rieng,
         claim task theo root lock va actor run;
@@ -718,6 +738,17 @@ if (Addressed Agent or enabled group?) then (yes)
     :Không suy toàn tài liệu không có từ đoạn trích im lặng,
     kể cả Critic đã accept; giữ claim đúng còn lại;
     :Guard hữu hạn chỉ nhận literal negative assertion trong evidence đã cite;
+    note right
+      A blocked paraphrase is never granted a semantic exemption by source_quote.
+      A bounded repair may replace it with a literal quote found in the cited
+      evidence, then independently verify the NEW draft through the same gate.
+      No unseen quote, cross-source citation or unreviewed rewrite is published.
+      Team workers do not run general-help assistance after their task review.
+      Critic output/cost/deadline preflight precedes input consumption;
+      rejected unsent calls are not counted as provider token usage.
+      Provider quota/rate-limit propagates as AI_QUOTA_EXCEEDED / AI_RATE_LIMITED,
+      not evidence absence or generic actor failure. No implicit retry/model switch.
+    end note
     :source_quote hiện diện không chứng minh một chủ đề khác cũng vắng mặt;
     :Mixed-draft refusal giữ claim đã verified, trừ contract/conflict/outage veto;
     :Citation ngoài visible set: tối đa1 rewrite trong budget, không mở quyền;
@@ -756,7 +787,7 @@ if (Addressed Agent or enabled group?) then (yes)
     terminal root run and outbox; edits stay staged until API branch CAS;
     :Emit attributed agent_message events and final SAVED/DONE;
     note right
-      User chọn giữ32.000 input, chia qua tin nhắn user mới, không tăng64.000.
+      Root input mặc định64.000 sau cấu hình được user cho phép; không tự nâng khi hết.
       Preflight MAX_INPUT_TOKENS với peer đã publish: chỉ notice vận hành
       user-turn-continuation:v1 + public work, qua finalizer/source/Stop gate.
       Không đưa draft ngắt vào public/private recall, không gọi model thêm.
@@ -770,7 +801,7 @@ if (Addressed Agent or enabled group?) then (yes)
       Observed overspend, web/source-only, timeout/lỗi quyền vẫn không fallback.
       Quiescent root clarification: commit question + actor-wait:v1 checkpoint,
       close request; explicit reply queues same-actor continuation worker.
-      Keep usage/32k and remaining active-time budget; fixed24h TTL, max3/256KiB.
+      Keep usage/root limit and remaining active-time budget; fixed24h TTL, max3/256KiB.
       Reply rechecks owner/member/room, revision/nonce/runtime/source/branch.
       Quiescent granted Study request_approval freezes payload/model/sources;
       decision approve/reject queues same actor, configured approval TTL.
@@ -958,6 +989,20 @@ partition "? Universal Intent Detection + Mode Policy" #F3E5F5 {
       stop
     endif
 
+    if (image_generation_mode AND empty prompt?) then (yes)
+      :Ask user for image prompt;
+      :Save assistant + Emit SAVED;
+      stop
+    endif
+
+    if (ordinary mixed-source analysis candidate AND document context needed?) then (yes)
+      :Delegate to verified P3 with original selected documents and attached image;
+      :Preserve requested mode metadata; record effective research/P3 route;
+      :Reuse saved USER anchor and all caller budget/approval/model settings;
+      :P3 Critic + citation gate + atomic finalizer own publication;
+      stop
+    endif
+
     if (document context needed?) then (yes)
       :Retrieve document chunks for visual query;
       :Build RAG context + citations;
@@ -969,13 +1014,6 @@ partition "? Universal Intent Detection + Mode Policy" #F3E5F5 {
         the answer is factual about docs.
       end note
     endif
-
-    if (image_generation_mode AND empty prompt?) then (yes)
-      :Ask user for image prompt;
-      :Save assistant + Emit SAVED;
-      stop
-    endif
-
 
     if (image_generation_mode?) then (yes)
       :Use vision-text model (gemini-3-flash)

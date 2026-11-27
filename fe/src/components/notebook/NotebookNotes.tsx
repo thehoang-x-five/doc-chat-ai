@@ -35,7 +35,6 @@ export function NotebookNotes({ workspaceId }: { workspaceId: string }) {
   const [search, setSearch] = useState('');
   const [editor, setEditor] = useState<MemoriFact | 'new' | null>(null);
   const [draft, setDraft] = useState('');
-  const draftRef = useRef(draft); draftRef.current = draft;
   const [editorRevision, setEditorRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -132,9 +131,13 @@ export function NotebookNotes({ workspaceId }: { workspaceId: string }) {
     const generation = sessionGeneration();
     void mutate(async () => {
       if (editor === 'new') {
-        const ids = await apiClient.addFacts({ workspaceId, entityId: user.id, facts: [{ content: draft.trim(), importanceScore: 1, memoryType: 'study', sourceType: 'study_note' }] });
-        if (!ids.length) throw new Error(vi ? 'Ghi chú chưa được lưu. Nội dung có thể đã tồn tại.' : 'Note was not saved. Its content may already exist.');
-        if (alive.current && isCurrentSession(generation)) persistAppearance(ids[0]);
+        const pageKey = `draft-${draftPageKey}`;
+        const history = await apiClient.getNotebookAssistantHistory(pageKey, workspaceId);
+        const saved = await apiClient.request<{ note_id: number; page_key: string }>(`/api/v1/study/notebook-assistant/${pageKey}/promote`, {
+          method: 'POST', body: JSON.stringify({ workspace_id: workspaceId, idempotency_key: draftPageKey,
+            expected_revision: history.revision, page_content: draft, expected_page_hash: await notebookAssistantPageHash(draft), confirmed: true }),
+        }, true);
+        if (alive.current && isCurrentSession(generation)) persistAppearance(saved.note_id);
       } else {
         if (draft !== editor.content) await apiClient.updateFactContent(editor.id, draft, workspaceId, await notebookAssistantPageHash(editor.content));
         if (alive.current && isCurrentSession(generation)) persistAppearance(editor.id);
@@ -231,16 +234,12 @@ export function NotebookNotes({ workspaceId }: { workspaceId: string }) {
         </DropdownMenu>
       </header>
       <div className="note-writing-columns"><div className="note-writing-scroll">
-        <Suspense fallback={<div role="status" className="py-16 text-center text-sm">{vi ? 'Đang mở trang…' : 'Opening page…'}</div>}><NotePageEditor key={`${typeof editor === 'string' ? editor : editor.id}:${editorRevision}`} initialMarkdown={draft} onChange={setDraft} disabled={busy} decorations={<NoteAppearancePicker value={appearance} onChange={setAppearance} disabled={busy} />} onSelection={setSelectedPassage} insertion={insertion} onInserted={() => setInsertion(undefined)} /></Suspense>
+        <Suspense fallback={<div role="status" className="py-16 text-center text-sm">{vi ? 'Đang mở trang…' : 'Opening page…'}</div>}><NotePageEditor key={`${typeof editor === 'string' ? editor : editor.id}:${editorRevision}`} pageKey={editor === 'new' ? `draft-${draftPageKey}` : `note-${editor.id}`} workspaceId={workspaceId} onOpenLearning={target => { if (!busy && (!changed || window.confirm(vi ? 'Rời trang và bỏ thay đổi chưa lưu?' : 'Leave this page and discard unsaved changes?'))) navigate(target); }} initialMarkdown={draft} onChange={setDraft} disabled={busy} decorations={<NoteAppearancePicker value={appearance} onChange={setAppearance} disabled={busy} />} onSelection={setSelectedPassage} insertion={insertion} onInserted={() => setInsertion(undefined)} /></Suspense>
       </div></div>
       </div>
       {companion && <NoteCompanion key={typeof editor === 'string' ? editor : editor.id} pageKey={editor === 'new' ? `draft-${draftPageKey}` : `note-${editor.id}`} markdown={draft} savedMarkdown={editor === 'new' ? undefined : editor.content}
         selection={selectedPassage} disabled={busy} onClose={() => { if (!busyRef.current) setCompanion(false); }}
-        onPageApplying={value => { if (alive.current) { busyRef.current = value; setBusy(value); } }}
-        onPageApplied={(before, after) => {
-          if (!alive.current || editor === 'new' || draftRef.current !== before) throw new Error('NOTE_DRAFT_CHANGED');
-          setDraft(after); setEditor({ ...editor, content: after }); setEditorRevision(value => value + 1); setSelectedPassage(''); setInsertion(undefined); refresh();
-        }} onInsert={text => { if (busyRef.current) return; setInsertion({ id: Date.now(), text }); }} />}
+        onInsert={text => { if (busyRef.current) return; setInsertion({ id: Date.now(), text }); }} />}
     </div>}
     <AlertDialog open={Boolean(pendingDelete)} onOpenChange={open => { if (!open && !busy) setPendingDelete(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{vi ? 'Xóa ghi chú?' : 'Delete note?'}</AlertDialogTitle><AlertDialogDescription>{vi ? 'Ghi chú đã chọn sẽ bị xóa khỏi Sổ tay.' : 'Selected notes will be removed from your notebook.'}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={busy}>{t.common.cancel}</AlertDialogCancel><AlertDialogAction onClick={event => { event.preventDefault(); remove(); }} disabled={busy} className="bg-destructive text-destructive-foreground">{t.common.delete}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     <AlertDialog open={discard} onOpenChange={setDiscard}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{vi ? 'Bỏ thay đổi chưa lưu?' : 'Discard unsaved changes?'}</AlertDialogTitle><AlertDialogDescription>{vi ? 'Các thay đổi trong trình soạn thảo chưa được lưu.' : 'Your editor changes have not been saved.'}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{vi ? 'Tiếp tục sửa' : 'Keep editing'}</AlertDialogCancel><AlertDialogAction onClick={() => { setDiscard(false); setEditor(null); }}>{vi ? 'Bỏ thay đổi' : 'Discard'}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>

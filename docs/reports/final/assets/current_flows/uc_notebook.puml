@@ -1,0 +1,23 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title Trợ lý Sổ tay
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-065\nQuản lý trang Sổ tay và phạm vi\nhội thoại" as UC_065
+  usecase "UC-066\nHỏi theo trang và quản lý luồng\ntrao đổi" as UC_066
+  usecase "UC-067\nHỏi về vùng chọn và neo đoạn văn" as UC_067
+  usecase "UC-068\nChèn, sao chép hoặc xuất câu trả\nlời" as UC_068
+}
+U -- UC_065
+U -- UC_066
+U -- UC_067
+U -- UC_068
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

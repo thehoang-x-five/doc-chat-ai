@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "verified_at": "2026-11-26T22:22:57.899310+00:00",
+  "verifier_sha256": "cc7d9d13b7baa75a279eda68a98c5a9bca47ffd31448f8061dfa08a1a633245a",
+  "evaluated_predictions": 6783,
+  "dev_predictions": 3449,
+  "test_predictions": 3334,
+  "heldout_learners": 118,
+  "artifact_hashes_checked": 10,
+  "same_frozen_split_and_event_order": true,
+  "all_per_item_prefix_lengths_checked": true,
+  "dev_only_checkpoint_selection_checked": true,
+  "metrics_recomputed_from_saved_predictions_only": true,
+  "neural_model_loaded_or_run": false,
+  "existing_beta_logistic_replay_agreement": true,
+  "largest_baseline_prediction_delta": 0.0,
+  "prior_predictions_sha256": "b7f5df31b8caf8e6374dab0f87298ad709db788eab6cb3865e73ac392e765430",
+  "host_source_unchanged_during_run": true,
+  "sequence_vs_baseline_scope": "Same raw learner prefix and target skill; different feature families. No claim of identical feature capacity.",
+  "timing_clarification": "Pure history_features constructs deterministic Beta probabilities and prefix features before selection_lock; these are not evaluated or used in checkpoint selection. SAKT and logistic test inference, and all test metrics, occur after lock.",
+  "test_claim": "Development-exposed existing test corpus; not a pristine new holdout.",
+  "uncertainty_caution": "Paired equal-learner Brier CI against logistic has upper endpoint approximately -9.6e-8 (effectively zero); do not claim robust superiority from this one-seed example."
+}

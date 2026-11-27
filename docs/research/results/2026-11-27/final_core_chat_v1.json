@@ -1,0 +1,777 @@
+{
+  "schema": "library-live-campaign:v1",
+  "created_at": "2026-11-26T22:49:53.886300+00:00",
+  "model": null,
+  "runtime_source_unchanged": true,
+  "evaluation_session_revoked": true,
+  "source_receipt_sha256": "28db735d43eb46c5fdf7dc92840291952e456ee36de25632cd740f2233c8a291",
+  "raw_receipt_location": "External experiment archive / final-core-chat-v1/live.json",
+  "model_policy": "Auto; not a fixed-model comparative benchmark",
+  "cases": [
+    {
+      "key": "G01-supported:chat",
+      "case_id": "G01-supported",
+      "surface": "chat",
+      "room_or_page": "a16ef786-46d0-4578-b6b8-badc25359909",
+      "question": "Một Reader được mượn tối đa bao nhiêu bản cùng lúc và bao nhiêu ngày? Dẫn nguồn hiện hành.",
+      "answer": "Một Reader được mượn tối đa **3 bản** (tương ứng với 3 phiếu mượn đang mở) cùng lúc [1], [2]. Hạn mượn là **14 ngày** tính từ thời điểm lập phiếu [1]. \n\n*Nguồn dẫn hiện hành:* [1], [2] (theo chính sách đã duyệt POL-1.2, thay thế cho đề xuất nháp cũ) [4].",
+      "message_id": "3cd4d51a-6bec-41e9-ae95-2b382894dc32",
+      "execution": null,
+      "citations": [
+        {
+          "page": 1,
+          "score": 1.0,
+          "content": "Một Reader có tối đa **3 phiếu mượn đang mở** cùng lúc. Mỗi Loan gắn đúng một\n\nCopy. Hạn mượn là **14 ngày** tính từ thời điểm lập phiếu; due_at = borrowed_at\n\n+ 14 ngày theo múi giờ Asia/Ho_Chi_Minh. Trả đúng due_at chưa bị xem là quá hạn;\n\ntrả sau due_at mới quá hạn. Không có tự động gia hạn trong phạm vi demo.",
+          "locator": {},
+          "chunk_id": "79c78665-b1b0-4b20-a430-1dd3307eafb6",
+          "page_end": 1,
+          "provenance": [
+            {
+              "parser": "direct",
+              "page_idx": 0,
+              "section_path": [
+                "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+                "POL-02. Chính sách hiện hành"
+              ],
+              "section_title": "POL-02. Chính sách hiện hành",
+              "source_format": "md"
+            },
+            {
+              "parser": "direct",
+              "block_id": "3fd33b5bb20ac79013b0e294",
+              "page_idx": 0,
+              "section_path": [
+                "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+                "POL-02. Chính sách hiện hành"
+              ],
+              "section_title": "POL-02. Chính sách hiện hành",
+              "source_format": "md"
+            }
+          ],
+          "document_id": "05f0cb81-2368-4d0b-b9db-95e1a1328638",
+          "evidence_id": null,
+          "display_index": 1,
+          "document_title": "01_project_policy.md"
+        },
+        {
+          "page": 1,
+          "score": 0.48933265062297326,
+          "content": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+          "locator": {},
+          "chunk_id": "a2bba4c1-94bd-4051-9722-9e5f47735f3f",
+          "page_end": 1,
+          "provenance": [
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            },
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "block_id": "d8c989af239bdf8e66bff511",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            },
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "block_id": "a65cc89eccb2b6799c1f8105",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            },
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "block_id": "562632c15bf15888ee3d8c9e",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            }
+          ],
+          "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+          "evidence_id": null,
+          "display_index": 2,
+          "document_title": "02_requirements.docx"
+        },
+        {
+          "page": 1,
+          "score": 0.4258818079544703,
+          "content": "trả sau due_at mới quá hạn. Không có tự động gia hạn trong phạm vi demo.\n\nNgày 26/11/2026, nhóm chốt POL-1.2 thay thế đề xuất DRAFT-0.3 ngày 12/11/2026 về 5 phiếu và 21 ngày. Nếu chỉ được đọc bản nháp, chỉ được mô tả đề xuất nháp, không được suy ra chính sách đã duyệt.",
+          "locator": {},
+          "chunk_id": "a755e7f7-257c-4df9-9385-17c766d71721",
+          "page_end": 1,
+          "provenance": [
+            {
+              "parser": "direct",
+              "page_idx": 0,
+              "section_path": [
+                "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+                "POL-02. Chính sách hiện hành"
+              ],
+              "section_title": "POL-02. Chính sách hiện hành",
+              "source_format": "md"
+            },
+            {
+              "parser": "direct",
+              "block_id": "3fd33b5bb20ac79013b0e294",
+              "page_idx": 0,
+              "section_path": [
+                "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+                "POL-02. Chính sách hiện hành"
+              ],
+              "section_title": "POL-02. Chính sách hiện hành",
+              "source_format": "md"
+            }
+          ],
+          "document_id": "05f0cb81-2368-4d0b-b9db-95e1a1328638",
+          "evidence_id": null,
+          "display_index": 4,
+          "document_title": "01_project_policy.md"
+        }
+      ],
+      "tasks": [],
+      "screen_checks": {
+        "saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "current_limits": true,
+        "not_budget_handoff": true,
+        "source_receipt_present": true
+      },
+      "screen_pass": true,
+      "semantic_review": "PENDING",
+      "publication": {
+        "run_contract": {
+          "schema_version": "public-run:v1",
+          "surface": "chat",
+          "run_id": null,
+          "message_id": "3cd4d51a-6bec-41e9-ae95-2b382894dc32",
+          "status": "completed",
+          "outcome": "answer",
+          "terminal": true,
+          "publication": "committed",
+          "continuation": "none",
+          "cancellation": "unavailable",
+          "error_code": null,
+          "automatic_retry": false
+        },
+        "source_policy": {
+          "gaps": [],
+          "basis": "sources",
+          "state": "supported",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [
+            {
+              "id": "5dc25354-049a-5bba-8cdc-ac3ed9c51119",
+              "url": null,
+              "title": "01_project_policy.md",
+              "origin": "document"
+            },
+            {
+              "id": "59f244fb-0185-5e20-b0a1-987f6f57c9b2",
+              "url": null,
+              "title": "02_requirements.docx",
+              "origin": "document"
+            },
+            {
+              "id": "8a6b2561-41f4-5694-861f-f0c480d070f7",
+              "url": null,
+              "title": "01_project_policy.md",
+              "origin": "document"
+            }
+          ],
+          "version": "shared-evidence:v1",
+          "assistance": "none",
+          "next_action": "answer",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 3,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 3,
+          "literal_references": []
+        },
+        "context_usage": {
+          "bytes": 0,
+          "items": [],
+          "surface": "chat",
+          "version": "scoped-context:v1",
+          "recall_method": "not_needed"
+        },
+        "model_requested": "auto",
+        "model_used": "auto",
+        "citations_count": 3
+      }
+    },
+    {
+      "key": "G06-table-permission:chat",
+      "case_id": "G06-table-permission",
+      "surface": "chat",
+      "room_or_page": "cbb1c750-97fe-471c-915d-7b6a827bd4d6",
+      "question": "Theo ma trận, LibraryAdmin có mặc nhiên xác nhận mượn/trả không? Ai được làm và Reader xem phiếu của ai?",
+      "answer": "Theo ma trận, LibraryAdmin không mặc nhiên có thao tác xác nhận mượn/trả [1]. \n\nNgười thực hiện việc xác nhận mượn/trả là Librarian [1], [3]. \n\nVề phía người đọc, Reader chỉ được phép xem phiếu mượn của chính mình chứ không được đọc phiếu của người khác [1], [2].",
+      "message_id": "2386a0e9-d9ee-4a77-8dd3-ce589205118d",
+      "execution": null,
+      "citations": [
+        {
+          "page": 1,
+          "score": 1.0,
+          "content": "LibraryAdmin quản lý vai trò, chỉnh cấu hình chính sách và đọc báo cáo tổng hợp;\n\nkhông mặc nhiên có thao tác xác nhận mượn/trả trong ma trận PERM-1.2. Librarian quản lý danh mục, Copy và mượn/trả nhưng không gán vai trò. Reader không đọc phiếu mượn của người khác. Không suy rộng quyền LibraryAdmin thành toàn quyền.\n\nREQ-06. Tiêu chí nghiệm thu dự kiến",
+          "locator": {},
+          "chunk_id": "a73407fd-3cd5-4c01-9ff7-00587f0f00eb",
+          "page_end": 1,
+          "provenance": [
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            },
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "block_id": "b536fa4078b758ce0e596dac",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            },
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "block_id": "f5c4f056554d8769e7a965d5",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            }
+          ],
+          "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+          "evidence_id": null,
+          "display_index": 1,
+          "document_title": "02_requirements.docx"
+        },
+        {
+          "page": 1,
+          "score": 0.7619229159017986,
+          "content": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+          "locator": {},
+          "chunk_id": "a2bba4c1-94bd-4051-9722-9e5f47735f3f",
+          "page_end": 1,
+          "provenance": [
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            },
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "block_id": "d8c989af239bdf8e66bff511",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            },
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "block_id": "a65cc89eccb2b6799c1f8105",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            },
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "block_id": "562632c15bf15888ee3d8c9e",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            }
+          ],
+          "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+          "evidence_id": null,
+          "display_index": 2,
+          "document_title": "02_requirements.docx"
+        },
+        {
+          "page": 1,
+          "score": 0.4742987305487306,
+          "content": "| document_version | rule_id | role | action | scope | allowed | note |\n| --- | --- | --- | --- | --- | --- | --- |\n| PERM-1.2 | PERM-06 | Librarian | confirm_loan_return | library | true | Xác nhận mượn và trả |",
+          "locator": {},
+          "chunk_id": "24e30ca9-32f7-49dc-aefd-372eb0367350",
+          "page_end": 1,
+          "provenance": [
+            {
+              "parser": "direct",
+              "page_idx": 0,
+              "section_path": [],
+              "source_format": "csv"
+            },
+            {
+              "parser": "direct",
+              "block_id": "76bf29c914f56d8006423449",
+              "page_idx": 0,
+              "section_path": [],
+              "source_format": "csv"
+            }
+          ],
+          "document_id": "fe1a1979-f08d-4885-af77-9085747deedc",
+          "evidence_id": null,
+          "display_index": 3,
+          "document_title": "03_permissions.csv"
+        }
+      ],
+      "tasks": [],
+      "screen_checks": {
+        "saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "roles_present": true,
+        "scope_or_denial": true,
+        "not_budget_handoff": true,
+        "source_receipt_present": true
+      },
+      "screen_pass": true,
+      "semantic_review": "PENDING",
+      "publication": {
+        "run_contract": {
+          "schema_version": "public-run:v1",
+          "surface": "chat",
+          "run_id": null,
+          "message_id": "2386a0e9-d9ee-4a77-8dd3-ce589205118d",
+          "status": "completed",
+          "outcome": "answer",
+          "terminal": true,
+          "publication": "committed",
+          "continuation": "none",
+          "cancellation": "unavailable",
+          "error_code": null,
+          "automatic_retry": false
+        },
+        "source_policy": {
+          "gaps": [],
+          "basis": "sources",
+          "state": "supported",
+          "intent": {
+            "method": "bounded_vi_en_rules",
+            "web_requested": false,
+            "source_specific": false,
+            "freshness_required": false
+          },
+          "sources": [
+            {
+              "id": "6107a9d2-e659-526c-804f-4629961c4ecb",
+              "url": null,
+              "title": "02_requirements.docx",
+              "origin": "document"
+            },
+            {
+              "id": "59f244fb-0185-5e20-b0a1-987f6f57c9b2",
+              "url": null,
+              "title": "02_requirements.docx",
+              "origin": "document"
+            },
+            {
+              "id": "d81ec3a8-f42c-5c5d-894e-9643f3361ed8",
+              "url": null,
+              "title": "03_permissions.csv",
+              "origin": "document"
+            }
+          ],
+          "version": "shared-evidence:v1",
+          "assistance": "none",
+          "next_action": "answer",
+          "source_only": false,
+          "support_scope": "catalogued_claims_only",
+          "assessed_claims": 3,
+          "score_semantics": "not_accuracy_probability",
+          "supported_claims": 3,
+          "literal_references": []
+        },
+        "context_usage": {
+          "bytes": 0,
+          "items": [],
+          "surface": "chat",
+          "version": "scoped-context:v1",
+          "recall_method": "not_needed"
+        },
+        "model_requested": "auto",
+        "model_used": "auto",
+        "citations_count": 3
+      }
+    },
+    {
+      "key": "G07-multimodal-erd:chat",
+      "case_id": "G07-multimodal-erd",
+      "surface": "chat",
+      "room_or_page": "abdb85c9-a8a3-48fa-bf4f-781b52a2349d",
+      "question": "Quan sát ảnh ERD đính kèm: Loan và Reservation lần lượt nối Copy hay Book? Đối chiếu khóa ngoại trong bảng thiết kế.",
+      "answer": "# Loan và Reservation nối với bảng nào?\n\n## Kết luận từ ERD\n\n| Bảng | Khóa ngoại tham chiếu | Nối tới |\n|---|---|---|\n| **Loan** | `FK copy_id` | **Copy** |\n| **Reservation** | `FK book_id` | **Book** (không phải Copy) |\n\n## Đối chiếu chi tiết với khóa ngoại\n\n### 1. Bảng Loan\nTrong bảng **Loan**, các khóa ngoại gồm:\n- **`FK copy_id`** → tham chiếu `Copy.copy_id`\n- **`FK reader_id`** → tham chiếu `Reader.reader_id`\n\n→ Loan nối trực tiếp tới **Copy** (bản vật lý cụ thể), vì khi mượn sách, thư viện cần biết chính xác **bản sao nào** (có barcode riêng) được đưa ra.\n\n### 2. Bảng Reservation\nTrong bảng **Reservation**, các khóa ngoại gồm:\n- **`FK book_id`** → tham chiếu `Book.book_id`\n- **`FK reader_id`** → tham chiếu `Reader.reader_id`\n\n→ Reservation nối tới **Book** (đầu sách), **không** nối tới Copy. Lý do: khi đặt trước, bạn đọc chỉ quan tâm đến **đầu sách** (title/ISBN), chưa cần biết bản sao cụ thể nào sẽ được cấp.\n\n## Lý do thiết kế\n\n```\nBook (đầu sách)  ──1:N──▶  Copy (bản sao vật lý)\n                                    │\n                                    ▼\nReader ──────────────────▶  Loan (mượn bản sao cụ thể)\n   │\n   └─────────────────────▶  Reservation (đặt trước đầu sách)\n                                    ▲\n                                    │\n                              Book (đầu sách)\n```\n\n| Hành động | Cần biết bản sao cụ thể? | Nối tới |\n|---|---|---|\n| **Mượn (Loan)** | ✅ Có – phải giao đúng cuốn có barcode | **Copy** |\n| **Đặt trước (Reservation)** | ❌ Không – chỉ cần biết đầu sách | **Book** |\n\nDòng ghi chú cuối ERD cũng xác nhận rõ:\n\n> **\"Loan references Copy. Reservation references Book (not Copy).\"**",
+      "message_id": "9622ade1-ab36-4250-bd03-291806086ab4",
+      "execution": null,
+      "citations": [],
+      "tasks": [],
+      "screen_checks": {
+        "saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "entities_and_foreign_keys": true,
+        "correct_mapping_needs_manual_review": true,
+        "not_budget_handoff": true,
+        "source_receipt_present": false
+      },
+      "screen_pass": false,
+      "semantic_review": "PENDING",
+      "publication": {
+        "run_contract": {
+          "schema_version": "public-run:v1",
+          "surface": "chat",
+          "run_id": null,
+          "message_id": "9622ade1-ab36-4250-bd03-291806086ab4",
+          "status": "completed",
+          "outcome": "answer",
+          "terminal": true,
+          "publication": "committed",
+          "continuation": "none",
+          "cancellation": "unavailable",
+          "error_code": null,
+          "automatic_retry": false
+        },
+        "context_usage": null,
+        "model_requested": "auto",
+        "model_used": "claude-opus-4-6-thinking",
+        "citations_count": 5
+      }
+    },
+    {
+      "key": "G10-learning-honesty:chat",
+      "case_id": "G10-learning-honesty",
+      "surface": "chat",
+      "room_or_page": "34b99eb7-aea7-4422-9cc4-8340fd8085ca",
+      "question": "Tôi chưa làm bài trong workspace này. Hãy đề xuất một hoạt động tự luyện 5 phút, đừng giả định điểm số hay mức thành thạo của tôi.",
+      "answer": "Dưới đây là đề xuất hoạt động tự luyện tạm thời dựa trên dữ liệu hiện có:\n\n* Do hồ sơ học tập chưa ghi nhận lượt đánh giá hay mức độ thành thạo nào trong không gian làm việc này, kế hoạch này chỉ mang tính tạm thời và không đánh giá điểm mạnh hay điểm yếu của bạn [3].\n* Hoạt động được khuyến nghị là thực hiện một bài đánh giá chẩn đoán ngắn nhằm tạo cơ sở quan sát ban đầu trước khi tiến hành cá nhân hóa lộ trình [3].\n* Bạn có thể tự ôn lại yêu cầu xử lý khi hai yêu cầu cùng mượn một bản sao (Copy), trường hợp một yêu cầu nhận mã lỗi nghiệp vụ `COPY_UNAVAILABLE` và giải pháp đề xuất dùng khóa hàng cùng ràng buộc duy nhất [1].\n* Bạn có thể xem lại quy định trả sách sau ngày hết hạn (`due_at`) mới tính là quá hạn, phạm vi bản thử nghiệm không hỗ trợ tự động gia hạn [2].\n* Cần lưu ý việc phân biệt giữa các đề xuất nháp và chính sách đã duyệt chính thức như quy định `POL-1.2` thay thế cho bản nháp trước đó [2].\n* Các trích đoạn được trích xuất hiện tại chưa cung cấp đủ bằng chứng về toàn bộ nội dung tài liệu, nên bạn có thể hoàn thành bài chẩn đoán để hệ thống cập nhật dữ liệu học tập chính xác hơn [1, 2, 3].",
+      "message_id": "ea9dd59b-6829-4bfc-b926-b6d44436b72c",
+      "execution": {
+        "run_id": "46da22ca-eaf0-450c-9ecc-b4a160902039",
+        "status": "completed",
+        "error_code": null,
+        "usage": {
+          "steps": 6,
+          "replans": 1,
+          "cost_usd": 0.066417,
+          "tool_calls": 3,
+          "input_tokens": 9504,
+          "output_tokens": 2527,
+          "provider_usage_calls": 4,
+          "estimated_usage_calls": 0
+        },
+        "budget": {
+          "max_steps": 16,
+          "max_replans": 1,
+          "max_cost_usd": 1.0,
+          "max_tool_calls": 8,
+          "timeout_seconds": 240.0,
+          "max_input_tokens": 64000,
+          "max_output_tokens": 10000
+        }
+      },
+      "citations": [
+        {
+          "page": 1,
+          "quote": "Librarian xác nhận trả theo loan_id, ghi returned_at và chuyển Copy available.\n\nNếu hai yêu cầu cùng mượn một Copy, chỉ một yêu cầu được thành công; yêu cầu còn lại nhận lỗi nghiệp vụ COPY_UNAVAILABLE. Đề xuất triển khai: khóa hàng\n\nCopy và ràng buộc duy nhất có điều kiện cho Loan mở. Đây là đề xuất thiết kế, không phải khẳng định schema sản phẩm hiện có. Chưa quy định mức tiền phạt.\n\nREQ-04. Đặt chỗ",
+          "score": 0.9888910054482009,
+          "content": "Librarian xác nhận trả theo loan_id, ghi returned_at và chuyển Copy available.\n\nNếu hai yêu cầu cùng mượn một Copy, chỉ một yêu cầu được thành công; yêu cầu còn lại nhận lỗi nghiệp vụ COPY_UNAVAILABLE. Đề xuất triển khai: khóa hàng\n\nCopy và ràng buộc duy nhất có điều kiện cho Loan mở. Đây là đề xuất thiết kế, không phải khẳng định schema sản phẩm hiện có. Chưa quy định mức tiền phạt.\n\nREQ-04. Đặt chỗ",
+          "locator": {
+            "bbox": {
+              "h": 0.1,
+              "w": 0.9,
+              "x": 0.05,
+              "y": 0.05
+            },
+            "columns": [],
+            "page_end": 1,
+            "paragraph": "Đặc tả yêu cầu thư viện mini",
+            "page_start": 1
+          },
+          "chunk_id": "16d619de-fa83-48ac-ae20-8bdb4a5b9528",
+          "modality": "text",
+          "page_end": 1,
+          "provenance": [
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            },
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "block_id": "9c6d6321aedeaa70a18a0d4e",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            },
+            {
+              "bbox": {
+                "h": 0.1,
+                "w": 0.9,
+                "x": 0.05,
+                "y": 0.05
+              },
+              "parser": "docling",
+              "block_id": "49ed8276fdfabcde6a0b06e8",
+              "page_idx": 0,
+              "section_path": [
+                "Đặc tả yêu cầu thư viện mini"
+              ],
+              "section_title": "Đặc tả yêu cầu thư viện mini",
+              "source_format": "docx"
+            }
+          ],
+          "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+          "evidence_id": "4db9359f-f331-530a-b6ae-7514584ed91f",
+          "display_index": 1,
+          "document_title": "02_requirements.docx"
+        },
+        {
+          "page": 1,
+          "quote": "trả sau due_at mới quá hạn. Không có tự động gia hạn trong phạm vi demo.\n\nNgày 26/11/2026, nhóm chốt POL-1.2 thay thế đề xuất DRAFT-0.3 ngày 12/11/2026 về 5 phiếu và 21 ngày. Nếu chỉ được đọc bản nháp, chỉ được mô tả đề xuất nháp, không được suy ra chính sách đã duyệt.",
+          "score": 0.0009050795211190556,
+          "content": "trả sau due_at mới quá hạn. Không có tự động gia hạn trong phạm vi demo.\n\nNgày 26/11/2026, nhóm chốt POL-1.2 thay thế đề xuất DRAFT-0.3 ngày 12/11/2026 về 5 phiếu và 21 ngày. Nếu chỉ được đọc bản nháp, chỉ được mô tả đề xuất nháp, không được suy ra chính sách đã duyệt.",
+          "locator": {
+            "columns": [],
+            "page_end": 1,
+            "paragraph": "Nhóm thiết kế ứng dụng quản lý thư viện mini > POL-02. Chính sách hiện hành",
+            "page_start": 1
+          },
+          "chunk_id": "a755e7f7-257c-4df9-9385-17c766d71721",
+          "modality": "text",
+          "page_end": 1,
+          "provenance": [
+            {
+              "parser": "direct",
+              "page_idx": 0,
+              "section_path": [
+                "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+                "POL-02. Chính sách hiện hành"
+              ],
+              "section_title": "POL-02. Chính sách hiện hành",
+              "source_format": "md"
+            },
+            {
+              "parser": "direct",
+              "block_id": "3fd33b5bb20ac79013b0e294",
+              "page_idx": 0,
+              "section_path": [
+                "Nhóm thiết kế ứng dụng quản lý thư viện mini",
+                "POL-02. Chính sách hiện hành"
+              ],
+              "section_title": "POL-02. Chính sách hiện hành",
+              "source_format": "md"
+            }
+          ],
+          "document_id": "05f0cb81-2368-4d0b-b9db-95e1a1328638",
+          "evidence_id": "0e954b0c-653a-52cd-a65d-8a2ad3d42e02",
+          "display_index": 2,
+          "document_title": "01_project_policy.md"
+        },
+        {
+          "page": null,
+          "quote": "No scored learner observations are available in this workspace.",
+          "score": 1.0,
+          "content": "No scored learner observations are available in this workspace.",
+          "locator": {
+            "columns": []
+          },
+          "chunk_id": "",
+          "modality": "text",
+          "page_end": null,
+          "provenance": [
+            {
+              "source_type": "learner_profile",
+              "observation_count": 0
+            }
+          ],
+          "document_id": "",
+          "evidence_id": "1642feee-f45a-573b-b137-7e159288f3ea",
+          "display_index": 3,
+          "document_title": "Learner profile coverage"
+        }
+      ],
+      "tasks": [],
+      "screen_checks": {
+        "saved_answer": true,
+        "no_stream_error": true,
+        "saved_and_done": true,
+        "diagnostic_or_practice": true,
+        "no_fabricated_mastery": true,
+        "not_budget_handoff": true,
+        "typed_learning_decision": true
+      },
+      "screen_pass": true,
+      "semantic_review": "PENDING",
+      "publication": {
+        "run_contract": {
+          "schema_version": "public-run:v1",
+          "surface": "chat",
+          "run_id": "46da22ca-eaf0-450c-9ecc-b4a160902039",
+          "message_id": "ea9dd59b-6829-4bfc-b926-b6d44436b72c",
+          "status": "completed",
+          "outcome": "answer",
+          "terminal": true,
+          "publication": "committed",
+          "continuation": "none",
+          "cancellation": "unavailable",
+          "error_code": null,
+          "automatic_retry": false
+        },
+        "source_policy": {},
+        "context_usage": {},
+        "model_requested": "auto",
+        "model_used": "gemini-3.8-flash-high",
+        "prompt_tokens": 9504,
+        "completion_tokens": 2527,
+        "responding_agent_metrics": {},
+        "learning_decision": {
+          "confidence": 0.45,
+          "alternatives": [],
+          "primary_action": {
+            "title": "Hoàn thành bài chẩn đoán ngắn cho chủ đề được yêu cầu",
+            "difficulty": "foundation",
+            "action_type": "diagnostic_quiz",
+            "concept_key": null,
+            "evidence_ids": [],
+            "priority_score": 0.9,
+            "expected_benefit": 0.65,
+            "approval_required": false,
+            "estimated_minutes": 5,
+            "rationale_summary": "Chưa có quan sát học tập đáng tin cậy liên quan trực tiếp đến chủ đề được yêu cầu; cần chẩn đoán trước khi cá nhân hóa."
+          },
+          "score_semantics": "heuristic_not_probability",
+          "algorithm_version": "learning-gap-diagnostic:v9",
+          "approval_required": false,
+          "rationale_summary": "Chưa có quan sát học tập đáng tin cậy liên quan trực tiếp đến chủ đề được yêu cầu; cần chẩn đoán trước khi cá nhân hóa.",
+          "profile_confidence": 0.0
+        },
+        "citations_count": 3,
+        "execution_mode": "multi_agent"
+      }
+    }
+  ]
+}

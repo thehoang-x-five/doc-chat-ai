@@ -1,0 +1,28 @@
+@startuml domain_04
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Chat
+left to right direction
+
+actor "Thành viên workspace" as A0
+actor "Thành viên workspace; provider AI" as A1
+actor "Người dùng có quyền sửa tin nhắn USER" as A2
+rectangle "TheDocAI" {
+  usecase "UC-017\nQuản lý hội thoại và ghi chú" as UC_017
+  usecase "UC-018\nHỏi đáp và theo dõi câu trả lời Chat" as UC_018
+  usecase "UC-019\nSửa câu hỏi và thay thế nhánh hội thoại" as UC_019
+  usecase "UC-020\nKiểm tra trích dẫn và tìm lịch sử trò chuyện" as UC_020
+}
+A0 --> UC_017
+A1 --> UC_018
+A2 --> UC_019
+A0 --> UC_020
+legend bottom
+No inferred include/extend relations. Authorization is enforced by API/services.
+Read use_cases.json for conditions, alternatives and UI availability.
+endlegend
+@enduml

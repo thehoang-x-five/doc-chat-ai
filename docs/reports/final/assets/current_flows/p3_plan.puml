@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:ExecutionContext: goal, scope, nguồn, root budget;
+:Coordinator tạo typed plan\nPlanValidator kiểm capability, tool, risk và DAG;
+:Lưu AgentRun, plan và provenance\nDagScheduler claim bước sẵn sàng;
+:Evidence và learner acquisition nếu cần\nHai trách nhiệm workflow có thể song song;
+:Merge/dedup/rerank; giữ learner và source evidence\nHydrate ảnh thật có giới hạn khi phù hợp;
+:Coordinator tạo draft; Critic kiểm claim/decision;
+:Retrieve/revise có giới hạn trong ngân sách chung\nGate full/partial/refused, không giả kết quả;
+:Atomic finalizer: message/citation/run/outbox;
+stop
+legend bottom
+DAG P3 không phải Agent Team do người dùng tạo.
+Learner chỉ chạy khi cần; P3 non-edit có recovery hữu hạn.
+endlegend
+@enduml

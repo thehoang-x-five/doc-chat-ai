@@ -49,8 +49,8 @@ function WaitReply({ runId, waitId, messageId, vi, onComplete }: {
   }, [data?.status, onComplete]);
   const current = () => active.current === scope && sessionGeneration() === generation;
   async function submit() {
-    if (!data || busy || !text.trim() || data.status !== 'pending') return;
-    const content = text.trim();
+    if (!data || busy || data.status !== 'pending' || data.kind !== 'recovery' && !text.trim()) return;
+    const content = data.kind === 'recovery' ? 'Continue from the saved checkpoint without repeating uncertain side effects.' : text.trim();
     if (retry.current?.content !== content) retry.current = { content, key: crypto.randomUUID() };
     setBusy(true); setError(false);
     try {
@@ -96,9 +96,10 @@ function WaitReply({ runId, waitId, messageId, vi, onComplete }: {
       <Button size="icon" variant="outline" className="h-7 w-7 shrink-0" onClick={() => void query.refetch()} title={vi ? 'Kiểm tra lại' : 'Check status'} aria-label={vi ? 'Kiểm tra lại' : 'Check status'}><RefreshCw size={14} /></Button>
     </div>}
     {data?.kind === 'approval' && data.proposed_action && <div className="min-w-0 space-y-1 break-words text-xs">
-      <p className="font-medium text-sm">{data.proposed_action.arguments.title}</p>
-      <p className="text-muted-foreground">{data.proposed_action.arguments.artifact_type.replace(/_/g, ' ')} · {data.proposed_action.arguments.count ?? 8} · {data.proposed_action.model || 'Auto'}</p>
+      <p className="font-medium text-sm">{data.proposed_action.arguments.title || data.proposed_action.arguments.filename}</p>
+      <p className="text-muted-foreground">{data.proposed_action.tool === 'create_study_artifact:v1' ? `${data.proposed_action.arguments.artifact_type?.replace(/_/g, ' ')} · ${data.proposed_action.arguments.count ?? 8} · ` : ''}{data.proposed_action.model || 'Auto'}</p>
       {data.proposed_action.arguments.instruction && <p className="whitespace-pre-wrap">{data.proposed_action.arguments.instruction}</p>}
+      {data.proposed_action.arguments.content && <details><summary className="cursor-pointer text-muted-foreground">{vi ? 'Nội dung' : 'Content'}</summary><pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words font-sans">{data.proposed_action.arguments.content}</pre></details>}
       <details><summary className="cursor-pointer text-muted-foreground">{vi ? 'Học liệu' : 'Sources'} · {data.proposed_action.sources.length}</summary>
         <ul className="mt-1 list-inside list-disc">{data.proposed_action.sources.map(source => <li key={source.id}>{source.title}</li>)}</ul>
       </details>
@@ -109,7 +110,11 @@ function WaitReply({ runId, waitId, messageId, vi, onComplete }: {
       </div>}
       {data.decision && <p className="text-muted-foreground">{data.decision === 'approve' ? vi ? 'Đã duyệt' : 'Approved' : vi ? 'Đã từ chối' : 'Rejected'}</p>}
     </div>}
-    {data?.status === 'pending' && data.kind !== 'approval' && !expired && <form className="flex items-end gap-2" onSubmit={event => { event.preventDefault(); void submit(); }}>
+    {data?.kind === 'recovery' && data.status === 'pending' && !expired && <div data-actor-recovery className="space-y-2 text-xs">
+      {data.recovery?.unknown_actions.map((action, index) => <p key={index} className="break-words text-muted-foreground">{action.tool} · {vi ? 'Chưa xác nhận kết quả' : 'Outcome unknown'}</p>)}
+      <div className="flex gap-2"><Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={busy} onClick={() => void submit()}>{vi ? 'Tiếp tục' : 'Continue'}</Button><Button size="icon" variant="outline" className="h-7 w-7" disabled={busy} onClick={() => void stop()} title={vi ? 'Dừng' : 'Stop'} aria-label={vi ? 'Dừng' : 'Stop'}><Square size={12} /></Button></div>
+    </div>}
+    {data?.status === 'pending' && data.kind !== 'approval' && data.kind !== 'recovery' && !expired && <form className="flex items-end gap-2" onSubmit={event => { event.preventDefault(); void submit(); }}>
       <Textarea value={text} onChange={event => setText(event.target.value)} maxLength={2000} rows={2}
         className="min-h-16 min-w-0 resize-y text-sm" aria-label={label} placeholder={label} disabled={busy} />
       <Button type="submit" size="icon" variant="outline" className="h-8 w-8 shrink-0" disabled={busy || !text.trim()} title={label} aria-label={label}>

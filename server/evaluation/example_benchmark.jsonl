@@ -1,2 +1,0 @@
-{"case_id":"pilot-vi-001","question":"Nội dung chính của tài liệu là gì?","reference_answer":"Thay bằng đáp án tham chiếu đã được annotation.","answerable":true,"question_type":"single_document_summary","required_evidence":[{"source_id":"replace-document-id","modality":"text","page_start":1,"page_end":1,"evidence_text":"Thay bằng evidence span."}],"split":"dev","dataset":"TheDocAI Learning Evidence Benchmark","dataset_version":"pilot-v0","difficulty":"easy","notes":"Template only; do not use as a scientific test result."}
-

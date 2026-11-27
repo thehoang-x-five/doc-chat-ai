@@ -3,7 +3,7 @@ export type GeneratedFileFormat = typeof generatedFileFormats[number];
 export interface GeneratedFile {
   id: string; filename: string; format: GeneratedFileFormat; created_at: string; size_bytes?: number;
   draft: boolean; conversation_id?: string; page_key?: string; source_id?: string;
-  source_kind?: 'chat' | 'notebook'; source_title?: string;
+  source_kind?: 'chat' | 'notebook' | 'internal_research'; source_title?: string;
 }
 
 export function fileAnswerAvailable(metadata: Record<string, unknown> | undefined | null): boolean {

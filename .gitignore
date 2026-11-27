@@ -1,5 +1,8 @@
 # Secrets and machine-local configuration
 
+!.env.example
+!.env.sample
+
 *.local
 
 # Python environments and generated files
@@ -39,6 +42,9 @@ test_output/
 *.log.*
 *.logfire
 logs/
+!/server/logs/
+/server/logs/*
+!/server/logs/.gitkeep
 log/
 temp/
 tmp/
@@ -62,6 +68,10 @@ tmp/
 /tiktoken_cache/
 /server/evaluation/datasets/raw/
 /server/evaluation/results/
+/fe/test-results/
+/fe/.logs/
+/server/faiss.index
+/server/sqlite.db
 
 # Generated AI/debug artifacts
 /server/triple_*_response*.txt

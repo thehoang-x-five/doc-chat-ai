@@ -1,0 +1,19 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title Tiện ích media
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-049\nNhập câu hỏi bằng giọng nói" as UC_049
+  usecase "UC-050\nTạo ảnh bằng công cụ ảnh" as UC_050
+}
+U -- UC_049
+U -- UC_050
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

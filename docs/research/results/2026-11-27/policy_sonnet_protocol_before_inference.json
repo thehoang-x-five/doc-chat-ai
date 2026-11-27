@@ -1,0 +1,10 @@
+{
+  "started_at": "2026-11-26T18:26:36.921687+00:00",
+  "model_requested": "claude-sonnet-4-6",
+  "selected": 32,
+  "scenario_sha256": "517e2728490502cf526bc86a74317a35525c24a034e4a7159648a4f66195997c",
+  "scope": "Existing AI-authored development specification cases, not expert labels or fresh holdout",
+  "generation_policy": "same frozen rules and profile; 300 output tokens; 35 seconds; no retry; serial calls with 2-second pause",
+  "gold_not_in_request": true,
+  "quota_circuit_breaker": true
+}

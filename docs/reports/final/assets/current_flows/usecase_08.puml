@@ -1,0 +1,25 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title Bộ nhớ
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-036\nDuyệt ứng viên bộ nhớ trước khi\nsử dụng" as UC_036
+  usecase "UC-037\nThêm, sửa và dọn dữ kiện bộ nhớ" as UC_037
+  usecase "UC-038\nGợi nhớ và xem đồ thị tri thức cá\nnhân" as UC_038
+  usecase "UC-039\nQuản lý tùy chọn và thuộc tính cá\nnhân" as UC_039
+  usecase "UC-040\nXem thống kê và sức khỏe bộ nhớ" as UC_040
+}
+U -- UC_036
+U -- UC_037
+U -- UC_038
+U -- UC_039
+U -- UC_040
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

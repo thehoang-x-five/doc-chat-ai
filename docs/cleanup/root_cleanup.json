@@ -1,0 +1,40 @@
+﻿{
+    "completed_at_utc":  "2026-11-26T14:30:42.9435542Z",
+    "scope":  "Docker-only root cleanup and user-requested removal of scripts",
+    "targets":  [
+                    {
+                        "path":  ".venv",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "storage",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "run.bat",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "run.sh",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "docker-compose.fe.yml",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  ".pre-commit-config.yaml",
+                        "exists_after":  false
+                    },
+                    {
+                        "path":  "scripts",
+                        "exists_after":  false
+                    }
+                ],
+    "errors":  [
+
+               ],
+    "server_storage_kept":  true,
+    "compose_kept":  true,
+    "volumes_deleted":  false
+}

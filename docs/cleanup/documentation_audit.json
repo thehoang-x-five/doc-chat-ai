@@ -1,0 +1,1414 @@
+{
+  "schema": "current-documentation-audit:v1",
+  "reviewed_at_utc": "2026-11-26T16:40:52.604870+00:00",
+  "scope": "Documentation/schema/source navigation/render checks only. No AI provider calls, migrations, service restarts or user-data changes.",
+  "erd": {
+    "tables": 78,
+    "columns": 871,
+    "fk_constraints": 139,
+    "domains": 14,
+    "domain_tables_match": true,
+    "each_table_owned_once": true,
+    "puml_tables_match": true,
+    "puml_columns": 871,
+    "puml_fk_constraints": 139
+  },
+  "use_cases": {
+    "total": 70,
+    "availability": {
+      "current": 68,
+      "compatibility": 2
+    },
+    "domains": 19,
+    "coverage_ids_match": true,
+    "puml_ids_match": true,
+    "implementation_missing": [],
+    "unknown_api_references": []
+  },
+  "api": {
+    "operations": 328,
+    "paths": 271,
+    "schemas": 275,
+    "inventory_matches": true,
+    "live": {
+      "checked": true,
+      "operations": 328,
+      "paths": 271,
+      "schemas": 275,
+      "method_path_match": true,
+      "full_json_matches_snapshot": true
+    }
+  },
+  "links": {
+    "local_links_checked": 1497,
+    "missing": [],
+    "scope": "Standalone Markdown inline/image/reference links outside fenced code; file existence, not fragment or external HTTP validation. Frozen report assets/sections are composition inputs, excluded from standalone link validation."
+  },
+  "html_links": {
+    "page": "docs/uml/index.html",
+    "checked": 204,
+    "missing": []
+  },
+  "render": {
+    "sources": 67,
+    "errors": [],
+    "files": [
+      {
+        "source": "docs/uml/01_system_architecture_full.puml",
+        "source_sha256": "5956247292e2ef41f22d6af1af2c14147e572f88643d3737b3d46b2c00739394",
+        "svg": {
+          "path": "docs/uml/system_architecture.svg",
+          "bytes": 208641,
+          "sha256": "f1c5f65dba84390d2c9a8e443a7030965eef21909e63d9882702175477ee526b",
+          "width": "3800.2845px",
+          "height": "555.0082px"
+        },
+        "png": {
+          "path": "docs/uml/system_architecture.png",
+          "bytes": 274429,
+          "sha256": "a94ef0d1060a0cdcb342657060940dab1cf938679d3a49d3d796c5e70320948f",
+          "width": 3800,
+          "height": 554
+        }
+      },
+      {
+        "source": "docs/uml/02_identity_workspace_admin_full_flow.puml",
+        "source_sha256": "7750b420df24a0d98ff5d8b9b8cb798690e8f54998631016d844de49458b6203",
+        "svg": {
+          "path": "docs/uml/identity_workspace_admin_full_flow.svg",
+          "bytes": 140998,
+          "sha256": "11df1d5a0efb87ee61437cc47f1c96e037f5658c3fc81a68b57fd9cab244a243",
+          "width": "3800.1978px",
+          "height": "2533.9926px"
+        },
+        "png": {
+          "path": "docs/uml/identity_workspace_admin_full_flow.png",
+          "bytes": 433736,
+          "sha256": "8ddd0afb8f27ddec25f9b4e64bfae8471a2a2d55ae620bf01ecd89701b578152",
+          "width": 3800,
+          "height": 2533
+        }
+      },
+      {
+        "source": "docs/uml/03_ai_model_management_full_flow.puml",
+        "source_sha256": "44b0f3922e99885031fd23c687f707bf71937bc9971355da797b569ab076b3a7",
+        "svg": {
+          "path": "docs/uml/ai_model_management_full_flow.svg",
+          "bytes": 175721,
+          "sha256": "5de8e077ac4a54b50301ddd5f447f434e07e5fedcfbb44de27be4cdda5c228e7",
+          "width": "3340.2071px",
+          "height": "3800.0704px"
+        },
+        "png": {
+          "path": "docs/uml/ai_model_management_full_flow.png",
+          "bytes": 600919,
+          "sha256": "4061f825a945fc8749a5fd3ca052670ff266f2dc5f0bef68f3b780e50915d20e",
+          "width": 3340,
+          "height": 3800
+        }
+      },
+      {
+        "source": "docs/uml/04_knowledge_ingestion_full_flow.puml",
+        "source_sha256": "795e6bf7dabc51764fffb2350e63cc72bc6ac8e2ebd32397c4f3ac96735796b1",
+        "svg": {
+          "path": "docs/uml/knowledge_ingestion_full_flow.svg",
+          "bytes": 231578,
+          "sha256": "4636ddc7e03ae70fb6f0a5c3980b3ebfc153fa65441a133edff26ae094344d82",
+          "width": "590.3276px",
+          "height": "3800.2974px"
+        },
+        "png": {
+          "path": "docs/uml/knowledge_ingestion_full_flow.png",
+          "bytes": 286686,
+          "sha256": "84348de6e5c393a83f68009bf5478a77064bbe1b913968d1bd84ec969c2030d5",
+          "width": 590,
+          "height": 3800
+        }
+      },
+      {
+        "source": "docs/uml/05_retrieval_rag_full_flow.puml",
+        "source_sha256": "33fa609e405aca6467dd8d331d712160c934238e70a6dd0299efe9b3103835d0",
+        "svg": {
+          "path": "docs/uml/retrieval_rag_full_flow.svg",
+          "bytes": 95743,
+          "sha256": "74add41e8c38bbe4ead8ad0652fa51f754a8d02742633e1972c9277ac2a8181a",
+          "width": "3800.5319px",
+          "height": "2322.3404px"
+        },
+        "png": {
+          "path": "docs/uml/retrieval_rag_full_flow.png",
+          "bytes": 372496,
+          "sha256": "ff5897733fbe363b99030c4225ac26922ee3f13cc6c976313be87405e94827c6",
+          "width": 3800,
+          "height": 2322
+        }
+      },
+      {
+        "source": "docs/uml/06_chat_full_flow.puml",
+        "source_sha256": "514b7a05996768697e9144781999dc8400e1390e67b246aeb099a19abe691c37",
+        "svg": {
+          "path": "docs/uml/chat_full_flow.svg",
+          "bytes": 750025,
+          "sha256": "084a44f083d728c8a5ad46f6c0bff951355ea1de31a448789d8b5d657b1b52df",
+          "width": "1870.9045px",
+          "height": "3800.0783px"
+        },
+        "png": {
+          "path": "docs/uml/chat_full_flow.png",
+          "bytes": 425633,
+          "sha256": "e64afb932e00b662df3529a8b734403d69461818b3f78455d30d0c8cd2fff299",
+          "width": 1870,
+          "height": 3800
+        }
+      },
+      {
+        "source": "docs/uml/07_agent_full_flow.puml",
+        "source_sha256": "22f36372cbe78c0406c211e01f7f34f8750ca87485db908f30004671e3cbe0fb",
+        "svg": {
+          "path": "docs/uml/agent_full_flow.svg",
+          "bytes": 302271,
+          "sha256": "dd22a07dc3cfd712b6704333e830e48cb3c3880df1d8d52709f9225d369413c0",
+          "width": "3800.0296px",
+          "height": "3698.9385px"
+        },
+        "png": {
+          "path": "docs/uml/agent_full_flow.png",
+          "bytes": 544463,
+          "sha256": "14f882fbb8b31dbb0820cf3ce8d1f7b0e97510c4de5269d92cb2d7c532e8714f",
+          "width": 3800,
+          "height": 3698
+        }
+      },
+      {
+        "source": "docs/uml/08_memory_full_flow.puml",
+        "source_sha256": "9ddc0e689ceaff2ba515a4bcdea009fa3eab5faef11638990f50d2c096aa4f9a",
+        "svg": {
+          "path": "docs/uml/memory_full_flow.svg",
+          "bytes": 95429,
+          "sha256": "1396c78cf401e1a5794b41ccd7e9320eade509b493b6a24aeb5bc30b49e60e46",
+          "width": "1360.85px",
+          "height": "3800.095px"
+        },
+        "png": {
+          "path": "docs/uml/memory_full_flow.png",
+          "bytes": 515592,
+          "sha256": "8f11c04c5e189ce98e810cc9cf6bb40444d6c3189969ca525e51f7e8bc1e9c59",
+          "width": 1360,
+          "height": 3800
+        }
+      },
+      {
+        "source": "docs/uml/09_study_tasks_full_flow.puml",
+        "source_sha256": "492d0164d5fc3f4ba8bfb55928ab80f65094f8f9774b0fd706763c95437a7f18",
+        "svg": {
+          "path": "docs/uml/study_tasks_full_flow.svg",
+          "bytes": 477932,
+          "sha256": "1049d33f1f1eddace126f241839487a410859df1651c82805e44476ab4e0daad",
+          "width": "3800.0382px",
+          "height": "3659.8227px"
+        },
+        "png": {
+          "path": "docs/uml/study_tasks_full_flow.png",
+          "bytes": 501782,
+          "sha256": "5c0a57b6fd11f46a792abec4f2941d87f4b9729ed9abae12340ea1f0f38aa92a",
+          "width": 3800,
+          "height": 3659
+        }
+      },
+      {
+        "source": "docs/uml/10_operations_analytics_full_flow.puml",
+        "source_sha256": "369830d61da601fe59f900fa65a1d3297d18968528cb6c6d99f77e1d287f89dc",
+        "svg": {
+          "path": "docs/uml/operations_analytics_full_flow.svg",
+          "bytes": 79599,
+          "sha256": "5c9f25976313a0a26706eab8f748cea6bd766c6462b973cb7739a6f15fbde135",
+          "width": "3800.2986px",
+          "height": "1491.0548px"
+        },
+        "png": {
+          "path": "docs/uml/operations_analytics_full_flow.png",
+          "bytes": 250581,
+          "sha256": "f0f39e8ed295ed4502becabf9fde90547a9c60ce3a8d4544938016e3b675fba4",
+          "width": 3800,
+          "height": 1490
+        }
+      },
+      {
+        "source": "docs/uml/design/api_architecture.puml",
+        "source_sha256": "fb11f849a72abcdb636895af1f74f1316fe776e0ff5261da69196af4cf38380e",
+        "svg": {
+          "path": "docs/uml/design/api_architecture.svg",
+          "bytes": 10683,
+          "sha256": "2b9cfe43d3762869246282ac74d68434d55407802ed1534512d0cd082d86f790",
+          "width": "573px",
+          "height": "821px"
+        },
+        "png": {
+          "path": "docs/uml/design/api_architecture.png",
+          "bytes": 40431,
+          "sha256": "d865387343ea7fea48328133ef3937fbe39115b461d308dca5a50252ba493ed8",
+          "width": 572,
+          "height": 820
+        }
+      },
+      {
+        "source": "docs/uml/design/class_actor_team.puml",
+        "source_sha256": "c326bff7fc4a3dc8f0b732de2a09d17bfc9fa2d499fce4ee5cec0292939ea4bf",
+        "svg": {
+          "path": "docs/uml/design/class_actor_team.svg",
+          "bytes": 19386,
+          "sha256": "42a623f80f83d87d60dc920e25be4340f3b43295b09296ffb482256ef72f6bb8",
+          "width": "725px",
+          "height": "800px"
+        },
+        "png": {
+          "path": "docs/uml/design/class_actor_team.png",
+          "bytes": 53420,
+          "sha256": "73ebc87ed183a71effb3656f2ca08bc6d22ec62a9bf708c4b0acd5126373ee0b",
+          "width": 724,
+          "height": 799
+        }
+      },
+      {
+        "source": "docs/uml/design/class_research_agents.puml",
+        "source_sha256": "8b259c1edb92059aa933148cf5261c2c931a811065e84e980cd9a45c0f708e7d",
+        "svg": {
+          "path": "docs/uml/design/class_research_agents.svg",
+          "bytes": 15044,
+          "sha256": "d82961329633b9a84874cd53d7b8d1a3fa213845c939c52a4209d32bf25c4845",
+          "width": "412px",
+          "height": "551px"
+        },
+        "png": {
+          "path": "docs/uml/design/class_research_agents.png",
+          "bytes": 29335,
+          "sha256": "f0fd64f54b154c1de90845cffcd754b5b3605b1ab9f1106d868b567bea8f164b",
+          "width": 411,
+          "height": 550
+        }
+      },
+      {
+        "source": "docs/uml/design/data_architecture.puml",
+        "source_sha256": "12840904ff50a120ed5a99ffabed81c5e11fe5cedad2c3cf8c0b139e3b6384e2",
+        "svg": {
+          "path": "docs/uml/design/data_architecture.svg",
+          "bytes": 9391,
+          "sha256": "387d2b9f711c218ec079bd3a34f89358191ef0fc3ea9af32b1527953d897c28d",
+          "width": "683px",
+          "height": "751px"
+        },
+        "png": {
+          "path": "docs/uml/design/data_architecture.png",
+          "bytes": 61756,
+          "sha256": "f3b4adb25c29fbd06ebfdd49ee8fd2ac8329c15fb9131417728b622b2883d05d",
+          "width": 682,
+          "height": 750
+        }
+      },
+      {
+        "source": "docs/uml/design/deployment.puml",
+        "source_sha256": "f0eea85dea35a928f61ced2e5a5dc491edc032321f571e0f9b88b1e39039fefa",
+        "svg": {
+          "path": "docs/uml/design/deployment.svg",
+          "bytes": 15358,
+          "sha256": "995cd9c11aa3dd08a2417f3aab93cc23bb785719cddf0e77d39dc45df6c76162",
+          "width": "669px",
+          "height": "784px"
+        },
+        "png": {
+          "path": "docs/uml/design/deployment.png",
+          "bytes": 59029,
+          "sha256": "f6b9080f4d1122602bca1e7735ec2bab4ec94df195c2610bd57806a590c2e420",
+          "width": 668,
+          "height": 783
+        }
+      },
+      {
+        "source": "docs/uml/design/learning_decision.puml",
+        "source_sha256": "e5beaa5f0eb800307df5959273872b6b7d72953a9f8434d37b0deaee522615c7",
+        "svg": {
+          "path": "docs/uml/design/learning_decision.svg",
+          "bytes": 7376,
+          "sha256": "a98a0e77707c714cb8323bd61d12073c1efdf24c11e2802558bb57e388debc89",
+          "width": "503px",
+          "height": "615px"
+        },
+        "png": {
+          "path": "docs/uml/design/learning_decision.png",
+          "bytes": 38918,
+          "sha256": "0b839a2a3743917993bf986a03f92793b747e0a62deb960d44c62758a3391ef9",
+          "width": 502,
+          "height": 614
+        }
+      },
+      {
+        "source": "docs/uml/design/sequence_agent_team.puml",
+        "source_sha256": "e9df896b68ef4634ae3e4da9f4127df6b6fd6b8a9606ade3d28472603ae65984",
+        "svg": {
+          "path": "docs/uml/design/sequence_agent_team.svg",
+          "bytes": 19538,
+          "sha256": "59e7e67bdb230e40ef5041c8847cfcf1bd3bd2f501aec3dfdbe730a8cbda078d",
+          "width": "1830px",
+          "height": "1007px"
+        },
+        "png": {
+          "path": "docs/uml/design/sequence_agent_team.png",
+          "bytes": 98837,
+          "sha256": "12a33702169bbf120e64c345298b8f91319b1c1ab221d53d4cd79fa2c65781c8",
+          "width": 1829,
+          "height": 1006
+        }
+      },
+      {
+        "source": "docs/uml/design/sequence_chat_research.puml",
+        "source_sha256": "00ddf33a517e828004bb2d51a4a7ee8f8ae7a851b7883d13991e1db44e62b4d7",
+        "svg": {
+          "path": "docs/uml/design/sequence_chat_research.svg",
+          "bytes": 11947,
+          "sha256": "0704a6da0d3680148052ef6ce9cc24edc9332a5874aa19a018b27a3baa479e68",
+          "width": "693px",
+          "height": "786px"
+        },
+        "png": {
+          "path": "docs/uml/design/sequence_chat_research.png",
+          "bytes": 56510,
+          "sha256": "b8ff23ceb730687ebcaf71c9284b2e4845f8b419e55be725dda463de57588249",
+          "width": 692,
+          "height": 785
+        }
+      },
+      {
+        "source": "docs/uml/design/sequence_default_chat.puml",
+        "source_sha256": "77c4f879fdbe573ae159d8200998f5178396f0d3325b9eb8fb9f5e8e2695da1f",
+        "svg": {
+          "path": "docs/uml/design/sequence_default_chat.svg",
+          "bytes": 20342,
+          "sha256": "9e99dd85f88a9554a7cb733226ed46bf57678cd6198b83ccf080a41ae1b4ca79",
+          "width": "1575px",
+          "height": "1058px"
+        },
+        "png": {
+          "path": "docs/uml/design/sequence_default_chat.png",
+          "bytes": 98560,
+          "sha256": "ec6df22b24905fd4b02691d6a32a0f7d365791d57a7d7383cd4a50aaca835647",
+          "width": 1574,
+          "height": 1057
+        }
+      },
+      {
+        "source": "docs/uml/design/sequence_ingestion.puml",
+        "source_sha256": "84f8331ea33ddeffc6f31044eae9c42aafa67c7631737db24aa1e162a1e33b75",
+        "svg": {
+          "path": "docs/uml/design/sequence_ingestion.svg",
+          "bytes": 12127,
+          "sha256": "8a93da7ef18fbe89e6ca1051b1ed651e96fbb9ee48042f8b9de3d0158e23a62b",
+          "width": "818px",
+          "height": "800px"
+        },
+        "png": {
+          "path": "docs/uml/design/sequence_ingestion.png",
+          "bytes": 55717,
+          "sha256": "64a294856b5605ed44951e7fd10776a137a573ee71b44b7b73c5ef5064577d1c",
+          "width": 817,
+          "height": 799
+        }
+      },
+      {
+        "source": "docs/uml/design/sequence_notebook_assistant.puml",
+        "source_sha256": "755ef6083e9076e5ebe47ecaf5e14082c6377120230afe379e92cb24429bf2ff",
+        "svg": {
+          "path": "docs/uml/design/sequence_notebook_assistant.svg",
+          "bytes": 15766,
+          "sha256": "317dc84373999e43119a4b02b9a355e43f336f93536b273e9822ca034fa367ce",
+          "width": "1391px",
+          "height": "887px"
+        },
+        "png": {
+          "path": "docs/uml/design/sequence_notebook_assistant.png",
+          "bytes": 73973,
+          "sha256": "db945969265d15c7818d42c5e428cb1fb6b97fc3c30ecd5827e0ad21c86a5d87",
+          "width": 1390,
+          "height": 886
+        }
+      },
+      {
+        "source": "docs/uml/design/sequence_personal_agent.puml",
+        "source_sha256": "a918e13dce8bd0e0305312c5408ec0747370ac0234e7f73c5dde72de36aef8ac",
+        "svg": {
+          "path": "docs/uml/design/sequence_personal_agent.svg",
+          "bytes": 15108,
+          "sha256": "3d3caf10099502923ee9ede36f7210c88888b79c181836fd8265568d6bdaeb1a",
+          "width": "1394px",
+          "height": "802px"
+        },
+        "png": {
+          "path": "docs/uml/design/sequence_personal_agent.png",
+          "bytes": 70461,
+          "sha256": "e0e73f91630ac1ccec7740af391f46a0ee5a275bb84f178cb648971c7830d4f3",
+          "width": 1393,
+          "height": 801
+        }
+      },
+      {
+        "source": "docs/uml/design/state_actor.puml",
+        "source_sha256": "7ab885c38087cfd4f73dc80dbb97005dbc0c8a15c03ab84d73e9d89a32d6dde7",
+        "svg": {
+          "path": "docs/uml/design/state_actor.svg",
+          "bytes": 8809,
+          "sha256": "8556911e0316e7b76f3cd83b0fea747531d280579f16a933744e45b35f8e8930",
+          "width": "568px",
+          "height": "636px"
+        },
+        "png": {
+          "path": "docs/uml/design/state_actor.png",
+          "bytes": 43413,
+          "sha256": "d3947bed8c7ec0c0000c19344f5e896be69f2b9664cab849418e627e029c102b",
+          "width": 567,
+          "height": 635
+        }
+      },
+      {
+        "source": "docs/uml/design/state_document.puml",
+        "source_sha256": "a840934e07a88f0a56dce6076ac4ba44c25002fae8e33e48d7a4a1652c7aaed7",
+        "svg": {
+          "path": "docs/uml/design/state_document.svg",
+          "bytes": 14040,
+          "sha256": "aa0b119a3fb101d00efd525dddf8c0d757d2f163a1eef37e07c98fc353a44ef3",
+          "width": "877px",
+          "height": "947px"
+        },
+        "png": {
+          "path": "docs/uml/design/state_document.png",
+          "bytes": 87446,
+          "sha256": "7d98152d3862f5fc684d74f6ea3be5ec7645982eff558d4dc513ffd51b14eccb",
+          "width": 876,
+          "height": 946
+        }
+      },
+      {
+        "source": "docs/uml/design/state_research.puml",
+        "source_sha256": "28bfe244ad7ea6a37fab25b50afd7b9f5eb80f2fce17f54b60a1816b8fb76ed7",
+        "svg": {
+          "path": "docs/uml/design/state_research.svg",
+          "bytes": 9247,
+          "sha256": "6db0e2d9d67d0edaa306c0c27fa692e14bf6586027a0e0d51d8283b08157b7bd",
+          "width": "676px",
+          "height": "570px"
+        },
+        "png": {
+          "path": "docs/uml/design/state_research.png",
+          "bytes": 43492,
+          "sha256": "bccf1bb540fa611ef09c69d4be42319bbf2ba4f4830792e03a1eb7fb3332b01f",
+          "width": 675,
+          "height": 569
+        }
+      },
+      {
+        "source": "docs/uml/design/state_study.puml",
+        "source_sha256": "2df9ac495ddab81c861e8e11ff895bec378479e6996c961d1b29084d0ceecea0",
+        "svg": {
+          "path": "docs/uml/design/state_study.svg",
+          "bytes": 11774,
+          "sha256": "6013016ddd822efa0b737806fc6473835764e9383298d297178355e630d8f4e5",
+          "width": "1045px",
+          "height": "738px"
+        },
+        "png": {
+          "path": "docs/uml/design/state_study.png",
+          "bytes": 85616,
+          "sha256": "a820840118379801e3fb8443d68bef9780bae8d7e9eef213c235f78600949f0b",
+          "width": 1044,
+          "height": 737
+        }
+      },
+      {
+        "source": "docs/uml/design/state_team_task.puml",
+        "source_sha256": "66966b6bedb9c69a3391d0124b50955f2bf726ad06f065555759794a2ff433cf",
+        "svg": {
+          "path": "docs/uml/design/state_team_task.svg",
+          "bytes": 14651,
+          "sha256": "de288eb8b03c1ae7852aca9395e27b4a3b1b9534ccb67519e2dd05834f1bb217",
+          "width": "1407px",
+          "height": "629px"
+        },
+        "png": {
+          "path": "docs/uml/design/state_team_task.png",
+          "bytes": 81467,
+          "sha256": "18d2f48ec91ece06cd9da13fc30b0a43e630bac343d717403e0a177b4c4be51f",
+          "width": 1406,
+          "height": 628
+        }
+      },
+      {
+        "source": "docs/uml/erd/domain_01.puml",
+        "source_sha256": "af40826fb65e40fceb6ff9301814009cc31eca3dd6e12e753f63042710cafa8a",
+        "svg": {
+          "path": "docs/uml/erd/domain_01.svg",
+          "bytes": 159637,
+          "sha256": "46405e2a204baea7c3220ca894f74bd37b58d395458b5381c74fe116f5d7d30d",
+          "width": "3800.2035px",
+          "height": "356.9432px"
+        },
+        "png": {
+          "path": "docs/uml/erd/domain_01.png",
+          "bytes": 283010,
+          "sha256": "3dfba0620444021fd95fd7a4ef5b3c62eb4cf9a674eeb57716378124dab4ad77",
+          "width": 3799,
+          "height": 356
+        }
+      },
+      {
+        "source": "docs/uml/erd/domain_02.puml",
+        "source_sha256": "d3d38926ea5c24d694e690ff973e7b27101abbc871f18624a73cbb6e387f33f6",
+        "svg": {
+          "path": "docs/uml/erd/domain_02.svg",
+          "bytes": 52187,
+          "sha256": "0204c32264fcdcbe387d04d3d26b38c89e7eec45b3e1d7ef21168bae62befc64",
+          "width": "2234px",
+          "height": "1931px"
+        },
+        "png": {
+          "path": "docs/uml/erd/domain_02.png",
+          "bytes": 309595,
+          "sha256": "e74c0f585d247e0f20e7aeebc6379e9e1b4e8fa971081fa937e95aee3112d26a",
+          "width": 2233,
+          "height": 1930
+        }
+      },
+      {
+        "source": "docs/uml/erd/domain_03.puml",
+        "source_sha256": "419978e404cdbdc20f71fdb64893c625afdd4a2b7e48284e94c4ff81c3d8ca85",
+        "svg": {
+          "path": "docs/uml/erd/domain_03.svg",
+          "bytes": 27731,
+          "sha256": "ca158387c0cbf590b0b209aed515f59700910875b3531a9d3bae31b3a5ea76cf",
+          "width": "1675px",
+          "height": "834px"
+        },
+        "png": {
+          "path": "docs/uml/erd/domain_03.png",
+          "bytes": 125171,
+          "sha256": "8e49f865a3bf51996de8b636acbfa66dc90aaa44d0a29cc8899f987c1872b927",
+          "width": 1674,
+          "height": 833
+        }
+      },
+      {
+        "source": "docs/uml/erd/domain_04.puml",
+        "source_sha256": "a3b72433286984d441ab2eddf91a2aefb64ccf7c686e8ebb5e69273ec803e3db",
+        "svg": {
+          "path": "docs/uml/erd/domain_04.svg",
+          "bytes": 58093,
+          "sha256": "aea2faec2bf0de26a1c630964a01e535e200b2117ee22cd6bc01cead4d8674af",
+          "width": "3197px",
+          "height": "1129px"
+        },
+        "png": {
+          "path": "docs/uml/erd/domain_04.png",
+          "bytes": 255489,
+          "sha256": "99a441fe7cd382eb7ce342f42e4f499d5d5f4accac989c1e9b856b888b4e6036",
+          "width": 3196,
+          "height": 1128
+        }
+      },
+      {
+        "source": "docs/uml/erd/domain_05.puml",
+        "source_sha256": "e730dc4f75f9f4d011893d2bcfbdfda7255b06a117eb26b005136554e5ee2750",
+        "svg": {
+          "path": "docs/uml/erd/domain_05.svg",
+          "bytes": 70898,
+          "sha256": "975ba9e387c9dc24857855424462b299ccd57d608d03976e58985208e32ed767",
+          "width": "2485px",
+          "height": "1890px"
+        },
+        "png": {
+          "path": "docs/uml/erd/domain_05.png",
+          "bytes": 410393,
+          "sha256": "81afb39934ad1e5679544883bfbf719d94d3e865dbc72be291db5a17941f138c",
+          "width": 2484,
+          "height": 1889
+        }
+      },
+      {
+        "source": "docs/uml/erd/domain_06.puml",
+        "source_sha256": "a9b8c6cd57b3ce9d34e54e5908f695a25514c6d6844e8a63e6c0ebc26bf530af",
+        "svg": {
+          "path": "docs/uml/erd/domain_06.svg",
+          "bytes": 50273,
+          "sha256": "3dac0904504042effb0d756232be5147ed4c5d385b7326ef49fadde9e2ea8810",
+          "width": "2873px",
+          "height": "1087px"
+        },
+        "png": {
+          "path": "docs/uml/erd/domain_06.png",
+          "bytes": 279604,
+          "sha256": "48fbaf46d6fecccacb3d496efdc1ad7ae075d3622a787bb1e7736848037fbd91",
+          "width": 2872,
+          "height": 1086
+        }
+      },
+      {
+        "source": "docs/uml/erd/domain_07.puml",
+        "source_sha256": "a129c21d1f7d787296bdd4b134e6f9662e1ed83faa63b4afd5e297e9a80b07a0",
+        "svg": {
+          "path": "docs/uml/erd/domain_07.svg",
+          "bytes": 44886,
+          "sha256": "0d0b5f42571bd6a7e7b2db8c3e9924d3c2c9c658db1d8481d499867dfa5ca69a",
+          "width": "2572px",
+          "height": "923px"
+        },
+        "png": {
+          "path": "docs/uml/erd/domain_07.png",
+          "bytes": 218177,
+          "sha256": "ab4489bed45e210d7c37dc98ad6ae799c0870fd83b082805544cc587aae1e5ae",
+          "width": 2571,
+          "height": 922
+        }
+      },
+      {
+        "source": "docs/uml/erd/domain_08.puml",
+        "source_sha256": "2f94ea46ce9202d5c23621d57b1027bc20b95c682f1ee584160714c92b48b432",
+        "svg": {
+          "path": "docs/uml/erd/domain_08.svg",
+          "bytes": 35347,
+          "sha256": "1a46041919df40188edaf95726a926286c8087763d644a7b30f15da985b387af",
+          "width": "1889px",
+          "height": "920px"
+        },
+        "png": {
+          "path": "docs/uml/erd/domain_08.png",
+          "bytes": 152867,
+          "sha256": "5c5aadd5c2460a5d22cbbb20834c2e6e70de471ce1c943f5f338af50ff0296e8",
+          "width": 1888,
+          "height": 919
+        }
+      },
+      {
+        "source": "docs/uml/erd/domain_09.puml",
+        "source_sha256": "02bbef983b274b6aebfa19e79528742fd90848a9cf6f11e63114b74b0f9fe5b2",
+        "svg": {
+          "path": "docs/uml/erd/domain_09.svg",
+          "bytes": 22322,
+          "sha256": "75640896e52f109dbffa29e9cfc7cd2ed49914345dda5a6ce134fe8b8234f91d",
+          "width": "901px",
+          "height": "1038px"
+        },
+        "png": {
+          "path": "docs/uml/erd/domain_09.png",
+          "bytes": 91470,
+          "sha256": "fcb48f2b0ae059a6fbb42fe2d19f44d42b13f72737f3ded45e1452be12b58a5e",
+          "width": 900,
+          "height": 1037
+        }
+      },
+      {
+        "source": "docs/uml/erd/domain_10.puml",
+        "source_sha256": "2d6f9cd720490c60536c5b2043bd0880cce302b3e133b1bf7334f9124025872b",
+        "svg": {
+          "path": "docs/uml/erd/domain_10.svg",
+          "bytes": 27505,
+          "sha256": "f319f5e04ca247b60e97c0c80fdf3ba3ac389d615c4691ab3ad4e916deea0a11",
+          "width": "1393px",
+          "height": "1012px"
+        },
+        "png": {
+          "path": "docs/uml/erd/domain_10.png",
+          "bytes": 151255,
+          "sha256": "70429e9115cd10b88acfcc64d963efcf279bf320dcafa1a8f82c7c100eebf3c5",
+          "width": 1392,
+          "height": 1011
+        }
+      },
+      {
+        "source": "docs/uml/erd/domain_11.puml",
+        "source_sha256": "edeccb86d8d53be217752fcc6da5fb41c312c32ddf8b34d27429ffb5c6a8a8c4",
+        "svg": {
+          "path": "docs/uml/erd/domain_11.svg",
+          "bytes": 32010,
+          "sha256": "c1a0f16e4c87ccad5fb718ff0834789f9911e721bd15f88c69db9655892fef50",
+          "width": "2414px",
+          "height": "833px"
+        },
+        "png": {
+          "path": "docs/uml/erd/domain_11.png",
+          "bytes": 156268,
+          "sha256": "fd31f1294f661038317d0054135db89f1de9eda6126699e1d7901739df005293",
+          "width": 2413,
+          "height": 832
+        }
+      },
+      {
+        "source": "docs/uml/erd/domain_12.puml",
+        "source_sha256": "f97cb7c1b08be9e275dc6660dac10961022dc4ab0b4779818d431d4589c93490",
+        "svg": {
+          "path": "docs/uml/erd/domain_12.svg",
+          "bytes": 19842,
+          "sha256": "42ab3194a3710abbf185e2f808b50470c51cd561c967b98c4472712bd532ead0",
+          "width": "1210px",
+          "height": "773px"
+        },
+        "png": {
+          "path": "docs/uml/erd/domain_12.png",
+          "bytes": 78927,
+          "sha256": "598628adc124722bf173af06d427576cad54c1f6d25563edb3e17a353fa47297",
+          "width": 1209,
+          "height": 772
+        }
+      },
+      {
+        "source": "docs/uml/erd/domain_13.puml",
+        "source_sha256": "e6d0ef3d29cde8b7f961c4d9d5e92fede1e9679a165e34dcf411640be5b6b0b5",
+        "svg": {
+          "path": "docs/uml/erd/domain_13.svg",
+          "bytes": 23258,
+          "sha256": "921e87cabe82fa05854f8639608747a090cb9bc79ea1674c020a4a61c4d5673b",
+          "width": "813px",
+          "height": "1218px"
+        },
+        "png": {
+          "path": "docs/uml/erd/domain_13.png",
+          "bytes": 114066,
+          "sha256": "c992f97b8eec9f15acf9dee54140ffc8ae4921c7126fe1f32a303cd9783136bd",
+          "width": 812,
+          "height": 1217
+        }
+      },
+      {
+        "source": "docs/uml/erd/domain_14.puml",
+        "source_sha256": "f5feb8a9791a5d14eecb1aa1b3bcc65c8be716a7f4843c219e45d46fa60d8dca",
+        "svg": {
+          "path": "docs/uml/erd/domain_14.svg",
+          "bytes": 8798,
+          "sha256": "c2160cd52954465f845ac5fa16dadd5dacb24aa308948a5e8fe72702dd841528",
+          "width": "508px",
+          "height": "580px"
+        },
+        "png": {
+          "path": "docs/uml/erd/domain_14.png",
+          "bytes": 39484,
+          "sha256": "bad109a9c621f0eeb5af4167f84aa4fe9285ee9d66cd864520663d487bc93bc1",
+          "width": 507,
+          "height": 579
+        }
+      },
+      {
+        "source": "docs/uml/erd/full_schema.puml",
+        "source_sha256": "ab93f5c7a652cef99506fd2bf583d8fd9bc8f2d3ea4ee77ab98d434e72faf9eb",
+        "svg": {
+          "path": "docs/uml/erd/full_schema.svg",
+          "bytes": 406532,
+          "sha256": "a39295f5b5b80acc86b11debd9d9542ceab1aaf171eb08bf012e0d35193762cc",
+          "width": "3800.3832px",
+          "height": "1230.7754px"
+        },
+        "png": {
+          "path": "docs/uml/erd/full_schema.png",
+          "bytes": 863155,
+          "sha256": "ed39536511b49ffb02bbaf1323979b6894666588004405566d03a807ae73d933",
+          "width": 3800,
+          "height": 1230
+        }
+      },
+      {
+        "source": "docs/uml/erd/overview.puml",
+        "source_sha256": "51759f9c899f4ad7dfcb87f254d1590da905bdbe0b9c0222d6f4bf60043d8af2",
+        "svg": {
+          "path": "docs/uml/erd/overview.svg",
+          "bytes": 323586,
+          "sha256": "fca759cce0bb8a5ac61b9275b26f7d00f2befd712274cd2b59047461c3b0f837",
+          "width": "3800.1963px",
+          "height": "631.0101px"
+        },
+        "png": {
+          "path": "docs/uml/erd/overview.png",
+          "bytes": 473493,
+          "sha256": "d768f109485771914945e2b311491b026fd9de4ac451675d400d22515fde032b",
+          "width": 3799,
+          "height": 630
+        }
+      },
+      {
+        "source": "docs/uml/surfaces/01_default_chat_architecture.puml",
+        "source_sha256": "03a3c0c359f7fe6092793c886440324328a4b66254f1f6948bf56a3e844e3a81",
+        "svg": {
+          "path": "docs/uml/surfaces/default_chat_architecture.svg",
+          "bytes": 40587,
+          "sha256": "4acc879d521f6a9f8d849cb8aafee0b577b66cd0de779634d2fc2b7ab3e34131",
+          "width": "2302px",
+          "height": "2050px"
+        },
+        "png": {
+          "path": "docs/uml/surfaces/default_chat_architecture.png",
+          "bytes": 279331,
+          "sha256": "da07ddc88c4d0bdfec458f1d32cae8c25b60174650996a60861e94f3ca123b49",
+          "width": 2301,
+          "height": 2049
+        }
+      },
+      {
+        "source": "docs/uml/surfaces/02_personal_agent_architecture.puml",
+        "source_sha256": "d7e8d29a5525a6d3dbfb9450bc9e29bfbab1ee2e00a4caf48d1ad0e028c3b7f8",
+        "svg": {
+          "path": "docs/uml/surfaces/personal_agent_architecture.svg",
+          "bytes": 55751,
+          "sha256": "c18f07646b9ec3106944185ffc596793439972c7fd1a64fe7a224a69fb06b409",
+          "width": "5189px",
+          "height": "1859px"
+        },
+        "png": {
+          "path": "docs/uml/surfaces/personal_agent_architecture.png",
+          "bytes": 425152,
+          "sha256": "a004ca4a7e3e3832c17735ae6f1f43150448e3af4d0d6b38396531ccd5be4806",
+          "width": 5188,
+          "height": 1858
+        }
+      },
+      {
+        "source": "docs/uml/surfaces/03_agent_team_architecture.puml",
+        "source_sha256": "c8a866bb6bc865a65f632fa9a68e8ffafd3a5b6691649e0bbbe5dc5b0d1f0eb7",
+        "svg": {
+          "path": "docs/uml/surfaces/agent_team_architecture.svg",
+          "bytes": 62200,
+          "sha256": "70f3adb87ffdc711eaa2b40cbb46b89d12f6793ab698d29c0c8ac4891920f312",
+          "width": "2159px",
+          "height": "3141px"
+        },
+        "png": {
+          "path": "docs/uml/surfaces/agent_team_architecture.png",
+          "bytes": 476754,
+          "sha256": "b6a20fda1cae1da9add4b2d03765979e0064b21942849a661e96cd375dbd9577",
+          "width": 2158,
+          "height": 3140
+        }
+      },
+      {
+        "source": "docs/uml/surfaces/04_notebook_assistant_architecture.puml",
+        "source_sha256": "c30fc5837c0912dc0802e94b65b9c30751db5cc226e75fdf7ad349a701b7c377",
+        "svg": {
+          "path": "docs/uml/surfaces/notebook_assistant_architecture.svg",
+          "bytes": 55398,
+          "sha256": "5e19d405ec96e4431327095b17ccfd9ec0e3d0f189c4cad46dcf67b9d71bef4d",
+          "width": "2415px",
+          "height": "2640px"
+        },
+        "png": {
+          "path": "docs/uml/surfaces/notebook_assistant_architecture.png",
+          "bytes": 419827,
+          "sha256": "429229663a279d2e73bc27e5fc5d03780cac701567b35ed32edf3a3bd577b1a6",
+          "width": 2414,
+          "height": 2639
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_01.puml",
+        "source_sha256": "bf6c4ebd6cd97786d7d95601b30fa433f7d0d44ee299e158aa927b7161d4b2c9",
+        "svg": {
+          "path": "docs/uml/usecases/domain_01.svg",
+          "bytes": 10431,
+          "sha256": "75f44d415b987ab9c7cfed112e1a384baac228ebf710588913d610c2398ffff0",
+          "width": "563px",
+          "height": "755px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_01.png",
+          "bytes": 58427,
+          "sha256": "94c287542fde6135fbb29592c7cb95ff2a646237522ba5289d155d61096feebf",
+          "width": 562,
+          "height": 754
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_02.puml",
+        "source_sha256": "9aed1b0f1527ed7296336be8b14e11e6992735380bf27529c25617844525b9c2",
+        "svg": {
+          "path": "docs/uml/usecases/domain_02.svg",
+          "bytes": 5983,
+          "sha256": "4afeb47af4ec921387b308c5a0edb68d3e767f543fe0a97eca6ca54d91e22a52",
+          "width": "588px",
+          "height": "435px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_02.png",
+          "bytes": 35466,
+          "sha256": "a9baebd802b47210462e85631e0fba73d562cfe3b822302698d939ffee054217",
+          "width": 587,
+          "height": 434
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_03.puml",
+        "source_sha256": "145ca88e12c8d9e9e3956adec42a90d9805b7562c72f3fddd53fcc81e9825c9e",
+        "svg": {
+          "path": "docs/uml/usecases/domain_03.svg",
+          "bytes": 10202,
+          "sha256": "c7a69a1dc85ed97e04ce85d73e81e0271c5b7a0e864c99c63005d461983e9e89",
+          "width": "614px",
+          "height": "752px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_03.png",
+          "bytes": 57453,
+          "sha256": "0992685f5864e9f9793a61601a9860ad00613e5127ba287357e1996e3528bdd3",
+          "width": 613,
+          "height": 751
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_04.puml",
+        "source_sha256": "c62bd145c9202f457f40bfc5ed6a6619a23376335cb032a69c748449797a6874",
+        "svg": {
+          "path": "docs/uml/usecases/domain_04.svg",
+          "bytes": 7071,
+          "sha256": "610fb00451c333c8ed0402ba5da63f89024147b8b8b2ef01daceb19d2109618f",
+          "width": "644px",
+          "height": "518px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_04.png",
+          "bytes": 42782,
+          "sha256": "afaabc6f3ba1beae2a9cd2ffb9a1215588bd9b7fd82315d0f32c30ed9f00b120",
+          "width": 643,
+          "height": 517
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_05.puml",
+        "source_sha256": "3fc9dded25a2bb10a3e84a5b19aeb902edc0f8733970129f1ead3166c526d12f",
+        "svg": {
+          "path": "docs/uml/usecases/domain_05.svg",
+          "bytes": 4700,
+          "sha256": "7f1c5c9475babaa2971ec892668855c6eca0ef32de01aa081dc951733bede9df",
+          "width": "609px",
+          "height": "343px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_05.png",
+          "bytes": 27458,
+          "sha256": "b0f71de7b4d7a6edb117481404dc008402da3daf024a8365f39affcd040c8510",
+          "width": 608,
+          "height": 342
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_06.puml",
+        "source_sha256": "5e1a516f5d9fea78f8b8e41a9fa4fcc37c49a5e4b25c2124849d92679892626e",
+        "svg": {
+          "path": "docs/uml/usecases/domain_06.svg",
+          "bytes": 8472,
+          "sha256": "05c2d122be0264c4e6fcf6106ba083236ed356208ff552d08d56c09710be18d3",
+          "width": "648px",
+          "height": "653px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_06.png",
+          "bytes": 53767,
+          "sha256": "d450271e801b2e13d275874c147d5ebd994aded2ad48ef8d69cddb96382519b1",
+          "width": 647,
+          "height": 652
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_07.puml",
+        "source_sha256": "513f83300002a72e82bbbb3f642db87dfb44a6be643963a6017fdedcd27f776a",
+        "svg": {
+          "path": "docs/uml/usecases/domain_07.svg",
+          "bytes": 12861,
+          "sha256": "37e1d04b99694467d45a50ce4088c81918c363c897c4ec46e479d41101afd9ed",
+          "width": "689px",
+          "height": "897px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_07.png",
+          "bytes": 77181,
+          "sha256": "aade206ae40f4e5274aa1dbe69995bf92934ca15647014293fc96a3835464764",
+          "width": 688,
+          "height": 896
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_08.puml",
+        "source_sha256": "56a8adc0f5787d57a4bb9d8ae91bb8227362f904552fd3a23ad12e2d1cf997d6",
+        "svg": {
+          "path": "docs/uml/usecases/domain_08.svg",
+          "bytes": 8003,
+          "sha256": "ddd555d5dea37a715e60b9e2f9a79071e93cac8c2cec3e5426418ada6f797bcc",
+          "width": "555px",
+          "height": "618px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_08.png",
+          "bytes": 47753,
+          "sha256": "014704b3fc867a02b5f428fc22d3b63a22217e3441e6452d6e619a52132b5023",
+          "width": 554,
+          "height": 617
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_09.puml",
+        "source_sha256": "81aeaf59a66da34f213385b5aca1fda5266de6b567e5deddb230436c0f22dc1d",
+        "svg": {
+          "path": "docs/uml/usecases/domain_09.svg",
+          "bytes": 4167,
+          "sha256": "28374f8475ffecf7d13703e437a9742bbcde8a8d293a934e9b759f88b053b613",
+          "width": "548px",
+          "height": "343px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_09.png",
+          "bytes": 25798,
+          "sha256": "69d432258c57e1ac4d33649d301585b1b45982a6040a1259a4272b2ebb77504f",
+          "width": 547,
+          "height": 342
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_10.puml",
+        "source_sha256": "b900042094f5b9604b469c19cdff312ef662732b9f6967be5f304c8beb9f038f",
+        "svg": {
+          "path": "docs/uml/usecases/domain_10.svg",
+          "bytes": 9123,
+          "sha256": "8ff01892286f38f8e74d75f329dd5bcceb421e1822f469ab36c82b012c8a9af8",
+          "width": "699px",
+          "height": "641px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_10.png",
+          "bytes": 56202,
+          "sha256": "a0820583c2925a9a036c7a899720685db33c06ca87c86dfbf1bf48ec37dde8f9",
+          "width": 698,
+          "height": 640
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_11.puml",
+        "source_sha256": "59c5a3c2ec07e6506a65ef54e150e317d505a232b808b6790f093722eb57e3a4",
+        "svg": {
+          "path": "docs/uml/usecases/domain_11.svg",
+          "bytes": 5504,
+          "sha256": "92ba368d40ee8f6c0cd09a3d01db93d70224be1d939a9df5148dcc81052601fc",
+          "width": "584px",
+          "height": "432px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_11.png",
+          "bytes": 34112,
+          "sha256": "2e46faab571daefd2606799ac161dc6def72b7a77058309b6ca2cc9921b131a1",
+          "width": 583,
+          "height": 431
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_12.puml",
+        "source_sha256": "0488d0e59debf267ced14a5ca566996940015b14cd4e9351bc704be936065196",
+        "svg": {
+          "path": "docs/uml/usecases/domain_12.svg",
+          "bytes": 4708,
+          "sha256": "dc04cff4622adfaa264c694aa60161e7bb65cebdc817dc9f9b77484267fff0f1",
+          "width": "570px",
+          "height": "319px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_12.png",
+          "bytes": 24128,
+          "sha256": "f49b0c32e1a73005d2c7b64b047a5cbe213615d99ecafbe86b329767536e8485",
+          "width": 569,
+          "height": 318
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_13.puml",
+        "source_sha256": "f6ed8c9c1448bcf5daa84317db72b220783986c1c744d4f58ae2f181a2fcc9b6",
+        "svg": {
+          "path": "docs/uml/usecases/domain_13.svg",
+          "bytes": 4611,
+          "sha256": "09808123e878226cda14cc07eebb675ad6517695ed8dbeb975f9ccf44d899fdf",
+          "width": "587px",
+          "height": "333px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_13.png",
+          "bytes": 27828,
+          "sha256": "5d9384e3acab8cff0d99b8c0cd35fb7ee297471246d00810e1095e8c1df8a8bc",
+          "width": 586,
+          "height": 332
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_14.puml",
+        "source_sha256": "1bcff2e4c71c7abd5917dc3c3d0b5f36f3116b0bd7eb48879a06b0b5b43e7e7d",
+        "svg": {
+          "path": "docs/uml/usecases/domain_14.svg",
+          "bytes": 6098,
+          "sha256": "dbe596ab483acfa7a1440c1772fb8603919c2edfe4dd7acebf12c84ee5a8a880",
+          "width": "646px",
+          "height": "525px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_14.png",
+          "bytes": 42994,
+          "sha256": "7a6fcf85c17b136e8258dbb2652f89cde5ee3d48a332d58b2ee46a1b4460fdc0",
+          "width": 645,
+          "height": 524
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_15.puml",
+        "source_sha256": "9f5029b9428063ee2d8a371e0834e548943b715daabeda843bb76664224dd776",
+        "svg": {
+          "path": "docs/uml/usecases/domain_15.svg",
+          "bytes": 6168,
+          "sha256": "71e9986f05d3f77f5d2e230a4ca10e817b6239a6431c7a2f3d9604532060f34a",
+          "width": "654px",
+          "height": "549px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_15.png",
+          "bytes": 45059,
+          "sha256": "a0d8a13cc32ee3f77f0457c27e4a806bce6f422459f20b7d4e82942db42c7d26",
+          "width": 653,
+          "height": 548
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_16.puml",
+        "source_sha256": "cb0c019865540a666cd4b7d35af21ecb9c2991d7a90369ae754b522277fbfb50",
+        "svg": {
+          "path": "docs/uml/usecases/domain_16.svg",
+          "bytes": 4336,
+          "sha256": "2774872970861a3a6cd7e3455135eef8999eccf7e1093d2133ace113dd8bca55",
+          "width": "692px",
+          "height": "345px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_16.png",
+          "bytes": 29683,
+          "sha256": "096b10bdb7a81febc17b8c72798cb09418535f0a524bbd3ad6d791ccd98e462f",
+          "width": 691,
+          "height": 344
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_17.puml",
+        "source_sha256": "2bd0c6cb7ab2e708f64e7a3d1f78ff502ebfc4b28a67c550ef697aa04a4dd741",
+        "svg": {
+          "path": "docs/uml/usecases/domain_17.svg",
+          "bytes": 6111,
+          "sha256": "489728f1a1de5f044df5ec6a99ec437b4a1d967866bcdd0368692f8ed7b88c98",
+          "width": "614px",
+          "height": "521px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_17.png",
+          "bytes": 41331,
+          "sha256": "a38bb835a8710163453981152e3fe9a2e922f96109a8403cc1d7b11e60cb5324",
+          "width": 613,
+          "height": 520
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_18.puml",
+        "source_sha256": "aa44a2258bfb57a132aa09171be649d20e82c20cb9d71383a1e26d90c9399918",
+        "svg": {
+          "path": "docs/uml/usecases/domain_18.svg",
+          "bytes": 3319,
+          "sha256": "acdb0cacc0ca94ecc3454c07b2ca155ad8d7a1a47bce98289b97be1591f22672",
+          "width": "578px",
+          "height": "230px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_18.png",
+          "bytes": 18383,
+          "sha256": "138bc6762ee381fb5e88ea1f8a838f5ea8f0769e6ef2a869df9051c533d6c59a",
+          "width": 577,
+          "height": 229
+        }
+      },
+      {
+        "source": "docs/uml/usecases/domain_19.puml",
+        "source_sha256": "1b1a81f692afa1ebc4db631de05068433db6cb98f09ba770502adc5f58bc91ee",
+        "svg": {
+          "path": "docs/uml/usecases/domain_19.svg",
+          "bytes": 3320,
+          "sha256": "9750830d1f6f4d9777e2cfdd05ff8dc0063e95a807e73e6db927db01710fa742",
+          "width": "600px",
+          "height": "234px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/domain_19.png",
+          "bytes": 18790,
+          "sha256": "6ff745c30ff3adbdded36a49b5a5f4783a4118abc94112b8b670d1d1e3b459fc",
+          "width": 599,
+          "height": 233
+        }
+      },
+      {
+        "source": "docs/uml/usecases/overview.puml",
+        "source_sha256": "0e4bacda44a75ff9bfa3199a7f5368c0f9facd6095a0d00744c58edd01c9e5f8",
+        "svg": {
+          "path": "docs/uml/usecases/overview.svg",
+          "bytes": 17905,
+          "sha256": "1abdaed414efb6bc765edb19f34bca866703e2cbacf3fb999c1da7edbcfbd9c4",
+          "width": "487px",
+          "height": "1605px"
+        },
+        "png": {
+          "path": "docs/uml/usecases/overview.png",
+          "bytes": 123388,
+          "sha256": "8b0c1bea06e8cb8f58e9efb220f0dadbc513c6c87ee4f4647808d2662d4c3c1c",
+          "width": 486,
+          "height": 1604
+        }
+      }
+    ]
+  },
+  "preserved_artifacts": {
+    "checked": 449,
+    "changed": []
+  },
+  "limitations": [
+    "No new runtime/AI quality/E2E acceptance or statistical experiment was run.",
+    "Diagram rendering does not prove every modeled branch semantically matches all possible runtime behavior.",
+    "Schema metadata comparison is not a check of deployed database contents or migration application.",
+    "Markdown link audit checks local target files, not all headings, external URLs or links embedded in Word/PDF snapshots.",
+    "Historical references absent before cleanup are identified in link_relocations.json, not recreated as evidence."
+  ],
+  "orm_comparison": {
+    "tables": 78,
+    "columns": 871,
+    "fk_constraints": 139,
+    "missing_tables": [],
+    "added_tables": [],
+    "column_and_unique_differences": [],
+    "missing_fk_constraints": [],
+    "added_fk_constraints": [],
+    "scope": "Read-only SQLAlchemy metadata, not database rows or migration state"
+  },
+  "visual_review": {
+    "scope": "Representative PNG visual review; all 67 SVG/PNG outputs separately checked structurally",
+    "files": [
+      {
+        "path": "docs/uml/design/sequence_agent_team.png",
+        "result": "Readable sequence with task claim, independent loop, incremental results and final publication"
+      },
+      {
+        "path": "docs/uml/usecases/domain_15.png",
+        "result": "Readable group actor/use cases UC-059 through UC-062"
+      },
+      {
+        "path": "docs/uml/erd/domain_11.png",
+        "result": "Owned entities contain columns and referenced entities use key-only grey boxes; large edge set requires zoom"
+      },
+      {
+        "path": "docs/uml/system_architecture.png",
+        "result": "Nonblank full-system map; fit-to-screen text is small, use SVG zoom or focused surface diagrams"
+      }
+    ],
+    "limitations": "Not every diagram visually inspected; rendering and visual readability do not certify runtime or AI correctness"
+  },
+  "runtime_source_provenance": {
+    "reference": "docs/reports/final/architecture_consistency.json",
+    "files_checked": 129,
+    "different_or_missing": []
+  },
+  "incremental_render_2026_11_27": {
+    "reviewed_at_utc": "2026-11-26T21:06:49.014668+00:00",
+    "scope": "Five current diagram sources rendered locally to SVG and PNG; previous full audit remains a dated snapshot.",
+    "files": [
+      {
+        "source": "docs/uml/06_chat_full_flow.puml",
+        "source_sha256": "a39f41147ddb4a65f8e07d242b79d5dbf0948f2a3cea359f321114ae296b6a49",
+        "svg": {
+          "path": "docs/uml/chat_full_flow.svg",
+          "bytes": 752832,
+          "sha256": "655221b635aa5d8137a7075644e6884edb914dd8524232e8c61d0a14b4ceac61",
+          "width": "1916.8358px",
+          "height": "3800.0584px"
+        },
+        "png": {
+          "path": "docs/uml/chat_full_flow.png",
+          "bytes": 430386,
+          "sha256": "f58364089b90faa722a8a0bb59a5a87497fa34fa811653c27a56356729114b1d",
+          "width": 1916,
+          "height": 3799
+        }
+      },
+      {
+        "source": "docs/uml/07_agent_full_flow.puml",
+        "source_sha256": "5b9821408246d12adbc048c04df14b5dbbd8da584eb273a3fee88b40042e376d",
+        "svg": {
+          "path": "docs/uml/agent_full_flow.svg",
+          "bytes": 302310,
+          "sha256": "619f3ad232fb89fac728208481d66a875c9d63537c870e2e175f29858a0e3fc8",
+          "width": "3800.0296px",
+          "height": "3698.9385px"
+        },
+        "png": {
+          "path": "docs/uml/agent_full_flow.png",
+          "bytes": 544586,
+          "sha256": "14abcb6c69dd8cb238026feb69c0ffc4c876ede5730c84ac83bee3273f92be20",
+          "width": 3800,
+          "height": 3698
+        }
+      },
+      {
+        "source": "docs/uml/surfaces/02_personal_agent_architecture.puml",
+        "source_sha256": "8eec0ab1c54225d76ca7884577953987b8ecdbead61a99e3a7455645755dea2c",
+        "svg": {
+          "path": "docs/uml/surfaces/personal_agent_architecture.svg",
+          "bytes": 55774,
+          "sha256": "02aef336cd2d51036c72846272ebef283f0d0ecdb3722efb32b464eb4d774ca5",
+          "width": "5189px",
+          "height": "1859px"
+        },
+        "png": {
+          "path": "docs/uml/surfaces/personal_agent_architecture.png",
+          "bytes": 382063,
+          "sha256": "e0d6524604f35a017930499db23a8d8d8a0982a6f53997f5f199c85fcf39d132",
+          "width": 4096,
+          "height": 1858
+        }
+      },
+      {
+        "source": "docs/uml/surfaces/03_agent_team_architecture.puml",
+        "source_sha256": "76a05888b5cc16ab635c775036f125359ef346010dcadf2ce4415662a1a531fc",
+        "svg": {
+          "path": "docs/uml/surfaces/agent_team_architecture.svg",
+          "bytes": 66298,
+          "sha256": "89c0e45add538841612fb479773b62ce40b17b6b5a812343253b3c5cd2ec4439",
+          "width": "2159px",
+          "height": "3420px"
+        },
+        "png": {
+          "path": "docs/uml/surfaces/agent_team_architecture.png",
+          "bytes": 521400,
+          "sha256": "171f541f6f3dcb01025f9e23d2d041e647d9f8092d885d9e443aa21865c7911c",
+          "width": 2158,
+          "height": 3419
+        }
+      },
+      {
+        "source": "docs/uml/design/sequence_agent_team.puml",
+        "source_sha256": "003b4aaac1518de1d0d6994d09e972bb06a8195e853bd114d343fa8862d59c08",
+        "svg": {
+          "path": "docs/uml/design/sequence_agent_team.svg",
+          "bytes": 22800,
+          "sha256": "66cb3f1f69a488e80e821cfc68988f67bd9121cd778bfcf5acbb75cf32dd142f",
+          "width": "1875px",
+          "height": "1199px"
+        },
+        "png": {
+          "path": "docs/uml/design/sequence_agent_team.png",
+          "bytes": 129869,
+          "sha256": "7770efb90f0b4d4b872091790790ac7c705067f005e8d404fcfddaf6577135ff",
+          "width": 1874,
+          "height": 1198
+        }
+      }
+    ],
+    "visual_review": {
+      "path": "docs/uml/design/sequence_agent_team.png",
+      "result": "Readable task claims, independent loops, optional waiting, deferred errors and final publication."
+    },
+    "limitations": "Rendering and fixture regressions do not certify live Team answer quality. Frozen report figures are not regenerated here."
+  }
+}

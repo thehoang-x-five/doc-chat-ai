@@ -1,0 +1,33 @@
+@startuml deployment
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam shadowing false
+top to bottom direction
+skinparam legendFontSize 19
+actor "Trình duyệt" as U
+node "Docker host / rag-network" {
+  node "Frontend :5173 -> :80\nReact bundle / Nginx" as FE
+  node "Backend :8000\nFastAPI" as API
+  node "6 worker Celery\nOCR, index, enrichment\nStudy, Memori, agentic" as W
+  database "PostgreSQL 16 / pgvector\nMinIO / Neo4j" as DATA
+  queue "Redis cache\nRedis broker riêng + AOF" as Q
+}
+cloud "AI / OAuth / SMTP / TTS" as EXT
+U --> FE : HTTP
+U --> API : REST/SSE
+API --> DATA
+API --> Q
+W --> DATA
+W --> Q
+API --> EXT
+W --> EXT
+FE -[hidden]down-> API
+API -[hidden]down-> W
+legend bottom
+Compose một host, không phải topology HA.
+Frontend build bằng Dockerfile.production và Nginx.
+Backend còn source mount và dev default.
+Cache không phải nguồn chuẩn; không công khai secret.
+endlegend
+@enduml

@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:Nạp models, keys và accounts theo user/grant;
+:API key: chuẩn hóa, dedup, mã hóa\nGhi atomic có lock; probe không ghi đè key đã đổi;
+:CloudCode OAuth: state một lần, subject thật\nProject/catalog/quota và quyền chia sẻ rõ ràng;
+:Refresh/revoke có lock và kiểm grant\nKhông cho token cũ ghi ngược hoặc lộ secret;
+:Catalog giữ display/upstream ID và alias\nBỏ model retired; alias không tạo quota pool mới;
+:Auth/listing không chứng minh gọi sinh được\nOutcome generation có TTL theo credential;
+:UI tách sẵn sàng, chưa cấu hình, giới hạn\nKhông khả dụng và chưa xác minh;
+:Invalidate và bỏ response stale\nRefresh lỗi một phần không báo toàn bộ đạt;
+stop
+legend bottom
+Email trùng không đủ để chia sẻ tài khoản AI.
+Quota chưa đo không giả 100%; refresh catalog không gọi sinh mọi model.
+endlegend
+@enduml

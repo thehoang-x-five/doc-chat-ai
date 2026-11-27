@@ -1,0 +1,24 @@
+{
+  "schema": "experiment-capacity-preflight:v1",
+  "started_at": "2026-11-26T17:39:40.527262+00:00",
+  "pinned_model": "gemini-3.8-flash-high",
+  "generation_calls": 0,
+  "no_model_fallback": true,
+  "budget": {
+    "AGENTIC_MAX_STEPS": 8,
+    "AGENTIC_MAX_TOOL_CALLS": 8,
+    "AGENTIC_MAX_INPUT_TOKENS": 32000,
+    "AGENTIC_MAX_OUTPUT_TOKENS": 10000,
+    "AGENTIC_TIMEOUT_SECONDS": 240.0
+  },
+  "active_workspace_runs": 0,
+  "models": [],
+  "cloudcode_accounts": [],
+  "smoke": {
+    "success": false,
+    "not_started": true,
+    "reason": "pinned_model_not_available",
+    "model_capacity": null
+  },
+  "finished_at": "2026-11-26T17:39:42.670233+00:00"
+}

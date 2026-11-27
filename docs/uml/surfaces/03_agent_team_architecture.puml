@@ -1,6 +1,6 @@
 @startuml agent_team_architecture
 !theme plain
-title TheDocAI - Kiến trúc nhóm Agent\nshared-task-team:v2 + team-task-store:v1 + actor-wait:v1 | 24/11/2026
+title TheDocAI - Kiến trúc nhóm Agent\nshared-task-team:v2 + team-task-store:v1 | reviewed 26/11/2026
 top to bottom direction
 skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 13
@@ -26,7 +26,8 @@ package "2. Điều phối và chia việc" as L2 #E8F5ED {
   component "Trưởng nhóm: AgentActor\nModel + loop + grants riêng\ncreate_tasks: mục tiêu, expected_output\ndepends_on, assignee hoặc để claim tự động" as Lead
   component "TeamScheduler\nValidate keys/DAG/quota, server task UUID\nQueue, dependency-ready dispatch\nClaim độc quyền mỗi thành viên rảnh\nFIRST_COMPLETED, không chờ hết một đợt" as Scheduler
   component "Task board / next_results\nqueued -> running -> completed\nfailed / blocked / deferred / waiting_human\nwait_for_tasks trả kết quả mới đến\nMở task phụ thuộc sau kết quả hợp lệ" as Board
-  component "Team budget leases\nTổng 32.000 input token / root\nChung output/steps/tools/time/cost\nLease không chồng lấn, giữ phần lead chốt\nTop-up chỉ từ phần chưa reserve" as Budget
+  component "Team budget leases\nMặc định 64.000 input token / root\nChung output/steps/tools/time/cost\nLease không chồng lấn, giữ phần lead chốt\nTop-up chỉ từ phần chưa reserve" as Budget
+  component "actor_recovery / action_journal\nLưu lead + worker checkpoints, SQL board\nCompleted task/result không chạy lại\nOwner xác nhận mới requeue task đọc đủ điều kiện\nWrite unknown không replay; cùng root budget\nLead chờ task phục hồi trước model action tiếp" as Recovery
   component "ActorWait / Celery continuation\nChỉ lead quiescent, mọi task đã completed\nReply có quyền/revision/nonce/TTL/hash\nRestore lead + completed board/context\nKhông replay worker, giữ usage/budget" as Wait
 }
 package "3. Thành viên làm việc độc lập, có thể đồng thời" as L3 #FFF5E5 {
@@ -59,6 +60,9 @@ UI -right-> API
 API -[hidden]right-> Panel
 API -down-> Root
 Root -right-> Lead
+Root --> Recovery : bounded private checkpoint
+Recovery --> Wait : owner explicit resume
+Recovery --> TaskStore : preserve results / fenced new read attempt
 Lead -right-> Scheduler : create_tasks
 Lead --> Wait : clarification / Study approval checkpoint
 UI --> Wait : reply đã commit
@@ -87,6 +91,16 @@ DB -[hidden]right-> Redis
 Redis -[hidden]right-> Storage
 Storage -[hidden]right-> Queue
 legend bottom
+  **Cycle admission and lead barriers**
+  Source tasks reserve initial action + draft + Critic, not just one prompt.
+  Lead synthesis/review has its own reserve; unleased capacity backs bounded top-ups.
+  create_tasks.wait_for_results="all" waits for the plan; true waits for the next result.
+  wait_for_tasks supports "all"; immediate/next defaults remain compatible.
+  FIRST_COMPLETED still releases dependency-ready tasks while the lead waits.
+  Worker human questions return control; Stop/deadline/revoke fence the queue.
+  Workers publish their reviewed task result, without optional general-help calls.
+  Blocked absence paraphrases may become exact cited quotes only after fresh review.
+  This does not waive citation/absence gates or increase the root budget.
   **Điều phối**
   Số worker theo task độc lập, thành viên rảnh, quota và budget;
   không cố định hai, cũng không bật tất cả mỗi lượt.
@@ -108,18 +122,30 @@ legend bottom
   private histories/tool arguments không tự chia sẻ.
   Mỗi actor giữ context riêng qua các task trong cùng root.
   Peer message/memory/pin không thay nguồn bằng chứng.
+  team_reuse nạp tối đa3 public exchanges/5 nguồn/4200 ký tự đã chọn trong history.
+  Chỉ canonical chunks đã được public citation, đúng root/child/outbox/member và current ACL/version/hash.
+  Nguồn cũ không hợp lệ: bỏ nguyên exchange, không chặn yêu cầu mới hoặc cấp quyền ngầm.
+  Sau khi nạp: revalidate theo visible evidence của actor và dưới root publication lock.
+  Source IDs/indices được ánh xạ cho lượt mới; mọi claim vẫn qua review mới.
+  Không tái sử dụng verdict cũ hay xem peer prose là evidence; không cấp nguồn root cho worker thiếu quyền.
   **Vòng đời**
-  Request-scoped, không có teammate chạy nền xuyên lượt hay auto process recovery.
+  Active execution request-scoped; process loss có checkpoint private, không auto resume.
   Lead chờ khi mọi task đã xong: actor-wait:v1 lưu checkpoint và đóng request;
   reply -> worker tiếp tục cùng lead, giữ task/result/context và budget còn lại.
   Lead có grant Study có thể request_approval trước tool; decision khóa payload/model/sources.
   Duyệt tiếp tục đúng lead; từ chối chặn tool cả root, không né qua teammate.
-  TTL approval theo config, không đổi quyền/32k; task/peer đang dở vẫn không resume.
+  TTL approval theo config, không đổi quyền/root budget; recovery chỉ sau owner xác nhận.
+  Task đọc đủ điều kiện có attempt mới, giữ result đã commit; unknown writes không replay.
   Nhánh mới đóng wait chưa claim, không tác động lượt mới hoặc replay worker.
   Stop/fail/expiry/supersede bỏ checkpoint riêng, projection nguyên tử với root/outbox.
   Human wait còn peer/task dở hoặc budget pause: task deferred, fallback lượt mới.
   Stop/revoke/disconnect: cancel + await, không công bố kết quả muộn.
   Task lỗi chỉ block nhánh phụ thuộc; không ghi completed nếu chưa có kết quả.
+  Kiểm chứng hết ngân sách -> deferred; bộ kiểm chứng lỗi -> failed.
+  create_tasks.wait_for_results=true: runtime chờ kết quả đầu tiên, không gọi model chỉ để chờ.
+  False giữ quyền hành động/hỏi lại ngay; mặc định tương thích là false.
+  Bảng nhiệm vụ trong inbox không lặp lại trong lịch sử action result.
+  Top-up input chuyển cả cost dự toán tương ứng, giữ reserve cho lead ở cả hai chiều.
   Task/attempt lưu PostgreSQL riêng cho root mới; JSON/public journal vẫn tương thích.
   Một task chỉ có một active attempt. Dependency cần public result outbox đã lưu,
   không chỉ activity completed. Lease hết hạn chặn model/tool/publication.
@@ -137,7 +163,8 @@ legend bottom
   Admin-only summary/trace/ack + Settings; cảnh báo error-rate/p95 nội bộ.
   Retention telemetry có audit; dropped/stale/unclosed không được xem là success.
   Export best-effort, không log nội dung và không replay AI; legacy coverage còn mở.
-  Task/attempt SQL và quiescent clarification resume đã có; full recovery còn mở.
+  Task/attempt SQL và explicit checkpoint recovery đã có source25/11.
+  Không nhận exactly-once external effects hoặc nghiệm thu live-provider từ test doubles.
   public-run:v1 tách request terminal khỏi answer/input-needed/budget handoff.
   Question của peer không tự là root wait; chỉ checkpoint đủ điều kiện cho actor_reply.
   Fail-closed risky tools giữ quyền riêng; offline quality gate không thay benchmark nhóm thật.

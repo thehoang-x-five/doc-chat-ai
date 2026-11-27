@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+start
+:Chốt user, membership, entity và loại bộ nhớ\nKhông dùng creator hội thoại làm scope cá nhân;
+:Recall: bundle cache hoặc recent/facts/graph\nNhánh đồng thời dùng DB session riêng;
+:Trim context; summary nạp riêng\nKhông biến memory thành citation học liệu;
+:Ghi: Chat thành công có tín hiệu bền\nQueue extraction theo người gửi, lock + hash cửa sổ;
+:Lưu pending; chưa recall hay tạo graph;
+:Chấp thuận: tạo fact, xóa pending atomic\nTừ chối: không đưa vào chỉ mục;
+:Sau commit mới enrichment\nEmbedding, triple validator và fact-graph links;
+:Sửa/xóa làm mới cache đúng chủ thể\nXóa edge chỉ khi hết liên kết bằng chứng;
+stop
+legend bottom
+Recent, summary, approved facts và graph là bốn lớp.
+Notebook và bộ nhớ Agent/nhóm không tự nhập vào Memori cá nhân.
+endlegend
+@enduml

@@ -1,0 +1,19 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam shadowing false
+left to right direction
+title Tương thích legacy
+actor "Người dùng có quyền" as U
+rectangle "TheDocAI" {
+  usecase "UC-053\nKiểm kê OAuth CloudCode legacy" as UC_053
+  usecase "UC-054\nKiểm kê RAG compatibility chưa\nhoàn thiện" as UC_054
+}
+U -- UC_053
+U -- UC_054
+legend bottom
+Đường nối là tham gia ca sử dụng; quyền cụ thể xem đặc tả.
+API tương thích không đồng nghĩa có chức năng trên giao diện.
+endlegend
+@enduml

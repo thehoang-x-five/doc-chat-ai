@@ -1,0 +1,48 @@
+@startuml
+!theme plain
+title Danh tính và quyền workspace
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "users" as users #EAF3F8 {
+  id : UUID [PK]
+  created_by : UUID [FK] ?
+  email : str [UQ]
+  password_hash : str
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "refresh_tokens" as refresh_tokens #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  token_hash : str
+  expires_at : DATETIME
+  .. thuộc tính chi tiết bên dưới ..
+}
+entity "notifications" as notifications #EAF3F8 {
+  id : UUID [PK]
+  recipient_user_id : UUID [FK]
+  sender_user_id : UUID [FK] ?
+  title : str
+  message : TEXT
+  .. thuộc tính chi tiết bên dưới ..
+}
+users ||--o{ notifications : recipient_user_id
+users |o--o{ notifications : sender_user_id
+users ||--o{ refresh_tokens : user_id
+users |o--o{ users : created_by
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem từ điển dữ liệu của miền.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

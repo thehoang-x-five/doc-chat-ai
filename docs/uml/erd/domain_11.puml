@@ -1,0 +1,105 @@
+@startuml domain_11
+!theme plain
+scale max 3800*3800
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+title TheDocAI - Data domain 11
+hide circle
+entity "agent_definitions" as agent_definitions #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  name : VARCHAR(100)
+  description : VARCHAR(1000)
+  icon : VARCHAR(30)
+  appearance_json : JSONB
+  status : VARCHAR(20)
+  current_revision : INTEGER
+  config_json : JSONB
+  cloned_from_id : UUID ?
+  cloned_from_revision : INTEGER ?
+  deleted_at : DATETIME ?
+  created_at : DATETIME
+  updated_at : DATETIME
+}
+entity "agent_config_revisions" as agent_config_revisions #EAF3F8 {
+  id : UUID [PK]
+  agent_id : UUID [FK]
+  workspace_id : UUID [FK]
+  revision : INTEGER
+  snapshot_json : JSONB
+  created_by : UUID [FK] ?
+  created_at : DATETIME
+}
+entity "conversation_agent_memberships" as conversation_agent_memberships #EAF3F8 {
+  id : UUID [PK]
+  conversation_id : UUID [FK]
+  agent_id : UUID [FK]
+  workspace_id : UUID [FK]
+  status : VARCHAR(20)
+  version : INTEGER
+  added_by : UUID [FK] ?
+  added_at : DATETIME
+  updated_at : DATETIME
+}
+entity "conversation_agent_groups" as conversation_agent_groups #EAF3F8 {
+  conversation_id : UUID [PK,FK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  revision : INTEGER
+  config_json : JSONB
+  updated_at : DATETIME
+}
+entity "agent_skills" as agent_skills #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  revision : INTEGER
+  markdown : TEXT
+  deleted_at : DATETIME ?
+  updated_at : DATETIME
+}
+entity "agent_memory_entries" as agent_memory_entries #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  owner_id : UUID [FK]
+  agent_id : UUID [FK] ?
+  conversation_id : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "conversations" as conversations #F3F4F6 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "users" as users #F3F4F6 {
+  id : UUID [PK]
+  created_by : UUID [FK] ?
+  .. detail: schema_dictionary.md ..
+}
+entity "workspaces" as workspaces #F3F4F6 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  .. detail: schema_dictionary.md ..
+}
+agent_definitions ||--o{ agent_config_revisions : "agent_id,workspace_id -> id,workspace_id / CASCADE"
+users |o--o{ agent_config_revisions : "created_by -> id / SET NULL"
+users ||--o{ agent_definitions : "owner_id -> id / CASCADE"
+workspaces ||--o{ agent_definitions : "workspace_id -> id / CASCADE"
+agent_definitions |o--o{ agent_memory_entries : "agent_id,workspace_id -> id,workspace_id / CASCADE"
+users ||--o{ agent_skills : "owner_id -> id / CASCADE"
+workspaces ||--o{ agent_skills : "workspace_id -> id / CASCADE"
+conversations ||--o{ conversation_agent_groups : "conversation_id,workspace_id -> id,workspace_id / CASCADE"
+users ||--o{ conversation_agent_groups : "owner_id -> id / CASCADE"
+users |o--o{ conversation_agent_memberships : "added_by -> id / SET NULL"
+agent_definitions ||--o{ conversation_agent_memberships : "agent_id,workspace_id -> id,workspace_id / CASCADE"
+conversations ||--o{ conversation_agent_memberships : "conversation_id,workspace_id -> id,workspace_id / CASCADE"
+legend bottom
+PK: primary key | FK: foreign key | UQ: unique column | ?: nullable
+Composite FK columns stay one constraint. Cross-domain entities are grey.
+JSON/ARRAY IDs are not invented SQL relationships.
+endlegend
+@enduml
