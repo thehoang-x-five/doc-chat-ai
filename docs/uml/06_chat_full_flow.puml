@@ -26,6 +26,11 @@ note right
   Stop awaits server ACK. Per-request buffers cannot mix room output.
   useChatRunControl reads snapshots + bounded GET event cursor pages.
   Reconnect never submits POST, resumes a model or replays a tool.
+  Foreground discovery: idle 5s, active 2s; no background polling.
+  Public request_source distinguishes new_message/edit_reprocess/unknown.
+  Only the latest committed unanswered new request may acquire a run bubble.
+  Committed agent_message peers render as they arrive, deduplicated by ID.
+  Saved root replaces its preview by run ID; Edit/unknown fails closed.
   Diagram/source review is distinct from live-model acceptance.
 end note
 :Native document-file:v1: MD/TXT/CSV/JSON/DOCX/XLSX/PDF/PPTX;

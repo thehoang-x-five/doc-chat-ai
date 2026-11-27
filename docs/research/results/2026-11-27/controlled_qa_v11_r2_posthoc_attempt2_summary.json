@@ -1,0 +1,5031 @@
+{
+  "schema": "controlled-qa-posthoc-attempt2-summary:v1",
+  "kind": "separate-posthoc-recovery-not-first-pass",
+  "at_utc": "2026-11-27T09:37:28.006666+00:00",
+  "recovery_plan_sha256": "b6c6ab18c12f20082f2b453df19b3d7b5c0edc89e561e65d482e93d8d7f0eeed",
+  "original_plan_sha256": "8539ee565d160c871c0b3e8fa2b6c3d02b2dfb7927e2051a52250cf37efa29ee",
+  "model": "gemini-3.8-flash-low",
+  "selected_keys": 186,
+  "collection_complete": true,
+  "cumulative_keys": 980,
+  "first_pass": {
+    "outcome_counts": {
+      "answered": 447,
+      "abstained": 347,
+      "transport_error": 161,
+      "protocol_error": 25
+    },
+    "metrics": [
+      {
+        "configuration": "B0",
+        "operational_em_percent": 18.571428571428573,
+        "operational_f1_percent": 24.871428571428574,
+        "validated_finals": 117,
+        "refused": 48,
+        "budget_errors": 0,
+        "transport_errors": 23,
+        "protocol_errors": 0,
+        "canonical_accuracy_available": false,
+        "known_input_tokens": 45974,
+        "known_output_tokens": 7821,
+        "unknown_provider_usage_calls": 23
+      },
+      {
+        "configuration": "M02",
+        "operational_em_percent": 35.0,
+        "operational_f1_percent": 42.228571428571435,
+        "validated_finals": 121,
+        "refused": 38,
+        "budget_errors": 0,
+        "transport_errors": 19,
+        "protocol_errors": 0,
+        "canonical_accuracy_available": false,
+        "known_input_tokens": 821234,
+        "known_output_tokens": 7270,
+        "unknown_provider_usage_calls": 19
+      },
+      {
+        "configuration": "M03",
+        "operational_em_percent": 20.714285714285715,
+        "operational_f1_percent": 21.4,
+        "validated_finals": 115,
+        "refused": 77,
+        "budget_errors": 0,
+        "transport_errors": 24,
+        "protocol_errors": 1,
+        "canonical_accuracy_available": false,
+        "known_input_tokens": 597568,
+        "known_output_tokens": 8389,
+        "unknown_provider_usage_calls": 108
+      },
+      {
+        "configuration": "M04",
+        "operational_em_percent": 32.857142857142854,
+        "operational_f1_percent": 38.892857142857146,
+        "validated_finals": 113,
+        "refused": 40,
+        "budget_errors": 0,
+        "transport_errors": 22,
+        "protocol_errors": 5,
+        "canonical_accuracy_available": false,
+        "known_input_tokens": 968431,
+        "known_output_tokens": 9233,
+        "unknown_provider_usage_calls": 102
+      },
+      {
+        "configuration": "M05",
+        "operational_em_percent": 27.142857142857142,
+        "operational_f1_percent": 33.48571428571429,
+        "validated_finals": 94,
+        "refused": 28,
+        "budget_errors": 0,
+        "transport_errors": 27,
+        "protocol_errors": 19,
+        "canonical_accuracy_available": false,
+        "known_input_tokens": 1223721,
+        "known_output_tokens": 34732,
+        "unknown_provider_usage_calls": 27
+      },
+      {
+        "configuration": "P0",
+        "operational_em_percent": 22.857142857142858,
+        "operational_f1_percent": 27.821428571428577,
+        "validated_finals": 122,
+        "refused": 68,
+        "budget_errors": 0,
+        "transport_errors": 18,
+        "protocol_errors": 0,
+        "canonical_accuracy_available": false,
+        "known_input_tokens": 819594,
+        "known_output_tokens": 14200,
+        "unknown_provider_usage_calls": 18
+      },
+      {
+        "configuration": "P1",
+        "operational_em_percent": 27.142857142857142,
+        "operational_f1_percent": 31.635714285714283,
+        "validated_finals": 112,
+        "refused": 48,
+        "budget_errors": 0,
+        "transport_errors": 28,
+        "protocol_errors": 0,
+        "canonical_accuracy_available": false,
+        "known_input_tokens": 2463176,
+        "known_output_tokens": 112133,
+        "unknown_provider_usage_calls": 28
+      }
+    ],
+    "canonical_benchmark_complete": false,
+    "provider_calls": 2843,
+    "prior_calls": 116
+  },
+  "recovery": {
+    "attempt": 2,
+    "outcome_counts": {
+      "protocol_error": 28,
+      "answered": 15,
+      "abstained": 15,
+      "transport_error": 128
+    },
+    "logical_calls": 295,
+    "sent_generation_http_attempts": 295,
+    "maximum_calls": 852,
+    "metrics": {
+      "B0": {
+        "denominator": 23,
+        "operational_em_percent": 13.043478260869565,
+        "operational_f1_percent": 13.304347826086957,
+        "per_case": {
+          "f45e8147c2d7cd59000bb36574120900": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "696beb3b93732c7364543868f4efca5f": {
+            "list_em": 0.0,
+            "list_f1": 0.06
+          },
+          "53d35beb6a601d4e574b77ffc0382197": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d0b23c154291614b52e73c926598aaee": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "10ea975203f2dafc6c1f532c217b64e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "51681320fc947dc1eac502e8e390a2b4": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "55dc90e2bcf722bb4e071dc0d2a7d483": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d773cd8663f29f3b37171de9f2229574": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "77119073554d2a8cdb5bc6e211a0bdf5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a47742253fc5049ddeeef9f495f7b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d372c501004c3e448b1991f39160e99": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "b5f7770fae31f78a13604474c04dc7c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "57d2f3b4f7f8ebbb7c8f35d730fcceb5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "927297f9499c8887448b8c0f6d35fec8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f8b25e28d3bd7ac17e5ae748deff274b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bdde9feefbf9c4533b9303cbf0260096": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1ad0c10aa88ae1ee3af333e942b146a8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a1e42da526ff18d90cd2eda775fc3be2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "07b2f4699287ff38512d66e98b250014": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8b890ad480a0beb0bf8683defb6e27c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "267790b6206527dbf5d360b6e3eb22c9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "138c6dc638130b7f33d2b35a52c264fd": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "e9fe583ce94693ec158210d74d8c9add": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          }
+        },
+        "outcome_counts": {
+          "transport_error": 18,
+          "answered": 4,
+          "abstained": 1
+        },
+        "validated_finals": 5,
+        "prediction_policy": "Every declared key; validated spans or empty prediction for explicit no-final outcome"
+      },
+      "M02": {
+        "denominator": 19,
+        "operational_em_percent": 5.263157894736842,
+        "operational_f1_percent": 5.263157894736842,
+        "per_case": {
+          "554e4799ddcc9e5a59972f4039f3ebce": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bb4dfe5176aa20b3b24f42c864c6ebb6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a47742253fc5049ddeeef9f495f7b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b5f7770fae31f78a13604474c04dc7c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "57d2f3b4f7f8ebbb7c8f35d730fcceb5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "927297f9499c8887448b8c0f6d35fec8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bdde9feefbf9c4533b9303cbf0260096": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1ad0c10aa88ae1ee3af333e942b146a8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a1e42da526ff18d90cd2eda775fc3be2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "07b2f4699287ff38512d66e98b250014": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8b890ad480a0beb0bf8683defb6e27c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "267790b6206527dbf5d360b6e3eb22c9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9fe583ce94693ec158210d74d8c9add": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "7adcb26fda18602af51a8b9f2061f94f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "696beb3b93732c7364543868f4efca5f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d0b23c154291614b52e73c926598aaee": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "51681320fc947dc1eac502e8e390a2b4": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3bc404c4b8c89da28c5db3fb55821b3c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "55dc90e2bcf722bb4e071dc0d2a7d483": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          }
+        },
+        "outcome_counts": {
+          "transport_error": 16,
+          "answered": 2,
+          "abstained": 1
+        },
+        "validated_finals": 3,
+        "prediction_policy": "Every declared key; validated spans or empty prediction for explicit no-final outcome"
+      },
+      "M03": {
+        "denominator": 25,
+        "operational_em_percent": 4.0,
+        "operational_f1_percent": 6.0,
+        "per_case": {
+          "6d372c501004c3e448b1991f39160e99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "28411052506c4009e3707aefe55fab15": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "74e41eba24bcaeb1212cb23425f1e69e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "696beb3b93732c7364543868f4efca5f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2bb5774a487bbaa3f944e47eb3799a13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "3bc404c4b8c89da28c5db3fb55821b3c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "55dc90e2bcf722bb4e071dc0d2a7d483": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "da6f5d6f93098e7479f18160279711e7": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "70d827f2cc8f49fd80ed8237df83e325": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9475edd08caab8f60fc5f4e14be760b0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "554e4799ddcc9e5a59972f4039f3ebce": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bb4dfe5176aa20b3b24f42c864c6ebb6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a47742253fc5049ddeeef9f495f7b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b5f7770fae31f78a13604474c04dc7c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "927297f9499c8887448b8c0f6d35fec8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b696ae0b57ab0aab06d787cf1b11f8a2": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "53d35beb6a601d4e574b77ffc0382197": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bdde9feefbf9c4533b9303cbf0260096": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1ad0c10aa88ae1ee3af333e942b146a8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a1e42da526ff18d90cd2eda775fc3be2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "07b2f4699287ff38512d66e98b250014": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8b890ad480a0beb0bf8683defb6e27c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "267790b6206527dbf5d360b6e3eb22c9": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "54e4a753600ab1ecc963dd11a5726116": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9fe583ce94693ec158210d74d8c9add": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          }
+        },
+        "outcome_counts": {
+          "protocol_error": 8,
+          "transport_error": 12,
+          "abstained": 3,
+          "answered": 2
+        },
+        "validated_finals": 5,
+        "prediction_policy": "Every declared key; validated spans or empty prediction for explicit no-final outcome"
+      },
+      "M04": {
+        "denominator": 27,
+        "operational_em_percent": 3.7037037037037033,
+        "operational_f1_percent": 3.7037037037037033,
+        "per_case": {
+          "92e230ab26461be5c316b5c75de9b4f6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bb4dfe5176aa20b3b24f42c864c6ebb6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a47742253fc5049ddeeef9f495f7b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b5f7770fae31f78a13604474c04dc7c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "927297f9499c8887448b8c0f6d35fec8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b696ae0b57ab0aab06d787cf1b11f8a2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1b0e84de01dea9748903d8a8f7acb38e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1ad0c10aa88ae1ee3af333e942b146a8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8b890ad480a0beb0bf8683defb6e27c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "54e4a753600ab1ecc963dd11a5726116": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a65c6b8a72a246b745e9cadb7d713972": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2ad8c90e1ff490f1d20592c77ed02242": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "11f0f941600ad6c30e9af93cc9f51712": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "90acd780afb2f818d93001d0bbd39951": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d372c501004c3e448b1991f39160e99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6454b3e68bd7be16cbb48b02be5b41a9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "28411052506c4009e3707aefe55fab15": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "57d2f3b4f7f8ebbb7c8f35d730fcceb5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "696beb3b93732c7364543868f4efca5f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c419868a196d28234b097ab9d2d07af8": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "ae8a6762735ffea4098f1c85481cdb7d": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2bb5774a487bbaa3f944e47eb3799a13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "265976f638d7c9fe83e476b57e9e4c0b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "3bc404c4b8c89da28c5db3fb55821b3c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "55dc90e2bcf722bb4e071dc0d2a7d483": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "70d827f2cc8f49fd80ed8237df83e325": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "77119073554d2a8cdb5bc6e211a0bdf5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          }
+        },
+        "outcome_counts": {
+          "transport_error": 17,
+          "protocol_error": 6,
+          "answered": 2,
+          "abstained": 2
+        },
+        "validated_finals": 4,
+        "prediction_policy": "Every declared key; validated spans or empty prediction for explicit no-final outcome"
+      },
+      "M05": {
+        "denominator": 46,
+        "operational_em_percent": 2.1739130434782608,
+        "operational_f1_percent": 2.1739130434782608,
+        "per_case": {
+          "72d36fc3a4996a9969dc0348167414f1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "7800141292d95a683a3aa9d8c82f70fb": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e1ea8011eba28c574bbd3bb7a2f2a80c": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "6d9ace15d349aec1996c33b62f416541": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9475edd08caab8f60fc5f4e14be760b0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "11f0f941600ad6c30e9af93cc9f51712": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4c160e85504682efed9f34450e00f39a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c88c80704c7b43cdf39d3e8372d4519e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e42d2e5733ffd3fa455b3856ff513b10": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8f175a0cb4fa6ff5d62cb680638c98eb": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2f154508615dc2d34b4d4b7fdced0b0e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d372c501004c3e448b1991f39160e99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "28411052506c4009e3707aefe55fab15": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "85bf17ccb9a38110569a5bcd4238cd44": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "696beb3b93732c7364543868f4efca5f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c419868a196d28234b097ab9d2d07af8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2bb5774a487bbaa3f944e47eb3799a13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "07b2f4699287ff38512d66e98b250014": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "265976f638d7c9fe83e476b57e9e4c0b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9d115431bb3af91b67f8d57b3c8616a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "51681320fc947dc1eac502e8e390a2b4": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "55dc90e2bcf722bb4e071dc0d2a7d483": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "138c6dc638130b7f33d2b35a52c264fd": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c2c039a842369ed877071b5504e7c76a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "70d827f2cc8f49fd80ed8237df83e325": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a633f8c03d5b2c4badfc224dd3885cb2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "45757c3fd9e6621f4caea1d7ec7393ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bc792aaecec89e154fb19e1d597b0b45": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "16a4cfb4ceba26407cdf5690639f0842": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8b8caa13c597e3c0b5656eb1ff1e816f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bb4dfe5176aa20b3b24f42c864c6ebb6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a47742253fc5049ddeeef9f495f7b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "dae4bebd257843db6f24327b806485b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b5f7770fae31f78a13604474c04dc7c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "74e41eba24bcaeb1212cb23425f1e69e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "927297f9499c8887448b8c0f6d35fec8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c44b64a3bfc1dfdc40a996e05d95cba8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1ad0c10aa88ae1ee3af333e942b146a8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b04e2a433069b7b61cc8bb3ec3cf2a99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "54e4a753600ab1ecc963dd11a5726116": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "fd34f323c804b4ad17f5b09ecd6e619c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a65c6b8a72a246b745e9cadb7d713972": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d773cd8663f29f3b37171de9f2229574": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2ad8c90e1ff490f1d20592c77ed02242": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "88c7edebcc8bc095fb48f2f543ee1dfc": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "07109f0009dce97e4553878495449160": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          }
+        },
+        "outcome_counts": {
+          "protocol_error": 14,
+          "answered": 1,
+          "abstained": 2,
+          "transport_error": 29
+        },
+        "validated_finals": 3,
+        "prediction_policy": "Every declared key; validated spans or empty prediction for explicit no-final outcome"
+      },
+      "P0": {
+        "denominator": 18,
+        "operational_em_percent": 0.0,
+        "operational_f1_percent": 0.0,
+        "per_case": {
+          "bb4dfe5176aa20b3b24f42c864c6ebb6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a47742253fc5049ddeeef9f495f7b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "74e41eba24bcaeb1212cb23425f1e69e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "927297f9499c8887448b8c0f6d35fec8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c44b64a3bfc1dfdc40a996e05d95cba8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "54e4a753600ab1ecc963dd11a5726116": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a65c6b8a72a246b745e9cadb7d713972": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "11f0f941600ad6c30e9af93cc9f51712": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4c160e85504682efed9f34450e00f39a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d372c501004c3e448b1991f39160e99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "28411052506c4009e3707aefe55fab15": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "696beb3b93732c7364543868f4efca5f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "36035b63e9ebd5d2599eee5d2176cc39": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2bb5774a487bbaa3f944e47eb3799a13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9d115431bb3af91b67f8d57b3c8616a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "55dc90e2bcf722bb4e071dc0d2a7d483": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "138c6dc638130b7f33d2b35a52c264fd": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "70d827f2cc8f49fd80ed8237df83e325": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          }
+        },
+        "outcome_counts": {
+          "transport_error": 12,
+          "abstained": 6
+        },
+        "validated_finals": 6,
+        "prediction_policy": "Every declared key; validated spans or empty prediction for explicit no-final outcome"
+      },
+      "P1": {
+        "denominator": 28,
+        "operational_em_percent": 10.714285714285714,
+        "operational_f1_percent": 11.892857142857142,
+        "per_case": {
+          "4c160e85504682efed9f34450e00f39a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "dae4bebd257843db6f24327b806485b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d372c501004c3e448b1991f39160e99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "28411052506c4009e3707aefe55fab15": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "696beb3b93732c7364543868f4efca5f": {
+            "list_em": 0.0,
+            "list_f1": 0.33
+          },
+          "fc0dd32f3aec0c348baa5aaae859ea38": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d0b23c154291614b52e73c926598aaee": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "315ff004c10e2adcfe9eef3eb647b1e6": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "36035b63e9ebd5d2599eee5d2176cc39": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c24d916959a91e823faa7a8ce8292bc7": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1ad0c10aa88ae1ee3af333e942b146a8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2bb5774a487bbaa3f944e47eb3799a13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a1e42da526ff18d90cd2eda775fc3be2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b04e2a433069b7b61cc8bb3ec3cf2a99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "3bc404c4b8c89da28c5db3fb55821b3c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "55dc90e2bcf722bb4e071dc0d2a7d483": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2ad8c90e1ff490f1d20592c77ed02242": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "70d827f2cc8f49fd80ed8237df83e325": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "18370f3e29c1ade2a5008d316f243107": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bb4dfe5176aa20b3b24f42c864c6ebb6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a47742253fc5049ddeeef9f495f7b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "74e41eba24bcaeb1212cb23425f1e69e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8af54da208dbf3063ef8b735f1df7ac0": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c44b64a3bfc1dfdc40a996e05d95cba8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9bc595b3e66c665ed68306fea3da7a86": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "54e4a753600ab1ecc963dd11a5726116": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a65c6b8a72a246b745e9cadb7d713972": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "da6f5d6f93098e7479f18160279711e7": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          }
+        },
+        "outcome_counts": {
+          "transport_error": 24,
+          "answered": 4
+        },
+        "validated_finals": 4,
+        "prediction_policy": "Every declared key; validated spans or empty prediction for explicit no-final outcome"
+      }
+    }
+  },
+  "cumulative": {
+    "label": "posthoc attempt2 cumulative980; not original first-pass benchmark",
+    "outcome_counts": {
+      "answered": 462,
+      "abstained": 362,
+      "protocol_error": 28,
+      "transport_error": 128
+    },
+    "metrics": {
+      "B0": {
+        "denominator": 140,
+        "operational_em_percent": 20.714285714285715,
+        "operational_f1_percent": 27.057142857142857,
+        "per_case": {
+          "47800dd3d7edae3069eb4e683d1889ef": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e7d29c89e069c81b687873e30eed5795": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "72d36fc3a4996a9969dc0348167414f1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "84ad98106b1f30ae08208a5403ec1206": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "7173374c77f1c27e397663c455501bba": {
+            "list_em": 0.0,
+            "list_f1": 0.1
+          },
+          "03273a712c685f31454c500f25da663d": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "a2683d2d5cb57888f39f06ed08115ba1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d9ace15d349aec1996c33b62f416541": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9eced682cbd98f4092774f46d88ea73e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4c160e85504682efed9f34450e00f39a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "90acd780afb2f818d93001d0bbd39951": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1250357fe7efc2308c84e0c0b580e2c9": {
+            "list_em": 0.0,
+            "list_f1": 0.07
+          },
+          "bb4dfe5176aa20b3b24f42c864c6ebb6": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "d8a47742253fc5049ddeeef9f495f7b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d372c501004c3e448b1991f39160e99": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "b5f7770fae31f78a13604474c04dc7c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c1eabd2bd3a6406334a84f3ca59a70fc": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2fdbb493f37c99c2b657b3c79f4a739f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "645a861de74604e8025caf759f425748": {
+            "list_em": 0.0,
+            "list_f1": 0.38
+          },
+          "bf3514a183628cde1a88841298686292": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "7bebc14d718c8f98ecb947a9730623d6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "399def880a5320f129c53719cccbd448": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "ae8a6762735ffea4098f1c85481cdb7d": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6557e5999ca79abbeae9335bb38eecf9": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "e3e9397b98515fe59d2256edc92f061b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c44b64a3bfc1dfdc40a996e05d95cba8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9bc595b3e66c665ed68306fea3da7a86": {
+            "list_em": 0.0,
+            "list_f1": 0.25
+          },
+          "07b2f4699287ff38512d66e98b250014": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b28d5efd4c17fb8b96986823543c1fc1": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3ccc67d75736bedf218a70ee326edf86": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3bc404c4b8c89da28c5db3fb55821b3c": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "138c6dc638130b7f33d2b35a52c264fd": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "1d0ffef8b013177ee596c0d7af11dbe8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "552a104da6851088d833f0d340234041": {
+            "list_em": 0.0,
+            "list_f1": 0.36
+          },
+          "70d827f2cc8f49fd80ed8237df83e325": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "bfddbcc17188eb47e9a7958430c3cb8f": {
+            "list_em": 0.0,
+            "list_f1": 0.17
+          },
+          "718ed29373570015b7156bf83ff949bd": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8c382451f4725b39b3872df86a082def": {
+            "list_em": 0.0,
+            "list_f1": 0.4
+          },
+          "a633f8c03d5b2c4badfc224dd3885cb2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1db882f16ee4721cc4c3fe9cf55e07e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a3cc4403fbcb2ea99382815730ddec": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e1ea8011eba28c574bbd3bb7a2f2a80c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "3683bfbecf12a74cd7d6f7da9f8ab17a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e3618148b3f0562f17af2c1e30eae348": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "16a4cfb4ceba26407cdf5690639f0842": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "92e230ab26461be5c316b5c75de9b4f6": {
+            "list_em": 0.0,
+            "list_f1": 0.8
+          },
+          "554e4799ddcc9e5a59972f4039f3ebce": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e42d2e5733ffd3fa455b3856ff513b10": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "2f154508615dc2d34b4d4b7fdced0b0e": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "6454b3e68bd7be16cbb48b02be5b41a9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "85bf17ccb9a38110569a5bcd4238cd44": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4dd88331f1412f92ab23bfb4751086a7": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d80b8425beb0842a27b94e9e1ba9789": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c419868a196d28234b097ab9d2d07af8": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "fc0dd32f3aec0c348baa5aaae859ea38": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f8b25e28d3bd7ac17e5ae748deff274b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "3fda3203bc60ec6179fe03e55f3d0698": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a4d29c91243f23164a57388ce1867602": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "ea9e50cc3a231fae7181852020276b03": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "315ff004c10e2adcfe9eef3eb647b1e6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c24d916959a91e823faa7a8ce8292bc7": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "2bb5774a487bbaa3f944e47eb3799a13": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "8b890ad480a0beb0bf8683defb6e27c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e473acd72a70e5ac6740e71f7a727771": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9d115431bb3af91b67f8d57b3c8616a": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "e829b6735912611c47ee53054102af38": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c2c039a842369ed877071b5504e7c76a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a65c6b8a72a246b745e9cadb7d713972": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "88c7edebcc8bc095fb48f2f543ee1dfc": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "07109f0009dce97e4553878495449160": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "5908d9a3d31a803bc2608e4ad4278e1f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9ad38c7951c48b366a7bc12225d995ec": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8aa8a778a241f71ec3ce64a6a1f4a0ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "36664b6d27bbcbd4bb722f9286cea0bd": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "7800141292d95a683a3aa9d8c82f70fb": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "45757c3fd9e6621f4caea1d7ec7393ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bc792aaecec89e154fb19e1d597b0b45": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9475edd08caab8f60fc5f4e14be760b0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "493ce9b7696dc9a3c048cbbe8930031c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f1514a537ef8b614db48c874f79c421f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "18370f3e29c1ade2a5008d316f243107": {
+            "list_em": 0.0,
+            "list_f1": 0.33
+          },
+          "f45e8147c2d7cd59000bb36574120900": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "7adcb26fda18602af51a8b9f2061f94f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4618495d154418695ae4b619edd802a1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "28411052506c4009e3707aefe55fab15": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "57d2f3b4f7f8ebbb7c8f35d730fcceb5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "89bdad82e1240d09b1c2e954fac8af06": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "7971ed67d4e247ae549368732ff2c8f3": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8af54da208dbf3063ef8b735f1df7ac0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b13aa027cf1c6c34d5e58a06d80d4700": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "53d35beb6a601d4e574b77ffc0382197": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9f99a91dab7f4e40c2323aa0905459cb": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "dd71a45a19c4ff4729a59590e473ff5e": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "113b374349b9e086687eaff26cc425e0": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "36035b63e9ebd5d2599eee5d2176cc39": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1ad0c10aa88ae1ee3af333e942b146a8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a1e42da526ff18d90cd2eda775fc3be2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "267790b6206527dbf5d360b6e3eb22c9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "265976f638d7c9fe83e476b57e9e4c0b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "287040504a31a4770a12ccb07c36eb13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "fd34f323c804b4ad17f5b09ecd6e619c": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "04602cab4252a449b3fe980ec9161725": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d773cd8663f29f3b37171de9f2229574": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "da6f5d6f93098e7479f18160279711e7": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "77119073554d2a8cdb5bc6e211a0bdf5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "ab10cadf36dffc54555f88b60e3bb872": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "edce1cb28fde76052cc42985c680b523": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b8ea5f189700c54c49eb899a1a2f8c52": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "7664500bdee6462bcdd353d855b077ee": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "b5b87ce099c3495d98e01190b0a9fcb2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "584bfd1dcf2966981029170f49f7f21b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "365b34e9cb7444118c99eaef4da43fca": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "11f0f941600ad6c30e9af93cc9f51712": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "39728a1828cd710e4a5c12b7b61b02ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c88c80704c7b43cdf39d3e8372d4519e": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "16f832a8ae461b35dff86a41827b3179": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "8b8caa13c597e3c0b5656eb1ff1e816f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8f175a0cb4fa6ff5d62cb680638c98eb": {
+            "list_em": 0.0,
+            "list_f1": 0.75
+          },
+          "dae4bebd257843db6f24327b806485b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a41f7aca5f4e73407629564421b4fc28": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "74e41eba24bcaeb1212cb23425f1e69e": {
+            "list_em": 0.0,
+            "list_f1": 0.2
+          },
+          "696beb3b93732c7364543868f4efca5f": {
+            "list_em": 0.0,
+            "list_f1": 0.06
+          },
+          "927297f9499c8887448b8c0f6d35fec8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "354a1dc8f2dcd635af7dc9b20d507290": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "b696ae0b57ab0aab06d787cf1b11f8a2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "12cafb62ac24f136c4d5d241e10d9944": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d0b23c154291614b52e73c926598aaee": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1b0e84de01dea9748903d8a8f7acb38e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bdde9feefbf9c4533b9303cbf0260096": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "106ad70b10566792afb55afa2d5394dd": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "111e2c6d6aac95d1ebd632d2e37a70e7": {
+            "list_em": 0.0,
+            "list_f1": 0.33
+          },
+          "b04e2a433069b7b61cc8bb3ec3cf2a99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "10ea975203f2dafc6c1f532c217b64e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "54e4a753600ab1ecc963dd11a5726116": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "51681320fc947dc1eac502e8e390a2b4": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "55dc90e2bcf722bb4e071dc0d2a7d483": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9fe583ce94693ec158210d74d8c9add": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "2ad8c90e1ff490f1d20592c77ed02242": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "dc64d8f4e349a24f318857ee1fafb533": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c5612cab8ef63b14e4ff2a01580d941e": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          }
+        },
+        "outcome_counts": {
+          "answered": 73,
+          "abstained": 49,
+          "transport_error": 18
+        },
+        "validated_finals": 122,
+        "prediction_policy": "Every declared key; validated spans or empty prediction for explicit no-final outcome"
+      },
+      "M02": {
+        "denominator": 140,
+        "operational_em_percent": 35.714285714285715,
+        "operational_f1_percent": 42.94285714285714,
+        "per_case": {
+          "47800dd3d7edae3069eb4e683d1889ef": {
+            "list_em": 0.0,
+            "list_f1": 0.22
+          },
+          "e7d29c89e069c81b687873e30eed5795": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "72d36fc3a4996a9969dc0348167414f1": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "84ad98106b1f30ae08208a5403ec1206": {
+            "list_em": 0.0,
+            "list_f1": 0.33
+          },
+          "7173374c77f1c27e397663c455501bba": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "03273a712c685f31454c500f25da663d": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "a2683d2d5cb57888f39f06ed08115ba1": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "6d9ace15d349aec1996c33b62f416541": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9eced682cbd98f4092774f46d88ea73e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4c160e85504682efed9f34450e00f39a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "90acd780afb2f818d93001d0bbd39951": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "1250357fe7efc2308c84e0c0b580e2c9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bb4dfe5176aa20b3b24f42c864c6ebb6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a47742253fc5049ddeeef9f495f7b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d372c501004c3e448b1991f39160e99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b5f7770fae31f78a13604474c04dc7c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c1eabd2bd3a6406334a84f3ca59a70fc": {
+            "list_em": 0.0,
+            "list_f1": 0.75
+          },
+          "2fdbb493f37c99c2b657b3c79f4a739f": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "645a861de74604e8025caf759f425748": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "bf3514a183628cde1a88841298686292": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "7bebc14d718c8f98ecb947a9730623d6": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "399def880a5320f129c53719cccbd448": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "ae8a6762735ffea4098f1c85481cdb7d": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6557e5999ca79abbeae9335bb38eecf9": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "e3e9397b98515fe59d2256edc92f061b": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c44b64a3bfc1dfdc40a996e05d95cba8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9bc595b3e66c665ed68306fea3da7a86": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "07b2f4699287ff38512d66e98b250014": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b28d5efd4c17fb8b96986823543c1fc1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "3ccc67d75736bedf218a70ee326edf86": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3bc404c4b8c89da28c5db3fb55821b3c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "138c6dc638130b7f33d2b35a52c264fd": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1d0ffef8b013177ee596c0d7af11dbe8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "552a104da6851088d833f0d340234041": {
+            "list_em": 0.0,
+            "list_f1": 0.2
+          },
+          "70d827f2cc8f49fd80ed8237df83e325": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bfddbcc17188eb47e9a7958430c3cb8f": {
+            "list_em": 0.0,
+            "list_f1": 0.44
+          },
+          "718ed29373570015b7156bf83ff949bd": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "8c382451f4725b39b3872df86a082def": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "a633f8c03d5b2c4badfc224dd3885cb2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1db882f16ee4721cc4c3fe9cf55e07e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a3cc4403fbcb2ea99382815730ddec": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e1ea8011eba28c574bbd3bb7a2f2a80c": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3683bfbecf12a74cd7d6f7da9f8ab17a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e3618148b3f0562f17af2c1e30eae348": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "16a4cfb4ceba26407cdf5690639f0842": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "92e230ab26461be5c316b5c75de9b4f6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "554e4799ddcc9e5a59972f4039f3ebce": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e42d2e5733ffd3fa455b3856ff513b10": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "2f154508615dc2d34b4d4b7fdced0b0e": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "6454b3e68bd7be16cbb48b02be5b41a9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "85bf17ccb9a38110569a5bcd4238cd44": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "4dd88331f1412f92ab23bfb4751086a7": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "6d80b8425beb0842a27b94e9e1ba9789": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c419868a196d28234b097ab9d2d07af8": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "fc0dd32f3aec0c348baa5aaae859ea38": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "f8b25e28d3bd7ac17e5ae748deff274b": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3fda3203bc60ec6179fe03e55f3d0698": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "a4d29c91243f23164a57388ce1867602": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "ea9e50cc3a231fae7181852020276b03": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "315ff004c10e2adcfe9eef3eb647b1e6": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c24d916959a91e823faa7a8ce8292bc7": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "2bb5774a487bbaa3f944e47eb3799a13": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "8b890ad480a0beb0bf8683defb6e27c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e473acd72a70e5ac6740e71f7a727771": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9d115431bb3af91b67f8d57b3c8616a": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "e829b6735912611c47ee53054102af38": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c2c039a842369ed877071b5504e7c76a": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "a65c6b8a72a246b745e9cadb7d713972": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "88c7edebcc8bc095fb48f2f543ee1dfc": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "07109f0009dce97e4553878495449160": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "5908d9a3d31a803bc2608e4ad4278e1f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9ad38c7951c48b366a7bc12225d995ec": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8aa8a778a241f71ec3ce64a6a1f4a0ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "36664b6d27bbcbd4bb722f9286cea0bd": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "7800141292d95a683a3aa9d8c82f70fb": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "45757c3fd9e6621f4caea1d7ec7393ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bc792aaecec89e154fb19e1d597b0b45": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "9475edd08caab8f60fc5f4e14be760b0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "493ce9b7696dc9a3c048cbbe8930031c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f1514a537ef8b614db48c874f79c421f": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "18370f3e29c1ade2a5008d316f243107": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f45e8147c2d7cd59000bb36574120900": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "7adcb26fda18602af51a8b9f2061f94f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4618495d154418695ae4b619edd802a1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "28411052506c4009e3707aefe55fab15": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "57d2f3b4f7f8ebbb7c8f35d730fcceb5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "89bdad82e1240d09b1c2e954fac8af06": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "7971ed67d4e247ae549368732ff2c8f3": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8af54da208dbf3063ef8b735f1df7ac0": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "b13aa027cf1c6c34d5e58a06d80d4700": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "53d35beb6a601d4e574b77ffc0382197": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "9f99a91dab7f4e40c2323aa0905459cb": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "dd71a45a19c4ff4729a59590e473ff5e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "113b374349b9e086687eaff26cc425e0": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "36035b63e9ebd5d2599eee5d2176cc39": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "1ad0c10aa88ae1ee3af333e942b146a8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a1e42da526ff18d90cd2eda775fc3be2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "267790b6206527dbf5d360b6e3eb22c9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "265976f638d7c9fe83e476b57e9e4c0b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "287040504a31a4770a12ccb07c36eb13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "fd34f323c804b4ad17f5b09ecd6e619c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "04602cab4252a449b3fe980ec9161725": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d773cd8663f29f3b37171de9f2229574": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "da6f5d6f93098e7479f18160279711e7": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "77119073554d2a8cdb5bc6e211a0bdf5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "ab10cadf36dffc54555f88b60e3bb872": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "edce1cb28fde76052cc42985c680b523": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "b8ea5f189700c54c49eb899a1a2f8c52": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "7664500bdee6462bcdd353d855b077ee": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "b5b87ce099c3495d98e01190b0a9fcb2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "584bfd1dcf2966981029170f49f7f21b": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "365b34e9cb7444118c99eaef4da43fca": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "11f0f941600ad6c30e9af93cc9f51712": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "39728a1828cd710e4a5c12b7b61b02ad": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c88c80704c7b43cdf39d3e8372d4519e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "16f832a8ae461b35dff86a41827b3179": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "8b8caa13c597e3c0b5656eb1ff1e816f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8f175a0cb4fa6ff5d62cb680638c98eb": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "dae4bebd257843db6f24327b806485b2": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "a41f7aca5f4e73407629564421b4fc28": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "74e41eba24bcaeb1212cb23425f1e69e": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "696beb3b93732c7364543868f4efca5f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "927297f9499c8887448b8c0f6d35fec8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "354a1dc8f2dcd635af7dc9b20d507290": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "b696ae0b57ab0aab06d787cf1b11f8a2": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "12cafb62ac24f136c4d5d241e10d9944": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d0b23c154291614b52e73c926598aaee": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1b0e84de01dea9748903d8a8f7acb38e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bdde9feefbf9c4533b9303cbf0260096": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "106ad70b10566792afb55afa2d5394dd": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "111e2c6d6aac95d1ebd632d2e37a70e7": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "b04e2a433069b7b61cc8bb3ec3cf2a99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "10ea975203f2dafc6c1f532c217b64e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "54e4a753600ab1ecc963dd11a5726116": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "51681320fc947dc1eac502e8e390a2b4": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "55dc90e2bcf722bb4e071dc0d2a7d483": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9fe583ce94693ec158210d74d8c9add": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2ad8c90e1ff490f1d20592c77ed02242": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "dc64d8f4e349a24f318857ee1fafb533": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c5612cab8ef63b14e4ff2a01580d941e": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          }
+        },
+        "outcome_counts": {
+          "answered": 85,
+          "abstained": 39,
+          "transport_error": 16
+        },
+        "validated_finals": 124,
+        "prediction_policy": "Every declared key; validated spans or empty prediction for explicit no-final outcome"
+      },
+      "M03": {
+        "denominator": 140,
+        "operational_em_percent": 21.428571428571427,
+        "operational_f1_percent": 22.47142857142857,
+        "per_case": {
+          "47800dd3d7edae3069eb4e683d1889ef": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e7d29c89e069c81b687873e30eed5795": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "72d36fc3a4996a9969dc0348167414f1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "84ad98106b1f30ae08208a5403ec1206": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "7173374c77f1c27e397663c455501bba": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "03273a712c685f31454c500f25da663d": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a2683d2d5cb57888f39f06ed08115ba1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d9ace15d349aec1996c33b62f416541": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9eced682cbd98f4092774f46d88ea73e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4c160e85504682efed9f34450e00f39a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "90acd780afb2f818d93001d0bbd39951": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1250357fe7efc2308c84e0c0b580e2c9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bb4dfe5176aa20b3b24f42c864c6ebb6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a47742253fc5049ddeeef9f495f7b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d372c501004c3e448b1991f39160e99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b5f7770fae31f78a13604474c04dc7c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c1eabd2bd3a6406334a84f3ca59a70fc": {
+            "list_em": 0.0,
+            "list_f1": 0.75
+          },
+          "2fdbb493f37c99c2b657b3c79f4a739f": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "645a861de74604e8025caf759f425748": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "bf3514a183628cde1a88841298686292": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "7bebc14d718c8f98ecb947a9730623d6": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "399def880a5320f129c53719cccbd448": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "ae8a6762735ffea4098f1c85481cdb7d": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6557e5999ca79abbeae9335bb38eecf9": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "e3e9397b98515fe59d2256edc92f061b": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c44b64a3bfc1dfdc40a996e05d95cba8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9bc595b3e66c665ed68306fea3da7a86": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "07b2f4699287ff38512d66e98b250014": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b28d5efd4c17fb8b96986823543c1fc1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "3ccc67d75736bedf218a70ee326edf86": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3bc404c4b8c89da28c5db3fb55821b3c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "138c6dc638130b7f33d2b35a52c264fd": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1d0ffef8b013177ee596c0d7af11dbe8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "552a104da6851088d833f0d340234041": {
+            "list_em": 0.0,
+            "list_f1": 0.21
+          },
+          "70d827f2cc8f49fd80ed8237df83e325": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bfddbcc17188eb47e9a7958430c3cb8f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "718ed29373570015b7156bf83ff949bd": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8c382451f4725b39b3872df86a082def": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a633f8c03d5b2c4badfc224dd3885cb2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1db882f16ee4721cc4c3fe9cf55e07e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a3cc4403fbcb2ea99382815730ddec": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e1ea8011eba28c574bbd3bb7a2f2a80c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "3683bfbecf12a74cd7d6f7da9f8ab17a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e3618148b3f0562f17af2c1e30eae348": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "16a4cfb4ceba26407cdf5690639f0842": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "92e230ab26461be5c316b5c75de9b4f6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "554e4799ddcc9e5a59972f4039f3ebce": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e42d2e5733ffd3fa455b3856ff513b10": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2f154508615dc2d34b4d4b7fdced0b0e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6454b3e68bd7be16cbb48b02be5b41a9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "85bf17ccb9a38110569a5bcd4238cd44": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "4dd88331f1412f92ab23bfb4751086a7": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "6d80b8425beb0842a27b94e9e1ba9789": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c419868a196d28234b097ab9d2d07af8": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "fc0dd32f3aec0c348baa5aaae859ea38": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "f8b25e28d3bd7ac17e5ae748deff274b": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3fda3203bc60ec6179fe03e55f3d0698": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "a4d29c91243f23164a57388ce1867602": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "ea9e50cc3a231fae7181852020276b03": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "315ff004c10e2adcfe9eef3eb647b1e6": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c24d916959a91e823faa7a8ce8292bc7": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2bb5774a487bbaa3f944e47eb3799a13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8b890ad480a0beb0bf8683defb6e27c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e473acd72a70e5ac6740e71f7a727771": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9d115431bb3af91b67f8d57b3c8616a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e829b6735912611c47ee53054102af38": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c2c039a842369ed877071b5504e7c76a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a65c6b8a72a246b745e9cadb7d713972": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "88c7edebcc8bc095fb48f2f543ee1dfc": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "07109f0009dce97e4553878495449160": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "5908d9a3d31a803bc2608e4ad4278e1f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9ad38c7951c48b366a7bc12225d995ec": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8aa8a778a241f71ec3ce64a6a1f4a0ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "36664b6d27bbcbd4bb722f9286cea0bd": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "7800141292d95a683a3aa9d8c82f70fb": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "45757c3fd9e6621f4caea1d7ec7393ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bc792aaecec89e154fb19e1d597b0b45": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9475edd08caab8f60fc5f4e14be760b0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "493ce9b7696dc9a3c048cbbe8930031c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f1514a537ef8b614db48c874f79c421f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "18370f3e29c1ade2a5008d316f243107": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f45e8147c2d7cd59000bb36574120900": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "7adcb26fda18602af51a8b9f2061f94f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4618495d154418695ae4b619edd802a1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "28411052506c4009e3707aefe55fab15": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "57d2f3b4f7f8ebbb7c8f35d730fcceb5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "89bdad82e1240d09b1c2e954fac8af06": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "7971ed67d4e247ae549368732ff2c8f3": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8af54da208dbf3063ef8b735f1df7ac0": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "b13aa027cf1c6c34d5e58a06d80d4700": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "53d35beb6a601d4e574b77ffc0382197": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9f99a91dab7f4e40c2323aa0905459cb": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "dd71a45a19c4ff4729a59590e473ff5e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "113b374349b9e086687eaff26cc425e0": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "36035b63e9ebd5d2599eee5d2176cc39": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "1ad0c10aa88ae1ee3af333e942b146a8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a1e42da526ff18d90cd2eda775fc3be2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "267790b6206527dbf5d360b6e3eb22c9": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "265976f638d7c9fe83e476b57e9e4c0b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "287040504a31a4770a12ccb07c36eb13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "fd34f323c804b4ad17f5b09ecd6e619c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "04602cab4252a449b3fe980ec9161725": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d773cd8663f29f3b37171de9f2229574": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "da6f5d6f93098e7479f18160279711e7": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "77119073554d2a8cdb5bc6e211a0bdf5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "ab10cadf36dffc54555f88b60e3bb872": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "edce1cb28fde76052cc42985c680b523": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b8ea5f189700c54c49eb899a1a2f8c52": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "7664500bdee6462bcdd353d855b077ee": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b5b87ce099c3495d98e01190b0a9fcb2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "584bfd1dcf2966981029170f49f7f21b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "365b34e9cb7444118c99eaef4da43fca": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "11f0f941600ad6c30e9af93cc9f51712": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "39728a1828cd710e4a5c12b7b61b02ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c88c80704c7b43cdf39d3e8372d4519e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "16f832a8ae461b35dff86a41827b3179": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8b8caa13c597e3c0b5656eb1ff1e816f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8f175a0cb4fa6ff5d62cb680638c98eb": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "dae4bebd257843db6f24327b806485b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a41f7aca5f4e73407629564421b4fc28": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "74e41eba24bcaeb1212cb23425f1e69e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "696beb3b93732c7364543868f4efca5f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "927297f9499c8887448b8c0f6d35fec8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "354a1dc8f2dcd635af7dc9b20d507290": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "b696ae0b57ab0aab06d787cf1b11f8a2": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "12cafb62ac24f136c4d5d241e10d9944": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d0b23c154291614b52e73c926598aaee": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "1b0e84de01dea9748903d8a8f7acb38e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bdde9feefbf9c4533b9303cbf0260096": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "106ad70b10566792afb55afa2d5394dd": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "111e2c6d6aac95d1ebd632d2e37a70e7": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "b04e2a433069b7b61cc8bb3ec3cf2a99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "10ea975203f2dafc6c1f532c217b64e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "54e4a753600ab1ecc963dd11a5726116": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "51681320fc947dc1eac502e8e390a2b4": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "55dc90e2bcf722bb4e071dc0d2a7d483": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9fe583ce94693ec158210d74d8c9add": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2ad8c90e1ff490f1d20592c77ed02242": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "dc64d8f4e349a24f318857ee1fafb533": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c5612cab8ef63b14e4ff2a01580d941e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          }
+        },
+        "outcome_counts": {
+          "abstained": 80,
+          "transport_error": 12,
+          "protocol_error": 8,
+          "answered": 40
+        },
+        "validated_finals": 120,
+        "prediction_policy": "Every declared key; validated spans or empty prediction for explicit no-final outcome"
+      },
+      "M04": {
+        "denominator": 140,
+        "operational_em_percent": 33.57142857142857,
+        "operational_f1_percent": 39.607142857142854,
+        "per_case": {
+          "47800dd3d7edae3069eb4e683d1889ef": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e7d29c89e069c81b687873e30eed5795": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "72d36fc3a4996a9969dc0348167414f1": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "84ad98106b1f30ae08208a5403ec1206": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "7173374c77f1c27e397663c455501bba": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "03273a712c685f31454c500f25da663d": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "a2683d2d5cb57888f39f06ed08115ba1": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "6d9ace15d349aec1996c33b62f416541": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9eced682cbd98f4092774f46d88ea73e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4c160e85504682efed9f34450e00f39a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "90acd780afb2f818d93001d0bbd39951": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1250357fe7efc2308c84e0c0b580e2c9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bb4dfe5176aa20b3b24f42c864c6ebb6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a47742253fc5049ddeeef9f495f7b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d372c501004c3e448b1991f39160e99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b5f7770fae31f78a13604474c04dc7c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c1eabd2bd3a6406334a84f3ca59a70fc": {
+            "list_em": 0.0,
+            "list_f1": 0.75
+          },
+          "2fdbb493f37c99c2b657b3c79f4a739f": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "645a861de74604e8025caf759f425748": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "bf3514a183628cde1a88841298686292": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "7bebc14d718c8f98ecb947a9730623d6": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "399def880a5320f129c53719cccbd448": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "ae8a6762735ffea4098f1c85481cdb7d": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6557e5999ca79abbeae9335bb38eecf9": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "e3e9397b98515fe59d2256edc92f061b": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c44b64a3bfc1dfdc40a996e05d95cba8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9bc595b3e66c665ed68306fea3da7a86": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "07b2f4699287ff38512d66e98b250014": {
+            "list_em": 0.0,
+            "list_f1": 0.33
+          },
+          "b28d5efd4c17fb8b96986823543c1fc1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "3ccc67d75736bedf218a70ee326edf86": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3bc404c4b8c89da28c5db3fb55821b3c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "138c6dc638130b7f33d2b35a52c264fd": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1d0ffef8b013177ee596c0d7af11dbe8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "552a104da6851088d833f0d340234041": {
+            "list_em": 0.0,
+            "list_f1": 0.19
+          },
+          "70d827f2cc8f49fd80ed8237df83e325": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bfddbcc17188eb47e9a7958430c3cb8f": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "718ed29373570015b7156bf83ff949bd": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "8c382451f4725b39b3872df86a082def": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "a633f8c03d5b2c4badfc224dd3885cb2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1db882f16ee4721cc4c3fe9cf55e07e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a3cc4403fbcb2ea99382815730ddec": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e1ea8011eba28c574bbd3bb7a2f2a80c": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3683bfbecf12a74cd7d6f7da9f8ab17a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e3618148b3f0562f17af2c1e30eae348": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "16a4cfb4ceba26407cdf5690639f0842": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "92e230ab26461be5c316b5c75de9b4f6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "554e4799ddcc9e5a59972f4039f3ebce": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e42d2e5733ffd3fa455b3856ff513b10": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2f154508615dc2d34b4d4b7fdced0b0e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6454b3e68bd7be16cbb48b02be5b41a9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "85bf17ccb9a38110569a5bcd4238cd44": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "4dd88331f1412f92ab23bfb4751086a7": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "6d80b8425beb0842a27b94e9e1ba9789": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c419868a196d28234b097ab9d2d07af8": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "fc0dd32f3aec0c348baa5aaae859ea38": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "f8b25e28d3bd7ac17e5ae748deff274b": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3fda3203bc60ec6179fe03e55f3d0698": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "a4d29c91243f23164a57388ce1867602": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "ea9e50cc3a231fae7181852020276b03": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "315ff004c10e2adcfe9eef3eb647b1e6": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c24d916959a91e823faa7a8ce8292bc7": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2bb5774a487bbaa3f944e47eb3799a13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8b890ad480a0beb0bf8683defb6e27c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e473acd72a70e5ac6740e71f7a727771": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9d115431bb3af91b67f8d57b3c8616a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e829b6735912611c47ee53054102af38": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c2c039a842369ed877071b5504e7c76a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a65c6b8a72a246b745e9cadb7d713972": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "88c7edebcc8bc095fb48f2f543ee1dfc": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "07109f0009dce97e4553878495449160": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "5908d9a3d31a803bc2608e4ad4278e1f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9ad38c7951c48b366a7bc12225d995ec": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8aa8a778a241f71ec3ce64a6a1f4a0ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "36664b6d27bbcbd4bb722f9286cea0bd": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "7800141292d95a683a3aa9d8c82f70fb": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "45757c3fd9e6621f4caea1d7ec7393ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bc792aaecec89e154fb19e1d597b0b45": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "9475edd08caab8f60fc5f4e14be760b0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "493ce9b7696dc9a3c048cbbe8930031c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f1514a537ef8b614db48c874f79c421f": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "18370f3e29c1ade2a5008d316f243107": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f45e8147c2d7cd59000bb36574120900": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "7adcb26fda18602af51a8b9f2061f94f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4618495d154418695ae4b619edd802a1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "28411052506c4009e3707aefe55fab15": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "57d2f3b4f7f8ebbb7c8f35d730fcceb5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "89bdad82e1240d09b1c2e954fac8af06": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "7971ed67d4e247ae549368732ff2c8f3": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8af54da208dbf3063ef8b735f1df7ac0": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "b13aa027cf1c6c34d5e58a06d80d4700": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "53d35beb6a601d4e574b77ffc0382197": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "9f99a91dab7f4e40c2323aa0905459cb": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "dd71a45a19c4ff4729a59590e473ff5e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "113b374349b9e086687eaff26cc425e0": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "36035b63e9ebd5d2599eee5d2176cc39": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "1ad0c10aa88ae1ee3af333e942b146a8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a1e42da526ff18d90cd2eda775fc3be2": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "267790b6206527dbf5d360b6e3eb22c9": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "265976f638d7c9fe83e476b57e9e4c0b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "287040504a31a4770a12ccb07c36eb13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "fd34f323c804b4ad17f5b09ecd6e619c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "04602cab4252a449b3fe980ec9161725": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d773cd8663f29f3b37171de9f2229574": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "da6f5d6f93098e7479f18160279711e7": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "77119073554d2a8cdb5bc6e211a0bdf5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "ab10cadf36dffc54555f88b60e3bb872": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "edce1cb28fde76052cc42985c680b523": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "b8ea5f189700c54c49eb899a1a2f8c52": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "7664500bdee6462bcdd353d855b077ee": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "b5b87ce099c3495d98e01190b0a9fcb2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "584bfd1dcf2966981029170f49f7f21b": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "365b34e9cb7444118c99eaef4da43fca": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "11f0f941600ad6c30e9af93cc9f51712": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "39728a1828cd710e4a5c12b7b61b02ad": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c88c80704c7b43cdf39d3e8372d4519e": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "16f832a8ae461b35dff86a41827b3179": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "8b8caa13c597e3c0b5656eb1ff1e816f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8f175a0cb4fa6ff5d62cb680638c98eb": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "dae4bebd257843db6f24327b806485b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a41f7aca5f4e73407629564421b4fc28": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "74e41eba24bcaeb1212cb23425f1e69e": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "696beb3b93732c7364543868f4efca5f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "927297f9499c8887448b8c0f6d35fec8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "354a1dc8f2dcd635af7dc9b20d507290": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "b696ae0b57ab0aab06d787cf1b11f8a2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "12cafb62ac24f136c4d5d241e10d9944": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "d0b23c154291614b52e73c926598aaee": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "1b0e84de01dea9748903d8a8f7acb38e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bdde9feefbf9c4533b9303cbf0260096": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "106ad70b10566792afb55afa2d5394dd": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "111e2c6d6aac95d1ebd632d2e37a70e7": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "b04e2a433069b7b61cc8bb3ec3cf2a99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "10ea975203f2dafc6c1f532c217b64e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "54e4a753600ab1ecc963dd11a5726116": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "51681320fc947dc1eac502e8e390a2b4": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "55dc90e2bcf722bb4e071dc0d2a7d483": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9fe583ce94693ec158210d74d8c9add": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2ad8c90e1ff490f1d20592c77ed02242": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "dc64d8f4e349a24f318857ee1fafb533": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c5612cab8ef63b14e4ff2a01580d941e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          }
+        },
+        "outcome_counts": {
+          "answered": 75,
+          "abstained": 42,
+          "transport_error": 17,
+          "protocol_error": 6
+        },
+        "validated_finals": 117,
+        "prediction_policy": "Every declared key; validated spans or empty prediction for explicit no-final outcome"
+      },
+      "M05": {
+        "denominator": 140,
+        "operational_em_percent": 27.857142857142858,
+        "operational_f1_percent": 34.2,
+        "per_case": {
+          "47800dd3d7edae3069eb4e683d1889ef": {
+            "list_em": 0.0,
+            "list_f1": 0.2
+          },
+          "e7d29c89e069c81b687873e30eed5795": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "72d36fc3a4996a9969dc0348167414f1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "84ad98106b1f30ae08208a5403ec1206": {
+            "list_em": 0.0,
+            "list_f1": 0.33
+          },
+          "7173374c77f1c27e397663c455501bba": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "03273a712c685f31454c500f25da663d": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "a2683d2d5cb57888f39f06ed08115ba1": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "6d9ace15d349aec1996c33b62f416541": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9eced682cbd98f4092774f46d88ea73e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4c160e85504682efed9f34450e00f39a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "90acd780afb2f818d93001d0bbd39951": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1250357fe7efc2308c84e0c0b580e2c9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bb4dfe5176aa20b3b24f42c864c6ebb6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a47742253fc5049ddeeef9f495f7b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d372c501004c3e448b1991f39160e99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b5f7770fae31f78a13604474c04dc7c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c1eabd2bd3a6406334a84f3ca59a70fc": {
+            "list_em": 0.0,
+            "list_f1": 0.6
+          },
+          "2fdbb493f37c99c2b657b3c79f4a739f": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "645a861de74604e8025caf759f425748": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "bf3514a183628cde1a88841298686292": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "7bebc14d718c8f98ecb947a9730623d6": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "399def880a5320f129c53719cccbd448": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "ae8a6762735ffea4098f1c85481cdb7d": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6557e5999ca79abbeae9335bb38eecf9": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "e3e9397b98515fe59d2256edc92f061b": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c44b64a3bfc1dfdc40a996e05d95cba8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9bc595b3e66c665ed68306fea3da7a86": {
+            "list_em": 0.0,
+            "list_f1": 0.25
+          },
+          "07b2f4699287ff38512d66e98b250014": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b28d5efd4c17fb8b96986823543c1fc1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "3ccc67d75736bedf218a70ee326edf86": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3bc404c4b8c89da28c5db3fb55821b3c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "138c6dc638130b7f33d2b35a52c264fd": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1d0ffef8b013177ee596c0d7af11dbe8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "552a104da6851088d833f0d340234041": {
+            "list_em": 0.0,
+            "list_f1": 0.21
+          },
+          "70d827f2cc8f49fd80ed8237df83e325": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bfddbcc17188eb47e9a7958430c3cb8f": {
+            "list_em": 0.0,
+            "list_f1": 0.44
+          },
+          "718ed29373570015b7156bf83ff949bd": {
+            "list_em": 0.0,
+            "list_f1": 0.4
+          },
+          "8c382451f4725b39b3872df86a082def": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "a633f8c03d5b2c4badfc224dd3885cb2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1db882f16ee4721cc4c3fe9cf55e07e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a3cc4403fbcb2ea99382815730ddec": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e1ea8011eba28c574bbd3bb7a2f2a80c": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3683bfbecf12a74cd7d6f7da9f8ab17a": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "e3618148b3f0562f17af2c1e30eae348": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "16a4cfb4ceba26407cdf5690639f0842": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "92e230ab26461be5c316b5c75de9b4f6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "554e4799ddcc9e5a59972f4039f3ebce": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e42d2e5733ffd3fa455b3856ff513b10": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2f154508615dc2d34b4d4b7fdced0b0e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6454b3e68bd7be16cbb48b02be5b41a9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "85bf17ccb9a38110569a5bcd4238cd44": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4dd88331f1412f92ab23bfb4751086a7": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "6d80b8425beb0842a27b94e9e1ba9789": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c419868a196d28234b097ab9d2d07af8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "fc0dd32f3aec0c348baa5aaae859ea38": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "f8b25e28d3bd7ac17e5ae748deff274b": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3fda3203bc60ec6179fe03e55f3d0698": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "a4d29c91243f23164a57388ce1867602": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "ea9e50cc3a231fae7181852020276b03": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "315ff004c10e2adcfe9eef3eb647b1e6": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c24d916959a91e823faa7a8ce8292bc7": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2bb5774a487bbaa3f944e47eb3799a13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8b890ad480a0beb0bf8683defb6e27c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e473acd72a70e5ac6740e71f7a727771": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9d115431bb3af91b67f8d57b3c8616a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e829b6735912611c47ee53054102af38": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c2c039a842369ed877071b5504e7c76a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a65c6b8a72a246b745e9cadb7d713972": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "88c7edebcc8bc095fb48f2f543ee1dfc": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "07109f0009dce97e4553878495449160": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "5908d9a3d31a803bc2608e4ad4278e1f": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "9ad38c7951c48b366a7bc12225d995ec": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8aa8a778a241f71ec3ce64a6a1f4a0ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "36664b6d27bbcbd4bb722f9286cea0bd": {
+            "list_em": 0.0,
+            "list_f1": 0.14
+          },
+          "7800141292d95a683a3aa9d8c82f70fb": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "45757c3fd9e6621f4caea1d7ec7393ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bc792aaecec89e154fb19e1d597b0b45": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9475edd08caab8f60fc5f4e14be760b0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "493ce9b7696dc9a3c048cbbe8930031c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f1514a537ef8b614db48c874f79c421f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "18370f3e29c1ade2a5008d316f243107": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f45e8147c2d7cd59000bb36574120900": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "7adcb26fda18602af51a8b9f2061f94f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4618495d154418695ae4b619edd802a1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "28411052506c4009e3707aefe55fab15": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "57d2f3b4f7f8ebbb7c8f35d730fcceb5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "89bdad82e1240d09b1c2e954fac8af06": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "7971ed67d4e247ae549368732ff2c8f3": {
+            "list_em": 0.0,
+            "list_f1": 0.8
+          },
+          "8af54da208dbf3063ef8b735f1df7ac0": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "b13aa027cf1c6c34d5e58a06d80d4700": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "53d35beb6a601d4e574b77ffc0382197": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "9f99a91dab7f4e40c2323aa0905459cb": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "dd71a45a19c4ff4729a59590e473ff5e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "113b374349b9e086687eaff26cc425e0": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "36035b63e9ebd5d2599eee5d2176cc39": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "1ad0c10aa88ae1ee3af333e942b146a8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a1e42da526ff18d90cd2eda775fc3be2": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "267790b6206527dbf5d360b6e3eb22c9": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "265976f638d7c9fe83e476b57e9e4c0b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "287040504a31a4770a12ccb07c36eb13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "fd34f323c804b4ad17f5b09ecd6e619c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "04602cab4252a449b3fe980ec9161725": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d773cd8663f29f3b37171de9f2229574": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "da6f5d6f93098e7479f18160279711e7": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "77119073554d2a8cdb5bc6e211a0bdf5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "ab10cadf36dffc54555f88b60e3bb872": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "edce1cb28fde76052cc42985c680b523": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "b8ea5f189700c54c49eb899a1a2f8c52": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "7664500bdee6462bcdd353d855b077ee": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "b5b87ce099c3495d98e01190b0a9fcb2": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "584bfd1dcf2966981029170f49f7f21b": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "365b34e9cb7444118c99eaef4da43fca": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "11f0f941600ad6c30e9af93cc9f51712": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "39728a1828cd710e4a5c12b7b61b02ad": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c88c80704c7b43cdf39d3e8372d4519e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "16f832a8ae461b35dff86a41827b3179": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "8b8caa13c597e3c0b5656eb1ff1e816f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8f175a0cb4fa6ff5d62cb680638c98eb": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "dae4bebd257843db6f24327b806485b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a41f7aca5f4e73407629564421b4fc28": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "74e41eba24bcaeb1212cb23425f1e69e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "696beb3b93732c7364543868f4efca5f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "927297f9499c8887448b8c0f6d35fec8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "354a1dc8f2dcd635af7dc9b20d507290": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "b696ae0b57ab0aab06d787cf1b11f8a2": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "12cafb62ac24f136c4d5d241e10d9944": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "d0b23c154291614b52e73c926598aaee": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "1b0e84de01dea9748903d8a8f7acb38e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bdde9feefbf9c4533b9303cbf0260096": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "106ad70b10566792afb55afa2d5394dd": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "111e2c6d6aac95d1ebd632d2e37a70e7": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "b04e2a433069b7b61cc8bb3ec3cf2a99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "10ea975203f2dafc6c1f532c217b64e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "54e4a753600ab1ecc963dd11a5726116": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "51681320fc947dc1eac502e8e390a2b4": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "55dc90e2bcf722bb4e071dc0d2a7d483": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9fe583ce94693ec158210d74d8c9add": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2ad8c90e1ff490f1d20592c77ed02242": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "dc64d8f4e349a24f318857ee1fafb533": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c5612cab8ef63b14e4ff2a01580d941e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          }
+        },
+        "outcome_counts": {
+          "answered": 67,
+          "abstained": 30,
+          "protocol_error": 14,
+          "transport_error": 29
+        },
+        "validated_finals": 97,
+        "prediction_policy": "Every declared key; validated spans or empty prediction for explicit no-final outcome"
+      },
+      "P0": {
+        "denominator": 140,
+        "operational_em_percent": 22.857142857142858,
+        "operational_f1_percent": 27.821428571428577,
+        "per_case": {
+          "47800dd3d7edae3069eb4e683d1889ef": {
+            "list_em": 0.0,
+            "list_f1": 0.12
+          },
+          "e7d29c89e069c81b687873e30eed5795": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "72d36fc3a4996a9969dc0348167414f1": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "84ad98106b1f30ae08208a5403ec1206": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "7173374c77f1c27e397663c455501bba": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "03273a712c685f31454c500f25da663d": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a2683d2d5cb57888f39f06ed08115ba1": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "6d9ace15d349aec1996c33b62f416541": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9eced682cbd98f4092774f46d88ea73e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4c160e85504682efed9f34450e00f39a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "90acd780afb2f818d93001d0bbd39951": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1250357fe7efc2308c84e0c0b580e2c9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bb4dfe5176aa20b3b24f42c864c6ebb6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a47742253fc5049ddeeef9f495f7b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d372c501004c3e448b1991f39160e99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b5f7770fae31f78a13604474c04dc7c8": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c1eabd2bd3a6406334a84f3ca59a70fc": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2fdbb493f37c99c2b657b3c79f4a739f": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "645a861de74604e8025caf759f425748": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bf3514a183628cde1a88841298686292": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "7bebc14d718c8f98ecb947a9730623d6": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "399def880a5320f129c53719cccbd448": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "ae8a6762735ffea4098f1c85481cdb7d": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6557e5999ca79abbeae9335bb38eecf9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e3e9397b98515fe59d2256edc92f061b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c44b64a3bfc1dfdc40a996e05d95cba8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9bc595b3e66c665ed68306fea3da7a86": {
+            "list_em": 0.0,
+            "list_f1": 0.25
+          },
+          "07b2f4699287ff38512d66e98b250014": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b28d5efd4c17fb8b96986823543c1fc1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "3ccc67d75736bedf218a70ee326edf86": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3bc404c4b8c89da28c5db3fb55821b3c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "138c6dc638130b7f33d2b35a52c264fd": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1d0ffef8b013177ee596c0d7af11dbe8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "552a104da6851088d833f0d340234041": {
+            "list_em": 0.0,
+            "list_f1": 0.26
+          },
+          "70d827f2cc8f49fd80ed8237df83e325": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bfddbcc17188eb47e9a7958430c3cb8f": {
+            "list_em": 0.0,
+            "list_f1": 0.44
+          },
+          "718ed29373570015b7156bf83ff949bd": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "8c382451f4725b39b3872df86a082def": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "a633f8c03d5b2c4badfc224dd3885cb2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1db882f16ee4721cc4c3fe9cf55e07e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a3cc4403fbcb2ea99382815730ddec": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "e1ea8011eba28c574bbd3bb7a2f2a80c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "3683bfbecf12a74cd7d6f7da9f8ab17a": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "e3618148b3f0562f17af2c1e30eae348": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "16a4cfb4ceba26407cdf5690639f0842": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "92e230ab26461be5c316b5c75de9b4f6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "554e4799ddcc9e5a59972f4039f3ebce": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e42d2e5733ffd3fa455b3856ff513b10": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2f154508615dc2d34b4d4b7fdced0b0e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6454b3e68bd7be16cbb48b02be5b41a9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "85bf17ccb9a38110569a5bcd4238cd44": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4dd88331f1412f92ab23bfb4751086a7": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "6d80b8425beb0842a27b94e9e1ba9789": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c419868a196d28234b097ab9d2d07af8": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "fc0dd32f3aec0c348baa5aaae859ea38": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "f8b25e28d3bd7ac17e5ae748deff274b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "3fda3203bc60ec6179fe03e55f3d0698": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "a4d29c91243f23164a57388ce1867602": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "ea9e50cc3a231fae7181852020276b03": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "315ff004c10e2adcfe9eef3eb647b1e6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c24d916959a91e823faa7a8ce8292bc7": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2bb5774a487bbaa3f944e47eb3799a13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8b890ad480a0beb0bf8683defb6e27c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e473acd72a70e5ac6740e71f7a727771": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9d115431bb3af91b67f8d57b3c8616a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e829b6735912611c47ee53054102af38": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c2c039a842369ed877071b5504e7c76a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a65c6b8a72a246b745e9cadb7d713972": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "88c7edebcc8bc095fb48f2f543ee1dfc": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "07109f0009dce97e4553878495449160": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "5908d9a3d31a803bc2608e4ad4278e1f": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "9ad38c7951c48b366a7bc12225d995ec": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8aa8a778a241f71ec3ce64a6a1f4a0ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "36664b6d27bbcbd4bb722f9286cea0bd": {
+            "list_em": 0.0,
+            "list_f1": 0.11
+          },
+          "7800141292d95a683a3aa9d8c82f70fb": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "45757c3fd9e6621f4caea1d7ec7393ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bc792aaecec89e154fb19e1d597b0b45": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9475edd08caab8f60fc5f4e14be760b0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "493ce9b7696dc9a3c048cbbe8930031c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f1514a537ef8b614db48c874f79c421f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "18370f3e29c1ade2a5008d316f243107": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f45e8147c2d7cd59000bb36574120900": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "7adcb26fda18602af51a8b9f2061f94f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4618495d154418695ae4b619edd802a1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "28411052506c4009e3707aefe55fab15": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "57d2f3b4f7f8ebbb7c8f35d730fcceb5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "89bdad82e1240d09b1c2e954fac8af06": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "7971ed67d4e247ae549368732ff2c8f3": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8af54da208dbf3063ef8b735f1df7ac0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b13aa027cf1c6c34d5e58a06d80d4700": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "53d35beb6a601d4e574b77ffc0382197": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9f99a91dab7f4e40c2323aa0905459cb": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "dd71a45a19c4ff4729a59590e473ff5e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "113b374349b9e086687eaff26cc425e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "36035b63e9ebd5d2599eee5d2176cc39": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1ad0c10aa88ae1ee3af333e942b146a8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a1e42da526ff18d90cd2eda775fc3be2": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "267790b6206527dbf5d360b6e3eb22c9": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "265976f638d7c9fe83e476b57e9e4c0b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "287040504a31a4770a12ccb07c36eb13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "fd34f323c804b4ad17f5b09ecd6e619c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "04602cab4252a449b3fe980ec9161725": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d773cd8663f29f3b37171de9f2229574": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "da6f5d6f93098e7479f18160279711e7": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "77119073554d2a8cdb5bc6e211a0bdf5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "ab10cadf36dffc54555f88b60e3bb872": {
+            "list_em": 0.0,
+            "list_f1": 0.33
+          },
+          "edce1cb28fde76052cc42985c680b523": {
+            "list_em": 0.0,
+            "list_f1": 0.29
+          },
+          "b8ea5f189700c54c49eb899a1a2f8c52": {
+            "list_em": 0.0,
+            "list_f1": 0.58
+          },
+          "7664500bdee6462bcdd353d855b077ee": {
+            "list_em": 0.0,
+            "list_f1": 0.4
+          },
+          "b5b87ce099c3495d98e01190b0a9fcb2": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "584bfd1dcf2966981029170f49f7f21b": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "365b34e9cb7444118c99eaef4da43fca": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "11f0f941600ad6c30e9af93cc9f51712": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "39728a1828cd710e4a5c12b7b61b02ad": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c88c80704c7b43cdf39d3e8372d4519e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "16f832a8ae461b35dff86a41827b3179": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8b8caa13c597e3c0b5656eb1ff1e816f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8f175a0cb4fa6ff5d62cb680638c98eb": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "dae4bebd257843db6f24327b806485b2": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "a41f7aca5f4e73407629564421b4fc28": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "74e41eba24bcaeb1212cb23425f1e69e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "696beb3b93732c7364543868f4efca5f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "927297f9499c8887448b8c0f6d35fec8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "354a1dc8f2dcd635af7dc9b20d507290": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b696ae0b57ab0aab06d787cf1b11f8a2": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "12cafb62ac24f136c4d5d241e10d9944": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "d0b23c154291614b52e73c926598aaee": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "1b0e84de01dea9748903d8a8f7acb38e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bdde9feefbf9c4533b9303cbf0260096": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "106ad70b10566792afb55afa2d5394dd": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "111e2c6d6aac95d1ebd632d2e37a70e7": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b04e2a433069b7b61cc8bb3ec3cf2a99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "10ea975203f2dafc6c1f532c217b64e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "54e4a753600ab1ecc963dd11a5726116": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "51681320fc947dc1eac502e8e390a2b4": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "55dc90e2bcf722bb4e071dc0d2a7d483": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9fe583ce94693ec158210d74d8c9add": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2ad8c90e1ff490f1d20592c77ed02242": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "dc64d8f4e349a24f318857ee1fafb533": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c5612cab8ef63b14e4ff2a01580d941e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          }
+        },
+        "outcome_counts": {
+          "answered": 54,
+          "abstained": 74,
+          "transport_error": 12
+        },
+        "validated_finals": 128,
+        "prediction_policy": "Every declared key; validated spans or empty prediction for explicit no-final outcome"
+      },
+      "P1": {
+        "denominator": 140,
+        "operational_em_percent": 29.28571428571429,
+        "operational_f1_percent": 34.01428571428572,
+        "per_case": {
+          "47800dd3d7edae3069eb4e683d1889ef": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e7d29c89e069c81b687873e30eed5795": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "72d36fc3a4996a9969dc0348167414f1": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "84ad98106b1f30ae08208a5403ec1206": {
+            "list_em": 0.0,
+            "list_f1": 0.33
+          },
+          "7173374c77f1c27e397663c455501bba": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "03273a712c685f31454c500f25da663d": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a2683d2d5cb57888f39f06ed08115ba1": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "6d9ace15d349aec1996c33b62f416541": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9eced682cbd98f4092774f46d88ea73e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4c160e85504682efed9f34450e00f39a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "90acd780afb2f818d93001d0bbd39951": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1250357fe7efc2308c84e0c0b580e2c9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bb4dfe5176aa20b3b24f42c864c6ebb6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a47742253fc5049ddeeef9f495f7b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d372c501004c3e448b1991f39160e99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b5f7770fae31f78a13604474c04dc7c8": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c1eabd2bd3a6406334a84f3ca59a70fc": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2fdbb493f37c99c2b657b3c79f4a739f": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "645a861de74604e8025caf759f425748": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bf3514a183628cde1a88841298686292": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "7bebc14d718c8f98ecb947a9730623d6": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "399def880a5320f129c53719cccbd448": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "ae8a6762735ffea4098f1c85481cdb7d": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6557e5999ca79abbeae9335bb38eecf9": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "e3e9397b98515fe59d2256edc92f061b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c44b64a3bfc1dfdc40a996e05d95cba8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "9bc595b3e66c665ed68306fea3da7a86": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "07b2f4699287ff38512d66e98b250014": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b28d5efd4c17fb8b96986823543c1fc1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "3ccc67d75736bedf218a70ee326edf86": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3bc404c4b8c89da28c5db3fb55821b3c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "138c6dc638130b7f33d2b35a52c264fd": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1d0ffef8b013177ee596c0d7af11dbe8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "552a104da6851088d833f0d340234041": {
+            "list_em": 0.0,
+            "list_f1": 0.25
+          },
+          "70d827f2cc8f49fd80ed8237df83e325": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bfddbcc17188eb47e9a7958430c3cb8f": {
+            "list_em": 0.0,
+            "list_f1": 0.44
+          },
+          "718ed29373570015b7156bf83ff949bd": {
+            "list_em": 0.0,
+            "list_f1": 0.2
+          },
+          "8c382451f4725b39b3872df86a082def": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "a633f8c03d5b2c4badfc224dd3885cb2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1db882f16ee4721cc4c3fe9cf55e07e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "d8a3cc4403fbcb2ea99382815730ddec": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e1ea8011eba28c574bbd3bb7a2f2a80c": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "3683bfbecf12a74cd7d6f7da9f8ab17a": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "e3618148b3f0562f17af2c1e30eae348": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "16a4cfb4ceba26407cdf5690639f0842": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "92e230ab26461be5c316b5c75de9b4f6": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "554e4799ddcc9e5a59972f4039f3ebce": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e42d2e5733ffd3fa455b3856ff513b10": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2f154508615dc2d34b4d4b7fdced0b0e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6454b3e68bd7be16cbb48b02be5b41a9": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "85bf17ccb9a38110569a5bcd4238cd44": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "4dd88331f1412f92ab23bfb4751086a7": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "6d80b8425beb0842a27b94e9e1ba9789": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c419868a196d28234b097ab9d2d07af8": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "fc0dd32f3aec0c348baa5aaae859ea38": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f8b25e28d3bd7ac17e5ae748deff274b": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "3fda3203bc60ec6179fe03e55f3d0698": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "a4d29c91243f23164a57388ce1867602": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "ea9e50cc3a231fae7181852020276b03": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "315ff004c10e2adcfe9eef3eb647b1e6": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c24d916959a91e823faa7a8ce8292bc7": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2bb5774a487bbaa3f944e47eb3799a13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8b890ad480a0beb0bf8683defb6e27c8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e473acd72a70e5ac6740e71f7a727771": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9d115431bb3af91b67f8d57b3c8616a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e829b6735912611c47ee53054102af38": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c2c039a842369ed877071b5504e7c76a": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a65c6b8a72a246b745e9cadb7d713972": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "88c7edebcc8bc095fb48f2f543ee1dfc": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "07109f0009dce97e4553878495449160": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "5908d9a3d31a803bc2608e4ad4278e1f": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "9ad38c7951c48b366a7bc12225d995ec": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8aa8a778a241f71ec3ce64a6a1f4a0ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "36664b6d27bbcbd4bb722f9286cea0bd": {
+            "list_em": 0.0,
+            "list_f1": 0.25
+          },
+          "7800141292d95a683a3aa9d8c82f70fb": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "45757c3fd9e6621f4caea1d7ec7393ad": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bc792aaecec89e154fb19e1d597b0b45": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "9475edd08caab8f60fc5f4e14be760b0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "493ce9b7696dc9a3c048cbbe8930031c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f1514a537ef8b614db48c874f79c421f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "18370f3e29c1ade2a5008d316f243107": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "f45e8147c2d7cd59000bb36574120900": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "7adcb26fda18602af51a8b9f2061f94f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "4618495d154418695ae4b619edd802a1": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "28411052506c4009e3707aefe55fab15": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "57d2f3b4f7f8ebbb7c8f35d730fcceb5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "89bdad82e1240d09b1c2e954fac8af06": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "7971ed67d4e247ae549368732ff2c8f3": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8af54da208dbf3063ef8b735f1df7ac0": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "b13aa027cf1c6c34d5e58a06d80d4700": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "53d35beb6a601d4e574b77ffc0382197": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "9f99a91dab7f4e40c2323aa0905459cb": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "dd71a45a19c4ff4729a59590e473ff5e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "113b374349b9e086687eaff26cc425e0": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "36035b63e9ebd5d2599eee5d2176cc39": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "1ad0c10aa88ae1ee3af333e942b146a8": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a1e42da526ff18d90cd2eda775fc3be2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "267790b6206527dbf5d360b6e3eb22c9": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "265976f638d7c9fe83e476b57e9e4c0b": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "287040504a31a4770a12ccb07c36eb13": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "fd34f323c804b4ad17f5b09ecd6e619c": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "04602cab4252a449b3fe980ec9161725": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "d773cd8663f29f3b37171de9f2229574": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "da6f5d6f93098e7479f18160279711e7": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "77119073554d2a8cdb5bc6e211a0bdf5": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "ab10cadf36dffc54555f88b60e3bb872": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "edce1cb28fde76052cc42985c680b523": {
+            "list_em": 0.0,
+            "list_f1": 0.4
+          },
+          "b8ea5f189700c54c49eb899a1a2f8c52": {
+            "list_em": 0.0,
+            "list_f1": 0.58
+          },
+          "7664500bdee6462bcdd353d855b077ee": {
+            "list_em": 0.0,
+            "list_f1": 0.5
+          },
+          "b5b87ce099c3495d98e01190b0a9fcb2": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "584bfd1dcf2966981029170f49f7f21b": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "365b34e9cb7444118c99eaef4da43fca": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "11f0f941600ad6c30e9af93cc9f51712": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "39728a1828cd710e4a5c12b7b61b02ad": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "c88c80704c7b43cdf39d3e8372d4519e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "16f832a8ae461b35dff86a41827b3179": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "8b8caa13c597e3c0b5656eb1ff1e816f": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "8f175a0cb4fa6ff5d62cb680638c98eb": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "dae4bebd257843db6f24327b806485b2": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "a41f7aca5f4e73407629564421b4fc28": {
+            "list_em": 0.0,
+            "list_f1": 0.67
+          },
+          "74e41eba24bcaeb1212cb23425f1e69e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "696beb3b93732c7364543868f4efca5f": {
+            "list_em": 0.0,
+            "list_f1": 0.33
+          },
+          "927297f9499c8887448b8c0f6d35fec8": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "354a1dc8f2dcd635af7dc9b20d507290": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "b696ae0b57ab0aab06d787cf1b11f8a2": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "12cafb62ac24f136c4d5d241e10d9944": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "d0b23c154291614b52e73c926598aaee": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "1b0e84de01dea9748903d8a8f7acb38e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "bdde9feefbf9c4533b9303cbf0260096": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "106ad70b10566792afb55afa2d5394dd": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "111e2c6d6aac95d1ebd632d2e37a70e7": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "b04e2a433069b7b61cc8bb3ec3cf2a99": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "10ea975203f2dafc6c1f532c217b64e0": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "54e4a753600ab1ecc963dd11a5726116": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "51681320fc947dc1eac502e8e390a2b4": {
+            "list_em": 1.0,
+            "list_f1": 1.0
+          },
+          "55dc90e2bcf722bb4e071dc0d2a7d483": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "e9fe583ce94693ec158210d74d8c9add": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "2ad8c90e1ff490f1d20592c77ed02242": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "dc64d8f4e349a24f318857ee1fafb533": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          },
+          "c5612cab8ef63b14e4ff2a01580d941e": {
+            "list_em": 0.0,
+            "list_f1": 0.0
+          }
+        },
+        "outcome_counts": {
+          "answered": 68,
+          "abstained": 48,
+          "transport_error": 24
+        },
+        "validated_finals": 116,
+        "prediction_policy": "Every declared key; validated spans or empty prediction for explicit no-final outcome"
+      }
+    }
+  },
+  "campaign_logical_calls": 3254,
+  "remaining_campaign_calls": 806,
+  "scientific_canonical_benchmark_complete": false,
+  "exact_original_paper_reproduction": false,
+  "scoring_provider_calls": 0,
+  "no_success_only_scoring": true,
+  "no_gold_in_selection": true,
+  "official_scorer_sha256": {
+    "evaluate.py": "cf4497ea6ea8b581c989d40f841912d0d34d372a2d5b392317b9e8c7b2a0982f",
+    "common_utils.py": "5479444a35915776f45316d26a16fd69806bc1d72077ffb32e1785d580d73583"
+  },
+  "limitations": [
+    "Posthoc second attempts selected using original transport/protocol failures, not a new pristine cohort.",
+    "First-pass447answered/347abstained/161transport/25protocol remain unchanged and separately reported.",
+    "Recovery-only denominators are the predeclared failed keys per configuration, not successful recoveries only.",
+    "Cumulative980 uses every selected attempt2 outcome, including repeated errors; never best-of-two or gold-selected.",
+    "Unknown provider usage stays unknown; admission/accounted checks do not establish complete actual billing/compliance.",
+    "No original-model mixing, hidden send retries, exact paper reproduction, general Team stability or learning gain claim.",
+    "EX09 remains NOT_RUN; SAKT/Critic negative findings and bibliography year spread are unchanged."
+  ]
+}

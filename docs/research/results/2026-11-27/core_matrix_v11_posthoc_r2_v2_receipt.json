@@ -1,0 +1,90 @@
+{
+  "schema": "core-research-matrix-posthoc-update:v1",
+  "label": "v11_posthoc_r2_v2",
+  "at_utc": "2026-11-27T09:37:29.547617+00:00",
+  "backup": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\backups\\core-matrix-v11_posthoc_r2_v2",
+  "prior_workbook_sha256": "7b94bdd7214fa864f5824d574e02477e607e6d680290e4fe9754614b1f5593e5",
+  "workbook_sha256": "063a43e2bf545797105596bcc5172cfc480b539983eba574b926b7abf02a4f92",
+  "recovery_publication_sha256": "39d4456de3665adf9363012716a924bb7cd10e56359a7f8644eb2383e61513ae",
+  "recovery_plan_sha256": "b6c6ab18c12f20082f2b453df19b3d7b5c0edc89e561e65d482e93d8d7f0eeed",
+  "first_pass_metrics_preserved": true,
+  "EX09": "NOT_RUN",
+  "bibliography_years_and_negative_findings_preserved": true,
+  "scientific_benchmark_complete": false,
+  "runtime_source_modified": false,
+  "provider_calls": 0,
+  "changed_cells": [
+    [
+      "00_Tong_quan",
+      "B16"
+    ],
+    [
+      "03_5_Mo_hinh_doi_sanh",
+      "M3"
+    ],
+    [
+      "03_5_Mo_hinh_doi_sanh",
+      "M4"
+    ],
+    [
+      "03_5_Mo_hinh_doi_sanh",
+      "M5"
+    ],
+    [
+      "03_5_Mo_hinh_doi_sanh",
+      "M6"
+    ],
+    [
+      "04_Datasets",
+      "M2"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "I3"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "I4"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "I5"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "I6"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "J3"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "J4"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "J5"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "J6"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "K3"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "K4"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "K5"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "K6"
+    ]
+  ]
+}

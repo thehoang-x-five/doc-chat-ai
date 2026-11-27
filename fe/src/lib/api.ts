@@ -449,6 +449,7 @@ export interface AgentRunControl {
   conversation_id: string;
   request_message_id: string | null;
   response_message_id: string | null;
+  request_source?: 'new_message' | 'edit_reprocess' | null;
   status: string;
   state_version: number;
   event_sequence: number;

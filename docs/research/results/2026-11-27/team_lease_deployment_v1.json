@@ -1,0 +1,73 @@
+{
+  "schema": "team-lease-deployment:v1",
+  "at_utc": "2026-11-27T07:04:55.493854+00:00",
+  "source": "server/app/services/agentic/team_scheduler.py",
+  "source_sha256": "61c84be730d14060dc8dbf214b4e342d517d2826f26f08d2ca9123c14e311817",
+  "container_source_hashes": {
+    "thedocai-backend": "61c84be730d14060dc8dbf214b4e342d517d2826f26f08d2ca9123c14e311817",
+    "thedocai-celery-agentic": "61c84be730d14060dc8dbf214b4e342d517d2826f26f08d2ca9123c14e311817"
+  },
+  "restart_and_health": {
+    "schema": "actor-parser-deployment:v1",
+    "at_utc": "2026-11-27T07:04:54.194861+00:00",
+    "parser_source_sha256": "a36f70ad45b8abcb3d44d03bb6512068b7a12137ad085174e0b245a1d116e4a5",
+    "source_visible_in_container": true,
+    "serving_services_restarted_after_source_change": true,
+    "before": {
+      "thedocai-backend": {
+        "started_at": "2026-11-27T06:50:10.807415153Z",
+        "running": true,
+        "health": "healthy",
+        "image_id": "sha256:0194aef6c117ccb4fbbb7baa515b7bf030d212a8f4b06132dfe8596e906dd198"
+      },
+      "thedocai-celery-agentic": {
+        "started_at": "2026-11-27T06:50:01.870676346Z",
+        "running": true,
+        "health": "healthy",
+        "image_id": "sha256:0194aef6c117ccb4fbbb7baa515b7bf030d212a8f4b06132dfe8596e906dd198"
+      }
+    },
+    "after": {
+      "thedocai-backend": {
+        "started_at": "2026-11-27T07:04:14.182269318Z",
+        "running": true,
+        "health": "healthy",
+        "image_id": "sha256:0194aef6c117ccb4fbbb7baa515b7bf030d212a8f4b06132dfe8596e906dd198"
+      },
+      "thedocai-celery-agentic": {
+        "started_at": "2026-11-27T07:04:11.816732504Z",
+        "running": true,
+        "health": "healthy",
+        "image_id": "sha256:0194aef6c117ccb4fbbb7baa515b7bf030d212a8f4b06132dfe8596e906dd198"
+      }
+    },
+    "admission": {
+      "at_utc": "2026-11-27T07:03:42.519418+00:00",
+      "operation": "Reviewed Team source reuse and mixed image/document routing fixes; budgets unchanged",
+      "database_writes": 0,
+      "provider_calls": 0,
+      "active_agent_runs": 0,
+      "recent_running_spans": 0,
+      "pending_waits": {},
+      "active_experiment_processes": [],
+      "safe_for_restart": true
+    },
+    "agent_worker_queue_counts": {
+      "active": 0,
+      "reserved": 0,
+      "scheduled": 0
+    },
+    "container_source_hashes": {
+      "thedocai-backend": "a36f70ad45b8abcb3d44d03bb6512068b7a12137ad085174e0b245a1d116e4a5",
+      "thedocai-celery-agentic": "a36f70ad45b8abcb3d44d03bb6512068b7a12137ad085174e0b245a1d116e4a5"
+    },
+    "health_status_code": 200,
+    "provider_calls": 0,
+    "database_migrations": 0,
+    "budget_changes": false,
+    "limitation": "Restart/health proves reload admission, not semantic answer quality; separate live canaries required."
+  },
+  "global_budget_changes": false,
+  "provider_calls": 0,
+  "evidence_scope": "Reload only; independent live group required"
+}

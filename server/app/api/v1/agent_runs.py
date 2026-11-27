@@ -56,11 +56,20 @@ async def list_conversation_runs(
     if conversation is None:
         raise HTTPException(404, "Conversation not found")
     from app.services.agentic.lifecycle import INDEPENDENT_VERSIONS
-    return list(await db.scalars(select(AgentRun).where(
+    runs = list(await db.scalars(select(AgentRun).where(
         AgentRun.conversation_id == conversation_id, AgentRun.user_id == current_user.id,
         AgentRun.workspace_id == conversation.workspace_id,
         AgentRun.workflow_version.in_(INDEPENDENT_VERSIONS),
     ).order_by(AgentRun.created_at.desc(), AgentRun.id).limit(limit)))
+    controls = []
+    for run in runs:
+        control = AgentRunControlResponse.model_validate(run)
+        context = (run.state_json or {}).get("execution_context")
+        source = context.get("request_source") if isinstance(context, dict) else None
+        if source in ("new_message", "edit_reprocess"):
+            control.request_source = source
+        controls.append(control)
+    return controls
 
 
 @router.post("/{run_id}/stop", response_model=AgentEventResponse)

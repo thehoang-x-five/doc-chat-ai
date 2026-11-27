@@ -383,10 +383,6 @@ export default function Chat() {
   const selectedAgent = agentTarget?.scope === agentScope && agentTarget.conversationId === currentConversationId ? agentTarget.agent : null;
   const agentSelectionScope = `${agentScope}:${currentConversationId || 'new'}`;
   useEffect(() => { setShowAgentProfile(false); setMobileDetailsOpen(false); setAgentProfileDirty(false); setPendingPanelAction(null); }, [agentSelectionScope, selectedAgent?.id]);
-  const runControlQuery = useChatRunControl(currentConversationId, selectedWorkspaceId,
-    workspace.workspaceId === selectedWorkspaceId && location.pathname === '/chat');
-  const visibleRuns = isResourceUnavailable(runControlQuery.error) ? [] : runControlQuery.data || [];
-  const unfinishedRun = visibleRuns[0]?.response_message_id ? undefined : visibleRuns[0];
   const [stoppingRun, setStoppingRun] = useState<string | null>(null);
   const [stopError, setStopError] = useState<{ scope: string; text: string } | null>(null);
   const liveAgentRuns = useRef(new Map<string, string>());
@@ -448,6 +444,10 @@ export default function Chat() {
   const currentGroup = isResourceUnavailable(groupQuery.error) || isResourceUnavailable(messagesError) ? undefined : groupQuery.data;
   const groupEnabled = Boolean(currentGroup?.config.enabled);
   const hasAgentGroup = Boolean(currentGroup?.revision);
+  const runControlQuery = useChatRunControl(currentConversationId, selectedWorkspaceId,
+    workspace.workspaceId === selectedWorkspaceId && location.pathname === '/chat', Boolean(hasAgentGroup || selectedAgent));
+  const visibleRuns = isResourceUnavailable(runControlQuery.error) ? [] : runControlQuery.data || [];
+  const unfinishedRun = visibleRuns[0]?.response_message_id ? undefined : visibleRuns[0];
   const chatContextLoading = selectingAgent || (Boolean(currentConversationId) && groupQuery.isPending);
   const chatContextAvailable = !selectingAgent && (!currentConversationId || Boolean(currentGroup));
   const isPersonalChat = chatContextAvailable && !hasAgentGroup && !selectedAgent;
@@ -894,7 +894,9 @@ export default function Chat() {
   const latestUserWithoutAssistant = (() => {
     if (messages.length === 0 || isStreaming) return null;
     const last = messages[messages.length - 1];
-    return last?.role === 'user' ? last : null;
+    const unanswered = last?.id === `streaming-run-${last.messageMetadata?.agent_run_id}`
+      ? messages[messages.length - 2] : last;
+    return unanswered?.role === 'user' ? unanswered : null;
   })();
 
   const stopGeneration = async () => {
@@ -1957,6 +1959,8 @@ export default function Chat() {
               {displayedMessages.map((msg, messageIndex) => {
                 const editDraft = msg.role === 'user' && editingMessage?.id === msg.id ? editingMessage : null;
                 const isEditingThisMessage = Boolean(editDraft);
+                const pendingAgentRun = msg.role === 'assistant' && msg.status === 'pending'
+                  && ['running', 'queued', 'resume_queued'].includes(msg.messageMetadata?.agent_status || '');
                 const actionsReady = answerActionsReady(msg);
                 const { rootFiles, peerExchanges } = partitionAgentFiles(msg.messageMetadata?.collaboration || [],
                   msg.messageMetadata?.responding_agent?.id, msg.messageMetadata?.responding_agent_metrics?.actor_run_id);
@@ -1998,7 +2002,7 @@ export default function Chat() {
                         {rootFiles.length > 0 && <div data-agent-answer-files className="mb-2 flex flex-wrap gap-2">{rootFiles.map(file => file.artifact && <AgentFileDownload key={file.id} id={file.artifact.artifact_id} filename={file.artifact.filename} />)}</div>}
                         {fileAnswerAvailable(msg.messageMetadata) && <DocumentFileLinks files={msg.messageMetadata?.document_files} error={msg.messageMetadata?.document_file_error} vi={language === 'vi'} />}
                         {/* Thinking indicator for streaming - shown INSTEAD of content when empty */}
-                        {msg.role === 'assistant' && msg.content === '' && isStreaming ? (
+                        {msg.role === 'assistant' && msg.content === '' && (isStreaming || pendingAgentRun) ? (
                           hasAgentGroup && activeGroupAgents(msg.messageMetadata?.agent_trace || [], msg.messageMetadata?.agent_run_id).length ? <GroupThinking events={msg.messageMetadata?.agent_trace || []} runId={msg.messageMetadata?.agent_run_id} vi={language === 'vi'} /> : <div className="flex items-center gap-3 py-2">
                             <div className="flex space-x-1">
                               <span className="h-2 w-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
@@ -2006,7 +2010,7 @@ export default function Chat() {
                               <span className="h-2 w-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
                             </div>
                             <span className="text-sm text-muted-foreground">
-                              {streamProgress?.message || (hasAgentGroup ? (language === 'vi' ? 'Đang xử lý kết quả nhóm...' : 'Processing team results...') : (language === 'vi' ? 'Đang suy nghĩ...' : 'Thinking...'))} ({elapsedTime}s)
+                              {streamProgress?.message || (hasAgentGroup ? (language === 'vi' ? 'Đang xử lý kết quả nhóm...' : 'Processing team results...') : (language === 'vi' ? 'Đang suy nghĩ...' : 'Thinking...'))}{isStreaming && <> ({elapsedTime}s)</>}
                             </span>
                           </div>
                         ) : isEditingThisMessage ? (

@@ -2251,7 +2251,7 @@ ARCH26/FILE26 hay các mã lịch sử. Bộ nguồn được giữ cố định
 cuối; provider doubles, model thật và nghiên cứu được báo riêng.
 
 - [x] **CORE27-01 - Cấu trúc ma trận:** 60 paper có metadata,15 dòng phân tích,
-  5 phương pháp được chọn,3 datasets và9 nhóm thực nghiệm. Có sao lưu/hash
+  5 phương pháp được chọn,3 datasets và8 nhóm thực nghiệm. Có sao lưu/hash
   mỗi lần cập nhật; không coi đủ danh mục là đã đọc toàn văn hoặc chạy đủ5 mô hình.
 - [x] **CORE27-02 - Learner-state:** SAKT train/dev/test theo người học, chọn
   epoch theo dev, đo3334 tương tác test/118 người; lưu dự đoán, kiểm prefix và
@@ -2295,17 +2295,43 @@ cuối; provider doubles, model thật và nghiên cứu được báo riêng.
   kiểm cú pháp rồi render SVG/PNG cục bộ, PNG không trắng. Không thay hình trong
   snapshot báo cáo hoặc nhận đây là test hành vi. Bằng chứng:
   [receipt](../../research/results/2026-11-27/core_source_diagrams_v1.json).
-- [ ] **CORE27-10 - QA140 đầy đủ:** cần đủ560 bản ghi của cùng protocol/model,
-  scorer chính thức và thống kê ghép cặp; giữ quota, lỗi transport, lỗi trích
-  xuất và budget outcome riêng. Không dùng một phần thành công thay cả cohort.
-  Hiện chốt `INCOMPLETE_NO_RETRY` theo người dùng; không còn đang chạy. Bốn
-  cohort35/68/6/2 bản ghi không được gộp hoặc công bố EM/F1 cuối. Cohort cuối
-  không giữ mã HTTP đầu tiên nên không kết luận toàn bộ Auto hết quota.
-  [Biên nhận đóng QA](../../research/results/2026-11-27/public_qa_no_retry_closure_v1.json).
-- [ ] **CORE27-11 - Đủ năm đối sánh:** M03/M04/M05 và các ablation còn thiếu
-  số liệu công bằng; không đổi tên Agent/P3/Team canary thành reproduction paper.
+- [ ] **CORE27-10 - QA140 không còn lỗi dịch vụ/protocol:** V10 đã thu đủ980
+  lượt thử (140 câu x7 cấu hình), cùng model/top5/ngân sách, scorer chính thức
+  và CI theo117 cụm nguồn. Có447 đáp án,347 từ chối,161 lỗi transport và25 lỗi
+  protocol; chỉ số vận hành dùng toàn bộ mẫu số, không phải accuracy trên tập
+  thành công. Điều kiện không lỗi chưa đạt; các cohort cũ không được gộp vào V10.
+  [Summary V10](../../research/results/2026-11-27/controlled_qa_v10_final_summary.json).
+  [Phục hồi186 khóa lỗi](../../research/results/2026-11-27/controlled_qa_v11_r2_posthoc_attempt2_summary.json)
+  đã chạy đủ, dùng295 lần gọi mới;15 đáp án/15 từ chối/128 lỗi transport/28 lỗi
+  protocol. Bản cộng dồn chỉ là posthoc, không thay first-pass; mục không lỗi
+  tiếp tục chưa tích.
+- [x] **CORE27-11A - Số đo năm phương pháp đã chọn:** SAKT trên learner-state;
+  M02 RAG, M03 ReAct, M04 MM-ReAct, M05 Magentic-One có số đo adapter cùng cohort
+  QA V10 và lỗi riêng. Kết quả nằm trong workbook, không đổi tên canary Auto
+  thành benchmark hoặc khẳng định mọi adapter là reproduction nguyên bản.
+**Ngoài phạm vi:** CORE27-11B/EX09 được loại khỏi kế hoạch theo quyết định chốt
+dự án. Không coi là đã thực nghiệm hoặc đã đạt. Các adapter của năm phương
+pháp đã chọn vẫn phải ghi rõ khác biệt với bản gốc; receipt trước đổi phạm vi
+giữ nguyên và không thay kết quả vận hành bằng tuyên bố reproduction.
 - [ ] **CORE27-12 - Khái quát hóa:** workload ổn định nhiều lần, đối thoại dài,
   đánh giá chuyên gia độc lập và hiệu quả trên người học vẫn cần phép đo riêng.
+
+### Phản Hồi Từng Thành Viên
+
+- [x] **REPLY27-01 - Live/replay và đúng nhánh:**19 kiểm tra logic frontend đạt;
+  peer hiện trước TOKEN của trưởng nhóm, dedupe event, giữ cursor khi chưa có
+  bubble, preview gắn request ID, Edit thay nhánh loại preview cũ. Không gọi AI.
+- [x] **REPLY27-02 - Commit và API có quyền:**14 kiểm tra backend trên DB riêng
+  đạt, bao gồm peer đã commit được stream khi lead bị giữ ở barrier; chưa có
+  assistant cuối. `request_source` chỉ whitelist new/edit/null; không lộ private
+  state, không đọc được room của người khác hoặc membership đã bị thu hồi.
+- [x] **REPLY27-03 - Bundle đang phục vụ:** typecheck/lint/build đạt; browser
+  fixture desktop/mobile kiểm live, Stop chờ ACK, F5 khi lead đang chạy, Edit và
+  nguồn không rõ. Trên5173 kiểm lại live và F5; bundle khớp candidate đã kiểm.
+  Đây là fixture trình duyệt, không phải thêm7 lượt kiểm AI thật.
+
+Biên nhận phạm vi hẹp: [UI/API](../../research/results/2026-11-27/agent_peer_progressive_ui_v3.json).
+Các mục AGUI26 dưới đây không tự được đóng toàn bộ bởi những kiểm tra này.
 
 ### Bổ Sung UI Agent21/11
 

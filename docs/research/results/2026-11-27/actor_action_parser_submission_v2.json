@@ -1,0 +1,105 @@
+{
+  "schema": "actor-action-parser-submission:v1",
+  "status": "passed",
+  "at_utc": "2026-11-27T06:30:13.026669+00:00",
+  "source": "server/app/services/agentic/actor_execution.py",
+  "source_sha256": "a36f70ad45b8abcb3d44d03bb6512068b7a12137ad085174e0b245a1d116e4a5",
+  "test_sha256": {
+    "actor_action_parser_submission_test.py": "5ded4934a51780f9f1ebc62552706b00f7c51806fbaf5af1551ed7af0e13b511",
+    "actor_parser_independent_audit_test.py": "ff1b772628af1e6c50065db1e88764795745cbdd1fa2e48e28486396bde62e15"
+  },
+  "evidence_revision": "v2",
+  "worker_limit_from_actual_source": true,
+  "publisher_sha256": "34a1c5e51e737d38b4ff7da6d50190af35a55f0e6ab4c8a72e3221eadbb89853",
+  "on_disk_source_fixed": true,
+  "serving_process_reload_performed": false,
+  "backend_restart_performed": false,
+  "serving_process_updated_code_attested": false,
+  "provider_calls": 0,
+  "model_probes": 0,
+  "host": {
+    "status": "passed",
+    "python": "3.13.2",
+    "pydantic": "2.11.7",
+    "source_sha256": "a36f70ad45b8abcb3d44d03bb6512068b7a12137ad085174e0b245a1d116e4a5",
+    "source_unchanged": true,
+    "sockets_blocked": true,
+    "provider_modules_imported": [],
+    "provider_calls": 0,
+    "product_runtime_imported": false,
+    "suites": [
+      {
+        "name": "actor_action_parser_submission_test.py",
+        "sha256": "5ded4934a51780f9f1ebc62552706b00f7c51806fbaf5af1551ed7af0e13b511",
+        "tests": 14,
+        "passed": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_tests": 14,
+        "loaded_tests": 14,
+        "successful": true
+      },
+      {
+        "name": "actor_parser_independent_audit_test.py",
+        "sha256": "ff1b772628af1e6c50065db1e88764795745cbdd1fa2e48e28486396bde62e15",
+        "tests": 9,
+        "passed": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_tests": 9,
+        "loaded_tests": 9,
+        "successful": true
+      }
+    ]
+  },
+  "docker": {
+    "status": "passed",
+    "python": "3.10.20",
+    "pydantic": "2.11.7",
+    "source_sha256": "a36f70ad45b8abcb3d44d03bb6512068b7a12137ad085174e0b245a1d116e4a5",
+    "source_unchanged": true,
+    "sockets_blocked": true,
+    "provider_modules_imported": [],
+    "provider_calls": 0,
+    "product_runtime_imported": false,
+    "suites": [
+      {
+        "name": "actor_action_parser_submission_test.py",
+        "sha256": "5ded4934a51780f9f1ebc62552706b00f7c51806fbaf5af1551ed7af0e13b511",
+        "tests": 14,
+        "passed": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_tests": 14,
+        "loaded_tests": 14,
+        "successful": true
+      }
+    ]
+  },
+  "current_parser_actual_classification": {
+    "component": "Product independent Agent/Agent Team action JSON parser",
+    "legacy_defects_reproduced": [
+      "no-newline fence raises IndexError outside ValueError handling",
+      "duplicate JSON keys accepted last-wins, including nested arguments"
+    ],
+    "corrected_checks": "strict outer JSON fences, duplicate rejection at all depths, unchanged actual Pydantic action DTO validation",
+    "independent_suite": {
+      "legacy_reproductions": 2,
+      "corrected_parser_checks": 7
+    },
+    "current_v10_adapted_error_causality": "not established; frozen adapter-specific codes were discarded",
+    "frozen_M03_M04_M05_protocol_modified": false
+  },
+  "earlier_653_regression_covers_new_parser": false,
+  "counts_are_not_additive": true,
+  "scope": "Offline AST/function/DTO slices only; not running-service, grant, DB, SSE, model-quality or whole-Agent/Team acceptance",
+  "limitations": [
+    "No serving process reload or restart was requested/performed; disk verification is not deployment proof.",
+    "The14 main tests overlap with9 independent tests; Docker14 repeats the same suite, not14 additional behaviors.",
+    "Independent9 comprises2 historical-defect reproductions and7 checks of the corrected source.",
+    "No attribution of the frozen V10 protocol/transport failures to this parser defect."
+  ]
+}

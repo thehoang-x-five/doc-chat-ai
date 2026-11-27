@@ -1,0 +1,404 @@
+{
+  "schema": "agent-peer-progressive-ui:v3",
+  "at_utc": "2026-11-27T09:31:31.805454+00:00",
+  "provider_calls": 0,
+  "logic": {
+    "tests": 19,
+    "passed": 19,
+    "failed": 0,
+    "provider_calls": 0,
+    "real_network_requests": 0,
+    "browser_test": false,
+    "source_sha256": {
+      "lib/api.ts": "366f5977acd7270b46d6ac6098320e4ece4988e64247d311ed60494dae95361a",
+      "lib/chatTurnControl.ts": "0ddc728466c4d6afd7bbeeb550a32fa3c6b6f70b6dc1bdae4cd053edbbf75b7b",
+      "lib/hooks/useMessages.ts": "d851e398c486f149d987cd68d602e606b1817e2e6b06ccebf9db062d439ec8bb",
+      "lib/agentFiles.ts": "1df7b6cd734f0950286f8cf3db5dc99ea13eb29670120c2e7e16c231a08710be",
+      "lib/groupTasks.ts": "cd77c04dd4a6ca65429d5cd0c3910a68ee0d785f7a75e9b758934a814e636189",
+      "routes/Chat.tsx": "a402f0c018109a0bb3d288729ea2bb360043bda19ffb11caa37477611213bdb7",
+      "components/agents/AgentReplies.tsx": "98bc707d0ccc42099ac74f9c4e6ca7c585d681c718844ce83678d06b4bc6a5b0"
+    }
+  },
+  "logic_receipt_sha256": "0a59874d168abd3054b818f0b13958b3d7a6c43968b7dac44a38dc2276972579",
+  "backend_counts": {
+    "tests": 14,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "backend_receipt_sha256": "310bfe0748c18426b2e3b500cbd2790f3f1e84481a09261b8d8999c512c9161c",
+  "browser": [
+    {
+      "archive": "peer-v3-recover-new-r2",
+      "receipt_sha256": "accd09b311e7d1a599d9037bf2453e05297cabe61ca4adcabc713a9390d38d04",
+      "origin": "http://127.0.0.1:5177",
+      "mode": "recover-new",
+      "checks": [
+        {
+          "name": "uncommitted_peer_not_visible",
+          "passed": true
+        },
+        {
+          "name": "new_message_bootstraps_peer_without_final",
+          "passed": true,
+          "detail": 1
+        },
+        {
+          "name": "recovery_never_submits_turn",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "reload_while_leader_pending_recovers_peer_once",
+          "passed": true
+        },
+        {
+          "name": "pending_reload_never_submits_turn",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "no_uncaught_browser_errors",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "no_unimplemented_api_or_real_mutation",
+          "passed": true,
+          "detail": []
+        }
+      ],
+      "screenshots": {
+        "recover-new-desktop.png": "fb4fa8fb4e0980bebe24949b4b64378fda2a985efed86a1a4a643b71d87267cc",
+        "recover-new-mobile.png": "041e00dddb6bfadd0bf424ebd022a6c25dd95ea67f0bd91598f9632e4dea6d13",
+        "pending-reload-mobile.png": "8d5532c0974a24cbf2a4d812de4d87b23a8156b62ad56c7596741863b5ce3013",
+        "pending-reload-desktop.png": "e19237ac5d1f3e1413af5302bab976a0a76aac9e8ac153cea74881d42be6705e"
+      }
+    },
+    {
+      "archive": "peer-v3-complete",
+      "receipt_sha256": "3369cdbbb8f6f7edc02eab1baa1c6a967752fc605481b281ea75cdfb1cbcc1b9",
+      "origin": "http://127.0.0.1:5177",
+      "mode": "complete",
+      "checks": [
+        {
+          "name": "peer_visible_before_any_leader_token",
+          "passed": true,
+          "detail": 1
+        },
+        {
+          "name": "duplicate_peer_event_renders_once",
+          "passed": true,
+          "detail": 1
+        },
+        {
+          "name": "peer_visible_after_leader_release",
+          "passed": true
+        },
+        {
+          "name": "saved_peer_survives_reload_once",
+          "passed": true
+        },
+        {
+          "name": "reload_did_not_resubmit_turn",
+          "passed": true
+        },
+        {
+          "name": "no_uncaught_browser_errors",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "no_unimplemented_api_or_real_mutation",
+          "passed": true,
+          "detail": []
+        }
+      ],
+      "screenshots": {
+        "peer-before-token-desktop.png": "e0b8c6e3ce0d85c8bf3fdb472595733cdd43182d9afb06cd1f7a27d8d43dbc2a",
+        "peer-before-token-mobile.png": "14cfc0ff224c9e3eedeabf1f6b3892fc1716b2311b5c7d68b2ccf118d2786ccd",
+        "leader-completed-desktop.png": "54c9f0c6ea2577b1d97f1bde550404f62e0cc1356a59aa937f59335b55925d43",
+        "reloaded-desktop.png": "c7b35b287dfa377e183847ac49199d9fc02df3b6cd92564b2977e1d195baa455"
+      }
+    },
+    {
+      "archive": "peer-v3-stop",
+      "receipt_sha256": "88e1e5d338e293bdebae0b5e9ba89ac547bb46dc76d6b288168f384301beb77b",
+      "origin": "http://127.0.0.1:5177",
+      "mode": "stop",
+      "checks": [
+        {
+          "name": "peer_visible_before_any_leader_token",
+          "passed": true,
+          "detail": 1
+        },
+        {
+          "name": "duplicate_peer_event_renders_once",
+          "passed": true,
+          "detail": 1
+        },
+        {
+          "name": "stop_waits_for_server_ack",
+          "passed": true
+        },
+        {
+          "name": "stop_aborts_transport_after_ack",
+          "passed": true
+        },
+        {
+          "name": "stopped_peer_is_retained_once",
+          "passed": true
+        },
+        {
+          "name": "stop_did_not_resubmit_turn",
+          "passed": true
+        },
+        {
+          "name": "no_uncaught_browser_errors",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "no_unimplemented_api_or_real_mutation",
+          "passed": true,
+          "detail": []
+        }
+      ],
+      "screenshots": {
+        "peer-before-token-desktop.png": "84670e400cd999463846a50add283a9f8f09d4e47bd7c4f9d49194beffaa65ad",
+        "peer-before-token-mobile.png": "90cd67f0dd90976974b650154bdf6cc429c15a194c8a11ce9f4fef8d2ee3c819",
+        "stopped-desktop.png": "3388ce253f0c35d509da12dc32952c02501e8a21651710be8aa939f40c80d5bf"
+      }
+    },
+    {
+      "archive": "peer-v3-recover-edit",
+      "receipt_sha256": "1d610516ab7bcf8d0e4020bda976ab1040fb259a8745029d1fc0ab5e56bfbb3f",
+      "origin": "http://127.0.0.1:5177",
+      "mode": "recover-edit",
+      "checks": [
+        {
+          "name": "uncommitted_peer_not_visible",
+          "passed": true
+        },
+        {
+          "name": "edit_or_unknown_does_not_bootstrap",
+          "passed": true,
+          "detail": 0
+        },
+        {
+          "name": "recovery_never_submits_turn",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "no_uncaught_browser_errors",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "no_unimplemented_api_or_real_mutation",
+          "passed": true,
+          "detail": []
+        }
+      ],
+      "screenshots": {
+        "recover-edit-desktop.png": "c567c191e10e3f4c773bab284ba08d9be02f1a58240a24af3a90d5674373f484",
+        "recover-edit-mobile.png": "4b2c315f359fdcdd7c62a5ee1d2b48212c7efbc2a509a3d99448bf157bd50143"
+      }
+    },
+    {
+      "archive": "peer-v3-recover-unknown",
+      "receipt_sha256": "0de6531b092d1fcdf23f65cfa605e97622dc7038f137a21732eaccbce9c3b673",
+      "origin": "http://127.0.0.1:5177",
+      "mode": "recover-unknown",
+      "checks": [
+        {
+          "name": "uncommitted_peer_not_visible",
+          "passed": true
+        },
+        {
+          "name": "edit_or_unknown_does_not_bootstrap",
+          "passed": true,
+          "detail": 0
+        },
+        {
+          "name": "recovery_never_submits_turn",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "no_uncaught_browser_errors",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "no_unimplemented_api_or_real_mutation",
+          "passed": true,
+          "detail": []
+        }
+      ],
+      "screenshots": {
+        "recover-unknown-desktop.png": "2ac42e00cc4a25748bab9a1fc9b6c8c919fcce7255b5cc8a07cb9c8b38bb400b",
+        "recover-unknown-mobile.png": "4b2c315f359fdcdd7c62a5ee1d2b48212c7efbc2a509a3d99448bf157bd50143"
+      }
+    },
+    {
+      "archive": "peer-v3-served-recover-new",
+      "receipt_sha256": "8ff0bf3fed13ab2d10ecad794ce06b0766784a94a58fac0fbce6f2ad689a9f00",
+      "origin": "http://127.0.0.1:5173",
+      "mode": "recover-new",
+      "checks": [
+        {
+          "name": "uncommitted_peer_not_visible",
+          "passed": true
+        },
+        {
+          "name": "new_message_bootstraps_peer_without_final",
+          "passed": true,
+          "detail": 1
+        },
+        {
+          "name": "recovery_never_submits_turn",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "reload_while_leader_pending_recovers_peer_once",
+          "passed": true
+        },
+        {
+          "name": "pending_reload_never_submits_turn",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "no_uncaught_browser_errors",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "no_unimplemented_api_or_real_mutation",
+          "passed": true,
+          "detail": []
+        }
+      ],
+      "screenshots": {
+        "recover-new-desktop.png": "e253d49f36233bf8b946ef1890ef7287238a5524ab1fc85450b50b039641eade",
+        "recover-new-mobile.png": "86077f1200705704ca9d78d4cb364cd30cc39f77eade0f8769bd6d40c38702dd",
+        "pending-reload-mobile.png": "d6ba1dddbee6e119d52facc0eccb32397fdb6eaa95d739970a3ec76c9ba676a8",
+        "pending-reload-desktop.png": "8a422362b3cf3fb7f70caab05312e65f17e2be0f575ea07056e59405e7d6a122"
+      }
+    },
+    {
+      "archive": "peer-v3-served-complete",
+      "receipt_sha256": "43920cfe017c5b70e3ea5a2bf4ac3d713c044d3aec34f7bf7621ad2155c83c0c",
+      "origin": "http://127.0.0.1:5173",
+      "mode": "complete",
+      "checks": [
+        {
+          "name": "peer_visible_before_any_leader_token",
+          "passed": true,
+          "detail": 1
+        },
+        {
+          "name": "duplicate_peer_event_renders_once",
+          "passed": true,
+          "detail": 1
+        },
+        {
+          "name": "peer_visible_after_leader_release",
+          "passed": true
+        },
+        {
+          "name": "saved_peer_survives_reload_once",
+          "passed": true
+        },
+        {
+          "name": "reload_did_not_resubmit_turn",
+          "passed": true
+        },
+        {
+          "name": "no_uncaught_browser_errors",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "no_unimplemented_api_or_real_mutation",
+          "passed": true,
+          "detail": []
+        }
+      ],
+      "screenshots": {
+        "peer-before-token-desktop.png": "89d997526aeec640ef224cf91436727da3f72567b980391c95e567352d32bcf9",
+        "peer-before-token-mobile.png": "6566b7ffea4f401b40d8525ef1b0d79e2fc1de779057c6395a100c3c45f7ffbe",
+        "leader-completed-desktop.png": "3e66274c7fe492b7d1d8a078bdc8117309bb3027cdbf1cff040582f528ccd966",
+        "reloaded-desktop.png": "37f30039aeb864404e50fcb2666a8d929b4fcf9153080cc905735f0060c21332"
+      }
+    }
+  ],
+  "served_matches_checked_candidate": true,
+  "served_bundle_sha256": {
+    "/assets/rolldown-runtime-COiEfhsA.js": "174e7e98105b02138bee9b4c62dfc8a01980db395f9e6c916db999c091115562",
+    "/assets/vendor-misc-yjs6VTDw.css": "d172bf795a10b3a8287619145e68772e9033022c5e45db96e1284fd64181a642",
+    "/assets/vendor-note-editor-B08Q6ZWX.css": "c7f19dcc08b8a8578b969908d4a22c41924debe7f81161a5b59d05aba0b4b4fa",
+    "/assets/vendor-icons-Bt7HwUrk.js": "d6c59d9b5995e9245e8536bd516bd4d6dd03b02b77fa6bee2f41bed99122f926",
+    "/assets/index-DE0rKqt-.js": "27b45dabd42ccdb3b7b56557724a81c8d2fc7121bee4161907db46e2c955c5b2",
+    "/assets/vendor-math-B-Q3nfDX.css": "1f137a497933e18455d350e868048ed80560f1721aaee1ee74523eeee44202bd",
+    "/assets/index-C8_bMK6_.css": "671e701c11ca7fea8514955b06d0f6fe532a4efd49538684a9478df24283969b",
+    "/assets/vendor-react-CU4uc5IR.js": "d47866eb6c5891eb76b1d43406275e1e1d561fd9d8d9dbc1acd83f9b51418b0c",
+    "/assets/queryClient-pUX2VXW-.js": "7b78b88b4c7433244330c9fdc3021ea7a34a003d88dc7657963507d58a51f446",
+    "/assets/vendor-state-BxAbEQZ3.js": "85244945579775fc8a9bb729a5bc4569ede3b8e5633f67f2178a24d60fdddb14",
+    "/assets/auth-Dw5A4AOl.js": "8390a5b2a30cd8abbd271da712abb68ef6eef85208217ccd6fa861ac7c786966",
+    "/assets/popover-DOI6-1EJ.js": "2d720e86e1cf75e6b6210a975b30856ff30540d0df097abb47620ef299d10a4e",
+    "/assets/api-D2FKxvfP.js": "dec69ab80cb50689a3e9bceb0bbefcbec7e958cb90e10a2850ea4464e3b395f3",
+    "/assets/vendor-markdown-j-5-b-EL.js": "c396ef4a6edb1e6dbb8fc75f765edeb92e0dce3119045f7a4a3560fe062677b4",
+    "/assets/i18n-DaEUqHq_.js": "0ad1d820c98143e405da77f3adcf8e9715f8e26902df4687915a5b80ec3f4484",
+    "/assets/vendor-ui-D6oebqsm.js": "dce1ad9603917bfd42efe6e59c5dd11fa2d4e0dabab25f32c6b4f15ee2e8e8fc",
+    "/assets/vendor-misc-DlxL1Une.js": "548744522cd5d9338f4edc3d4161e592d8224605a61847b3cc1b7d81f16f5004",
+    "/assets/vendor-syntax-D80r3if1.js": "e4f26f940bda326206a6f397ecf7513afb0991114db88e11d619e9fac5e03478",
+    "/assets/vendor-note-editor-0kauN2ap.js": "071cefdaf979ebc6c14e481f35a79ae7004575cd118b1ce1b809088fd0c32efa",
+    "/assets/modelDisplay-CKIIw04-.js": "363e6e2386edb66ebc0b81399a51e25bb764a11e67f1257420c89b39617a4b27",
+    "/assets/alert-dialog-Dt7qweFn.js": "698026261e80aff4350362f09691f662edf5cfc4af9954ee2bec2d7b6236f6af",
+    "/assets/multilingualSpeech-B05zQEL0.js": "40854f0f745f35c11dc3cd4deb0447c6a8db33ad5687924a4952faec34ffc616",
+    "/assets/notebook-07OQpmo2.css": "83e54ef61deb436ba952039e2815c54d3a506b852ed9f0663443e24f57253631",
+    "/assets/NotebookSidebar-A6oy41en.css": "c11ee76ccfda11fa15dbdb82198e52a3ea879cdb7125ea4a35a8cee0da45f131",
+    "/assets/notebook-DKaytzDg.js": "7613dab2079d734b3eee0466596087ee4a951457bd34682e8e00d65957cf59ee",
+    "/assets/Chat-MaxhzCum.css": "95385f98b17c5c47043d3dc00161b4c0d2b156cc9404076ff29187ccd6b099fb",
+    "/assets/NotebookSidebar-BpPA9qiO.js": "a74777dcac58db33f0f7e1ceac659e48aea6c1339538b646fa46b83016544700",
+    "/assets/AgentManager-D2mWN6UK.js": "d0fa968c3f1386fa7e9279d094cb9e1eef4b92633168dc6021940121068a8fce",
+    "/assets/ChatSidePanel-B-2E65OH.js": "871fd45cbbbdad9a80dd4e194f06f6737ec593379a93a9290e37c1037d503c53",
+    "/assets/Chat-DnHEldLB.js": "113e305266bf52d2f10993948f642e6df8782ee969fc58ec355003c0c8ac9dc6",
+    "/assets/vendor-date-BeI1NUC-.js": "8f389151505983eed39ab1327010055205c5a0528dbcc567dbb6558642b8f51b"
+  },
+  "serving_origin": "http://127.0.0.1:5173",
+  "openapi_run_control_matches_serving": true,
+  "diagrams": [
+    {
+      "source": "docs/uml/06_chat_full_flow.puml",
+      "source_sha256": "b99e7900549c5c0cf8f0bb879606364776036d3d4f6923e7bc5e513924293484",
+      "svg_sha256": "1ad6452e082c0c5250eb2850ab700ede643df53ba4b690b36c13af3ae3289aa8",
+      "png_sha256": "e9b183bd4f21cca0d9889180b56190545ccc0f0d113d57f172f3a8c9e1022a8b",
+      "png_size": [
+        1884,
+        3800
+      ]
+    },
+    {
+      "source": "docs/uml/surfaces/03_agent_team_architecture.puml",
+      "source_sha256": "08e06ebe71d591a0f47111f6d81395d8a3ee63a8a12cf5b9f9680a46c91a4862",
+      "svg_sha256": "b3030e9820d04134b3087acaeca6772a746315a9d3d4b60e2adb97efd4ff91ce",
+      "png_sha256": "7c8fbd22a9137f3a3bcc57973c841878106d885b2fba6778c1552a872158e694",
+      "png_size": [
+        2158,
+        3605
+      ]
+    }
+  ],
+  "deployment_api_receipt": "peer_run_control_deployment_v1.json",
+  "limitations": [
+    "Browser uses synthetic authorized API/SSE fixtures, not new live AI or real user mutations.",
+    "14 backend checks include the gated committed-peer stream test; totals are not added to earlier overlapping suites.",
+    "First-pass/recovery model scores remain independent of these code and browser checks.",
+    "No broad production readiness, all-workflow correctness or model accuracy claim."
+  ]
+}

@@ -73,9 +73,11 @@ không bị loại cùng những tiện ích phụ.
 Năm phương pháp SAKT, RAG, ReAct, MM-ReAct, Magentic-One có phạm vi đo khác
 nhau. Không xếp hạng AUC learner với QA F1 trong cùng một bảng điểm tổng.
 RAG/ReAct/MM-ReAct/Magentic-One dùng model/tool khác bản gốc phải ghi rõ bản
-điều chỉnh. Self-RAG/CRAG/MAIN-RAG là các đối sánh RAG bổ sung theo nhận xét
-giảng viên; nếu chưa chạy thì giữ trạng thái chưa chạy, không bỏ tên để giả
-đáp ứng nhận xét. Không yêu cầu tích hợp framework mới vào sản phẩm.
+điều chỉnh. Phạm vi thực nghiệm chốt ở tám nhóm EX01-EX08 và năm phương pháp
+trên; người dùng đã loại EX09 khỏi kế hoạch. Self-RAG/CRAG/MAIN-RAG chỉ giữ
+trong tổng quan nghiên cứu, không nhận đã đối sánh hoặc đã đáp ứng phản biện
+về ba phương pháp này. Số liệu gốc, lỗi và giới hạn không đổi; không tích hợp
+framework mới vào sản phẩm để mở thêm đối sánh.
 
 ### Ngân Sách Và Quota
 

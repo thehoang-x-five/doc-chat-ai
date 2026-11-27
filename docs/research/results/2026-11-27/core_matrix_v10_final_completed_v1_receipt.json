@@ -1,0 +1,16 @@
+{
+  "schema": "core-research-matrix-update:v1",
+  "at_utc": "2026-11-27T07:25:24.934268+00:00",
+  "label": "v10_final_completed_v1",
+  "backup": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\backups\\core-matrix-v10_final_completed_v1",
+  "prior_workbook_sha256": "0e7c4c727cc59777dce3ae773ee593cc13247efc27928ac04dce939d919de848",
+  "workbook_sha256": "7b94bdd7214fa864f5824d574e02477e607e6d680290e4fe9754614b1f5593e5",
+  "corrections_sha256": "8e68e578f90e270b6647e2c1aad26431d6f144e5ad1d9444dd0c46cdb65c93ce",
+  "measurements_sha256": "44cde747c98bbca86e9701253b24a942d1e697083e5399f4ca5dea11c7f3e4ce",
+  "datasets_sha256": "9230f00a1db481007f587dbcff162225ef787b9c438a2ce666777cdeab0c8f70",
+  "models_sha256": "c8d96948dd8ec5044f57bdbf7d7b0467bf7d19e91f20ac76ff32e16626cedf17",
+  "overview_sha256": "604e695852ae2845a51dbec4ae7f20b0bb75720fef69ab0cb1bdca503f290f08",
+  "changes": "Primary-source author/code corrections; SAKT detail consistency; receipt-based results only",
+  "scientific_benchmark_complete": false,
+  "runtime_source_modified": false
+}

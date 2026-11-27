@@ -153,6 +153,10 @@ legend bottom
   GET /agent-runs/{run_id}/tasks: owner-only metadata, no-store, không private prose/token.
   Không backfill lịch sử; không có recovery tự động cho task/actor đang dở.
   Public messages/events về Chat và tab Nhiệm vụ; root answer chỉ publish qua finalizer.
+  Phản hồi public đã commit của từng thành viên hiện ngay, không đợi lead kết luận.
+  Reconnect dùng GET event cursor, dedupe ID, không gửi lại AI/tool.
+  request_source=new_message và user request cuối đã lưu mới tạo preview theo run ID;
+  Edit/nguồn không rõ không tạo preview; root đã lưu thay preview, không nhân bản.
   Mũi tên chỉ giao tiếp chính; trả kết quả về scheduler/mailbox và public SSE được mô tả ở trên.
   shared-task-team:v2 là đường quảng bá hiện hành. assign_tasks/call_agent cũ chỉ giữ tương thích parser.
   Team architecture và test kỹ thuật không phải bằng chứng nhiều Agent luôn tốt hơn Chat ở cùng ngân sách.

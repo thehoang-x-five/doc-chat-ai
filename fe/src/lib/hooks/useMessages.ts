@@ -1,13 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QUERY_KEYS } from '../queryClient';
 import { apiClient } from '@/lib/api';
+import type { AgentEventEnvelope, AgentRunControl, ChatRuntimeMetadata } from '@/lib/api';
 import { useAuthStore } from '@/lib/authStore';
 import { isResourceUnavailable } from '../resourceAccess';
 import { replayChatRunEvents } from '../chatTurnControl';
 import { isCurrentSession, sessionGeneration } from '../sessionScope';
 
 /** Both surfaces read the same authorized snapshot/cursor; reconnect never submits a turn. */
-export function useChatRunControl(conversationId: string | null, workspaceId: string | null, enabled = true) {
+export function useChatRunControl(conversationId: string | null, workspaceId: string | null, enabled = true, discoverIdle = false) {
     const client = useQueryClient();
     const userId = useAuthStore(state => state.user?.id);
     const generation = sessionGeneration();
@@ -22,25 +23,69 @@ export function useChatRunControl(conversationId: string | null, workspaceId: st
             if (runs.some(run => run.conversation_id !== conversationId)) throw new Error('Chat run scope changed');
             const run = runs[0];
             if (run) {
+                const publication = run as AgentRunControl & { request_source?: string; edit_staged?: boolean };
+                const active = ['running', 'queued', 'resume_queued'].includes(run.status);
+                const newRequest = publication.request_source === 'new_message' && !publication.edit_staged;
+                const matchesRun = (message: Message) => message.role === 'assistant'
+                    && (message.id === run.response_message_id || message.messageMetadata?.agent_run_id === run.id);
                 const cursorKey = ['chat-event-cursor', scope, generation, conversationId, run.id];
-                const previous = client.getQueryData<number>(cursorKey) || 0;
-                const cursor = await replayChatRunEvents({ runId: run.id, afterSequence: previous, current,
-                    fetchEvents: (id, after) => apiClient.getAgentRunEvents(id, after),
-                    onEvents: events => {
-                        client.setQueryData<Message[]>(QUERY_KEYS.messages(conversationId!), old => old?.map(message => {
-                            if (message.role !== 'assistant' || (message.id !== run.response_message_id
-                                && message.messageMetadata?.agent_run_id !== run.id)) return message;
+                const cached = client.getQueryData<Message[]>(QUERY_KEYS.messages(conversationId!)) || [];
+                const previous = cached.some(matchesRun) ? client.getQueryData<number>(cursorKey) || 0 : 0;
+                let appliedCursor = previous;
+                let requestMissing = false;
+                const applyEvents = (events: AgentEventEnvelope[]) => {
+                    client.setQueryData<Message[]>(QUERY_KEYS.messages(conversationId!), old => {
+                        const messages = old || [];
+                        const last = messages[messages.length - 1];
+                        requestMissing = !messages.some(message => message.role === 'user' && message.id === run.request_message_id);
+                        // Only a committed, unanswered visible request can acquire a read-only run bubble.
+                        const bootstrap = !messages.some(matchesRun) && active && newRequest && !run.response_message_id
+                            && last?.role === 'user' && last.id === run.request_message_id
+                            && !last.messageMetadata?.edit_staged && last.messageMetadata?.request_source !== 'edit_reprocess';
+                        const next: Message[] = bootstrap ? [...messages, { id: `streaming-run-${run.id}`,
+                            role: 'assistant', content: '', status: 'pending', isLocalStreaming: false,
+                            createdAt: run.created_at, messageMetadata: { request_source: 'new_message',
+                                request_message_id: run.request_message_id,
+                                agent_run_id: run.id, agent_status: run.status } }] : messages;
+                        return next.map(message => {
+                            if (!matchesRun(message)) return message;
                             const metadata = message.messageMetadata || {};
-                            const trace = new Map((metadata.agent_trace || []).map((event: import('../api').AgentEventEnvelope) => [event.event_id, event]));
+                            const trace = new Map<string, AgentEventEnvelope>((metadata.agent_trace || [])
+                                .map((event: AgentEventEnvelope) => [event.event_id, event]));
                             for (const event of events) trace.set(event.event_id, event);
-                            return { ...message, messageMetadata: { ...metadata, agent_run_id: run.id,
-                                agent_status: run.status, agent_trace: [...trace.values()].sort((a, b) =>
-                                    (a as import('../api').AgentEventEnvelope).sequence - (b as import('../api').AgentEventEnvelope).sequence) } };
-                        }));
-                    } });
+                            const collaboration: NonNullable<ChatRuntimeMetadata['collaboration']> =
+                                [...(metadata.collaboration || [])];
+                            for (const event of events) {
+                                const row = event.payload;
+                                const author = row.author as Record<string, unknown> | undefined;
+                                if (event.event_type === 'agent_message' && typeof row.id === 'string'
+                                    && typeof row.content === 'string' && author && typeof author.id === 'string'
+                                    && typeof author.name === 'string' && !collaboration.some(item => item.id === row.id)) {
+                                    collaboration.push(row as unknown as NonNullable<ChatRuntimeMetadata['collaboration']>[number]);
+                                }
+                            }
+                            appliedCursor = events[events.length - 1]?.sequence ?? appliedCursor;
+                            const status: Message['status'] = message.id === `streaming-run-${run.id}`
+                                ? run.status === 'cancelled' ? 'cancelled' : run.status === 'failed' ? 'error' : message.status
+                                : message.status;
+                            return { ...message, status, messageMetadata: { ...metadata, agent_run_id: run.id,
+                                agent_status: run.status, collaboration,
+                                agent_trace: [...trace.values()].sort((a, b) => a.sequence - b.sequence) } };
+                        });
+                    });
+                };
+                applyEvents([]);
+                if (active && newRequest && requestMissing) {
+                    void client.invalidateQueries({ queryKey: QUERY_KEYS.messages(conversationId!) }, { cancelRefetch: false });
+                }
+                const cursor = await replayChatRunEvents({ runId: run.id, afterSequence: previous, current,
+                    fetchEvents: (id, after) => apiClient.getAgentRunEvents(id, after), onEvents: applyEvents });
                 if (!current()) throw new DOMException('Session changed', 'AbortError');
-                client.setQueryData(cursorKey, cursor);
-                if (cursor !== previous && !['running', 'queued', 'resume_queued'].includes(run.status)) {
+                // History may not have loaded the matching bubble yet; replay it on the next read.
+                client.setQueryData(cursorKey, appliedCursor);
+                const awaitingResponse = run.response_message_id && !client.getQueryData<Message[]>(
+                    QUERY_KEYS.messages(conversationId!))?.some(message => message.id === run.response_message_id);
+                if (!active && (cursor !== previous || awaitingResponse)) {
                     void client.invalidateQueries({ queryKey: QUERY_KEYS.messages(conversationId!) });
                 }
             }
@@ -48,7 +93,9 @@ export function useChatRunControl(conversationId: string | null, workspaceId: st
         },
         retry: false, refetchOnMount: 'always', refetchOnReconnect: 'always',
         refetchIntervalInBackground: false,
-        refetchInterval: query => query.state.data?.some(run => ['running', 'queued', 'resume_queued'].includes(run.status)) ? 2000 : false,
+        refetchInterval: query => isResourceUnavailable(query.state.error) ? false
+            : query.state.data?.some(run => ['running', 'queued', 'resume_queued'].includes(run.status))
+                ? 2000 : discoverIdle ? 5000 : false,
     });
 }
 
@@ -174,6 +221,11 @@ export function useMessages(conversationId: string | null) {
                 }
             }
             const optimistic = cached.filter((message) => {
+                if (String(message.id).startsWith('streaming-run-')) {
+                    const requestId = message.messageMetadata?.request_message_id;
+                    const last = mapped[mapped.length - 1];
+                    if (!requestId || last?.role !== 'user' || last.id !== requestId) return false;
+                }
                 const isLocalOnly =
                     String(message.id).startsWith('temp-') ||
                     String(message.id).startsWith('streaming-') ||
@@ -291,7 +343,13 @@ function mergeMessages(serverMessages: Message[], localMessages: Message[]): Mes
 }
 
 function isSameMessage(a: Message, b: Message): boolean {
-    return a.role === b.role && normalizeContent(a.content) === normalizeContent(b.content);
+    if (a.role !== b.role) return false;
+    const aRun = a.messageMetadata?.agent_run_id;
+    const bRun = b.messageMetadata?.agent_run_id;
+    if (aRun && bRun && aRun !== bRun) return false;
+    if (aRun && aRun === bRun && (a.id === `streaming-run-${aRun}` || b.id === `streaming-run-${bRun}`)) return true;
+    const content = normalizeContent(a.content);
+    return Boolean(content) && content === normalizeContent(b.content);
 }
 
 function normalizeContent(content: string): string {

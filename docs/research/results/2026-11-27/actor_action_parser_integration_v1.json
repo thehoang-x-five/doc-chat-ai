@@ -1,0 +1,52 @@
+{
+  "schema": "actor-action-parser-integration:v1",
+  "status": "passed",
+  "evidence_started_at": "2026-11-27T06:25:32.932105+00:00",
+  "evidence_finished_at": "2026-11-27T06:29:22.091223+00:00",
+  "scope": "Actual independent Actor and parallel Team runtime loops and persistence with provider doubles; four targeted parser flows. Not real-model answer quality or whole-product acceptance.",
+  "counts": {"tests": 62, "passed": 62, "failures": 0, "errors": 0, "skipped": 0},
+  "test_groups": {"independent_actor": 39, "parallel_team_including_max_7": 19, "new_parser_runtime_flows": 4},
+  "new_parser_runtime_flows": [
+    "test_malformed_fence_gets_exactly_one_schema_feedback_then_valid_finish",
+    "test_repeated_malformed_output_stops_after_two_calls",
+    "test_duplicate_json_cannot_invoke_ungranted_tool_then_grants_still_enforced",
+    "test_whole_json_fence_preserves_valid_team_task_contract"
+  ],
+  "source_sha256": "a36f70ad45b8abcb3d44d03bb6512068b7a12137ad085174e0b245a1d116e4a5",
+  "source": "server/app/services/agentic/actor_execution.py",
+  "app_source_file_count": 370,
+  "source_unchanged": true,
+  "all_source_map_equality_verified": true,
+  "full_source_hash_map_published": false,
+  "provider_calls": 0,
+  "external_network_attempts": 0,
+  "external_network_attempt_semantics": "No disallowed endpoint attempts recorded by the guarded runner; two authorized isolated test-service endpoints were permitted. This does not mean zero local database/service traffic.",
+  "recorded_network_rejections": 0,
+  "recorded_real_provider_boundary_rejections": 0,
+  "serving_process_reload_performed": false,
+  "backend_restart_performed": false,
+  "serving_process_updated_code_attested": false,
+  "junit_counts_independently_checked": true,
+  "evidence": {
+    "external_directory": "actor-parser-integration-20261127-v1-results",
+    "receipt_sha256": "9f679c3f242f160c258755ce16a334d056f1be027214fb341ac368f9364d2586",
+    "junit_file": "tests.xml",
+    "junit_sha256": "ff60dbedac5e71904040e0f4563ceb5a3b03acba716a31dfdfed6f510576bb6d",
+    "pytest_log_sha256": "ab676363d23b35c9cb953530136dc8f8e437d94477de4afeb643816eac357a3a",
+    "runner_sha256": "4da864aae36f860d5450b1932d98758dcda0b35963175f15d9de6a5f19e64375",
+    "new_tests_sha256": "de4784cb88dcf0932a98c93a2a337e21418102a3e3399d0c43e3b0c8642f41cc"
+  },
+  "test_source_sha256": {
+    "test_independent_actors.py": "29c0465ef1a211b53870b1ce6bc920a6d758e1d83d5c786f26b01953a97f158c",
+    "test_parallel_team.py": "388b0aaf3e2da83891a2ac059b0223089a9d38fd699b42a4a90254bcf9361ec1",
+    "actor_parser_integration_v1_test.py": "de4784cb88dcf0932a98c93a2a337e21418102a3e3399d0c43e3b0c8642f41cc"
+  },
+  "publication_performed_test_rerun": false,
+  "counts_are_not_additive_with_earlier_653_or_ast_suites": true,
+  "limitations": [
+    "The62 integration tests overlap behaviors exercised by earlier regression and AST14/9 suites; no summed distinct-test claim.",
+    "Provider doubles test runtime contracts, error feedback, grants and persistence, not real AI answer quality.",
+    "No serving-process reload, restart or deployment was performed by this publication.",
+    "No cause for frozen V10 adapted protocol/transport errors is inferred; no frozen QA files or predictions are changed."
+  ]
+}

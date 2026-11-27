@@ -10,10 +10,11 @@ Raw kết quả ở thư mục này không bị thay bằng số liệu của th
 ## Đợt Chốt Theo Ba Trục Đề Tài
 
 Workbook hiện hành có **60 paper, 15 phân tích chi tiết, 5 phương pháp được
-chọn, 3 datasets và 9 nhóm thực nghiệm**. Chọn đủ năm phương pháp không có
-nghĩa đã chạy đủ năm đối sánh; M03 ReAct, M04 MM-ReAct và M05 Magentic-One
-vẫn chưa có benchmark công bằng. P0/P1 là workflow sản phẩm, không đổi tên
-chúng thành các phương pháp trên.
+chọn, 3 datasets và 8 nhóm thực nghiệm**. Chọn đủ năm phương pháp không có
+nghĩa đã tái lập nguyên bản năm paper. M02/M03/M04/M05 đã có phép đo adapter
+trong cohort V10 cùng model/top5/ngân sách; P0/P1 vẫn là workflow sản phẩm,
+không đổi tên chúng thành các phương pháp trên. EX09 đã loại khỏi phạm vi
+hiện hành, không ghi là đã chạy hoặc đã đạt; receipt lịch sử không sửa hồi tố.
 
 - **Learner-state:** SAKT được huấn luyện thật, chọn epoch32 theo dev rồi đo
   3.334 tương tác test của118 người học. AUC0,748469, Brier0,196318; Beta của
@@ -41,12 +42,39 @@ chúng thành các phương pháp trên.
   đủ coverage citation chéo ảnh/bảng. G08 có nguồn ảnh đính kèm và ảnh đã lập
   chỉ mục. [Ca lỗi DB trước sửa](final_mixed_source_pre_key_fix_failed_v2.json)
   được giữ nguyên, không biến thành pass.
-- **QA140:** chưa có đầy đủ560 kết quả hợp lệ để công bố EM/F1 cuối. Đợt
-  Sonnet dừng do quota; các đợt Gemini dừng do kiểm ngân sách/trích xuất của
-  harness được giữ riêng. Không lấy số retrieval hoặc metric trên phần thành
-  công thay cho accuracy của cả đợt; không gộp các model hay protocol.
+- **QA140 V10:** đã thu đủ980 lượt thử cho7 cấu hình,447 đáp án,347 từ chối,
+  161 lỗi dịch vụ và25 lỗi protocol. Có điểm EM/F1 vận hành trên toàn bộ140 câu
+  mỗi cấu hình, không chỉ phần thành công. Lỗi giữ ở mẫu số và báo riêng;
+  `canonical_benchmark_complete=false`. Xem [summary](controlled_qa_v10_final_summary.json),
+  [điểm từng ca](controlled_qa_v10_final_scores.json) và
+  [CI ghép cặp](controlled_qa_v10_final_paired_ci.json).
 
-### Trạng Thái Chốt Sau Lượt Chạy Lại
+### Canary Và Các Cohort Trước V10
+
+Phục hồi sau V10 đã chạy đủ186 khóa lỗi bằng cùng model/cấu hình:295 lần gọi,
+15 đáp án,15 từ chối,128 lỗi transport và28 lỗi protocol. Mỗi khóa chỉ có một
+lần thử mới, không tự retry HTTP. Bản cộng dồn posthoc980 khóa có462 đáp án,
+362 từ chối và156 lỗi; giữ nguyên điểm gốc V10 và mọi lỗi trước đó.
+Xem [summary phục hồi](controlled_qa_v11_r2_posthoc_attempt2_summary.json) và
+[kiểm chứng publication](controlled_qa_v11_r2_posthoc_attempt2_publication_receipt.json).
+Điểm dưới đây là vận hành trên toàn bộ140 câu mỗi cấu hình, không phải chỉ
+những câu dịch vụ trả thành công; cột posthoc không thay first-pass:
+
+| Cấu hình | First-pass EM/F1 (%) | Posthoc EM/F1 (%) |
+| --- | ---: | ---: |
+| B0 | 18,57 / 24,87 | 20,71 / 27,06 |
+| M02 | 35,00 / 42,23 | 35,71 / 42,94 |
+| M03 | 20,71 / 21,40 | 21,43 / 22,47 |
+| M04 | 32,86 / 38,89 | 33,57 / 39,61 |
+| M05 | 27,14 / 33,49 | 27,86 / 34,20 |
+| P0 | 22,86 / 27,82 | 22,86 / 27,82 |
+| P1 | 27,14 / 31,64 | 29,29 / 34,01 |
+
+Vẫn chưa đủ điều kiện công bố canonical benchmark không lỗi. Bản phục hồi
+không chứng minh nhiều Agent tốt hơn RAG hoặc các canary Auto có cùng model.
+Các đoạn dưới mô tả ca phát triển và cohort lịch sử, không phải trạng thái
+đang chạy. Chi phí/latency không được đối sánh nhân quả giữa các cấu hình chạy
+đồng thời; usage provider chưa báo được giữ là unknown.
 
 [Lượt lặp trên source hiện hành](final_current_core_repeat_v2.json) hoàn tất
 cả Agent riêng, nhóm một nhiệm vụ và nhóm ba nhiệm vụ. Nhóm ba thành viên có
@@ -73,6 +101,17 @@ parser baseline không nhận JSON được bọc trong fence, không phải do 
 [V8 mới chỉ được chuẩn bị](public_qa_v8_prepared_only_v1.json): sửa đúng lớp
 định dạng đó,108 test offline đạt,0 lần gọi AI; đang chờ xác nhận quyền chạy
 đợt mới980 ca. Không dùng pilot V7 hoặc các bài test thay số liệu QA hoàn chỉnh.
+
+Đợt V8 sau đó được xác nhận nhưng dừng60/980 ca,113 lần gọi; HTTP503 và
+binding manager trong harness làm kết quả chưa hợp lệ để đối sánh. Sau sửa
+boundary, cohort3.5 trên endpoint production nhận429 ở3 lần gọi, không retry.
+[Đợt V10](controlled_qa_v10_live_admission_v1.json) dùng riêng
+Gemini3.8FlashLow cho toàn bộ bảy cấu hình, cùng140 ID/top5/native assets/caps;
+đã kết thúc thu thập980 lượt thử với2843 lần gọi logic, cộng116 lần gọi các
+cohort trước là2959/4060. Điểm và lỗi ở summary V10, không lấy trạng thái của
+cohort cũ làm trạng thái hiện hành. Phục hồi186 khóa lỗi là đợt posthoc riêng;
+không thay first-pass hoặc tự bỏ các lỗi lặp lại.
+Các bước admission V9 lỗi import trước inference có0 lần gọi, giữ log ngoài repo.
 
 Canary trên dữ liệu thư viện mini là synthetic development. Chất lượng ngữ
 nghĩa do AI hỗ trợ rà, không có nhãn chuyên gia độc lập. Auto có thể dùng
@@ -265,7 +304,8 @@ cấu hình; [phạm vi từng dòng](experiment_matrix_coverage.json) giữ ngu
 namespace và trạng thái tại thời điểm đó. Bản workbook v2 từng thay bằng31 mục theo
 trục đề tài, không tái sử dụng mã cũ để giả là đã chạy đối sánh mới. Xem
 [receipt workbook v2](research_matrix_rebuild_receipt.json).
-Workbook hiện hành v3 gộp thành9 nhóm; xem `workbook_current_receipt` trong manifest.
+Workbook hiện hành có8 nhóm EX01-EX08 sau khi chốt lại phạm vi; xem
+`workbook_current_receipt` trong manifest. Bản chín nhóm trước đó được sao lưu.
 Số liệu retrieval không được điền thay QA EM/F1. Bản mã quota mới truyền
 `AI_QUOTA_EXCEEDED`/`AI_RATE_LIMITED` rõ ràng và không tự retry; chưa chạy lại
 AI sau khi quota bị chặn. Bản đầu K lỗi kết nối trước khi gửi câu hỏi, không
@@ -281,10 +321,9 @@ có generation, được giữ riêng thay vì ghi đè.
 - RAGTruth: có 150 nguồn QA test hợp lệ khác nhau. Mỗi nguồn lấy một response,
   không chọn theo nhãn. Đợt mới chưa có summary hoàn tất thì không dùng kết
   quả Critic cũ làm kết quả của phiên bản hiện tại.
-- Chưa có reproduction đầy đủ, công bằng của Self-RAG, CRAG và MAIN-RAG.
-  Không đặt tên heuristic tự kiểm tra hoặc prompt nhiều vai thành baseline
-  gốc. Bộ hồi quy, benchmark thành phần và demo đều không thay thế khoảng
-  trống đối sánh này.
+- Self-RAG, CRAG và MAIN-RAG chỉ thuộc related work, ngoài phạm vi đối sánh
+  hiện hành. Không đặt tên heuristic tự kiểm tra hoặc prompt nhiều vai thành
+  baseline gốc, không nhận đã thực nghiệm hoặc đã vượt các phương pháp này.
 
 Các file tổng hợp được kiểm tra bằng [manifest SHA-256](manifest.json).
 Raw dữ liệu công khai, harness và bản sao trước chỉnh sửa được lưu ngoài

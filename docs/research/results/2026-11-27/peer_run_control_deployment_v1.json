@@ -1,0 +1,58 @@
+{
+  "schema": "peer-run-control-deployment:v1",
+  "at_utc": "2026-11-27T07:40:44.447738+00:00",
+  "admission": {
+    "at_utc": "2026-11-27T07:38:43.055902+00:00",
+    "operation": "Reviewed Team source reuse and mixed image/document routing fixes; budgets unchanged",
+    "database_writes": 0,
+    "provider_calls": 0,
+    "active_agent_runs": 0,
+    "recent_running_spans": 0,
+    "pending_waits": {},
+    "active_experiment_processes": [],
+    "safe_for_restart": true
+  },
+  "before": {
+    "thedocai-backend": {
+      "started_at": "2026-11-27T07:04:14.182269318Z",
+      "running": true,
+      "health": "healthy",
+      "image_id": "sha256:0194aef6c117ccb4fbbb7baa515b7bf030d212a8f4b06132dfe8596e906dd198"
+    },
+    "thedocai-celery-agentic": {
+      "started_at": "2026-11-27T07:04:11.816732504Z",
+      "running": true,
+      "health": "healthy",
+      "image_id": "sha256:0194aef6c117ccb4fbbb7baa515b7bf030d212a8f4b06132dfe8596e906dd198"
+    }
+  },
+  "after": {
+    "thedocai-backend": {
+      "started_at": "2026-11-27T07:39:03.335334437Z",
+      "running": true,
+      "health": "healthy",
+      "image_id": "sha256:0194aef6c117ccb4fbbb7baa515b7bf030d212a8f4b06132dfe8596e906dd198"
+    },
+    "thedocai-celery-agentic": {
+      "started_at": "2026-11-27T07:04:11.816732504Z",
+      "running": true,
+      "health": "healthy",
+      "image_id": "sha256:0194aef6c117ccb4fbbb7baa515b7bf030d212a8f4b06132dfe8596e906dd198"
+    }
+  },
+  "source_sha256": {
+    "app/api/v1/agent_runs.py": "ec9d376c5acff90e282dd4f398e51bf9c2ab744bb74117610ab1fabf5e7d64db",
+    "app/schemas/agentic.py": "176040cc4a6346f722fcc0f94f218c53825f94ac6c23ce38e08aa5085d887481"
+  },
+  "container_sha256": {
+    "app/api/v1/agent_runs.py": "ec9d376c5acff90e282dd4f398e51bf9c2ab744bb74117610ab1fabf5e7d64db",
+    "app/schemas/agentic.py": "176040cc4a6346f722fcc0f94f218c53825f94ac6c23ce38e08aa5085d887481"
+  },
+  "serving_api_restarted": true,
+  "worker_restarted": false,
+  "health_status_code": 200,
+  "provider_calls": 0,
+  "database_migrations": 0,
+  "budget_changes": false,
+  "scope": "Public request_source enum only; private execution context remains undisclosed"
+}

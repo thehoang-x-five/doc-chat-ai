@@ -1,0 +1,20 @@
+{
+  "schema": "public-mmqa-core-controlled:v10",
+  "plan_sha256": "8539ee565d160c871c0b3e8fa2b6c3d02b2dfb7927e2051a52250cf37efa29ee",
+  "model": "gemini-3.8-flash-low",
+  "source_unchanged": true,
+  "collection_complete": true,
+  "automatic_retry": false,
+  "observed_rows": 980,
+  "planned_rows": 980,
+  "provider_calls": 2818,
+  "sent_generation_http_attempts": 2818,
+  "call_counts_by_phase": {
+    "producer": 1987,
+    "normalization": 831
+  },
+  "kind": "posthoc-attempt2-derived-view-not-original-collection",
+  "automatic_retry_scope": "within each attempt only",
+  "posthoc_attempt2": true,
+  "scientific_canonical_benchmark_complete": false
+}

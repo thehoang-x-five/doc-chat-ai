@@ -1,0 +1,580 @@
+{
+  "schema": "public-mmqa-complete-coverage-host:v1",
+  "kind": "paired-source-question-ci",
+  "provider_calls": 0,
+  "plan_sha256": "8539ee565d160c871c0b3e8fa2b6c3d02b2dfb7927e2051a52250cf37efa29ee",
+  "scores_sha256": "2062fc865f3a193ec0a4033c437fc75dd7e32b476aa8ac5b819ad8eda9b14f38",
+  "contract_sha256": "b3f9bcb5123ccfb2d77a2972ee137520a805e9df469ab667da10d7af6105fdd8",
+  "model": "gemini-3.8-flash-low",
+  "cohort_protocol_version": "public-mmqa-core-controlled:v10",
+  "case_count": 140,
+  "cluster_count": 117,
+  "cluster_size_histogram": {
+    "1": 102,
+    "2": 11,
+    "3": 2,
+    "6": 1,
+    "4": 1
+  },
+  "source_cluster_graph_sha256": "ef948847f29dc28f30828a7e933bc2ff921d1ad31e4197c78e42a8e32311ccd6",
+  "seed": 20261127,
+  "resamples": 10000,
+  "same_draws_all_configurations_contrasts_metrics": true,
+  "units": "percentage points; later configuration minus earlier",
+  "comparisons": {
+    "M02_minus_B0:list_em": {
+      "mean_difference_pp": 16.428571428571427,
+      "ci95_pp": [
+        9.022556390977444,
+        24.264705882352942
+      ],
+      "baseline": "B0",
+      "candidate": "M02",
+      "baseline_mean_percent": 18.571428571428573,
+      "candidate_mean_percent": 35.0,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M02_minus_B0:list_f1": {
+      "mean_difference_pp": 17.357142857142858,
+      "ci95_pp": [
+        8.977924066135946,
+        25.898624835309615
+      ],
+      "baseline": "B0",
+      "candidate": "M02",
+      "baseline_mean_percent": 24.87142857142857,
+      "candidate_mean_percent": 42.22857142857143,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M03_minus_B0:list_em": {
+      "mean_difference_pp": 2.142857142857143,
+      "ci95_pp": [
+        -5.970149253731344,
+        10.56338028169014
+      ],
+      "baseline": "B0",
+      "candidate": "M03",
+      "baseline_mean_percent": 18.571428571428573,
+      "candidate_mean_percent": 20.714285714285715,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M03_minus_B0:list_f1": {
+      "mean_difference_pp": -3.471428571428572,
+      "ci95_pp": [
+        -12.123318155111633,
+        5.48162393162393
+      ],
+      "baseline": "B0",
+      "candidate": "M03",
+      "baseline_mean_percent": 24.87142857142857,
+      "candidate_mean_percent": 21.4,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M04_minus_B0:list_em": {
+      "mean_difference_pp": 14.285714285714286,
+      "ci95_pp": [
+        5.222913211719183,
+        23.448275862068964
+      ],
+      "baseline": "B0",
+      "candidate": "M04",
+      "baseline_mean_percent": 18.571428571428573,
+      "candidate_mean_percent": 32.857142857142854,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M04_minus_B0:list_f1": {
+      "mean_difference_pp": 14.021428571428572,
+      "ci95_pp": [
+        4.751937984496124,
+        23.40874890510948
+      ],
+      "baseline": "B0",
+      "candidate": "M04",
+      "baseline_mean_percent": 24.87142857142857,
+      "candidate_mean_percent": 38.892857142857146,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M05_minus_B0:list_em": {
+      "mean_difference_pp": 8.571428571428571,
+      "ci95_pp": [
+        0.0,
+        17.51824817518248
+      ],
+      "baseline": "B0",
+      "candidate": "M05",
+      "baseline_mean_percent": 18.571428571428573,
+      "candidate_mean_percent": 27.142857142857142,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M05_minus_B0:list_f1": {
+      "mean_difference_pp": 8.614285714285714,
+      "ci95_pp": [
+        -0.6441066325022173,
+        18.07498341625207
+      ],
+      "baseline": "B0",
+      "candidate": "M05",
+      "baseline_mean_percent": 24.87142857142857,
+      "candidate_mean_percent": 33.48571428571429,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P0_minus_B0:list_em": {
+      "mean_difference_pp": 4.285714285714286,
+      "ci95_pp": [
+        -4.929577464788732,
+        13.86861313868613
+      ],
+      "baseline": "B0",
+      "candidate": "P0",
+      "baseline_mean_percent": 18.571428571428573,
+      "candidate_mean_percent": 22.857142857142858,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P0_minus_B0:list_f1": {
+      "mean_difference_pp": 2.95,
+      "ci95_pp": [
+        -6.811637681159421,
+        12.872072460391419
+      ],
+      "baseline": "B0",
+      "candidate": "P0",
+      "baseline_mean_percent": 24.87142857142857,
+      "candidate_mean_percent": 27.821428571428573,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P1_minus_B0:list_em": {
+      "mean_difference_pp": 8.571428571428571,
+      "ci95_pp": [
+        -0.684931506849315,
+        17.857142857142858
+      ],
+      "baseline": "B0",
+      "candidate": "P1",
+      "baseline_mean_percent": 18.571428571428573,
+      "candidate_mean_percent": 27.142857142857142,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P1_minus_B0:list_f1": {
+      "mean_difference_pp": 6.764285714285715,
+      "ci95_pp": [
+        -2.7043872488216314,
+        16.272760942760943
+      ],
+      "baseline": "B0",
+      "candidate": "P1",
+      "baseline_mean_percent": 24.87142857142857,
+      "candidate_mean_percent": 31.635714285714286,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M03_minus_M02:list_em": {
+      "mean_difference_pp": -14.285714285714286,
+      "ci95_pp": [
+        -21.29032258064516,
+        -7.352941176470588
+      ],
+      "baseline": "M02",
+      "candidate": "M03",
+      "baseline_mean_percent": 35.0,
+      "candidate_mean_percent": 20.714285714285715,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M03_minus_M02:list_f1": {
+      "mean_difference_pp": -20.82857142857143,
+      "ci95_pp": [
+        -27.96530690715884,
+        -13.819832595462097
+      ],
+      "baseline": "M02",
+      "candidate": "M03",
+      "baseline_mean_percent": 42.22857142857143,
+      "candidate_mean_percent": 21.4,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M04_minus_M02:list_em": {
+      "mean_difference_pp": -2.142857142857143,
+      "ci95_pp": [
+        -8.571428571428571,
+        4.316546762589928
+      ],
+      "baseline": "M02",
+      "candidate": "M04",
+      "baseline_mean_percent": 35.0,
+      "candidate_mean_percent": 32.857142857142854,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M04_minus_M02:list_f1": {
+      "mean_difference_pp": -3.335714285714286,
+      "ci95_pp": [
+        -9.387572351919738,
+        2.6741426821800336
+      ],
+      "baseline": "M02",
+      "candidate": "M04",
+      "baseline_mean_percent": 42.22857142857143,
+      "candidate_mean_percent": 38.892857142857146,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M05_minus_M02:list_em": {
+      "mean_difference_pp": -7.857142857142857,
+      "ci95_pp": [
+        -14.893617021276595,
+        -0.7407407407407407
+      ],
+      "baseline": "M02",
+      "candidate": "M05",
+      "baseline_mean_percent": 35.0,
+      "candidate_mean_percent": 27.142857142857142,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M05_minus_M02:list_f1": {
+      "mean_difference_pp": -8.742857142857142,
+      "ci95_pp": [
+        -15.6449913981858,
+        -1.6404714439655195
+      ],
+      "baseline": "M02",
+      "candidate": "M05",
+      "baseline_mean_percent": 42.22857142857143,
+      "candidate_mean_percent": 33.48571428571429,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P0_minus_M02:list_em": {
+      "mean_difference_pp": -12.142857142857142,
+      "ci95_pp": [
+        -21.05263157894737,
+        -2.985074626865672
+      ],
+      "baseline": "M02",
+      "candidate": "P0",
+      "baseline_mean_percent": 35.0,
+      "candidate_mean_percent": 22.857142857142858,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P0_minus_M02:list_f1": {
+      "mean_difference_pp": -14.407142857142858,
+      "ci95_pp": [
+        -23.125024606299213,
+        -5.715223033252232
+      ],
+      "baseline": "M02",
+      "candidate": "P0",
+      "baseline_mean_percent": 42.22857142857143,
+      "candidate_mean_percent": 27.821428571428573,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P1_minus_M02:list_em": {
+      "mean_difference_pp": -7.857142857142857,
+      "ci95_pp": [
+        -16.457689624240004,
+        1.2822580645161261
+      ],
+      "baseline": "M02",
+      "candidate": "P1",
+      "baseline_mean_percent": 35.0,
+      "candidate_mean_percent": 27.142857142857142,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P1_minus_M02:list_f1": {
+      "mean_difference_pp": -10.592857142857143,
+      "ci95_pp": [
+        -18.797239170225748,
+        -2.398522853957637
+      ],
+      "baseline": "M02",
+      "candidate": "P1",
+      "baseline_mean_percent": 42.22857142857143,
+      "candidate_mean_percent": 31.635714285714286,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M04_minus_M03:list_em": {
+      "mean_difference_pp": 12.142857142857142,
+      "ci95_pp": [
+        6.521739130434782,
+        18.181818181818183
+      ],
+      "baseline": "M03",
+      "candidate": "M04",
+      "baseline_mean_percent": 20.714285714285715,
+      "candidate_mean_percent": 32.857142857142854,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M04_minus_M03:list_f1": {
+      "mean_difference_pp": 17.492857142857144,
+      "ci95_pp": [
+        11.880965909090907,
+        23.4375625
+      ],
+      "baseline": "M03",
+      "candidate": "M04",
+      "baseline_mean_percent": 21.4,
+      "candidate_mean_percent": 38.892857142857146,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M05_minus_M03:list_em": {
+      "mean_difference_pp": 6.428571428571429,
+      "ci95_pp": [
+        0.6944444444444444,
+        12.592592592592593
+      ],
+      "baseline": "M03",
+      "candidate": "M05",
+      "baseline_mean_percent": 20.714285714285715,
+      "candidate_mean_percent": 27.142857142857142,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M05_minus_M03:list_f1": {
+      "mean_difference_pp": 12.085714285714287,
+      "ci95_pp": [
+        5.728550222662049,
+        18.65073725266362
+      ],
+      "baseline": "M03",
+      "candidate": "M05",
+      "baseline_mean_percent": 21.4,
+      "candidate_mean_percent": 33.48571428571429,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P0_minus_M03:list_em": {
+      "mean_difference_pp": 2.142857142857143,
+      "ci95_pp": [
+        -5.594545454545454,
+        10.0
+      ],
+      "baseline": "M03",
+      "candidate": "P0",
+      "baseline_mean_percent": 20.714285714285715,
+      "candidate_mean_percent": 22.857142857142858,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P0_minus_M03:list_f1": {
+      "mean_difference_pp": 6.421428571428572,
+      "ci95_pp": [
+        -2.0833479020979024,
+        14.790671393224208
+      ],
+      "baseline": "M03",
+      "candidate": "P0",
+      "baseline_mean_percent": 21.4,
+      "candidate_mean_percent": 27.821428571428573,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P1_minus_M03:list_em": {
+      "mean_difference_pp": 6.428571428571429,
+      "ci95_pp": [
+        -2.0134228187919465,
+        14.685314685314685
+      ],
+      "baseline": "M03",
+      "candidate": "P1",
+      "baseline_mean_percent": 20.714285714285715,
+      "candidate_mean_percent": 27.142857142857142,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P1_minus_M03:list_f1": {
+      "mean_difference_pp": 10.235714285714286,
+      "ci95_pp": [
+        1.7259661432230766,
+        18.6302557953637
+      ],
+      "baseline": "M03",
+      "candidate": "P1",
+      "baseline_mean_percent": 21.4,
+      "candidate_mean_percent": 31.635714285714286,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M05_minus_M04:list_em": {
+      "mean_difference_pp": -5.714285714285714,
+      "ci95_pp": [
+        -11.11111111111111,
+        -0.6944444444444444
+      ],
+      "baseline": "M04",
+      "candidate": "M05",
+      "baseline_mean_percent": 32.857142857142854,
+      "candidate_mean_percent": 27.142857142857142,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "M05_minus_M04:list_f1": {
+      "mean_difference_pp": -5.4071428571428575,
+      "ci95_pp": [
+        -10.884119642306505,
+        0.04880428403755594
+      ],
+      "baseline": "M04",
+      "candidate": "M05",
+      "baseline_mean_percent": 38.892857142857146,
+      "candidate_mean_percent": 33.48571428571429,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P0_minus_M04:list_em": {
+      "mean_difference_pp": -10.0,
+      "ci95_pp": [
+        -17.606669428334712,
+        -2.2058823529411766
+      ],
+      "baseline": "M04",
+      "candidate": "P0",
+      "baseline_mean_percent": 32.857142857142854,
+      "candidate_mean_percent": 22.857142857142858,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P0_minus_M04:list_f1": {
+      "mean_difference_pp": -11.071428571428571,
+      "ci95_pp": [
+        -18.29140805928671,
+        -4.038654344242996
+      ],
+      "baseline": "M04",
+      "candidate": "P0",
+      "baseline_mean_percent": 38.892857142857146,
+      "candidate_mean_percent": 27.821428571428573,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P1_minus_M04:list_em": {
+      "mean_difference_pp": -5.714285714285714,
+      "ci95_pp": [
+        -13.86861313868613,
+        2.73972602739726
+      ],
+      "baseline": "M04",
+      "candidate": "P1",
+      "baseline_mean_percent": 32.857142857142854,
+      "candidate_mean_percent": 27.142857142857142,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P1_minus_M04:list_f1": {
+      "mean_difference_pp": -7.257142857142857,
+      "ci95_pp": [
+        -14.604806848112379,
+        0.0003731343283529643
+      ],
+      "baseline": "M04",
+      "candidate": "P1",
+      "baseline_mean_percent": 38.892857142857146,
+      "candidate_mean_percent": 31.635714285714286,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P0_minus_M05:list_em": {
+      "mean_difference_pp": -4.285714285714286,
+      "ci95_pp": [
+        -10.94890510948905,
+        2.1739130434782608
+      ],
+      "baseline": "M05",
+      "candidate": "P0",
+      "baseline_mean_percent": 27.142857142857142,
+      "candidate_mean_percent": 22.857142857142858,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P0_minus_M05:list_f1": {
+      "mean_difference_pp": -5.6642857142857155,
+      "ci95_pp": [
+        -12.635195501366407,
+        1.0635494987468663
+      ],
+      "baseline": "M05",
+      "candidate": "P0",
+      "baseline_mean_percent": 33.48571428571429,
+      "candidate_mean_percent": 27.821428571428573,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P1_minus_M05:list_em": {
+      "mean_difference_pp": 0.0,
+      "ci95_pp": [
+        -7.407407407407407,
+        7.142857142857143
+      ],
+      "baseline": "M05",
+      "candidate": "P1",
+      "baseline_mean_percent": 27.142857142857142,
+      "candidate_mean_percent": 27.142857142857142,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P1_minus_M05:list_f1": {
+      "mean_difference_pp": -1.8500000000000003,
+      "ci95_pp": [
+        -9.107183547909308,
+        5.226990881458966
+      ],
+      "baseline": "M05",
+      "candidate": "P1",
+      "baseline_mean_percent": 33.48571428571429,
+      "candidate_mean_percent": 31.635714285714286,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P1_minus_P0:list_em": {
+      "mean_difference_pp": 4.285714285714286,
+      "ci95_pp": [
+        -2.112676056338028,
+        10.606060606060606
+      ],
+      "baseline": "P0",
+      "candidate": "P1",
+      "baseline_mean_percent": 22.857142857142858,
+      "candidate_mean_percent": 27.142857142857142,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    },
+    "P1_minus_P0:list_f1": {
+      "mean_difference_pp": 3.8142857142857145,
+      "ci95_pp": [
+        -2.493216873706004,
+        10.111231884057968
+      ],
+      "baseline": "P0",
+      "candidate": "P1",
+      "baseline_mean_percent": 27.821428571428573,
+      "candidate_mean_percent": 31.635714285714286,
+      "canonical_complete_answer_comparison_available": false,
+      "interpretation": "operational all-case comparison, including explicit empty no-answer outcomes; not canonical answer accuracy"
+    }
+  },
+  "canonical_benchmark_complete": false,
+  "method": "Sample G candidate-source-connected question clusters with replacement; retain every member and pair all configurations; case-weighted ratio of summed deltas to sampled question count",
+  "limitations": [
+    "Marginal exploratory95% percentile intervals, linear interpolation, not multiplicity-adjusted.",
+    "Observed candidate-source independence is an assumption; bootstrap modality counts can vary.",
+    "Error-bearing comparisons describe operational delivery, not pure answer quality.",
+    "No success-only pairing, model/protocol pooling, causal, held-out or exact paper-reproduction claim."
+  ]
+}

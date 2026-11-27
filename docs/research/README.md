@@ -31,7 +31,7 @@ thức và ra quyết định học tập cá nhân**. Phiên bản
 | `02_15_Doc_chi_tiet` | 15 phân tích phương pháp, flow, giới hạn và cách kiểm nghiệm |
 | `03_5_Mo_hinh_doi_sanh` | SAKT, RAG, ReAct, MM-ReAct và Magentic-One |
 | `04_Datasets` | 3 datasets công khai, ghi rõ nguồn, split, quy mô thực dùng và giới hạn |
-| `05_Ma_tran_thuc_nghiem` | 9 nhóm thực nghiệm, kết quả thật, phần còn thiếu và receipt |
+| `05_Ma_tran_thuc_nghiem` | 8 nhóm thực nghiệm, kết quả thật, phần còn thiếu và receipt |
 
 Sáu nhóm paper gồm đa phương thức, bằng chứng/RAG, Agent tự chủ, phối hợp đa
 tác tử, trạng thái/quyết định học tập, và đánh giá/độ tin cậy/an toàn. Một số
@@ -43,8 +43,9 @@ Năm phương pháp đối sánh đánh giá các phần khác nhau của dự �
 năm model cloud cùng nhiệm vụ. SAKT đo learner-state; RAG đo trả lời có nguồn;
 ReAct đo Agent dùng tool; MM-ReAct đo điều phối tool đa phương thức;
 Magentic-One đo điều phối lead/chuyên gia. Bản điều chỉnh phải ghi `adapted`,
-không được gọi là tái lập nguyên bản. Self-RAG, CRAG và MAIN-RAG vẫn nằm trong
-related work và ba mục đối sánh RAG bổ sung, không bị xóa vì dự án rộng hơn.
+không được gọi là tái lập nguyên bản. Self-RAG, CRAG và MAIN-RAG chỉ thuộc
+related work, không nằm trong phạm vi thực nghiệm hiện hành. Ma trận có tám
+nhóm EX01-EX08; loại EX09 là thay đổi phạm vi, không phải kết quả đã chạy.
 
 Datasets chính gồm MultiModalQA, RAGTruth và Cognitive Tutor example subset.
 GAIA là hướng đối chiếu trong related work, không thuộc đợt chạy này. Bộ ca nội bộ
@@ -72,15 +73,31 @@ trước đó giữ SHA-256 và bản sao lưu của từng phiên bản. Metada
 đồng nghĩa đã thực nghiệm: trạng thái và số liệu phải khớp từng receipt trong
 manifest. Không xem việc hoàn tất danh mục 60/15/5 là hoàn tất năm đối sánh.
 
-Trạng thái hiện hành: SAKT và Critic150 đã có phép đo thành phần; các canary
-Agent/Team và ảnh sau sửa có kết quả được lưu. EX02 QA được chốt
-`INCOMPLETE_NO_RETRY`, không còn đang chạy; M02 đã thử nhưng chưa đủ cohort,
-M03/M04/M05 vẫn chưa có đối sánh. Xem [biên nhận đóng QA](results/2026-11-27/public_qa_no_retry_closure_v1.json)
-và [kết quả chạy lại lõi](results/2026-11-27/final_current_core_repeat_v2.json).
+## Kết Quả Hiện Hành
 
-Đợt tiếp tục sau đó: M03/M04/M05 đã có adapter read-only điều chỉnh theo paper,
-nhưng pilot V7 dừng do hợp đồng JSON có fence, chưa phải đối sánh hoàn tất.
-Wrapper định dạng V8 đã qua108 bài kiểm tra offline; chưa gọi AI cho V8 và
-đang chờ xác nhận chạy đợt mới140 câu x7 cấu hình. Workbook ghi
-`PREPARED_AWAITING_EXECUTION_APPROVAL`, không phải đang chạy hoặc đã đạt.
-Xem [biên nhận chuẩn bị](results/2026-11-27/public_qa_v8_prepared_only_v1.json).
+[Đợt QA V10](results/2026-11-27/controlled_qa_v10_final_summary.json) đã thu đủ
+980 lượt thử: 140 câu MultiModalQA development x7 cấu hình, cùng
+`gemini-3.8-flash-low`, top5, ảnh nguồn và ngân sách từng ca. Có447 đáp án,
+347 từ chối,161 lỗi dịch vụ và25 lỗi protocol; không coi980 lượt thử là980
+câu đúng. Điểm EM/F1 vận hành tính toàn bộ140 câu của mỗi cấu hình bằng scorer
+chính thức, kèm bootstrap theo117 cụm nguồn. Cả M02/M03/M04/M05 đã có số đo
+adapter; chúng không phải tái lập nguyên bản paper hoặc phép đo ổn định toàn
+bộ vòng đời Agent Team. Không cấu hình nào được giả định thắng chỉ vì phức tạp hơn.
+
+Workbook đã ghi số liệu V10. SAKT, Critic150, policy development và canary
+Auto được báo riêng. [Canary sau sửa phân bổ lease](results/2026-11-27/final_team_fairshare_live_v1.json)
+hoàn tất3/3 task với3 worker chồng thời gian trong trần64000 input; giữ riêng
+[ca trước sửa còn thiếu task](results/2026-11-27/final_post_parser_two_turns_v1.json).
+
+Các cohort cũ dừng do quota, protocol hoặc transport vẫn giữ biên nhận lịch sử;
+không còn là trạng thái đang chạy của V10. Đợt phục hồi186 khóa lỗi được tách
+riêng, không ghi đè điểm first-pass, không chọn best-of-two bằng đáp án chuẩn
+và không trộn model. Lỗi chưa có đầu ra hợp lệ không trở thành kết quả đúng.
+Chưa có bằng chứng learning gain hoặc đánh giá người dùng độc lập.
+
+[Phục hồi V11](results/2026-11-27/controlled_qa_v11_r2_posthoc_attempt2_summary.json)
+đã chạy đủ186 khóa lỗi,295 lần gọi mới:15 đáp án,15 từ chối,128 lỗi transport,
+28 lỗi protocol. Bản cộng dồn posthoc980 khóa có462 đáp án/362 từ chối/156 lỗi;
+không phải một cohort mới hoặc kết quả first-pass. Tổng campaign3254/4060
+lần gọi logic; không tự dùng phần còn lại để thử lần ba. Workbook đã ghi
+kết quả gốc và phần phục hồi riêng, giữ `scientific_benchmark_complete=false`.

@@ -1,0 +1,228 @@
+{
+  "schema": "controlled-qa-final-summary:v1",
+  "at_utc": "2026-11-27T07:24:03.025993+00:00",
+  "status": "COMPLETE_OPERATIONAL_COVERAGE_WITH_LIMITATIONS",
+  "model": "gemini-3.8-flash-low",
+  "plan_sha256": "8539ee565d160c871c0b3e8fa2b6c3d02b2dfb7927e2051a52250cf37efa29ee",
+  "questions": 140,
+  "attempted_config_cases": 980,
+  "canonical_benchmark_complete": false,
+  "metrics": [
+    {
+      "configuration": "B0",
+      "operational_em_percent": 18.571428571428573,
+      "operational_f1_percent": 24.871428571428574,
+      "validated_finals": 117,
+      "refused": 48,
+      "budget_errors": 0,
+      "transport_errors": 23,
+      "protocol_errors": 0,
+      "canonical_accuracy_available": false,
+      "known_input_tokens": 45974,
+      "known_output_tokens": 7821,
+      "unknown_provider_usage_calls": 23
+    },
+    {
+      "configuration": "M02",
+      "operational_em_percent": 35.0,
+      "operational_f1_percent": 42.228571428571435,
+      "validated_finals": 121,
+      "refused": 38,
+      "budget_errors": 0,
+      "transport_errors": 19,
+      "protocol_errors": 0,
+      "canonical_accuracy_available": false,
+      "known_input_tokens": 821234,
+      "known_output_tokens": 7270,
+      "unknown_provider_usage_calls": 19
+    },
+    {
+      "configuration": "M03",
+      "operational_em_percent": 20.714285714285715,
+      "operational_f1_percent": 21.4,
+      "validated_finals": 115,
+      "refused": 77,
+      "budget_errors": 0,
+      "transport_errors": 24,
+      "protocol_errors": 1,
+      "canonical_accuracy_available": false,
+      "known_input_tokens": 597568,
+      "known_output_tokens": 8389,
+      "unknown_provider_usage_calls": 108
+    },
+    {
+      "configuration": "M04",
+      "operational_em_percent": 32.857142857142854,
+      "operational_f1_percent": 38.892857142857146,
+      "validated_finals": 113,
+      "refused": 40,
+      "budget_errors": 0,
+      "transport_errors": 22,
+      "protocol_errors": 5,
+      "canonical_accuracy_available": false,
+      "known_input_tokens": 968431,
+      "known_output_tokens": 9233,
+      "unknown_provider_usage_calls": 102
+    },
+    {
+      "configuration": "M05",
+      "operational_em_percent": 27.142857142857142,
+      "operational_f1_percent": 33.48571428571429,
+      "validated_finals": 94,
+      "refused": 28,
+      "budget_errors": 0,
+      "transport_errors": 27,
+      "protocol_errors": 19,
+      "canonical_accuracy_available": false,
+      "known_input_tokens": 1223721,
+      "known_output_tokens": 34732,
+      "unknown_provider_usage_calls": 27
+    },
+    {
+      "configuration": "P0",
+      "operational_em_percent": 22.857142857142858,
+      "operational_f1_percent": 27.821428571428577,
+      "validated_finals": 122,
+      "refused": 68,
+      "budget_errors": 0,
+      "transport_errors": 18,
+      "protocol_errors": 0,
+      "canonical_accuracy_available": false,
+      "known_input_tokens": 819594,
+      "known_output_tokens": 14200,
+      "unknown_provider_usage_calls": 18
+    },
+    {
+      "configuration": "P1",
+      "operational_em_percent": 27.142857142857142,
+      "operational_f1_percent": 31.635714285714283,
+      "validated_finals": 112,
+      "refused": 48,
+      "budget_errors": 0,
+      "transport_errors": 28,
+      "protocol_errors": 0,
+      "canonical_accuracy_available": false,
+      "known_input_tokens": 2463176,
+      "known_output_tokens": 112133,
+      "unknown_provider_usage_calls": 28
+    }
+  ],
+  "provider_logical_calls": 2843,
+  "aggregate_campaign_budget": {
+    "approved_maximum_calls": 4060,
+    "spent_prior_logical_calls": 116,
+    "spent_prior_by_shard": [
+      32,
+      30,
+      25,
+      29
+    ],
+    "remaining_maximum_calls": 3944,
+    "maximum_new_calls_by_shard": [
+      983,
+      985,
+      990,
+      986
+    ],
+    "no_prior_prediction_reuse": true,
+    "prior_v9_quota_plan_sha256": "5e211564895404b5e03e6598e5c6fd0491bf4fc3cc2d7030a797d16dc6a8504b"
+  },
+  "campaign_logical_calls_including_prior": 2959,
+  "source_clusters": 117,
+  "bootstrap_resamples": 10000,
+  "paired_contrasts": 42,
+  "sources": {
+    "controlled_qa_v10_final_plan.json": "8539ee565d160c871c0b3e8fa2b6c3d02b2dfb7927e2051a52250cf37efa29ee",
+    "controlled_qa_v10_final_results.jsonl": "1aa54ea09a04a8daadca044f2b01ddd3fd5984eeeb525872fa62d4f194285476",
+    "controlled_qa_v10_final_receipt.json": "4fd6c28f04b95964a914346755ec65d758c188bfc0f399850a132cb9569eb106",
+    "controlled_qa_v10_final_merge_provenance.json": "8c70481cd7264030cedb1dce37494fafc3ba31b398ce8229838e4449b508e841",
+    "controlled_qa_v10_final_scores.json": "2062fc865f3a193ec0a4033c437fc75dd7e32b476aa8ac5b819ad8eda9b14f38",
+    "controlled_qa_v10_final_paired_ci.json": "8983759fb553fb3449326ea43e08f25e51adaa4b431e6b5b03ff3d8ddc5f477f",
+    "controlled_qa_v10_final_plan_serialization_audit.json": "5a44e8c36ded1179fc30b711af10f16137efa9eacac3da3755344b5c8b48fe5c",
+    "controlled_qa_v10_final_bookkeeping_audit.json": "e109a4bde402a7b2ba9142836c180dae73c93d9e35cafb031b9cd47e2588be79"
+  },
+  "exact_original_paper_reproduction": false,
+  "frozen_app_source_unchanged": true,
+  "serving_source_modified": true,
+  "serving_source_comparison": {
+    "scope": "Available server/app Python source compared to plan, including additions; no secrets or source execution",
+    "compared_files": 369,
+    "excluded_entries": 0,
+    "unavailable_paths": [],
+    "changed_paths": [
+      "app/services/agentic/actor_execution.py",
+      "app/services/agentic/actor_wait.py",
+      "app/services/agentic/chat_context.py",
+      "app/services/agentic/finalizer.py",
+      "app/services/agentic/team_scheduler.py",
+      "app/services/agentic/workflow_engine.py",
+      "app/services/conversation/chat_pipeline.py"
+    ],
+    "changes": [
+      {
+        "path": "app/services/agentic/actor_execution.py",
+        "frozen_sha256": "b5f8bbcc3f507dc4314c6c2b61313e1f569be3ea5343ebba5e3467d5554174d6",
+        "current_sha256": "a36f70ad45b8abcb3d44d03bb6512068b7a12137ad085174e0b245a1d116e4a5"
+      },
+      {
+        "path": "app/services/agentic/actor_wait.py",
+        "frozen_sha256": "2e35522f258aac5d350194c9c1a10a28652e1f3836cadfd7e9e3a8da78eeed28",
+        "current_sha256": "c3e09ee20164e10930c3ad5b26e42c5b94971137d1ff821103f6df3121aaa5d0"
+      },
+      {
+        "path": "app/services/agentic/chat_context.py",
+        "frozen_sha256": "c94200a8cc153a5d6abc064835e8a81340fded4d7e84b32c2734ff130d870040",
+        "current_sha256": "09a5c1fefcf431806c40e30f0c4f1e22ac29deb1f2cee55432a609df0679ea95"
+      },
+      {
+        "path": "app/services/agentic/finalizer.py",
+        "frozen_sha256": "411eea2e1b887d85773e462821844f48d4a4b02a57821a08b29b551ce129dc18",
+        "current_sha256": "fd6e6652c40e98029ad71d65d4e7dcef85516cc2473b201899d4ba6bbce0e67b"
+      },
+      {
+        "path": "app/services/agentic/team_scheduler.py",
+        "frozen_sha256": "11d6dc26d98fd536345392d4d13a4fed8189a82f5faa85b4f0ddb9bb08436f84",
+        "current_sha256": "61c84be730d14060dc8dbf214b4e342d517d2826f26f08d2ca9123c14e311817"
+      },
+      {
+        "path": "app/services/agentic/workflow_engine.py",
+        "frozen_sha256": "bc17a4d65245c8811398420b3f446c13d0d052f1a66ab506f728b94175bd07f2",
+        "current_sha256": "bcef45e7394151deade47cc43e0342e867280d5fbdc0f935959d4b3985fff24b"
+      },
+      {
+        "path": "app/services/conversation/chat_pipeline.py",
+        "frozen_sha256": "2c4d17b8ac71599e69ea7554d66418711bda154019dca0cd4ee3569add7302e0",
+        "current_sha256": "3cd34f7e29bf53db94a8e5d04476b2642da141d1956941014b305ce068f28107"
+      }
+    ],
+    "added_source_files": [
+      {
+        "path": "app/services/agentic/team_reuse.py",
+        "current_sha256": "16999ea871be84592e13a24265f9e41b92bdf83ad5f599ca30ecddda0cb3bcba"
+      }
+    ],
+    "added_source_file_count": 1,
+    "observed_difference": true,
+    "comparison_complete": true
+  },
+  "serving_source_change_context": {
+    "reported_by": "main",
+    "reported_at_local": "2026-11-27T13:11:00+07:00",
+    "path": "app/services/agentic/actor_execution.py",
+    "symbol": "parse_action",
+    "change": "Narrow independent actor parser fix for IndexError and duplicate JSON keys",
+    "validation": "Main reports 13 narrow offline tests; not cohort inference or end-to-end validation",
+    "cohort_impact": "Frozen /tmp app unchanged; P0/P1 cohort workflow does not use the independent actor parser",
+    "reload_status": "pending; this finalizer performs no reload or source modification"
+  },
+  "scoring_provider_calls": 0,
+  "limitations": [
+    "Candidate-scoped public development questions, not pristine holdout/full corpus.",
+    "Operational EM/F1 includes explicit no-final outcomes as empty predictions; not pure product answer accuracy when errors remain.",
+    "M03/M04/M05 are constrained read-only adaptations, not exact original-paper reproduction.",
+    "P0/P1 frozen workflow with in-memory persistence/frozen retrieval, not the full independent Agent/Team lifecycle.",
+    "Independent-case processes run concurrently; no unconfounded latency/throughput comparison.",
+    "Missing usage remains unknown, never claimed complete provider billing.",
+    "No learned pedagogical gain or comprehensive production stability is demonstrated."
+  ]
+}

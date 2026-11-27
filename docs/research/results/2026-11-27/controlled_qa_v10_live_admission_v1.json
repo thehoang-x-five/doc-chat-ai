@@ -1,0 +1,79 @@
+{
+  "schema": "controlled-qa-alternate-model-admission:v1",
+  "at_utc": "2026-11-27T05:44:55.799113+00:00",
+  "state": "RUNNING_NOT_SCORED",
+  "model": "gemini-3.8-flash-low",
+  "plan_sha256": "8539ee565d160c871c0b3e8fa2b6c3d02b2dfb7927e2051a52250cf37efa29ee",
+  "configurations": [
+    "B0",
+    "M02",
+    "M03",
+    "M04",
+    "M05",
+    "P0",
+    "P1"
+  ],
+  "original_questions": 140,
+  "planned_rows": 980,
+  "process_shards": 4,
+  "prior_failures": [
+    {
+      "label": "public-qa-final-v8-gemini-r2",
+      "observed_rows": 60,
+      "logical_calls": 113,
+      "source_unchanged": true,
+      "receipt_sha256": [
+        "36a80aafad3aa14120cb5f85d8b722036c4fdd70893011cd450ced9e8a274163",
+        "defeffc11e88bd242b72bdd8b113440277503c8252c23009a5d75c0f0dd6da3b",
+        "c3fd29fe01eec31182cd64c4bd3dab27757919bc2574cf0da8a92cdfa2dfc03e",
+        "49ecc110a8a4b38cc298076b492e39bf3fe9a4a05cea5bae82412456ca68fc15"
+      ],
+      "cause": "daily HTTP503 plus cached-manager boundary failure"
+    },
+    {
+      "label": "public-qa-final-v9-gemini-r3",
+      "observed_rows": 3,
+      "logical_calls": 3,
+      "source_unchanged": true,
+      "receipt_sha256": [
+        "4bc98df9d4b8de5e99a907ac0310e1848b2d3e210a51225bb331af13925fe6bc",
+        "215dc54e9213bc18f916971000851f69bb2190778ffe2bf3de655c11437d7c3f",
+        "acd439d5e5f2d1625fbf057cb6632a0f896681fb22fa53b4e5db3bd34c436097",
+        "58d5d5eb70c25f14b3b7099a72ce6e81eae35322447fecb1019c2b223f0df772"
+      ],
+      "cause": "confirmed HTTP429 RESOURCE_EXHAUSTED; reset time unavailable"
+    }
+  ],
+  "earlier_v9_admission_attempts": "r1/r2 failed before inference,0generationcalls; logs retained externally",
+  "aggregate_campaign_budget": {
+    "approved_maximum_calls": 4060,
+    "spent_prior_logical_calls": 116,
+    "spent_prior_by_shard": [
+      32,
+      30,
+      25,
+      29
+    ],
+    "remaining_maximum_calls": 3944,
+    "maximum_new_calls_by_shard": [
+      983,
+      985,
+      990,
+      986
+    ],
+    "no_prior_prediction_reuse": true,
+    "prior_v9_quota_plan_sha256": "5e211564895404b5e03e6598e5c6fd0491bf4fc3cc2d7030a797d16dc6a8504b"
+  },
+  "no_inference_retry": true,
+  "no_prior_prediction_reuse": true,
+  "model_or_protocol_pooling": false,
+  "exact_original_paper_reproduction": false,
+  "runtime_source_modified": false,
+  "offline_tests": {
+    "passed": 111,
+    "errors": 0,
+    "failures": 0,
+    "provider_calls": 0
+  },
+  "status_requires_final_receipt": true
+}

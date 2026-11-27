@@ -1,7 +1,7 @@
 """Public API schemas for persistent P0/P1 run inspection."""
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -38,6 +38,7 @@ class AgentRunControlResponse(BaseModel):
     conversation_id: UUID
     request_message_id: UUID | None
     response_message_id: UUID | None
+    request_source: Literal["new_message", "edit_reprocess"] | None = None
     status: str
     state_version: int
     event_sequence: int

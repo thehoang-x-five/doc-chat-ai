@@ -1,0 +1,126 @@
+{
+  "schema": "core-research-matrix-scope-update:v1",
+  "label": "scope_without_ex09_v1",
+  "at_utc": "2026-11-27T09:54:43.065930+00:00",
+  "backup": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\backups\\core-matrix-scope_without_ex09_v1",
+  "prior_workbook_sha256": "063a43e2bf545797105596bcc5172cfc480b539983eba574b926b7abf02a4f92",
+  "workbook_sha256": "07294d20e5274fce8116ee588632528af2fa6a61d48a5cccb2fb6ecf01547ac3",
+  "authorized_change": "User explicitly removed EX09 from the current experiment scope",
+  "removed_experiment": {
+    "id": "EX09",
+    "prior_status": "NOT_RUN",
+    "prior_row": [
+      "EX09",
+      "Đối sánh RAG bổ sung theo nhận xét GV",
+      "Phân biệt thuật toán phản tỉnh/sửa retrieval/lọc nhiều agent",
+      "Self-RAG; CRAG; MAIN-RAG, từng phương pháp riêng",
+      "D01; D02 khi phù hợp",
+      "Khác checkpoint/evaluator/web/tool phải ghi adapted; không gọi P1 là Self-RAG",
+      "QA/factuality/citation; token/latency; chỉ so cùng nhiệm vụ",
+      "NOT_RUN",
+      "Chưa có reproduction/adapter; giữ phần thiếu, không bỏ để giả đáp ứng nhận xét",
+      "Chưa có inference receipt",
+      "Chưa có reproduction/adapter; giữ phần thiếu, không bỏ để giả đáp ứng nhận xét",
+      "P15; P16; P17"
+    ]
+  },
+  "removal_is_not_a_pass": true,
+  "models": [
+    [
+      "M01",
+      "SAKT",
+      2019
+    ],
+    [
+      "M02",
+      "RAG",
+      2020
+    ],
+    [
+      "M03",
+      "ReAct",
+      2023
+    ],
+    [
+      "M04",
+      "MM-ReAct",
+      2023
+    ],
+    [
+      "M05",
+      "Magentic-One",
+      2024
+    ]
+  ],
+  "structure": [
+    60,
+    15,
+    5,
+    3,
+    8
+  ],
+  "unchanged_measured_result_cells": true,
+  "historical_raw_evidence_modified": false,
+  "first_pass_and_posthoc_metrics_preserved": true,
+  "scientific_benchmark_complete": false,
+  "provider_calls": 0,
+  "runtime_source_modified": false,
+  "changed_cells": [
+    [
+      "00_Tong_quan",
+      "A14"
+    ],
+    [
+      "00_Tong_quan",
+      "A8"
+    ],
+    [
+      "00_Tong_quan",
+      "B14"
+    ],
+    [
+      "00_Tong_quan",
+      "B8"
+    ],
+    [
+      "00_Tong_quan",
+      "C14"
+    ],
+    [
+      "00_Tong_quan",
+      "C16"
+    ],
+    [
+      "00_Tong_quan",
+      "D14"
+    ],
+    [
+      "02_15_Doc_chi_tiet",
+      "N6"
+    ],
+    [
+      "04_Datasets",
+      "N2"
+    ],
+    [
+      "04_Datasets",
+      "N3"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "K3"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "K4"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "K5"
+    ],
+    [
+      "05_Ma_tran_thuc_nghiem",
+      "K6"
+    ]
+  ]
+}

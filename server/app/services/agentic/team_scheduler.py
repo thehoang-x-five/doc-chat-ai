@@ -183,7 +183,7 @@ class TeamScheduler:
             minimum = max(sizes[task.id] for task, _ in ready[:count])
             try:
                 leases = reserve_team_budget(root.tracker, count, input_reserve=reserve,
-                    minimum_worker_input=minimum, worker_input_cap=minimum + 1024)
+                    minimum_worker_input=minimum)
                 break
             except TeamCapacityError:
                 continue

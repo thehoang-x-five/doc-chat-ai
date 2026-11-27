@@ -149,9 +149,31 @@ def journal_operation(method):
 
 
 def parse_action(raw):
+    if not isinstance(raw, str):
+        raise ValueError("AGENT_ACTION_INVALID_JSON")
     value = raw.strip()
-    if value.startswith("```") and value.endswith("```"):
-        value = value.split("\n", 1)[1].rsplit("```", 1)[0]
+    if value.startswith("```"):
+        fenced = re.fullmatch(r"```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n?```", value, re.IGNORECASE)
+        if fenced is None:
+            raise ValueError("AGENT_ACTION_INVALID_JSON")
+        value = fenced.group(1)
+
+    def unique_object(pairs):
+        result = {}
+        for key, item in pairs:
+            if key in result:
+                raise ValueError("AGENT_ACTION_DUPLICATE_KEY")
+            result[key] = item
+        return result
+
+    def reject_constant(_):
+        raise ValueError("AGENT_ACTION_INVALID_JSON")
+
+    # Keep Pydantic's JSON validation semantics, but reject ambiguous control data.
+    try:
+        json.loads(value, object_pairs_hook=unique_object, parse_constant=reject_constant)
+    except RecursionError:
+        raise ValueError("AGENT_ACTION_INVALID_JSON") from None
     return ACTION.validate_json(value)
 
 

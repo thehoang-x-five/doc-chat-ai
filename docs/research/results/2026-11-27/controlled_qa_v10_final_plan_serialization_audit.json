@@ -1,0 +1,64 @@
+{
+  "schema": "controlled-qa-plan-serialization-view:v1",
+  "admitted_plan_sha256": "8539ee565d160c871c0b3e8fa2b6c3d02b2dfb7927e2051a52250cf37efa29ee",
+  "original_raw_shards": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards",
+  "processing_view": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\merge-input-view-v1",
+  "change": "Only processing-copy plan.json uses original admitted bytes; all other files are byte-identical copies",
+  "plan_semantics_unchanged": true,
+  "original_raw_artifacts_unchanged": true,
+  "no_prediction_reuse_or_repair": true,
+  "provider_calls": 0,
+  "shards": [
+    {
+      "shard": 0,
+      "original_plan_sha256": "1c7f742098d59bdb66f0ed4d6e3a618f4c36ee76bc6313f6444c07730b323a8e",
+      "admitted_plan_sha256": "8539ee565d160c871c0b3e8fa2b6c3d02b2dfb7927e2051a52250cf37efa29ee",
+      "serialization_changed": true
+    },
+    {
+      "shard": 1,
+      "original_plan_sha256": "1c7f742098d59bdb66f0ed4d6e3a618f4c36ee76bc6313f6444c07730b323a8e",
+      "admitted_plan_sha256": "8539ee565d160c871c0b3e8fa2b6c3d02b2dfb7927e2051a52250cf37efa29ee",
+      "serialization_changed": true
+    },
+    {
+      "shard": 2,
+      "original_plan_sha256": "1c7f742098d59bdb66f0ed4d6e3a618f4c36ee76bc6313f6444c07730b323a8e",
+      "admitted_plan_sha256": "8539ee565d160c871c0b3e8fa2b6c3d02b2dfb7927e2051a52250cf37efa29ee",
+      "serialization_changed": true
+    },
+    {
+      "shard": 3,
+      "original_plan_sha256": "1c7f742098d59bdb66f0ed4d6e3a618f4c36ee76bc6313f6444c07730b323a8e",
+      "admitted_plan_sha256": "8539ee565d160c871c0b3e8fa2b6c3d02b2dfb7927e2051a52250cf37efa29ee",
+      "serialization_changed": true
+    }
+  ],
+  "original_raw_sha256": {
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-0\\plan.json": "1c7f742098d59bdb66f0ed4d6e3a618f4c36ee76bc6313f6444c07730b323a8e",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-0\\receipt.json": "f9cc55b9a68f58919d5723dbc6113486c1497eca74f76b11f318c351158a95d5",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-0\\results.jsonl": "e34bad8ea9cd53d334cfe40322edec42c50e05f7bfdfe40a6af70ba341d13dca",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-0\\preflight.json": "0881d02503b537ae64b863d34603d14f3d17ff1a3fb4bd5959ac8490e8aeaf6c",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-0\\calls.jsonl": "6bbfe5bf56f1a9b3bbcfa142d55af7b9ceef0c75d21ae765113336041eb65291",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-0\\http_attempts.jsonl": "c99adfdd07e7809b2d5a9ad2f788bdd5867a4c1625d58b6e2e0be18ed525946b",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-0\\quota_metadata_refresh.jsonl": "ff3e22f52cd3fe19952a201c037fbb4ed973f043e597b0e6ed0629d3e37a988c",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-1\\plan.json": "1c7f742098d59bdb66f0ed4d6e3a618f4c36ee76bc6313f6444c07730b323a8e",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-1\\receipt.json": "f70bb25f8f7029c4be7d3c8b4756df79ee5271ba6ef1068c3f24779a196c2e2f",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-1\\results.jsonl": "546fd0fc255a9f2605ac87f0a402017557bae33c88c631efadc1f9262fd54e05",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-1\\preflight.json": "0881d02503b537ae64b863d34603d14f3d17ff1a3fb4bd5959ac8490e8aeaf6c",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-1\\calls.jsonl": "62064cbc21854e379e7cd10a1e050b3b37d38c580a0add47cd69ed1576869c58",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-1\\http_attempts.jsonl": "63084d83292ea85b1ab7228ec239fe321e22caca46a7370a5a98d2e68756db36",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-2\\plan.json": "1c7f742098d59bdb66f0ed4d6e3a618f4c36ee76bc6313f6444c07730b323a8e",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-2\\receipt.json": "ffad9c0b67825011f0415b06e03bdcdfe6d7d1b4dd5c83b74ff499f41c95c796",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-2\\results.jsonl": "9c568cc7e4fe57323f6f454a763bcdb564da557619b9087ceab303e4fe7f9f60",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-2\\preflight.json": "0881d02503b537ae64b863d34603d14f3d17ff1a3fb4bd5959ac8490e8aeaf6c",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-2\\calls.jsonl": "63847bd5446371efe5d61f7a40e5360270a7b05535538cb2a9ce8c093c93eacc",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-2\\http_attempts.jsonl": "7bf5bf7b71c9c31ecefcaf13202c56521a6517ec33e37b259b0ef6a02ad38cd4",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-3\\plan.json": "1c7f742098d59bdb66f0ed4d6e3a618f4c36ee76bc6313f6444c07730b323a8e",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-3\\receipt.json": "10927bd8023e3cafa94363c08e54093d0a013595432d2d3cdfd6ebfdb571fc55",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-3\\results.jsonl": "a6f732dbb32b3c451cc191c3f635ad5ec91e68a44307198afeb83a677ed53499",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-3\\preflight.json": "0881d02503b537ae64b863d34603d14f3d17ff1a3fb4bd5959ac8490e8aeaf6c",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-3\\calls.jsonl": "8368b89dca08882639aa1de55dd343b5d4b209b3525fff9451de2933566b1be9",
+    "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\collected\\final-core\\public-qa-final-v10-gemini38-r1\\raw-shards\\shard-3\\http_attempts.jsonl": "e831ca4afc0a263efc89fbc0d15aedc1861002824f5308cacd46d85f87db01a0"
+  }
+}

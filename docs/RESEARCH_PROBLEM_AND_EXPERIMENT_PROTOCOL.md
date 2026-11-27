@@ -40,6 +40,13 @@ mới. Điểm bảo vệ là cách tổ chức và tích hợp các cơ chế v
 ranh giới tin cậy/quyền, vòng đời thực thi và bằng chứng thực nghiệm tương ứng.
 Sổ tay và xuất học liệu là chức năng hỗ trợ, không thay ba đóng góp cốt lõi.
 
+Đối sánh hiện hành chọn SAKT, RAG, ReAct, MM-ReAct và Magentic-One để bao quát
+các trục trên, với tám nhóm thực nghiệm EX01-EX08. EX09 bổ sung được loại
+khỏi phạm vi theo quyết định chốt dự án; không diễn giải việc loại này là đã
+thực nghiệm Self-RAG/CRAG/MAIN-RAG hoặc đã chứng minh kết quả hơn chúng.
+Các paper này vẫn có thể dùng trong tổng quan nghiên cứu. Protocol lịch sử
+bên dưới và các receipt cũ giữ nguyên phạm vi tại thời điểm được lập.
+
 SAKT đã được đo ở thành phần learner-state; Critic150 đã hoàn tất và còn báo
 nhầm đáng kể. Canary Agent/Team và ca ảnh thật không thay benchmark ổn định.
 Năm phương pháp được chọn trong danh mục không đồng nghĩa đã thực nghiệm đủ

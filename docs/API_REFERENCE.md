@@ -56,6 +56,15 @@ và các flow để phân biệt SSE, JSON, file download hoặc redirect.
   transaction tương ứng.
 - GET snapshot/event cursor là hòa giải trạng thái, không phải replay model/tool.
 
+`GET /agent-runs?conversation_id=...` trả `request_source` là `new_message`,
+`edit_reprocess` hoặc null khi dữ liệu cũ không xác định được nguồn lượt.
+Client chỉ tạo khung trả lời tạm cho tin nhắn mới đang chạy và đúng tin nhắn
+người dùng cuối cùng đã lưu. Nội dung `agent_message` đã commit được hiện
+theo từng thành viên, khử trùng theo ID; không chờ kết luận của trưởng nhóm.
+Tải lại trang đọc event bằng GET, không gửi lại yêu cầu AI. Khung tạm được
+thay bằng phản hồi đã lưu theo run ID; nhánh Edit hoặc nguồn không rõ không
+được tự tạo khung công khai.
+
 Xem [Flow Chat](uml/06_chat_full_flow.puml),
 [sequence mặc định](uml/design/sequence_default_chat.puml) và
 [sequence nhóm](uml/design/sequence_agent_team.puml).

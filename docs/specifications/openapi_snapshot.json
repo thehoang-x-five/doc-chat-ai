@@ -20749,6 +20749,21 @@
             ],
             "title": "Response Message Id"
           },
+          "request_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "new_message",
+                  "edit_reprocess"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Source"
+          },
           "status": {
             "type": "string",
             "title": "Status"
