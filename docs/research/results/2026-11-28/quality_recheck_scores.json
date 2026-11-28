@@ -1,0 +1,228 @@
+{
+  "schema": "postfix-paired-diagnostic-scores:v1",
+  "at_utc": "2026-11-28T05:47:52.432995+00:00",
+  "scope": "Seven deterministic development questions, one per modality group; not an independent full benchmark",
+  "selection_used_outcomes_or_gold": false,
+  "gold_used_in_generation": false,
+  "model": "gemini-3.8-flash-low",
+  "same_model_sources_and_limits_within_pairs": true,
+  "plan_sha256": "663d2294d552283932216b10cadcd617473d4a4ec1b91917a0c68be2f6d95735",
+  "rows_sha256": "8d17a1a77829697facf0ab91f26b9a4426882368c2e5f543996b02ad3f0819a5",
+  "official_scorer_sha256": {
+    "evaluate.py": "cf4497ea6ea8b581c989d40f841912d0d34d372a2d5b392317b9e8c7b2a0982f",
+    "common_utils.py": "5479444a35915776f45316d26a16fd69806bc1d72077ffb32e1785d580d73583"
+  },
+  "scores": {
+    "M02": {
+      "questions": 7,
+      "status_counts": {
+        "answered": 5,
+        "abstained": 2
+      },
+      "em_percent": 42.857142857142854,
+      "f1_percent": 50.0
+    },
+    "P1": {
+      "questions": 7,
+      "status_counts": {
+        "answered": 4,
+        "abstained": 3
+      },
+      "em_percent": 42.857142857142854,
+      "f1_percent": 42.857142857142854
+    }
+  },
+  "individual": [
+    {
+      "case_id": "ab10cadf36dffc54555f88b60e3bb872",
+      "configuration": "M02",
+      "question": "What is the animal in the middle of the Providence Reds logo?",
+      "status": "answered",
+      "answers": [
+        "rooster",
+        "Rhode Island Red chicken"
+      ],
+      "gold_answers": [
+        "rooster"
+      ],
+      "em_percent": 0.0,
+      "f1_percent": 50.0
+    },
+    {
+      "case_id": "11f0f941600ad6c30e9af93cc9f51712",
+      "configuration": "M02",
+      "question": "When was the founding year of the Mid-South Conference affiliate-member school whose city has a large reddish-colored structure next to a rectangle-shaped body of water?",
+      "status": "answered",
+      "answers": [
+        "1935"
+      ],
+      "gold_answers": [
+        "2003"
+      ],
+      "em_percent": 0.0,
+      "f1_percent": 0.0
+    },
+    {
+      "case_id": "4618495d154418695ae4b619edd802a1",
+      "configuration": "M02",
+      "question": "The city featuring a stone building with six pillars in front of its entrance that served as the location for season 22 of Oryol i Reshka, when was the lost city built?",
+      "status": "abstained",
+      "answers": [],
+      "gold_answers": [
+        "during indigenous rule in early antiquity"
+      ],
+      "em_percent": 0.0,
+      "f1_percent": 0.0
+    },
+    {
+      "case_id": "89bdad82e1240d09b1c2e954fac8af06",
+      "configuration": "M02",
+      "question": "Was Laura Saccomani 1.88 meters in height in the 2010-11 team of Volley Pesaro Past Squads?",
+      "status": "answered",
+      "answers": [
+        "No"
+      ],
+      "gold_answers": [
+        "No"
+      ],
+      "em_percent": 100.0,
+      "f1_percent": 100.0
+    },
+    {
+      "case_id": "113b374349b9e086687eaff26cc425e0",
+      "configuration": "M02",
+      "question": "was Sarah or Diana, the role with earlier year in filmography of Lizzy Caplan?",
+      "status": "answered",
+      "answers": [
+        "Sarah"
+      ],
+      "gold_answers": [
+        "Sarah"
+      ],
+      "em_percent": 100.0,
+      "f1_percent": 100.0
+    },
+    {
+      "case_id": "a1e42da526ff18d90cd2eda775fc3be2",
+      "configuration": "M02",
+      "question": "What was the December 1969 music album by the artist who made all I do is think of you?",
+      "status": "answered",
+      "answers": [
+        "Diana Ross Presents The Jackson 5"
+      ],
+      "gold_answers": [
+        "Diana Ross Presents The Jackson 5"
+      ],
+      "em_percent": 100.0,
+      "f1_percent": 100.0
+    },
+    {
+      "case_id": "dc64d8f4e349a24f318857ee1fafb533",
+      "configuration": "M02",
+      "question": "What country are K. R. Kaushik and Narendra Modi from? ",
+      "status": "abstained",
+      "answers": [],
+      "gold_answers": [
+        "India"
+      ],
+      "em_percent": 0.0,
+      "f1_percent": 0.0
+    },
+    {
+      "case_id": "ab10cadf36dffc54555f88b60e3bb872",
+      "configuration": "P1",
+      "question": "What is the animal in the middle of the Providence Reds logo?",
+      "status": "answered",
+      "answers": [
+        "rooster"
+      ],
+      "gold_answers": [
+        "rooster"
+      ],
+      "em_percent": 100.0,
+      "f1_percent": 100.0
+    },
+    {
+      "case_id": "11f0f941600ad6c30e9af93cc9f51712",
+      "configuration": "P1",
+      "question": "When was the founding year of the Mid-South Conference affiliate-member school whose city has a large reddish-colored structure next to a rectangle-shaped body of water?",
+      "status": "answered",
+      "answers": [
+        "1935"
+      ],
+      "gold_answers": [
+        "2003"
+      ],
+      "em_percent": 0.0,
+      "f1_percent": 0.0
+    },
+    {
+      "case_id": "4618495d154418695ae4b619edd802a1",
+      "configuration": "P1",
+      "question": "The city featuring a stone building with six pillars in front of its entrance that served as the location for season 22 of Oryol i Reshka, when was the lost city built?",
+      "status": "abstained",
+      "answers": [],
+      "gold_answers": [
+        "during indigenous rule in early antiquity"
+      ],
+      "em_percent": 0.0,
+      "f1_percent": 0.0
+    },
+    {
+      "case_id": "89bdad82e1240d09b1c2e954fac8af06",
+      "configuration": "P1",
+      "question": "Was Laura Saccomani 1.88 meters in height in the 2010-11 team of Volley Pesaro Past Squads?",
+      "status": "answered",
+      "answers": [
+        "No"
+      ],
+      "gold_answers": [
+        "No"
+      ],
+      "em_percent": 100.0,
+      "f1_percent": 100.0
+    },
+    {
+      "case_id": "113b374349b9e086687eaff26cc425e0",
+      "configuration": "P1",
+      "question": "was Sarah or Diana, the role with earlier year in filmography of Lizzy Caplan?",
+      "status": "answered",
+      "answers": [
+        "Sarah"
+      ],
+      "gold_answers": [
+        "Sarah"
+      ],
+      "em_percent": 100.0,
+      "f1_percent": 100.0
+    },
+    {
+      "case_id": "a1e42da526ff18d90cd2eda775fc3be2",
+      "configuration": "P1",
+      "question": "What was the December 1969 music album by the artist who made all I do is think of you?",
+      "status": "abstained",
+      "answers": [],
+      "gold_answers": [
+        "Diana Ross Presents The Jackson 5"
+      ],
+      "em_percent": 0.0,
+      "f1_percent": 0.0
+    },
+    {
+      "case_id": "dc64d8f4e349a24f318857ee1fafb533",
+      "configuration": "P1",
+      "question": "What country are K. R. Kaushik and Narendra Modi from? ",
+      "status": "abstained",
+      "answers": [],
+      "gold_answers": [
+        "India"
+      ],
+      "em_percent": 0.0,
+      "f1_percent": 0.0
+    }
+  ],
+  "original_benchmark_modified": false,
+  "provider_calls_during_scoring": 0,
+  "source_fixes_are_not_statistical_superiority": true,
+  "confounds_vs_old_benchmark": "Current source revision and production endpoint; do not infer a causal delta against old scores"
+}

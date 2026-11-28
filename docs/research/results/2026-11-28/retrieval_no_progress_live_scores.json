@@ -1,0 +1,23 @@
+{
+  "schema": "no-progress-single-live-span-score:v1",
+  "at_utc": "2026-11-28T06:07:49.598365+00:00",
+  "rows_sha256": "430799d4326f34e9e23ac9285ec8757a13e02d9cd1328fc0d66dcf173a8569c3",
+  "case_id": "a1e42da526ff18d90cd2eda775fc3be2",
+  "answers": [
+    "Diana Ross Presents The Jackson 5"
+  ],
+  "gold_answers": [
+    "Diana Ross Presents The Jackson 5"
+  ],
+  "em_percent": 100.0,
+  "f1_percent": 100.0,
+  "official_scorer_sha256": {
+    "evaluate.py": "cf4497ea6ea8b581c989d40f841912d0d34d372a2d5b392317b9e8c7b2a0982f",
+    "common_utils.py": "5479444a35915776f45316d26a16fd69806bc1d72077ffb32e1785d580d73583"
+  },
+  "evaluation_scope": "One previously exposed operational guard case; answer-span equality only",
+  "manual_answer_scope_review": "Final text retains the album/date finding but does not verify the artist/song bridge in the question",
+  "full_question_grounding_demonstrated": false,
+  "not_a_new_benchmark_or_causal_accuracy_delta": true,
+  "provider_calls_during_scoring": 0
+}

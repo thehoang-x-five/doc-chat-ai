@@ -1674,7 +1674,7 @@ Source files: 663
 ## server/app/services/agentic/workflow_engine.py
 
 - Function `select_cited_evidence`
-- Class `AgenticWorkflowExecution`: `__init__`, `_turn_executor`, `_canonicalize_evidence`, `_remap_learning_decision`, `_analyze_attached_image`, `_contextual_question`, `_hash`, `_terminalize_run`, `_draft_system_prompt`, `_provenance`, `_evidence_context`, `_retrieved_visual_parts`, `_draft`, `_citation_indices`, `_deduplicate_adjacent_citation_markers`, `_substantive_segments`, `_normalized_tokens`, `_retain_primary_learning_evidence`, `_citation_contract_ok`, `_claim_citation_contract_ok`, `_clean_partial_item`, `_repair_verified_citations`, `_build_verified_partial_answer`, `_build_verified_table_partial`, `_verified_partial_contract_ok`, `_verified_answer_candidate`, `_verification_unavailable`, `_revision_preserves_structure`, `_answer_structure_complete`, `_normalize_request_text`, `_request_shape_requirements`, `_answer_matches_question_shape`, `_answer_satisfies_request_shape`, `_mixed_verification_needs_revision`, `_refusal`, `_start`, `_complete_step`, `stream`
+- Class `AgenticWorkflowExecution`: `__init__`, `_turn_executor`, `_canonicalize_evidence`, `_remap_learning_decision`, `_analyze_attached_image`, `_contextual_question`, `_hash`, `_terminalize_run`, `_draft_system_prompt`, `_provenance`, `_evidence_fingerprint`, `_evidence_context`, `_retrieved_visual_parts`, `_draft`, `_citation_indices`, `_deduplicate_adjacent_citation_markers`, `_substantive_segments`, `_normalized_tokens`, `_retain_primary_learning_evidence`, `_citation_contract_ok`, `_claim_citation_contract_ok`, `_clean_partial_item`, `_repair_verified_citations`, `_build_verified_partial_answer`, `_build_verified_table_partial`, `_verified_partial_contract_ok`, `_verified_answer_candidate`, `_verification_unavailable`, `_revision_preserves_structure`, `_answer_structure_complete`, `_normalize_request_text`, `_request_shape_requirements`, `_answer_matches_question_shape`, `_answer_satisfies_request_shape`, `_mixed_verification_needs_revision`, `_refusal`, `_start`, `_complete_step`, `stream`
 
 ## server/app/services/agents/__init__.py
 
@@ -1685,7 +1685,7 @@ Source files: 663
 
 ## server/app/services/agents/critic_agent.py
 
-- Class `CriticVerificationAgent`: `__init__`, `_bounded_refusal`, `_confidence`, `_as_list`, `_extract_json`, `_evidence_text`, `_infer_claim_type`, `draft_claims`, `_parse_result`, `verify`, `_decision_issues`
+- Class `CriticVerificationAgent`: `__init__`, `_bounded_refusal`, `_confidence`, `_as_list`, `_extract_json`, `_evidence_text`, `_infer_claim_type`, `draft_claims`, `_parse_result`, `_verification_content`, `verify`, `_decision_issues`
 
 ## server/app/services/agents/evidence_agent.py
 

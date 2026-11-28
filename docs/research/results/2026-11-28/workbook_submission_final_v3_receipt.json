@@ -1,0 +1,37 @@
+{
+  "schema": "research-workbook-submission:v3",
+  "at_utc": "2026-11-27T17:56:56.174930+00:00",
+  "workbook_sha256": "15a34f2abe493699f290d2fafc2cad11ecc042cf480e3399639c86bd2335a100",
+  "previous_workbook_sha256": "2c62cedad1b03ba0190ecd6863d5a1457cd1f6cf6685fbd39d75120740230b4b",
+  "backup_path": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\backups\\submission-workbook-final-20261127T175652Z\\THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
+  "six_sheets_preserved": true,
+  "counts": {
+    "papers": 60,
+    "detailed": 15,
+    "methods": 5,
+    "datasets": 3,
+    "experiments": 8
+  },
+  "paper_records_unchanged": true,
+  "first_pass_and_v11_numeric_scores_unchanged": true,
+  "status_notes_synchronized": true,
+  "models_years": [
+    2019,
+    2020,
+    2023,
+    2023,
+    2024
+  ],
+  "hyperlinks_checked": 242,
+  "excel_cell_errors": 0,
+  "zip_integrity_passed": true,
+  "source_evidence": {
+    "first_pass": "eb9252e219b3f27d2082a2d48b52e596e2e4d3d0a4ed6a3291161c7c050a385a",
+    "recovery": "13f4dcfd5bf702905b153f29d2fab90078bd85b3c731a2b02f7cced38aac00b4",
+    "followup": "a389b4c817f956c89e587bf6295a6ead3121ce71f5ee5863bf09bfdf30aea58f",
+    "team": "efe8b1b7843cb0c44f35b5649bfff227b242770c836611895c6220398276c77e"
+  },
+  "measured_result_limitations_preserved": true,
+  "scientific_benchmark_complete": false,
+  "scope": "Presentation and consistency only; no new inference, gold edits, score changes or new bibliography claims"
+}

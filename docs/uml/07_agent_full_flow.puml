@@ -52,7 +52,7 @@ and rate limits the request;
 :ChatPipeline acquires processing lock before
 saving a new USER message;
 note right
-  Runtime versions: P0/P1 v6, P2 v6, P3 v14; Critic implementation v13.
+  Runtime versions: P0/P1 v6, P2 v6, P3 v14; Critic implementation v14.
   Draft prompt v9 and Critic prompt v11 are distinct version contracts.
   Factual citations must all match verified evidence
   for that claim. Remove unverified extra markers.
@@ -362,6 +362,13 @@ else (no)
   |#EDE8FC|CoordinatorAgent / Draft|
   :Number evidence as [Source 1..N] with Evidence.id,
 locator, title, modality and excerpt;
+  note right
+    Draft and Critic receive the same upstream-bounded excerpts.
+    Draft must not silently cut each source again at 3,000 characters.
+    The complete prompt still must fit the input preflight budget.
+    Count image_url parts, not image captions, as image reservations;
+    reconcile estimates with provider usage after each call.
+  end note
   :Include structured learning decision when present;
   :Reserve estimated input token budget before provider call;
   :AIProviderManager.generate_completion(user_id,
@@ -403,6 +410,14 @@ not a positive assertion that the document lacks it.
     :Put action and bounded revised_answer before claims;
     :Parse strict JSON, scan provider wrappers,
 then repair syntax and validate typed fields;
+    note right
+      Missing, duplicate or unknown required claim IDs are contract
+      defects, not proof that source evidence is insufficient.
+      One bounded contract repair may run under the remaining budget.
+      Both attempts retain the same labeled images and image-token
+      reservations. A second invalid contract fails closed.
+      Complete semantic contradictions do not trigger a JSON repair.
+    end note
     :Map evidence_indices to Evidence.id;
     :Factual SUPPORTED without evidence -> INSUFFICIENT;
     :Recommendations and explicit limitations
@@ -449,6 +464,14 @@ revise_answer and verify_claims steps;
         |#D6EEFF|MultimodalEvidenceAgent|
         :Search up to two follow-up queries
 under remaining tool/time budget;
+        note right
+          If the ordered Evidence identity, content, scope, locators and
+          provenance are unchanged, stop this retrieval/rewrite cycle.
+          Ranking-score changes alone do not change the verifier's input.
+          Reuse only the existing verified findings through the final gate;
+          do not publish unsupported claims or a durable learning action.
+          A changed source, excerpt or citation order requires verification.
+        end note
         :Merge with existing evidence and preserve
 primary learner Evidence within top_k;
         |#EDF2F7|AgentRunRepository|

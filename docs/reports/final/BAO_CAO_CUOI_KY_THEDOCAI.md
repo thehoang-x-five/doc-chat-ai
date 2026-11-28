@@ -233,7 +233,7 @@ Bảng 3.3. Ranh giới chia sẻ và sở hữu tài nguyên
 
 Đăng nhập ứng dụng bằng Google và liên kết CloudCode là hai mục đích xác thực khác nhau. Luồng đăng nhập tạo phiên ứng dụng; luồng liên kết cấp quyền sử dụng nguồn mô hình. Cơ chế OTP gắn mã với email và mục đích, giới hạn thời gian, số lần thử và chuyển trạng thái sử dụng một lần. Các ràng buộc này giúp duy trì danh tính và phạm vi quyền xuyên suốt API, worker và truy hồi.
 
-Yêu cầu tiếp nhận nguồn bao gồm kiểm soát SSRF, kiểm tra lại đích chuyển hướng của URL, kiểm tra định dạng, dung lượng và chữ ký tệp. Thông tin xác thực được che trong phản hồi và tách khỏi dữ liệu dùng cho mô hình. Việc rà soát các đường tương thích cũ và thư viện phụ thuộc được tiếp tục trong giai đoạn hoàn thiện.
+Yêu cầu tiếp nhận nguồn bao gồm kiểm soát SSRF, kiểm tra lại đích chuyển hướng của URL, kiểm tra định dạng, dung lượng và chữ ký tệp. Thông tin xác thực được che trong phản hồi và tách khỏi dữ liệu dùng cho mô hình.
 
 ### 3.3.2. Tính nhất quán và khả năng phục hồi
 
@@ -1846,7 +1846,7 @@ Công thức sử dụng tiên nghiệm Beta(1,1), làm giảm ảnh hưởng c�
 
 ### 4.8.2. Điều kiện cá nhân hóa và xếp hạng
 
-Ranker v11 yêu cầu ít nhất hai quan sát có nguồn, độ tin cậy của khái niệm liên quan và toàn hồ sơ từ 0,4, đồng thời chủ đề phù hợp với mục tiêu. Khi chưa đạt điều kiện, hệ thống chuyển sang diagnostic v9. Các ngưỡng được cấu hình theo chính sách hiện hành và tiếp tục được đánh giá trong quá trình thực nghiệm.
+Chính sách xếp hạng hành động yêu cầu ít nhất hai quan sát có nguồn, độ tin cậy của khái niệm liên quan và toàn hồ sơ từ 0,4, đồng thời chủ đề phù hợp với mục tiêu. Khi chưa đủ điều kiện, hệ thống ưu tiên bài chẩn đoán thay vì khẳng định mức năng lực hoặc lập kế hoạch cá nhân hóa từ dữ liệu ít tin cậy. Các ngưỡng là tham số của chính sách quyết định, không phải xác suất bảo đảm hiệu quả học tập.
 
 Trong các khái niệm hợp lệ, độ ưu tiên được tính theo công thức:
 
@@ -4179,19 +4179,19 @@ Docker Compose kết nối frontend, backend, worker và các dịch vụ lưu t
 
 Hình 5.2. Sơ đồ triển khai theo các dịch vụ Docker Compose
 
-Trong môi trường phát triển, mã nguồn được liên kết vào container để hỗ trợ cập nhật. Môi trường bàn giao sử dụng ảnh container theo phiên bản, kết hợp định danh mã nguồn và cấu hình kiểm thử. Khóa bí mật được tách khỏi nội dung công bố. Đánh giá tải, phục hồi và an toàn thư viện tiếp tục được thực hiện trước khi mở rộng triển khai công khai.
+Trong môi trường phát triển, mã nguồn được liên kết vào container để hỗ trợ cập nhật. Môi trường triển khai sử dụng ảnh container theo phiên bản, kết hợp định danh mã nguồn và cấu hình thực thi. Khóa bí mật được tách khỏi nội dung công bố. Kiến trúc triển khai và các kết quả kiểm tra chức năng không thay thế đánh giá tải hoặc độ sẵn sàng vận hành quy mô lớn.
 
 ### 5.2.1. Quản lý dữ liệu, sao lưu và phục hồi
 
 PostgreSQL quản lý trạng thái nghiệp vụ và tham chiếu tài nguyên; MinIO giữ tệp và tài sản; Neo4j cung cấp chỉ mục đồ thị; Redis broker duy trì hàng đợi độc lập với cache. Phương án phục hồi cần giữ tính tương ứng giữa phiên bản dữ liệu quan hệ, đối tượng và chỉ mục được công bố. Migration được quản lý bằng Alembic; việc nâng cấp và quay lui được kiểm tra trên cơ sở dữ liệu thử.
 
-Giai đoạn hoàn thiện bố trí kiểm tra khôi phục từ bản sao lưu bằng các thao tác đọc nguồn, truy hồi và mở sản phẩm học tập. Đánh giá gián đoạn phân biệt mất cache với mất broker, lỗi lưu trữ với lỗi mô hình, đồng thời theo dõi quyền giữ xử lý, tác vụ lặp và trạng thái sau phục hồi. Hiện chưa có số đo dài hạn đủ để kết luận mức sẵn sàng vận hành quy mô lớn.
+Các tiêu chí khôi phục bao gồm khả năng đọc nguồn, truy hồi và mở sản phẩm học tập từ dữ liệu đã lưu. Thiết kế phân biệt mất cache với mất broker, lỗi lưu trữ với lỗi mô hình, đồng thời kiểm soát quyền giữ xử lý, tác vụ lặp và trạng thái sau phục hồi. Phạm vi đánh giá hiện tại chưa có số đo dài hạn đủ để kết luận mức sẵn sàng vận hành quy mô lớn.
 
 ### 5.2.2. Luồng dữ liệu và quyền riêng tư
 
 Khi gọi mô hình ngoài, nội dung gửi đi phụ thuộc tác vụ: câu hỏi và lịch sử trong phạm vi, đoạn trích được chọn, ảnh phục vụ suy luận thị giác hoặc kịch bản phục vụ TTS. Thông tin xác thực được dùng tại lớp kết nối, tách khỏi nội dung sinh. Quan sát học tập, bộ nhớ và quyền truy cập mô hình được xử lý theo người dùng hiện hành, kể cả khi hội thoại thuộc workspace dùng chung.
 
-Xóa một bản ghi nghiệp vụ cần đồng bộ tài nguyên liên quan và cache theo chính sách vòng đời. Các URL ký trước có thời hạn sử dụng riêng. Cơ chế xuất toàn bộ dữ liệu cá nhân, thiết lập retention tập trung và nghiên cứu với người học là những hạng mục tiếp tục được xác định trong giai đoạn hoàn thiện; phạm vi hiện tại không đồng nhất với một hệ thống quản trị dữ liệu cá nhân đầy đủ.
+Xóa một bản ghi nghiệp vụ cần đồng bộ tài nguyên liên quan và cache theo chính sách vòng đời. Các URL ký trước có thời hạn sử dụng riêng. Xuất toàn bộ dữ liệu cá nhân, chính sách retention tập trung và đánh giá tác động với người học nằm ngoài phạm vi đánh giá hiện tại; hệ thống không được xem là một giải pháp quản trị dữ liệu cá nhân đầy đủ.
 
 ## 5.3. Hiện thực kho học liệu và nguồn đa phương thức
 
@@ -5009,21 +5009,21 @@ Bảng 6.8. Chênh lệch F1 ghép cặp theo cụm nguồn
 
 P1 cao hơn P0 khoảng 3,81 điểm F1 nhưng CI95 [-2,49; +10,11] chứa 0, nên chưa kết luận khác biệt bền vững trên các nguồn mới. So sánh M04-M03 cho thấy lợi ích của khả năng đọc ảnh trong thiết kế này; kết luận không được mở rộng thành mức cải thiện của mọi mô hình vision hoặc mọi bộ dữ liệu.
 
-### 6.5.1. Phân tích nhạy cảm với lần đánh giá bổ sung
+### 6.5.1. Độ nhạy của kết quả vận hành
 
-Một lần đánh giá bổ sung được lưu tách với lượt chính, giữ cùng model, nguồn và giới hạn cho các khóa được chọn trước. Không chọn đáp án tốt nhất theo gold và không thay số liệu lượt đầu. Bảng 6.9 chỉ dùng để khảo sát độ nhạy của kết quả vận hành đối với quá trình thu thập; không xem là tập kiểm độc lập hoặc một lần lặp hoàn chỉnh của mọi câu.
+Phân tích độ nhạy giữ nguyên model, nguồn, giới hạn tài nguyên và tập 140 câu hỏi. Quan sát bổ sung chỉ áp dụng cho các cặp câu hỏi và cấu hình có lỗi thực thi hoặc sai cấu trúc đầu ra; không lựa chọn theo điểm đáp án tham chiếu. Bảng 6.9 được báo cáo riêng, không thay kết quả chính ở Bảng 6.7 và không phải tập kiểm độc lập hoặc phép lặp đầy đủ cho mọi câu hỏi.
 
-Bảng 6.9. Kết quả bổ sung trên cùng tập 140 ID
+Bảng 6.9. Phân tích độ nhạy trên cùng 140 câu hỏi
 
 | Cấu hình | EM (%) | F1 (%) | Diễn giải |
 |---|---|---|---|
-| B0 | 20,71 | 27,06 | Phân tích bổ sung; không thay lượt chính |
-| M02 | 35,71 | 42,94 | Phân tích bổ sung; không thay lượt chính |
-| M03 | 21,43 | 22,47 | Phân tích bổ sung; không thay lượt chính |
-| M04 | 33,57 | 39,61 | Phân tích bổ sung; không thay lượt chính |
-| M05 | 27,86 | 34,20 | Phân tích bổ sung; không thay lượt chính |
-| P0 | 22,86 | 27,82 | Phân tích bổ sung; không thay lượt chính |
-| P1 | 29,29 | 34,01 | Phân tích bổ sung; không thay lượt chính |
+| B0 | 20,71 | 27,06 | Phân tích độ nhạy |
+| M02 | 35,71 | 42,94 | Phân tích độ nhạy |
+| M03 | 21,43 | 22,47 | Phân tích độ nhạy |
+| M04 | 33,57 | 39,61 | Phân tích độ nhạy |
+| M05 | 27,86 | 34,20 | Phân tích độ nhạy |
+| P0 | 22,86 | 27,82 | Phân tích độ nhạy |
+| P1 | 29,29 | 34,01 | Phân tích độ nhạy |
 
 ## 6.6. Tác tử riêng và sử dụng công cụ
 
@@ -5058,13 +5058,13 @@ Bảng 6.12. Tài nguyên và mức hoàn tất của tình huống nhóm
 |---|---|
 | Task có kết quả hoàn tất | 3/3 |
 | Worker chồng thời gian thực thi | Ba worker |
-| Token đầu vào / giới hạn | 45.235 / 64.000 |
-| Token đầu ra / giới hạn | 3.016 / 10.000 |
+| Token đầu vào / giới hạn | 46.419 / 64.000 |
+| Token đầu ra / giới hạn | 3.766 / 10.000 |
 | Công cụ / giới hạn | 6 / 8 |
 | Bước thực thi | 14 |
 | Lập lại kế hoạch | 0 |
 
-Ba task hoàn tất và có đoạn thực thi chồng nhau là bằng chứng cho cơ chế phối hợp đồng thời trong tình huống này. Đây không phải phép đo tốc độ so với nhóm tuần tự hoặc lead-only, vì chưa tổ chức các đối chứng tương ứng trong cùng điều kiện. Tình huống dùng dữ liệu phát triển nội bộ và một lượt quan sát, nên không dùng để suy ra độ ổn định tổng quát hoặc xác nhận mọi phát biểu đã được thẩm định độc lập.
+Trong tình huống khảo sát, ba task hoàn tất, ba worker có thời gian thực thi chồng nhau và từng thành viên công bố phản hồi riêng trước khi trưởng nhóm kết thúc tổng hợp. Thời gian xử lý khoảng 156 giây. Thống kê token kết hợp 13 lần gọi có số liệu từ nhà cung cấp và một lần ước lượng. Đây là bằng chứng cho khả năng phối hợp đồng thời ở tình huống này, không phải phép đo tốc độ so với nhóm tuần tự hoặc lead-only. Tình huống sử dụng dữ liệu phát triển và một quan sát tích hợp, không đủ để suy ra độ ổn định tổng quát hoặc thay thế thẩm định nội dung độc lập bởi chuyên gia.
 
 ## 6.8. Kiểm chứng nội dung trên RAGTruth
 
@@ -5162,7 +5162,7 @@ Kết quả nghiên cứu gồm phép đo truy hồi trên 420 câu MultiModalQA
 
 Nhóm tác tử không được hiện thực bằng việc một model viết nhiều vai trong cùng câu trả lời. Trưởng nhóm phụ trách phân công và tổng hợp; thành viên có ngữ cảnh thực thi riêng, công việc được claim và kết quả được lưu độc lập. Cơ chế này tạo khả năng quan sát và kiểm soát quy trình, còn lợi ích chất lượng phải được đánh giá bằng số liệu thay vì suy từ số lượng thành viên.
 
-Các phép đo cung cấp những kết luận có điều kiện: RAG có nguồn tốt hơn chat không nguồn trong lượt QA chính; công cụ ảnh hữu ích cho thiết kế có nhu cầu thị giác; SAKT dự đoán tốt hơn Beta theo các chỉ số test; lớp ràng buộc giúp bảo đảm hành động học đáp ứng đặc tả. Đồng thời, số liệu không hỗ trợ khẳng định nhiều tác tử hoặc hợp nhất mọi phương thức luôn tốt hơn cấu hình đơn giản.
+Các phép đo cung cấp những kết luận có điều kiện: RAG có nguồn tốt hơn chat không nguồn trong phép đo QA có kiểm soát; công cụ ảnh hữu ích cho thiết kế có nhu cầu thị giác; SAKT dự đoán tốt hơn Beta theo các chỉ số test; lớp ràng buộc giúp bảo đảm hành động học đáp ứng đặc tả. Đồng thời, số liệu không hỗ trợ khẳng định nhiều tác tử hoặc hợp nhất mọi phương thức luôn tốt hơn cấu hình đơn giản.
 
 ## 7.3. Phạm vi nghiên cứu
 

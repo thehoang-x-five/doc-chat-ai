@@ -1,0 +1,24 @@
+{
+    "Schema":  "native-excel-open:v1",
+    "CheckedAtUtc":  "2026-11-27T18:26:32.0701569Z",
+    "File":  "C:\\Users\\THINKPAD\\Documents\\GitHub\\doc-chat-ai\\docs\\research\\THEDOCAI_PAPER_REVIEW_MATRIX_FINAL.xlsx",
+    "Sha256":  "04efabceebe68d1a5c6bc39d1ac80c029ee7978a47e4f36fcab8908c9c83302c",
+    "ExcelVersion":  "16.0",
+    "ReadOnly":  true,
+    "RepairMode":  false,
+    "Sheets":  6,
+    "LastSheetRows":  9,
+    "LastSheetColumns":  8,
+    "ExperimentIds":  [
+                          "EX01",
+                          "EX02",
+                          "EX03",
+                          "EX04",
+                          "EX05",
+                          "EX06",
+                          "EX07",
+                          "EX08"
+                      ],
+    "TableObjects":  0,
+    "AutomationSecurity":  3
+}

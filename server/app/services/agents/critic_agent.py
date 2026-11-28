@@ -41,7 +41,7 @@ logger = logging.getLogger(__name__)
 
 
 class CriticVerificationAgent:
-    version = "critic-verification:v13"
+    version = "critic-verification:v14"
 
     def __init__(self, budget: BudgetTracker):
         self.budget = budget
@@ -392,6 +392,8 @@ class CriticVerificationAgent:
         payload: dict[str, Any],
         evidence: list[Evidence],
         expected_claims: list[Claim] | None = None,
+        *,
+        require_complete: bool = False,
     ) -> VerificationResult:
         indexed = {index: item.id for index, item in enumerate(evidence, start=1)}
         expected_by_id = {item.id: item for item in (expected_claims or [])}
@@ -410,6 +412,8 @@ class CriticVerificationAgent:
             claim_id = ordinal_aliases.get(raw_claim_id, raw_claim_id)
             expected = expected_by_id.get(claim_id)
             if expected_claims is not None and (expected is None or claim_id in seen_claim_ids):
+                if require_complete:
+                    raise ValueError("Critic returned an unknown or duplicate claim ID")
                 continue
             claim_text = (
                 expected.text
@@ -463,6 +467,9 @@ class CriticVerificationAgent:
                 )
             )
             seen_claim_ids.add(claim_id)
+
+        if require_complete and set(expected_by_id) != seen_claim_ids:
+            raise ValueError("Critic omitted required claim IDs")
 
         for expected in expected_claims or []:
             if expected.id in seen_claim_ids:
@@ -544,6 +551,22 @@ class CriticVerificationAgent:
             revised_answer=revised,
         )
 
+    @staticmethod
+    def _verification_content(prompt: str, visual_parts: list[dict[str, Any]]) -> str | list[dict[str, Any]]:
+        if not visual_parts:
+            return prompt
+        return [
+            *visual_parts,
+            {
+                "type": "text",
+                "text": (
+                    prompt
+                    + "\n\nVerify visual claims directly against the labeled evidence images above. "
+                    "An image is primary evidence; do not reject a visible claim merely because OCR text is sparse."
+                ),
+            },
+        ]
+
     async def verify(
         self,
         *,
@@ -601,10 +624,15 @@ Return this JSON shape:
         visual_count = sum(
             1 for part in visual_parts if part.get("type") == "image_url"
         )
+        user_content = self._verification_content(prompt, visual_parts)
+        text_content = (
+            "\n".join(str(part.get("text") or "") for part in user_content if part.get("type") == "text")
+            if isinstance(user_content, list) else user_content
+        )
         input_tokens = estimate_tokens(
             [
                 {"role": "system", "content": CRITIC_SYSTEM_PROMPT},
-                {"role": "user", "content": prompt},
+                {"role": "user", "content": text_content},
             ]
         ) + (1024 * visual_count)
         self.last_input_tokens = input_tokens
@@ -621,19 +649,6 @@ Return this JSON shape:
             user_id=context.user_id, workspace_id=context.workspace_id,
             conversation_id=context.conversation_id,
         ), manager=manager, validate=lambda: ensure_dispatch_valid(context))
-        user_content: str | list[dict[str, Any]] = prompt
-        if visual_parts:
-            user_content = [
-                *visual_parts,
-                {
-                    "type": "text",
-                    "text": (
-                        prompt
-                        + "\n\nVerify visual claims directly against the labeled evidence images above. "
-                        "An image is primary evidence; do not reject a visible claim merely because OCR text is sparse."
-                    ),
-                },
-            ]
         try:
             prepare_generation_usage()
             raw, provider, model_used = await executor.completion(
@@ -678,6 +693,7 @@ Return this JSON shape:
                     self._extract_json(raw),
                     evidence,
                     expected_claims=expected_claims,
+                    require_complete=True,
                 )
             except (TypeError, ValueError) as contract_error:
                 logger.warning(
@@ -690,12 +706,17 @@ Return this JSON shape:
                     "Return exactly one complete JSON object, include every required claim_id, "
                     "and do not add prose or Markdown fences outside that object."
                 )
+                repair_content = self._verification_content(repair_prompt, visual_parts)
+                repair_text = (
+                    "\n".join(str(part.get("text") or "") for part in repair_content if part.get("type") == "text")
+                    if isinstance(repair_content, list) else repair_content
+                )
                 repair_input_tokens = estimate_tokens(
                     [
                         {"role": "system", "content": CRITIC_SYSTEM_PROMPT},
-                        {"role": "user", "content": repair_prompt},
+                        {"role": "user", "content": repair_text},
                     ]
-                )
+                ) + (1024 * visual_count)
                 try:
                     repair_output_limit = self.budget.remaining_output_tokens(2600)
                     if self.budget.input_capacity_reserver:
@@ -716,7 +737,7 @@ Return this JSON shape:
                 repaired_raw, provider, model_used = await executor.completion(
                         [
                             {"role": "system", "content": CRITIC_SYSTEM_PROMPT},
-                            {"role": "user", "content": repair_prompt},
+                            {"role": "user", "content": repair_content},
                         ],
                         model=context.model_requested,
                         temperature=0.0,
@@ -758,6 +779,7 @@ Return this JSON shape:
                     self._extract_json(repaired_raw),
                     evidence,
                     expected_claims=expected_claims,
+                    require_complete=True,
                 )
             if learning_decision:
                 issues = self._decision_issues(learning_decision, evidence)

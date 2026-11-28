@@ -1,5 +1,59 @@
 # Kết Quả Bổ Sung Ngày 28/11/2026
 
+## Kiểm Tra Tính Toàn Vẹn Bằng Chứng
+
+Bản sửa hiện hành giữ cùng nội dung nguồn cho Draft và Critic, không cắt lần
+hai còn 3.000 ký tự; giữ ảnh cùng nhãn nguồn khi sửa JSON của Critic; phát hiện
+catalog thiếu/trùng/sai claim ID để dùng đúng một lần sửa hợp đồng có giới hạn;
+và không tính nhãn ảnh thành một ảnh thứ hai khi dự trù token của Draft.
+Không tăng ngân sách, bỏ kiểm chứng hoặc đổi nhãn chuẩn.
+
+[Kiểm tra trước sửa](critic_context_regression_before.json) tái hiện năm lỗi
+trong mười fixture ban đầu; [kiểm tra mở rộng sau sửa](critic_context_regression_after.json)
+đạt 14/14, gồm chặn nguồn ngoài phạm vi, chặn ngữ cảnh vượt ngân sách trước
+khi gọi model và từ chối sau hai hợp đồng lỗi. Đây là kiểm tra module production
+với provider giả lập, không phải độ chính xác trả lời của model.
+
+[Đợt đối chiếu riêng](quality_recheck_summary.json) đã thu đủ 14 đầu ra cho bảy
+câu phát triển, một câu mỗi nhóm phương thức; 41 lần gọi, không retry, không đổi
+model và không lỗi dịch vụ. Mỗi cặp dùng cùng model Gemini Flash Low, top-5
+nguồn và ngân sách; thứ tự hai phương pháp được luân phiên. Câu được chọn bằng
+hash ID cố định, không dựa trên đáp án hay kết quả cũ.
+
+[Scorer chính thức](quality_recheck_scores.json) chấm toàn bộ bảy câu cho mỗi
+phương pháp: RAG EM 42,86% / F1 50,00%; P1 EM 42,86% / F1 42,86%.
+P1 trả lời bốn câu và từ chối ba câu, trong đó có một câu RAG trả lời đúng.
+Vì vậy bản sửa **chưa chứng minh P1 tốt hơn RAG**. Không đổi điểm benchmark cũ,
+không lấy bảy câu đã xem làm một bộ test độc lập, và không gán 14 fixture PASS
+thành 14 câu QA đúng. [Kế hoạch](quality_recheck_plan.json),
+[từng đầu ra](quality_recheck_rows.jsonl) và mã nguồn được liên kết bằng hash.
+
+Trong đợt này, retrieval đối sánh khóa cùng top-5 cho cả truy vấn bổ sung;
+do đó không đo được khả năng tìm nguồn mới của Agent trong sản phẩm. Phần
+thiếu nguồn và phần định danh ảnh sai vẫn phải phân biệt với lỗi hợp đồng.
+Không huấn luyện hoặc fine-tune LLM trên MultiModalQA; gold chỉ dùng khi chấm.
+
+Sau đợt QA trên, đã thêm chặn chu kỳ truy hồi không có tiến triển.
+[Trước sửa](retrieval_no_progress_before.json) tái hiện hai ca gọi lại model
+không cần thiết. [Sau sửa](retrieval_no_progress_after.json) đạt 6/6 fixture
+workflow production P1/P3: cùng bằng chứng chỉ dùng hai lần gọi thay vì bốn;
+đổi nội dung hoặc provenance vẫn bắt buộc soạn và kiểm chứng lại. So sánh giữ
+nguyên identity, scope, locator, thứ tự citation và nội dung, chỉ bỏ qua điểm
+xếp hạng. Claim thiếu bằng chứng không được đưa vào câu trả lời.
+[14 kiểm tra tính toàn vẹn chạy lại](critic_context_regression_current.json)
+cũng đạt. Provider của các fixture là giả lập, không gán số đo bảy câu ở trên
+cho revision mới này.
+
+[Một ca AI thật sau chặn chu kỳ](retrieval_no_progress_live_summary.json) đã
+đi qua hai lần truy hồi nhưng chỉ hai call Draft/Critic và một call chuẩn hóa,
+không lỗi dịch vụ, không retry, không chạm ngân sách. [Đầu ra](retrieval_no_progress_live_rows.jsonl)
+giữ tên album; [scorer](retrieval_no_progress_live_scores.json) cho EM/F1 100%
+trên đúng một span của một câu đã xem. Tuy nhiên đoạn trả lời chỉ xác minh
+album/ngày phát hành, chưa chứng minh quan hệ nghệ sĩ/bài hát trong câu hỏi.
+Không coi đây là trả lời đầy đủ, bằng chứng ưu thế thống kê hoặc phép thay
+kết quả từ chối trước đó thành PASS. Mã nguồn, model và trần bảy call được
+khóa trong [kế hoạch ca kiểm tra](retrieval_no_progress_live_plan.json).
+
 ## Kiểm Tra Sản Phẩm
 
 [Ca nhóm sau sửa](product_team_postfix_v5_audit.json) đạt kiểm tra riêng cả
@@ -57,11 +111,21 @@ Các kế hoạch khóa nguồn, cấu hình, model và giới hạn nằm trong
   ngữ nghĩa độc lập nếu muốn kết luận thêm.
 - 156 khóa lỗi Gemini Low cũ vẫn chưa được phục hồi thành công. V17 không có
   đáp án mới; V18/V19 khác model nên không được dùng để điền các khóa này.
-- Bảng lượt đầu V10 và phục hồi V11 trong Excel giữ nguyên. Các kết quả mới
-  được ghi phần D, không sửa lỗi lịch sử thành PASS. Chưa thể kết luận mọi
+- Excel hiện hành chỉ có một bảng EX01-EX08 trên sheet cuối. Các bảng lượt
+  đầu, phục hồi và bổ sung được bảo toàn trong minh chứng hoặc bản sao lịch sử,
+  không lặp thành nhật ký trên Excel. Không sửa lỗi lịch sử thành PASS. Chưa thể kết luận mọi
   thực nghiệm hoặc toàn bộ năm phương pháp đã hoàn tất không lỗi.
 
-[Biên nhận Excel hiện hành](workbook_quality_receipt_v2.json) liên kết bản
-trước/sau và phần điểm từng ví dụ. [Biên nhận bổ sung đầu tiên](workbook_followup_receipt.json)
+[Biên nhận Excel hiện hành](workbook_local_links_removed_20261128T062023Z.json)
+xác nhận đã bỏ 14 hyperlink tới file local, giữ 196 link nguồn công khai,
+11 liên kết nội bộ và toàn bộ giá trị/số đo. Cấu trúc vẫn là 60/15/5/3/8.
+[Biên nhận bản gọn trước khi bỏ link](workbook_compact_published_v5_receipt.json)
+xác nhận sheet thực nghiệm chỉ có một bảng và cấu trúc tương ứng.
+[Kiểm tra bằng Microsoft Excel](native_excel_open_v4.json) mở bản cùng mã kiểm tra
+toàn vẹn của snapshot trước khi bỏ link ở chế độ chỉ đọc, không cần sửa file.
+Bản bỏ link đã qua kiểm tra ZIP/OOXML và mở lại bằng openpyxl, chưa mở lại bằng Excel native.
+[Biên nhận bản trước](workbook_submission_final_v3_receipt.json) cùng
+[biên nhận điểm ví dụ](workbook_quality_receipt_v2.json)
+liên kết bản trước/sau của lần bổ sung điểm. [Biên nhận bổ sung đầu tiên](workbook_followup_receipt.json)
 lưu bản sao ngoài source và xác nhận giữ cấu trúc 60 bài/15 phân tích/5 phương
 pháp/3 datasets/sáu sheet. Hai bảng điểm V10/V11 không đổi.

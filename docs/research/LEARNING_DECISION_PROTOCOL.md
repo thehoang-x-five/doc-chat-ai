@@ -3,6 +3,14 @@
 **Ngày:** 23/10/2026. **Phạm vi:** ước lượng trạng thái học và lựa chọn hành động
 có ràng buộc; không đánh đồng với hiệu quả sư phạm hoặc learning gain.
 
+**Trạng thái:** đây là protocol lịch sử của cohort tháng 10. Cohort EX06 hiện
+hành được mô tả tại [kết quả SAKT](README.md#6-d03-trạng-thái-người-học):
+seed 20261127, 352/117/118 người học, 10.074/3.449/3.334 tương tác.
+Không trộn split hoặc số đo của hai cohort. Các đường dẫn runner bên dưới
+thuộc bộ thực nghiệm đã lưu ngoài source, không phải lệnh chạy được trong bản
+nộp hiện tại. Chat/Agent dùng LLM có sẵn; chỉ baseline SAKT và logistic được
+fit trên phần train của dữ liệu tương tác, không phải train LLM bằng học liệu.
+
 ## 1. Runtime
 
 Quiz/flashcard tạo `LearningObservation`; `LearnerProfileService` đọc theo đúng

@@ -397,11 +397,23 @@ class AgenticWorkflowExecution:
         )
 
     @staticmethod
+    def _evidence_fingerprint(evidence: list[Evidence]) -> str:
+        # Scores may change without changing a verifier's input. Preserve order,
+        # identity, scope, content, locators and provenance in the comparison.
+        return AgenticWorkflowExecution._hash(json.dumps(
+            [item.model_dump(mode="json", exclude={"retrieval_score", "rerank_score"})
+             for item in evidence],
+            ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+        ))
+
+    @staticmethod
     def _evidence_context(evidence: list[Evidence]) -> str:
         parts = []
         for index, item in enumerate(evidence, start=1):
             locator = item.locator.model_dump(exclude_none=True)
-            excerpt = item.excerpt[:3000]
+            # Retrieval already bounds each excerpt. A second silent cut can
+            # hide facts from Draft that Critic still receives in full.
+            excerpt = item.excerpt
             parts.append(
                 f"[Evidence {index}] evidence_id={item.id}\n"
                 f"Title: {item.title or 'Untitled'}\n"
@@ -509,7 +521,7 @@ class AgenticWorkflowExecution:
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": prompt},
             ]
-        ) + (1024 * len(visual_parts))
+        ) + (1024 * sum(1 for part in visual_parts if part.get("type") == "image_url"))
         tracker = self._tracker
         tracker.consume_tokens(input_tokens=input_tokens)
         output_limit = tracker.remaining_output_tokens(
@@ -2284,6 +2296,7 @@ class AgenticWorkflowExecution:
                         retrieval_query = " ".join(verification.follow_up_queries[:2])[:1000]
                         extra_step, event = await self._start(repository, added[0])
                         yield event
+                        prior_evidence_fingerprint = self._evidence_fingerprint(evidence)
                         bundle, extra_results = await evidence_agent.collect(
                             context=self.context,
                             step_key=extra_step.step_key,
@@ -2313,11 +2326,23 @@ class AgenticWorkflowExecution:
                                 error_code=tool_result.error_code,
                             )
                         yield await repository.persist_evidence(self.context.run_id, extra_step.id, evidence)
+                        unchanged = self._evidence_fingerprint(evidence) == prior_evidence_fingerprint
                         await self._complete_step(repository,
                             extra_step.id,
-                            output_summary=f"Expanded evidence bundle to {len(evidence)} items.",
+                            output_summary=(
+                                "Evidence unchanged after follow-up retrieval; no new model cycle."
+                                if unchanged else f"Expanded evidence bundle to {len(evidence)} items."
+                            ),
                             confidence=bundle.coverage_score,
                         )
+                        if unchanged:
+                            verification = verification.model_copy(update={
+                                "action": VerificationAction.REFUSE,
+                                "summary": "Follow-up retrieval returned unchanged evidence; release only verified findings.",
+                                "follow_up_queries": [],
+                                "revised_answer": None,
+                            })
+                            break
 
                         revise_step, event = await self._start(repository, added[1])
                         yield event

@@ -1,0 +1,915 @@
+{
+  "schema": "public-mmqa-qa:v1",
+  "dataset": "D01:MultiModalQA",
+  "split": "dev",
+  "model": "gemini-3.8-flash-low",
+  "limits": {
+    "top_k": 5,
+    "max_evidence_chars": 60000,
+    "max_image_bytes": 12000000,
+    "max_images": 5,
+    "max_input_tokens": 64000,
+    "max_output_tokens": 6000,
+    "per_call_output_tokens": 1536,
+    "max_calls_per_case": 6,
+    "max_tool_calls": 4,
+    "max_steps": 8,
+    "max_replans": 1,
+    "case_timeout_seconds": 180,
+    "call_timeout_seconds": 60
+  },
+  "ranking": "native_hybrid_rrf",
+  "data_sha256": {
+    "MMQA_dev.jsonl.gz": "2e348ca574b2dc368e84671709689070f943a59f2e08e6b6e374705deb712d31",
+    "MMQA_texts.jsonl.gz": "cae3808ccc6c258e91131a3ca3dce43e629936e1496c97a288c4abb04a6ef905",
+    "MMQA_tables.jsonl.gz": "8d082d254fd0bfa19bca7e2da20369c15ccb25867db3edfe46b33d59e8dbf7b1",
+    "MMQA_images.jsonl.gz": "691227e1758140c51a5617a904b5e363cd44b2582a0c0e9f9fe9153d4e62d5e7"
+  },
+  "answer_normalization": {
+    "model": "gemini-3.8-flash-low",
+    "calls_per_final_answer": 1,
+    "output_tokens": 768,
+    "timeout_seconds": 30,
+    "max_raw_utf8_bytes": 16384,
+    "max_entities": 100,
+    "max_entity_chars": 512,
+    "alignment": "casefold plus collapsed whitespace; whole-span boundaries",
+    "input_fields": [
+      "question",
+      "answer"
+    ],
+    "evidence_or_gold_in_input": false,
+    "failure_policy": "retain protocol_error; no extraction retry; independent cases continue",
+    "same_for_all_configurations": true
+  },
+  "protocol_version": "public-mmqa-postfix-diagnostic:v1",
+  "created_at": "2026-11-28T05:39:39.569715+00:00",
+  "cases": [
+    {
+      "case_id": "ab10cadf36dffc54555f88b60e3bb872",
+      "modality": "image",
+      "question": "What is the animal in the middle of the Providence Reds logo?",
+      "retrieved_keys": [
+        [
+          "image",
+          "7a536e03eb3a437d53e9504f8b8121dd"
+        ],
+        [
+          "image",
+          "ecb3dc92895c729e09a77e90e75467f0"
+        ],
+        [
+          "image",
+          "1d780bfbd77bfe15efb4b352dd801cd6"
+        ],
+        [
+          "image",
+          "d902418bef6811190b3492a18b0064f1"
+        ],
+        [
+          "image",
+          "74c925babb2c2f14183c498b8a6e123a"
+        ]
+      ],
+      "candidate_keys": [
+        [
+          "text",
+          "3524576e90c7145535b42cd85ead0ad0"
+        ],
+        [
+          "text",
+          "7b9c32c93562990ee57a41f1c7127aaf"
+        ],
+        [
+          "text",
+          "e449261e12aa8e0b9c8ba0fd51df66c1"
+        ],
+        [
+          "text",
+          "51c968308e6574eabd7b57563d27eaea"
+        ],
+        [
+          "text",
+          "efe57458e076cec1190f165ea8cba0ef"
+        ],
+        [
+          "text",
+          "544c0ae6b194a191b0ccf9343e410e8b"
+        ],
+        [
+          "text",
+          "8d899cccab7562305821208cbfe193f3"
+        ],
+        [
+          "text",
+          "8768696dc44381a110cd63c1fb0ff3e0"
+        ],
+        [
+          "text",
+          "6102dea963e4d52e6afb4c7e394631de"
+        ],
+        [
+          "text",
+          "3f0ac874131bdc56696feef3d3cce05f"
+        ],
+        [
+          "image",
+          "7a536e03eb3a437d53e9504f8b8121dd"
+        ],
+        [
+          "image",
+          "38060859edfbd9ea51948b9a9876a588"
+        ],
+        [
+          "image",
+          "1d780bfbd77bfe15efb4b352dd801cd6"
+        ],
+        [
+          "image",
+          "0c51b85a74790e7b5afa96cc51427450"
+        ],
+        [
+          "image",
+          "d902418bef6811190b3492a18b0064f1"
+        ],
+        [
+          "image",
+          "471e9a2f614c20c8de73e64467561c06"
+        ],
+        [
+          "image",
+          "ecb3dc92895c729e09a77e90e75467f0"
+        ],
+        [
+          "image",
+          "74c925babb2c2f14183c498b8a6e123a"
+        ],
+        [
+          "table",
+          "5aca1ba9749ad8b7c4995c90defff43f"
+        ]
+      ]
+    },
+    {
+      "case_id": "11f0f941600ad6c30e9af93cc9f51712",
+      "modality": "image+table",
+      "question": "When was the founding year of the Mid-South Conference affiliate-member school whose city has a large reddish-colored structure next to a rectangle-shaped body of water?",
+      "retrieved_keys": [
+        [
+          "table",
+          "a86dbc1afa81fc11543620ae905a61b9"
+        ],
+        [
+          "image",
+          "28a53470e182b60b073b166ec20b392d"
+        ],
+        [
+          "image",
+          "7450de22b0b1fce57ee348764a4e21b3"
+        ],
+        [
+          "image",
+          "d774564c15c0b6d955a0baf1ec483b2e"
+        ],
+        [
+          "image",
+          "9b9cdfb998d04b922b0c2cfd0a6e8b45"
+        ]
+      ],
+      "candidate_keys": [
+        [
+          "text",
+          "5f3929ced48f7f52cf38bf006eac4f8a"
+        ],
+        [
+          "text",
+          "e6a18fcfbfc4e8e8fb7553c329b53fe3"
+        ],
+        [
+          "text",
+          "21dcded927348b59798a95b0bd4fcfe9"
+        ],
+        [
+          "text",
+          "f0d03ee7c7407e03977534ad66020c2f"
+        ],
+        [
+          "text",
+          "787b749cb3e0b9eae9fa0d3f1b8c6805"
+        ],
+        [
+          "text",
+          "104c14133c6777bf1a8824ee0a540cbc"
+        ],
+        [
+          "text",
+          "bdd7efb8093f2d10fcaa65e29112d254"
+        ],
+        [
+          "text",
+          "4fec713a86ec245ca5101b3bfcad973f"
+        ],
+        [
+          "text",
+          "a8a9db31107ff89fb26d7afa3f558723"
+        ],
+        [
+          "text",
+          "03c03f31cd2f37f2f4813d200f69d807"
+        ],
+        [
+          "image",
+          "df3b7db35b4b6ee49d8d1750a88a40a2"
+        ],
+        [
+          "image",
+          "e81a4a04c1f8babd55f10e5a06e281db"
+        ],
+        [
+          "image",
+          "c5b9fe99ab484667501699e6e3125246"
+        ],
+        [
+          "image",
+          "28a53470e182b60b073b166ec20b392d"
+        ],
+        [
+          "image",
+          "784572ee1b90ed4ea029835f0cb503da"
+        ],
+        [
+          "image",
+          "5dfc8cd03e88a9549184fa0dc7b84dd1"
+        ],
+        [
+          "image",
+          "83e6c3005f4a880f4f620d2b25f32db7"
+        ],
+        [
+          "image",
+          "8bee0121be1cc89433b87ee94eb9d3bb"
+        ],
+        [
+          "image",
+          "9b9cdfb998d04b922b0c2cfd0a6e8b45"
+        ],
+        [
+          "image",
+          "d774564c15c0b6d955a0baf1ec483b2e"
+        ],
+        [
+          "image",
+          "9dd093a03a10b8c27f4599343793db2b"
+        ],
+        [
+          "image",
+          "7450de22b0b1fce57ee348764a4e21b3"
+        ],
+        [
+          "image",
+          "b207ac59932270d51440bae4668112bc"
+        ],
+        [
+          "image",
+          "b029740c2dbd9de4f110184bd2fc366e"
+        ],
+        [
+          "table",
+          "a86dbc1afa81fc11543620ae905a61b9"
+        ]
+      ]
+    },
+    {
+      "case_id": "4618495d154418695ae4b619edd802a1",
+      "modality": "image+text",
+      "question": "The city featuring a stone building with six pillars in front of its entrance that served as the location for season 22 of Oryol i Reshka, when was the lost city built?",
+      "retrieved_keys": [
+        [
+          "table",
+          "ee8b806a4227af9e815c5f81adc7aaac"
+        ],
+        [
+          "image",
+          "d519cb91e24244d5b7e101c1668a78de"
+        ],
+        [
+          "image",
+          "66f628f6d10e290322c445c8a525ec32"
+        ],
+        [
+          "text",
+          "12594cc6c9fb3ba7ba43e4a2939a31f1"
+        ],
+        [
+          "image",
+          "d143653faece5f0ddc378122f744e473"
+        ]
+      ],
+      "candidate_keys": [
+        [
+          "text",
+          "72dd4c36cc4efbb29311dbd6359034ed"
+        ],
+        [
+          "text",
+          "01d9280ce1c2cf4bfc5fbcbd597600de"
+        ],
+        [
+          "text",
+          "e9aadb673b0997d5481c86fe3d437b63"
+        ],
+        [
+          "text",
+          "12594cc6c9fb3ba7ba43e4a2939a31f1"
+        ],
+        [
+          "text",
+          "df9f79df0c9e9536b244c11a9eecb763"
+        ],
+        [
+          "text",
+          "46be113ac9d49b2b0d8f3f147c175414"
+        ],
+        [
+          "text",
+          "1a14322da0c2d73fe1e29104cffd4fb4"
+        ],
+        [
+          "text",
+          "f0d648c3092e4b912cf7a5a479265087"
+        ],
+        [
+          "text",
+          "510cf36966d1a41068c2c0c22f5bc471"
+        ],
+        [
+          "text",
+          "347d85aec539c79eae21cd6dc4096a21"
+        ],
+        [
+          "image",
+          "61430f339e5fe3a7756dc2ebd03249c8"
+        ],
+        [
+          "image",
+          "d143653faece5f0ddc378122f744e473"
+        ],
+        [
+          "image",
+          "d519cb91e24244d5b7e101c1668a78de"
+        ],
+        [
+          "image",
+          "b94493673bb3fc14a5b9caf4d6775b5e"
+        ],
+        [
+          "image",
+          "04299277f452e1d21d36783f2764b613"
+        ],
+        [
+          "image",
+          "c97777308c4ca81b41ff0b29807f5208"
+        ],
+        [
+          "image",
+          "66f628f6d10e290322c445c8a525ec32"
+        ],
+        [
+          "image",
+          "44fb18a8297d135d464f6ecbc297b2f2"
+        ],
+        [
+          "image",
+          "330eed5879128f5d87dbd91c32bf06a6"
+        ],
+        [
+          "image",
+          "d94c62a6e8e5a8294494e7a2b3e18fa7"
+        ],
+        [
+          "image",
+          "152501eb270a1d50251d37b74cb26815"
+        ],
+        [
+          "image",
+          "98a454876ef4cc79aba9d321215ca2a5"
+        ],
+        [
+          "image",
+          "c8975715c2657e743ff2ee67f718584a"
+        ],
+        [
+          "image",
+          "2c6356c6c08a2fc7c858c9a02561af2e"
+        ],
+        [
+          "image",
+          "d7c3aa6c677fc27bb0157e5113572d35"
+        ],
+        [
+          "table",
+          "ee8b806a4227af9e815c5f81adc7aaac"
+        ]
+      ]
+    },
+    {
+      "case_id": "89bdad82e1240d09b1c2e954fac8af06",
+      "modality": "table",
+      "question": "Was Laura Saccomani 1.88 meters in height in the 2010-11 team of Volley Pesaro Past Squads?",
+      "retrieved_keys": [
+        [
+          "table",
+          "e28123cea8fe72b47d36a48b39d01eaf"
+        ],
+        [
+          "image",
+          "4ba374ff49a1a8d4834b151882a65a6c"
+        ],
+        [
+          "image",
+          "1ae88fd1dd3288f090b5e313e698d302"
+        ],
+        [
+          "image",
+          "54c6d3c9b0299e705dd9219dd88ba743"
+        ],
+        [
+          "image",
+          "3250759bb0eabf8003110887023a52ea"
+        ]
+      ],
+      "candidate_keys": [
+        [
+          "text",
+          "5a5d11c7384f59142f1f8a499cfe024e"
+        ],
+        [
+          "text",
+          "46c5d46a79841bea2f22ec9dfb23fb2d"
+        ],
+        [
+          "text",
+          "bfe6b4bc13d22abb5ab6500bc819d80b"
+        ],
+        [
+          "text",
+          "413726141daeb6f42fe4dbf19a220357"
+        ],
+        [
+          "text",
+          "8231c79b3f67d5ddc8b00f23a055db49"
+        ],
+        [
+          "text",
+          "e50b587c7ab96a925ff65d4b23769cd3"
+        ],
+        [
+          "text",
+          "a6874ac7bf0140e8a579671927022bf6"
+        ],
+        [
+          "text",
+          "334183ddf0395e79b9f9de44bc715df5"
+        ],
+        [
+          "text",
+          "41fc449c1f933519ab2021522ac37c08"
+        ],
+        [
+          "text",
+          "da972a216497f25fd6fa2007ed2daac7"
+        ],
+        [
+          "image",
+          "4ba374ff49a1a8d4834b151882a65a6c"
+        ],
+        [
+          "image",
+          "1ae88fd1dd3288f090b5e313e698d302"
+        ],
+        [
+          "image",
+          "7799121b0781dddf0e77307ff6d6c8f3"
+        ],
+        [
+          "image",
+          "54c6d3c9b0299e705dd9219dd88ba743"
+        ],
+        [
+          "image",
+          "ca8d392653315ec0d199c08b22f6f28b"
+        ],
+        [
+          "image",
+          "3250759bb0eabf8003110887023a52ea"
+        ],
+        [
+          "table",
+          "e28123cea8fe72b47d36a48b39d01eaf"
+        ]
+      ]
+    },
+    {
+      "case_id": "113b374349b9e086687eaff26cc425e0",
+      "modality": "table+table",
+      "question": "was Sarah or Diana, the role with earlier year in filmography of Lizzy Caplan?",
+      "retrieved_keys": [
+        [
+          "table",
+          "2c8102998191e92483684b8b560a1e79"
+        ],
+        [
+          "image",
+          "c06586e703215d61730670947c52a677"
+        ],
+        [
+          "image",
+          "70149764a14531847794e1e826e9b3ab"
+        ],
+        [
+          "image",
+          "0031a2c8b1fe0603fdfe2d08cc488b67"
+        ],
+        [
+          "image",
+          "793e09ec330a868b43c0b6114c705593"
+        ]
+      ],
+      "candidate_keys": [
+        [
+          "text",
+          "b7d6298a4f5a2f64bdf37919237e4375"
+        ],
+        [
+          "text",
+          "485304224466486d79a8df81ee777f34"
+        ],
+        [
+          "text",
+          "451fd709c1d4d787ec8e49bfb030ff51"
+        ],
+        [
+          "text",
+          "0f60704d891729ef830f454595135e98"
+        ],
+        [
+          "text",
+          "9ff25a53fe282ed68701cdd051e96efd"
+        ],
+        [
+          "text",
+          "5e091651ccfe43c39123043bc7961a51"
+        ],
+        [
+          "text",
+          "12ef18e8157051a7770fae8cc2361e5b"
+        ],
+        [
+          "text",
+          "d0b7aaebf0f4e2a659853ca7a53de707"
+        ],
+        [
+          "text",
+          "1857825c2ec76b9a83dc6ac8979bcedf"
+        ],
+        [
+          "text",
+          "204b56406bc627a74736dbab0e6862e7"
+        ],
+        [
+          "image",
+          "4ac0cff65742dbd902fe78e6e2bea126"
+        ],
+        [
+          "image",
+          "58c98dd52d6325b85c105c5b35eff72a"
+        ],
+        [
+          "image",
+          "708fc34584e7f9979bd176e5aa4f3295"
+        ],
+        [
+          "image",
+          "c06586e703215d61730670947c52a677"
+        ],
+        [
+          "image",
+          "70149764a14531847794e1e826e9b3ab"
+        ],
+        [
+          "image",
+          "c3e0e17ee1baae634418cd2b4ade9879"
+        ],
+        [
+          "image",
+          "26a5a25cb861d71a801d6c1050ce957d"
+        ],
+        [
+          "image",
+          "d6b5017f60e7103b6d43aed8edbe518c"
+        ],
+        [
+          "image",
+          "793e09ec330a868b43c0b6114c705593"
+        ],
+        [
+          "image",
+          "fb5964c7a99589f2886435d09998a4af"
+        ],
+        [
+          "image",
+          "7f0dc2596686245255c0068afc39f643"
+        ],
+        [
+          "image",
+          "1dec0b84dad77f8784717872f5ad0e6e"
+        ],
+        [
+          "image",
+          "1ccd6bb049bbb980b13a141b2f4e20bb"
+        ],
+        [
+          "image",
+          "6165e129c35c2051a911d4d318eb9f42"
+        ],
+        [
+          "image",
+          "0031a2c8b1fe0603fdfe2d08cc488b67"
+        ],
+        [
+          "table",
+          "2c8102998191e92483684b8b560a1e79"
+        ]
+      ]
+    },
+    {
+      "case_id": "a1e42da526ff18d90cd2eda775fc3be2",
+      "modality": "table+text",
+      "question": "What was the December 1969 music album by the artist who made all I do is think of you?",
+      "retrieved_keys": [
+        [
+          "table",
+          "2ea7b850032e721976d86135557fad66"
+        ],
+        [
+          "image",
+          "0f5c739b8e9ed3b739f5e8d1759d66a1"
+        ],
+        [
+          "image",
+          "98570d87ad8ac4cda610bf3d02990cef"
+        ],
+        [
+          "image",
+          "42a3fff07c3192d2b74aefdd4f7e9061"
+        ],
+        [
+          "image",
+          "a168ed90afa9a5a580ef410d1a19c5a3"
+        ]
+      ],
+      "candidate_keys": [
+        [
+          "text",
+          "ece73cf9deb1e5d1df5e6d50af891e9c"
+        ],
+        [
+          "text",
+          "1b0a89afb10e1e697cfed2adc18064ce"
+        ],
+        [
+          "text",
+          "cf6c3f8bbb1e4af1ea070e4ca2c7cf66"
+        ],
+        [
+          "text",
+          "9abb3bf80a1afb405794282d379569fc"
+        ],
+        [
+          "text",
+          "dad2bc6ed496e3f0a78bd8217d738b1c"
+        ],
+        [
+          "text",
+          "a4d93f3327602502a67ae87cb01fff9e"
+        ],
+        [
+          "text",
+          "7e3342f3a6a2b44423aa195502fadbfa"
+        ],
+        [
+          "text",
+          "b41ae17e7599df2f7859dd3335eebe96"
+        ],
+        [
+          "text",
+          "d6997568dde44b32458100a5249121c5"
+        ],
+        [
+          "text",
+          "af9652d292f0fa2a60d81625a5d71b7a"
+        ],
+        [
+          "image",
+          "98570d87ad8ac4cda610bf3d02990cef"
+        ],
+        [
+          "image",
+          "42a3fff07c3192d2b74aefdd4f7e9061"
+        ],
+        [
+          "image",
+          "17a9f37240e60f7eb081c9164c6fe85f"
+        ],
+        [
+          "image",
+          "19552d5b2f6c96265e8b327a988d79ac"
+        ],
+        [
+          "image",
+          "a168ed90afa9a5a580ef410d1a19c5a3"
+        ],
+        [
+          "image",
+          "cea31ca1d1d990fb78f08c4e9053bf59"
+        ],
+        [
+          "image",
+          "0c078d3517c917ac586f1d79f0f7575c"
+        ],
+        [
+          "image",
+          "0366dad2da43c851f09fcdbf701510a3"
+        ],
+        [
+          "image",
+          "0f5c739b8e9ed3b739f5e8d1759d66a1"
+        ],
+        [
+          "image",
+          "580f1e73a3ac7d001f0215c95cd9fb5f"
+        ],
+        [
+          "table",
+          "2ea7b850032e721976d86135557fad66"
+        ]
+      ]
+    },
+    {
+      "case_id": "dc64d8f4e349a24f318857ee1fafb533",
+      "modality": "text",
+      "question": "What country are K. R. Kaushik and Narendra Modi from? ",
+      "retrieved_keys": [
+        [
+          "image",
+          "422068f19504baa5da6e7fe81f4fb4e4"
+        ],
+        [
+          "image",
+          "06786144079c97be522206879411f24c"
+        ],
+        [
+          "image",
+          "be8a0d58c77170357edf4b0d8a777acc"
+        ],
+        [
+          "image",
+          "922b99ecf0ffd9c0dccb0af2f0ecde87"
+        ],
+        [
+          "image",
+          "cb9322e30ebc26ac862e77160257ca72"
+        ]
+      ],
+      "candidate_keys": [
+        [
+          "text",
+          "149bbafc3948e06136e7bf0348286a5c"
+        ],
+        [
+          "text",
+          "4e879df3bae57a70e5e331e764607607"
+        ],
+        [
+          "text",
+          "7efca7f5277d6cbc734c4e652da30df2"
+        ],
+        [
+          "text",
+          "0f5317864198199678c4c8e5641e33e9"
+        ],
+        [
+          "text",
+          "f81914882afc55dcf3d4dd0a04f9ae86"
+        ],
+        [
+          "text",
+          "32457150d7517a3f2635ac7a62d98753"
+        ],
+        [
+          "text",
+          "0b70ed31bd0a9045301b0abed5894441"
+        ],
+        [
+          "text",
+          "f566c5205ae989dfe6c55289c9b8a16a"
+        ],
+        [
+          "text",
+          "958400b46fbe1cb129448273ead8a587"
+        ],
+        [
+          "text",
+          "7e985ad63bd64022cf0dc70811486860"
+        ],
+        [
+          "image",
+          "0e60efb8bf9b8f2bb5ef32ebadf6dbad"
+        ],
+        [
+          "image",
+          "422068f19504baa5da6e7fe81f4fb4e4"
+        ],
+        [
+          "image",
+          "11cefa5d3312f75c08d7a035c121259f"
+        ],
+        [
+          "image",
+          "3ce8dec99658cfdf3a5f7ca337eb5eb8"
+        ],
+        [
+          "image",
+          "f6fd7ab1177cfff8c36551a9ab391e45"
+        ],
+        [
+          "image",
+          "1b117cce6c5a8564688b2d93fcfcfb05"
+        ],
+        [
+          "image",
+          "d79f59f6262ace004ec8e894e3cc3b50"
+        ],
+        [
+          "image",
+          "54344c273db7eb1575e7b79eb7e8c434"
+        ],
+        [
+          "image",
+          "569a1505c97e23c90ea653883d72f6ee"
+        ],
+        [
+          "image",
+          "be8a0d58c77170357edf4b0d8a777acc"
+        ],
+        [
+          "image",
+          "06786144079c97be522206879411f24c"
+        ],
+        [
+          "image",
+          "04bd5f2b48e51a952383a1a93f58efc1"
+        ],
+        [
+          "image",
+          "cb9322e30ebc26ac862e77160257ca72"
+        ],
+        [
+          "image",
+          "f05d3689fd1c79ca00097a296cf76eb0"
+        ],
+        [
+          "image",
+          "922b99ecf0ffd9c0dccb0af2f0ecde87"
+        ],
+        [
+          "table",
+          "b8943dea7b399791d61c3667699db188"
+        ]
+      ]
+    }
+  ],
+  "case_count": 7,
+  "configurations": [
+    "M02",
+    "P1"
+  ],
+  "call_estimate": {
+    "maximum": 63
+  },
+  "parent_plan_sha256": "8539ee565d160c871c0b3e8fa2b6c3d02b2dfb7927e2051a52250cf37efa29ee",
+  "app_source_sha256": {
+    "/app/app/services/agentic/workflow_engine.py": "6b671f10316cde13258119c7a40d6c47eec1db67ad2d2a2f54174e996f2fb303",
+    "/app/app/services/agents/critic_agent.py": "843699dbd20a2d92aac952f379e925cac82ce1d1b456ff0df858de5352febdd7"
+  },
+  "selection_rule": "One per modality, smallest SHA256 of fixed salt + ID; no outcome or gold selection",
+  "scope": "Previously exposed development data; 14 paired configuration outcomes, not a replacement benchmark",
+  "no_prior_prediction_reuse": true,
+  "retry_http": false,
+  "stop_after_first_failed_outcome": true,
+  "fixed_model_no_fallback": true,
+  "endpoint": "production selected before inference",
+  "max_wall_seconds": 900,
+  "new_script_sha256": "ab7c4474bc959ca0cbbaf2f413f6f88280251bd90ffbf6338f8e27d7ace79ee4",
+  "authority": "User explicitly requested self-verification and improvement; bounded follow-up within prior campaign call ceiling"
+}

@@ -1,0 +1,20 @@
+{
+  "schema": "no-progress-single-live:v1",
+  "at_utc": "2026-11-28T06:06:41.545264+00:00",
+  "plan_sha256": "b2f5b7b4d0a40499c4d506a8d5a574e0fa3c5e3962946e4138bbb1de673d59d8",
+  "app_source_sha256": {
+    "/app/app/services/agentic/workflow_engine.py": "703fcc38566a53ab3ed50a786cdb92360334ecf442d42fd92447b36a42c30736",
+    "/app/app/services/agents/critic_agent.py": "843699dbd20a2d92aac952f379e925cac82ce1d1b456ff0df858de5352febdd7"
+  },
+  "source_unchanged": true,
+  "collected_outcomes": 1,
+  "status": "answered",
+  "error_code": null,
+  "logical_calls": 3,
+  "http_attempts": 3,
+  "workflow_tools": 2,
+  "producer_calls": 2,
+  "benchmark_score_claim": false,
+  "old_scores_modified": false,
+  "no_retry_or_fallback": true
+}

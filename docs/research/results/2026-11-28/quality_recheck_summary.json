@@ -1,0 +1,20 @@
+{
+  "schema": "postfix-paired-diagnostic:v1",
+  "at_utc": "2026-11-28T05:45:55.112024+00:00",
+  "plan_sha256": "663d2294d552283932216b10cadcd617473d4a4ec1b91917a0c68be2f6d95735",
+  "model": "gemini-3.8-flash-low",
+  "complete": true,
+  "planned_outcomes": 14,
+  "collected_outcomes": 14,
+  "logical_calls": 41,
+  "http_attempts": 41,
+  "status_counts": {
+    "answered": 9,
+    "abstained": 5
+  },
+  "stop_reason": null,
+  "source_unchanged": true,
+  "prior_scores_unchanged": true,
+  "quality_improvement_proven": false,
+  "wall_seconds": 261.149
+}

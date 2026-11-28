@@ -2,7 +2,7 @@
   "schema": "full-report-revision:v2",
   "generated_at_utc": "2026-11-26T12:37:02.502834+00:00",
   "docx": "docs/reports/final/BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx",
-  "docx_sha256": "e8828ddf5e57bc22c25a62757236ca1fd0022bc5ce32b6c0662fc9adf935f7be",
+  "docx_sha256": "e92d0578a9005492a0eecd4044dd23d13a27f44275bb04963aba74a8042216e1",
   "original": "docs/reports/midterm/BAO_CAO_GIUA_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065_BIEN_TAP_V6.docx",
   "original_sha256": "8a5cacb5605370486c661d50ff42f6cd994a54271e77d7c5dae9c60b182a2a3d",
   "source_stats": {
@@ -355,7 +355,7 @@
     "Bảng 6.7": "QA lượt đo chính trên cùng 140 câu",
     "Hình 6.2": "EM và F1 vận hành của bảy cấu hình QA",
     "Bảng 6.8": "Chênh lệch F1 ghép cặp theo cụm nguồn",
-    "Bảng 6.9": "Kết quả bổ sung trên cùng tập 140 ID",
+    "Bảng 6.9": "Phân tích độ nhạy trên cùng 140 câu hỏi",
     "Bảng 6.10": "Quan sát tác tử riêng trong sản phẩm",
     "Bảng 6.11": "Phân công và kết quả tình huống nhóm",
     "Bảng 6.12": "Tài nguyên và mức hoàn tất của tình huống nhóm",
@@ -796,7 +796,7 @@
   "scope": "Full Word midterm retained and revised; no product or business-data changes",
   "word_version": "16.0",
   "pages": 364,
-  "pdf_sha256": "b44b1651878a0b05cf73c27e64f0627bd31e6ba5e11da7f8a7423bc6158c3be9",
+  "pdf_sha256": "d04c358759324aff5a33e5778b496606d2934648b06624f758bfc9c6cbee8db0",
   "publication": {
     "target": "docs/reports/midterm/BAO_CAO_GIUA_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx",
     "sha256": "4d602c2bc3481effe64df543febe0c54ed4a44ed8089b5af703b64a9557ee040",
@@ -830,8 +830,8 @@
       }
     ]
   },
-  "updated_at_utc": "2026-11-27T11:01:32.213578+00:00",
-  "markdown_sha256": "fe0d53bd23d4ede7fd1d31060288577241d58b7da7f13bbb188cd71f12851e81",
+  "updated_at_utc": "2026-11-27T19:09:52.550433+00:00",
+  "markdown_sha256": "b5f0ad210a9e5d730c3fd4ba86071c0348afe364bd7d9c8d61381a06244bf365",
   "current_evaluation_revision": {
     "at_utc": "2026-11-27T11:01:32.213578+00:00",
     "scope": "Chapters6-7 and section2.7.1; architecture/use-case/API chapter content preserved",
@@ -845,5 +845,15 @@
     "no_new_inference": true,
     "publication_receipt_sha256": "45b46bd3c20e8ad0ad16897cd0c253c498f6cb2cd57f9167d50cd4e92852bd30",
     "first_pass_and_additional_results_separate": true
+  },
+  "submission_polish": {
+    "at_utc": "2026-11-27T19:09:52.550433+00:00",
+    "scope": "Academic prose, sensitivity analysis wording and latest observed product-team case; all diagrams and benchmark scores retained",
+    "team_observation_source": "docs/research/results/2026-11-28/product_team_postfix_v5_audit.json",
+    "team_observation_sha256": "efe8b1b7843cb0c44f35b5649bfff227b242770c836611895c6220398276c77e",
+    "team_run_id": "859a3f2f-09af-4fed-b7a9-3527bf6121c4",
+    "no_new_inference": true,
+    "benchmark_scores_unchanged": true,
+    "publication_receipt_sha256": "9dae9b8f580d3e761cc9a91f1bc8f9ab43e0d7f35db45ac3ff1eb5c299707af7"
   }
 }

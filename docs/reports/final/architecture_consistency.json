@@ -1935,5 +1935,11 @@
     "figures_updated": 4,
     "architecture_chapter_content_preserved": true,
     "whole_runtime_source_reaudited": false
+  },
+  "submission_polish": {
+    "at_utc": "2026-11-27T19:09:52.550433+00:00",
+    "embedded_diagrams_unchanged": true,
+    "runtime_architecture_changed": false,
+    "whole_runtime_source_reaudited": false
   }
 }

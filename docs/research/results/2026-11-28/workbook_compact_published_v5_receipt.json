@@ -1,0 +1,14 @@
+{
+  "schema": "compact-workbook-original-name-publication:v5",
+  "at_utc": "2026-11-27T18:27:52.210967+00:00",
+  "workbook_path": "docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
+  "workbook_sha256": "04efabceebe68d1a5c6bc39d1ac80c029ee7978a47e4f36fcab8908c9c83302c",
+  "previous_workbook_sha256": "15a34f2abe493699f290d2fafc2cad11ecc042cf480e3399639c86bd2335a100",
+  "backup_path": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\backups\\compact-experiments-20261127T182336Z\\THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
+  "compact_receipt_sha256": "51223202623595ae206072002f590c0b62501bf95a788534b7f3ef9312746521",
+  "native_excel_check_receipt_sha256": "f85d1bb233fd1eef459eb20eb61cdd281e2ee5c72302545380f7e051253ff59b",
+  "native_check_file_name_was_final_copy": true,
+  "native_checked_bytes_match_current": true,
+  "temporary_final_copy_moved_to_original_name": true,
+  "new_inference_calls": 0
+}

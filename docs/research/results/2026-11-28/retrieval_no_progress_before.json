@@ -1,0 +1,17 @@
+{
+  "schema": "retrieval-no-progress-regression:v1",
+  "label": "before",
+  "tests": 4,
+  "failures": 2,
+  "errors": 0,
+  "cases_failed": [
+    "test_only_score_changes_do_not_trigger_another_model_cycle",
+    "test_same_evidence_stops_without_redraft_or_reverification"
+  ],
+  "source_sha256": "6b671f10316cde13258119c7a40d6c47eec1db67ad2d2a2f54174e996f2fb303",
+  "real_product_workflow": true,
+  "fake_provider": true,
+  "live_db_calls": 0,
+  "network_forbidden": true,
+  "model_quality_measurement": false
+}

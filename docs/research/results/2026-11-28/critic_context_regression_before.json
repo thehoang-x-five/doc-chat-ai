@@ -1,0 +1,23 @@
+{
+  "schema": "critic-context-integrity-regressions:v1",
+  "label": "before",
+  "tests": 10,
+  "failures": 5,
+  "errors": 0,
+  "cases_failed": [
+    "test_draft_counts_images_not_caption_parts",
+    "test_duplicate_catalog_id_is_not_silently_accepted",
+    "test_missing_claim_ids_are_repaired_once",
+    "test_repair_image_cost_cannot_exceed_input_limit",
+    "test_repair_retains_labeled_image_evidence"
+  ],
+  "source_sha256": {
+    "/app/app/services/agents/critic_agent.py": "9c27a40985105935f918141e89aa8d65a62b0493aa049d4275026dc2262438e2",
+    "/app/app/services/agentic/workflow_engine.py": "bcef45e7394151deade47cc43e0342e867280d5fbdc0f935959d4b3985fff24b"
+  },
+  "real_production_modules_imported": true,
+  "provider_calls": 0,
+  "database_calls": 0,
+  "network_forbidden": true,
+  "model_quality_measurement": false
+}

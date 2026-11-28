@@ -1,0 +1,23 @@
+{
+  "at_utc": "2026-11-28T06:09:36.011244+00:00",
+  "source": {
+    "path": "docs/uml/07_agent_full_flow.puml",
+    "bytes": 32266,
+    "sha256": "b10fff9fe961d67edee8b11704ff868b6caf4a73a17947776d8c80fec91dce5e"
+  },
+  "svg": {
+    "path": "docs/uml/agent_full_flow.svg",
+    "bytes": 312648,
+    "sha256": "43b64dc22a4faa41926a40588eb73e655946c3b1e4b5a6e7b590d5516fa67f38"
+  },
+  "png": {
+    "path": "docs/uml/agent_full_flow.png",
+    "bytes": 539632,
+    "sha256": "c9b033421c87f2dffbe22538c236d4877762b6e7514c4cf71334cadc2fb70fe5"
+  },
+  "png_dimensions": [
+    3800,
+    3522
+  ],
+  "validation": "XML parsed, no syntax error marker, nonblank raster; not a live-flow acceptance"
+}

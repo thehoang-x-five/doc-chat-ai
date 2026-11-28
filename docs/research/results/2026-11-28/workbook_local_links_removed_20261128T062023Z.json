@@ -1,0 +1,107 @@
+{
+  "schema": "workbook-local-hyperlink-cleanup:v1",
+  "at_utc": "2026-11-28T06:20:24.059213+00:00",
+  "before_sha256": "04efabceebe68d1a5c6bc39d1ac80c029ee7978a47e4f36fcab8908c9c83302c",
+  "after_sha256": "898091f065ffaf0c382843adfbedd76664242c7cef2b90acf41ff64c909c5282",
+  "removed_count": 14,
+  "removed_local_links": [
+    {
+      "sheet": "00_Tong_quan",
+      "cell": "D2",
+      "target": "README.md",
+      "value": "README.md"
+    },
+    {
+      "sheet": "00_Tong_quan",
+      "cell": "D13",
+      "target": "README.md",
+      "value": "README.md"
+    },
+    {
+      "sheet": "00_Tong_quan",
+      "cell": "D14",
+      "target": "README.md#nguyên-lý-và-quy-trình-thực-nghiệm",
+      "value": "README.md#nguyên-lý-và-quy-trình-thực-nghiệm"
+    },
+    {
+      "sheet": "04_Datasets",
+      "cell": "O2",
+      "target": "README.md",
+      "value": "Xem phương pháp và minh chứng"
+    },
+    {
+      "sheet": "04_Datasets",
+      "cell": "O3",
+      "target": "README.md",
+      "value": "Xem phương pháp và minh chứng"
+    },
+    {
+      "sheet": "04_Datasets",
+      "cell": "O4",
+      "target": "README.md",
+      "value": "Xem phương pháp và minh chứng"
+    },
+    {
+      "sheet": "05_Ma_tran_thuc_nghiem",
+      "cell": "H2",
+      "target": "results/2026-11-27/mmqa-retrieval-bounded-cpu_summary.json",
+      "value": "Xem nguồn kết quả"
+    },
+    {
+      "sheet": "05_Ma_tran_thuc_nghiem",
+      "cell": "H3",
+      "target": "results/2026-11-27/controlled_qa_v10_final_summary.json",
+      "value": "Xem nguồn kết quả"
+    },
+    {
+      "sheet": "05_Ma_tran_thuc_nghiem",
+      "cell": "H4",
+      "target": "results/2026-11-27/final_post_parser_two_turns_v1.json",
+      "value": "Xem nguồn kết quả"
+    },
+    {
+      "sheet": "05_Ma_tran_thuc_nghiem",
+      "cell": "H5",
+      "target": "results/2026-11-27/final_mixed_source_live_v3.json",
+      "value": "Xem nguồn kết quả"
+    },
+    {
+      "sheet": "05_Ma_tran_thuc_nghiem",
+      "cell": "H6",
+      "target": "results/2026-11-28/product_team_postfix_v5_audit.json",
+      "value": "Xem nguồn kết quả"
+    },
+    {
+      "sheet": "05_Ma_tran_thuc_nghiem",
+      "cell": "H7",
+      "target": "results/2026-11-27/sakt_final_summary.json",
+      "value": "Xem nguồn kết quả"
+    },
+    {
+      "sheet": "05_Ma_tran_thuc_nghiem",
+      "cell": "H8",
+      "target": "results/2026-11-27/policy_sonnet_summary.json",
+      "value": "Xem nguồn kết quả"
+    },
+    {
+      "sheet": "05_Ma_tran_thuc_nghiem",
+      "cell": "H9",
+      "target": "results/2026-11-27/critic_sonnet_150_v1_summary.json",
+      "value": "Xem nguồn kết quả"
+    }
+  ],
+  "retained_web_links": 196,
+  "retained_internal_links": 11,
+  "all_cell_values_unchanged": true,
+  "experiment_scores_unchanged": true,
+  "structure": {
+    "papers": 60,
+    "detailed": 15,
+    "methods": 5,
+    "datasets": 3,
+    "experiments": 8
+  },
+  "backup_sha256": "04efabceebe68d1a5c6bc39d1ac80c029ee7978a47e4f36fcab8908c9c83302c",
+  "generation_calls": 0,
+  "native_excel_validation": "Not performed in this script; OOXML ZIP and openpyxl reopen validated"
+}

@@ -1,5 +1,12 @@
 # Phương Pháp Đánh Giá
 
+[Bản Excel hiện hành](THEDOCAI_PAPER_REVIEW_MATRIX.xlsx) giữ sáu sheet:
+60 bài, 15 phân tích, 5 phương pháp, 3 datasets và một sheet thực nghiệm.
+Sheet cuối chỉ có một bảng EX01-EX08, không có nhật ký hoặc bảng từng lượt chạy.
+Kết quả QA dùng cohort đối sánh chính đã khóa; các lần phục hồi và cloud bổ
+sung giữ trong file minh chứng, không ghép model để thay điểm. [Biên nhận bản hiện hành](results/2026-11-28/workbook_compact_published_v5_receipt.json)
+xác nhận phạm vi thay đổi, số đo và dữ liệu lịch sử vẫn được bảo toàn.
+
 ## Bổ Sung Sau Bản Sửa Cuối
 
 [Minh chứng ngày 28/11/2026](results/2026-11-28/manifest.json) tách riêng
@@ -15,15 +22,15 @@ thống kê hoặc chất lượng QA trên dataset công khai.
 Đợt phục hồi Gemini Low chỉ chọn 156 khóa transport/protocol lỗi, không chọn
 theo điểm gold. Đợt Sonnet và đợt Gemini High dùng các cohort riêng; không lấy
 câu của model khác ghép vào bảng Gemini Low. Scorer chính thức chỉ chấm đầu ra
-có thực, giữ nguyên số câu chưa thử, lỗi và từ chối. Kết quả mới nằm ở phần bổ
-sung của workbook, không ghi đè hai bảng điểm lượt đầu và phục hồi V11.
+có thực, giữ nguyên số câu chưa thử, lỗi và từ chối. Kết quả bổ sung nằm trong
+minh chứng ngày 28/11, không xuất thành các bảng lịch sử trên Excel hiện hành.
 
 ## Cách Đọc Kết Quả
 
 Mở sheet `00_Tong_quan` để xem phạm vi, sau đó đọc
-`05_Ma_tran_thuc_nghiem`. Bảng đầu của sheet thực nghiệm tóm tắt tám câu hỏi
-nghiên cứu; các bảng phía dưới trình bày số đo theo cấu hình. Bảng chính không
-phải nhật ký sửa lỗi. Dữ liệu từng lần chạy, mã lỗi và dấu kiểm toàn vẹn được
+`05_Ma_tran_thuc_nghiem`. Sheet này có đúng một bảng với tám thực nghiệm,
+gồm mục tiêu, dữ liệu, phương pháp, số đo, đánh giá và giới hạn kết luận.
+Dữ liệu từng lần chạy, mã lỗi và dấu kiểm toàn vẹn được
 lưu trong các file minh chứng liên kết.
 
 Ba khái niệm phải phân biệt:
@@ -107,8 +114,10 @@ learner và báo cả lỗi, refusal, phần chưa thử, effect size và CI ph�
 Bản workbook trước khi thay được sao lưu ngoài repo. Raw predictions,
 receipt và kết quả âm giữ nguyên trong [bộ minh chứng](results/2026-11-27/manifest.json).
 Các ID/sheet của workbook lịch sử không được tự ánh xạ sang ID mới.
-Manifest chỉ rõ `workbook_current_receipt` cho bản workbook đang có; các receipt
-trước đó giữ SHA-256 và bản sao lưu của từng phiên bản. Metadata thư mục không
+[Manifest hiện hành ngày 28/11](results/2026-11-28/manifest.json) chỉ rõ
+`workbook_current_receipt` cho bản workbook đang có. Manifest ngày 27/11 và
+các receipt trước đó giữ SHA-256 của phiên bản tại thời điểm đó, không phải
+hash của workbook vừa cập nhật. Metadata thư mục không
 đồng nghĩa đã thực nghiệm: trạng thái và số liệu phải khớp từng receipt trong
 manifest. Không xem việc hoàn tất danh mục 60/15/5 là hoàn tất năm đối sánh.
 
@@ -138,8 +147,8 @@ Chưa có bằng chứng learning gain hoặc đánh giá người dùng độc 
 đã chạy đủ186 khóa lỗi,295 lần gọi mới:15 đáp án,15 từ chối,128 lỗi transport,
 28 lỗi protocol. Bản cộng dồn posthoc980 khóa có462 đáp án/362 từ chối/156 lỗi;
 không phải một cohort mới hoặc kết quả first-pass. Tổng campaign3254/4060
-lần gọi logic; không tự dùng phần còn lại để thử lần ba. Workbook đã ghi
-kết quả gốc và phần phục hồi riêng, giữ `scientific_benchmark_complete=false`.
+lần gọi logic; không tự dùng phần còn lại để thử lần ba. Bản workbook lịch sử
+và minh chứng giữ kết quả gốc/phục hồi riêng, giữ `scientific_benchmark_complete=false`.
 
 Sau khi được cho phép chạy bổ sung, các đợt dưới đây được lưu riêng, không
 thay điểm ở hai bảng chính. Tổng cộng phát sinh 21 lần gọi, đưa campaign lên
@@ -161,8 +170,8 @@ từ worker còn lại trước khi circuit đóng.
 
 Xem [các lượt cloud bổ sung](results/2026-11-27/controlled_qa_final_cloud_attempts_v1.json)
 và [chẩn đoán lỗi bộ chạy](results/2026-11-27/controlled_qa_failure_diagnostic_v1.json).
-Workbook đã được trình bày lại bằng tiếng Việt, giữ nguyên 60/15/5/3 dataset,
-tám nhóm EX01-EX08, bảng điểm lượt đầu và bảng phục hồi. Bản sửa cuối của bộ
+Workbook hiện hành trình bày bằng tiếng Việt, giữ 60/15/5/3 dataset và tám
+nhóm EX01-EX08 trên một bảng; chi tiết lượt đầu/phục hồi ở minh chứng. Bản sửa của bộ
 chạy đã qua 14 test offline trên host và năm test tích hợp với Guard/M05 đã
 khóa trên Python 3.10 trong Docker, không gọi AI trong các test đó. Test
 tích hợp phát hiện và đã sửa khác biệt `asyncio.TimeoutError` giữa Python

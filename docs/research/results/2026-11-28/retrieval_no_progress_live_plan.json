@@ -1,0 +1,179 @@
+{
+  "schema": "public-mmqa-qa:v1",
+  "dataset": "D01:MultiModalQA",
+  "split": "dev",
+  "model": "gemini-3.8-flash-low",
+  "limits": {
+    "top_k": 5,
+    "max_evidence_chars": 60000,
+    "max_image_bytes": 12000000,
+    "max_images": 5,
+    "max_input_tokens": 64000,
+    "max_output_tokens": 6000,
+    "per_call_output_tokens": 1536,
+    "max_calls_per_case": 6,
+    "max_tool_calls": 4,
+    "max_steps": 8,
+    "max_replans": 1,
+    "case_timeout_seconds": 180,
+    "call_timeout_seconds": 60
+  },
+  "ranking": "native_hybrid_rrf",
+  "data_sha256": {
+    "MMQA_dev.jsonl.gz": "2e348ca574b2dc368e84671709689070f943a59f2e08e6b6e374705deb712d31",
+    "MMQA_texts.jsonl.gz": "cae3808ccc6c258e91131a3ca3dce43e629936e1496c97a288c4abb04a6ef905",
+    "MMQA_tables.jsonl.gz": "8d082d254fd0bfa19bca7e2da20369c15ccb25867db3edfe46b33d59e8dbf7b1",
+    "MMQA_images.jsonl.gz": "691227e1758140c51a5617a904b5e363cd44b2582a0c0e9f9fe9153d4e62d5e7"
+  },
+  "answer_normalization": {
+    "model": "gemini-3.8-flash-low",
+    "calls_per_final_answer": 1,
+    "output_tokens": 768,
+    "timeout_seconds": 30,
+    "max_raw_utf8_bytes": 16384,
+    "max_entities": 100,
+    "max_entity_chars": 512,
+    "alignment": "casefold plus collapsed whitespace; whole-span boundaries",
+    "input_fields": [
+      "question",
+      "answer"
+    ],
+    "evidence_or_gold_in_input": false,
+    "failure_policy": "retain protocol_error; no extraction retry; independent cases continue",
+    "same_for_all_configurations": true
+  },
+  "protocol_version": "no-progress-single-live:v1",
+  "cases": [
+    {
+      "case_id": "a1e42da526ff18d90cd2eda775fc3be2",
+      "modality": "table+text",
+      "question": "What was the December 1969 music album by the artist who made all I do is think of you?",
+      "retrieved_keys": [
+        [
+          "table",
+          "2ea7b850032e721976d86135557fad66"
+        ],
+        [
+          "image",
+          "0f5c739b8e9ed3b739f5e8d1759d66a1"
+        ],
+        [
+          "image",
+          "98570d87ad8ac4cda610bf3d02990cef"
+        ],
+        [
+          "image",
+          "42a3fff07c3192d2b74aefdd4f7e9061"
+        ],
+        [
+          "image",
+          "a168ed90afa9a5a580ef410d1a19c5a3"
+        ]
+      ],
+      "candidate_keys": [
+        [
+          "text",
+          "ece73cf9deb1e5d1df5e6d50af891e9c"
+        ],
+        [
+          "text",
+          "1b0a89afb10e1e697cfed2adc18064ce"
+        ],
+        [
+          "text",
+          "cf6c3f8bbb1e4af1ea070e4ca2c7cf66"
+        ],
+        [
+          "text",
+          "9abb3bf80a1afb405794282d379569fc"
+        ],
+        [
+          "text",
+          "dad2bc6ed496e3f0a78bd8217d738b1c"
+        ],
+        [
+          "text",
+          "a4d93f3327602502a67ae87cb01fff9e"
+        ],
+        [
+          "text",
+          "7e3342f3a6a2b44423aa195502fadbfa"
+        ],
+        [
+          "text",
+          "b41ae17e7599df2f7859dd3335eebe96"
+        ],
+        [
+          "text",
+          "d6997568dde44b32458100a5249121c5"
+        ],
+        [
+          "text",
+          "af9652d292f0fa2a60d81625a5d71b7a"
+        ],
+        [
+          "image",
+          "98570d87ad8ac4cda610bf3d02990cef"
+        ],
+        [
+          "image",
+          "42a3fff07c3192d2b74aefdd4f7e9061"
+        ],
+        [
+          "image",
+          "17a9f37240e60f7eb081c9164c6fe85f"
+        ],
+        [
+          "image",
+          "19552d5b2f6c96265e8b327a988d79ac"
+        ],
+        [
+          "image",
+          "a168ed90afa9a5a580ef410d1a19c5a3"
+        ],
+        [
+          "image",
+          "cea31ca1d1d990fb78f08c4e9053bf59"
+        ],
+        [
+          "image",
+          "0c078d3517c917ac586f1d79f0f7575c"
+        ],
+        [
+          "image",
+          "0366dad2da43c851f09fcdbf701510a3"
+        ],
+        [
+          "image",
+          "0f5c739b8e9ed3b739f5e8d1759d66a1"
+        ],
+        [
+          "image",
+          "580f1e73a3ac7d001f0215c95cd9fb5f"
+        ],
+        [
+          "table",
+          "2ea7b850032e721976d86135557fad66"
+        ]
+      ]
+    }
+  ],
+  "case_count": 1,
+  "configurations": [
+    "P1"
+  ],
+  "call_estimate": {
+    "maximum": 7
+  },
+  "app_source_sha256": {
+    "/app/app/services/agentic/workflow_engine.py": "703fcc38566a53ab3ed50a786cdb92360334ecf442d42fd92447b36a42c30736",
+    "/app/app/services/agents/critic_agent.py": "843699dbd20a2d92aac952f379e925cac82ce1d1b456ff0df858de5352febdd7"
+  },
+  "parent_plan_sha256": "8539ee565d160c871c0b3e8fa2b6c3d02b2dfb7927e2051a52250cf37efa29ee",
+  "script_sha256": "f4319b894406ea14f952e6ee342967e4f87479daf1e76fef5d87fa2036441d09",
+  "endpoint": "production",
+  "no_http_retry": true,
+  "no_model_fallback": true,
+  "scope": "Previously exposed development failure, selected to exercise repeated retrieval; not random or independent accuracy evidence",
+  "authority": "User asked to continue fixes and real checks; bounded within existing follow-up call ceiling"
+}
