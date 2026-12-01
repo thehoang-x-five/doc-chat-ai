@@ -1303,6 +1303,8 @@ Source files: 663
 - Class `FinishAction`:
 - Function `journal_operation`
 - Function `parse_action`
+- Function `action_repair_instruction`
+- Function `compact_action_schema`
 - Class `AgentActor`: `__init__`, `checkpoint`, `public_metrics`, `load_history`, `evidence_view`, `messages`, `bound_skills`, `read_skill`, `generate`, `use_tool`, `repair_sources`, `run`
 - Class `IndependentAgentExecution`: `__init__`, `sequence`, `sequence`, `peer_calls`, `peer_calls`, `repair_calls`, `repair_calls`, `mailbox`, `send_team_message`, `assign_tasks`, `publication_reserve`, `can_delegate`, `activity`, `documents`, `provenance`, `message`, `task_update`, `add_evidence`, `deliver`, `initial_actor`, `drive`, `prepare_budget_handoff`, `context_usage`, `stream`
 
@@ -1838,6 +1840,8 @@ Source files: 663
 - Class `MetadataData`:
 - Class `ChatPipeline`: `__init__`, `cancel`, `_commit_or_flush`, `_load_shared_context`, `_has_memory_signal`, `_should_run_tools`, `_bounded_provider_stream`, `_turn_executor`, `_emit_saved_and_schedule_summary`, `_build_dedup_cache_query`, `_collect_output_safety_warnings`, `_sanitize_output_content`, `_with_output_safety`, `_normalize_citation_scores`, `_citation_query_overlap`, `_rerank_candidate_limit`, `_diversify_rerank_candidates`, `_requires_native_retrieval_order`, `_select_native_diverse_citations`, `_requires_adjacent_chunk_context`, `_structured_overview_citations`, `_preserve_adjacent_chunk_context`, `_expand_adjacent_chunk_citations`, `_merge_retrieval_citations`, `_relevant_citations`, `_format_stream_citations`, `_cited_sources`, `_scope_absence_claims`, `_rag_followup_prompt`, `_build_contextual_retrieval_query`, `_filter_persistable_citations`, `_normalize_metadata_value`, `_current_user_uuid`, `_new_message`, `_is_blocked_history_message`, `_short_hash`, `_hash_list`, `_build_request_metadata`, `_metadata_event`, `stream_response`, `_stream_agentic_response`, `_stream_with_context`, `_retrieve_hybrid_chunks`, `_run_mandatory_rag_orchestration`
 
+- Native source selection preserves artifact modality/identity and reserves requested image/table evidence within top-k before generation; source ACL and relevance filters remain unchanged.
+
 ## server/app/services/conversation/context_ranking.py
 
 - Function `terms`
@@ -1896,6 +1900,7 @@ Source files: 663
 
 - Function `citation_repair_hints`
 - Function `_aligned_citation_draft`
+- Function `_verified_citation_draft`
 - Function `_source_quote_draft`
 - Function `review_answer`
 
@@ -2249,6 +2254,8 @@ Source files: 663
 - Function `_decrypt_credential`
 - Function `_should_try_next_endpoint`
 - Function `_stream_payload_error`
+- Function `_quota_reading`
+- Function `_group_quota_reading`
 - Class `AutoTaskProfile`:
 - Function `_normalize_auto_text`
 - Function `_auto_task_input`
@@ -2261,12 +2268,12 @@ Source files: 663
 - Class `ModelQuota`: `is_available`, `effective_percentage`, `from_dict`
 - Class `GoogleToken`: `is_expired`, `to_dict`, `from_dict`
 - Class `CloudCodeLinkAuthorization`:
-- Class `CloudCodeAccount`: `is_available`, `get_model_quota`, `has_quota_for_model`, `is_model_access_blocked`, `has_recent_model_success`, `observed_model_latency_ms`, `get_best_available_model`, `update_quota_after_use`, `daily_requests`, `weekly_requests`, `avg_latency_ms`, `record_request`
+- Class `CloudCodeAccount`: `is_available`, `get_model_quota`, `has_quota_for_model`, `_model_quota_reset`, `is_model_access_blocked`, `has_recent_model_success`, `observed_model_latency_ms`, `get_best_available_model`, `update_quota_after_use`, `daily_requests`, `weekly_requests`, `avg_latency_ms`, `record_request`
 - Class `CloudCodeResponse`:
 - Class `GoogleOAuth`: `is_configured`, `get_auth_url`, `exchange_code`, `refresh_token`, `get_user_info`
 - Function `_build_generation_config`
-- Class `CloudCodeClient`: `__init__`, `_get_client`, `close`, `_post_auxiliary`, `fetch_project_id`, `fetch_quota`, `generate_content`, `_convert_messages_to_gemini`, `_extract_content`, `_extract_usage`, `_handle_stream_response`
-- Class `CloudCodeProviderManager`: `__init__`, `add_account_from_oauth`, `add_account_from_google_token`, `add_account_from_refresh_token`, `change_account_access`, `_change_account_access_json`, `remove_account`, `list_accounts`, `_refresh_local_accounts_from_disk`, `_delete_account_files`, `_merge_duplicate_account`, `load_accounts`, `load_antigravity_accounts_from_dir`, `_load_accounts_from_dir`, `_load_antigravity_accounts`, `_parse_antigravity_account`, `_parse_local_account`, `_parse_optional_datetime`, `_save_account`, `_serialize_account`, `_merge_and_write_account_json`, `_sync_account_usage`, `_record_account_json`, `_record_account_request`, `_is_subscription_error`, `_is_model_access_error`, `_mark_account_unavailable`, `_quota_reset_from_error`, `_is_account_quota_error`, `_is_transient_429`, `_is_quota_or_route_error`, `_model_unavailable_response`, `_inspect_stream_prefix`, `_mark_generation_failure`, `_generation_attempt_limit`, `_ensure_fresh_token`, `_accounts_for_request`, `_get_best_account_for_model`, `_best_available_model_for_account`, `_get_best_account_any_model`, `_get_best_account`, `_detect_request_type`, `resolve_model`, `generate`, `stream_generate`, `close`, `refresh_account_quota`, `refresh_all_quotas`, `get_statistics`, `get_available_models`, `generate_image`, `_generate_image_once`
+- Class `CloudCodeClient`: `__init__`, `_get_client`, `close`, `_generation_headers`, `_request_type`, `_post_auxiliary`, `fetch_project_id`, `fetch_quota`, `generate_content`, `_prepare_request_messages`, `_convert_messages_to_gemini`, `_extract_content`, `_extract_usage`, `_handle_stream_response`
+- Class `CloudCodeProviderManager`: `__init__`, `add_account_from_oauth`, `add_account_from_google_token`, `add_account_from_refresh_token`, `change_account_access`, `_change_account_access_json`, `remove_account`, `list_accounts`, `_refresh_local_accounts_from_disk`, `_delete_account_files`, `_merge_duplicate_account`, `load_accounts`, `load_antigravity_accounts_from_dir`, `_load_accounts_from_dir`, `_load_antigravity_accounts`, `_parse_antigravity_account`, `_parse_local_account`, `_parse_optional_datetime`, `_save_account`, `_serialize_account`, `_merge_and_write_account_json`, `_sync_account_usage`, `_record_account_json`, `_record_account_request`, `_is_subscription_error`, `_is_model_access_error`, `_mark_account_unavailable`, `_quota_error_details`, `_is_model_quota_error`, `_quota_reset_from_error`, `_is_account_quota_error`, `_is_transient_429`, `_is_quota_or_route_error`, `_model_unavailable_response`, `_inspect_stream_prefix`, `_mark_generation_failure`, `_generation_attempt_limit`, `_ensure_fresh_token`, `_accounts_for_request`, `_get_best_account_for_model`, `_best_available_model_for_account`, `_get_best_account_any_model`, `_get_best_account`, `_detect_request_type`, `resolve_model`, `generate`, `stream_generate`, `close`, `refresh_account_quota`, `refresh_all_quotas`, `get_statistics`, `get_available_models`, `generate_image`, `_generate_image_once`
 - Function `get_cloudcode_manager`
 - Function `init_cloudcode_manager`
 
@@ -2733,6 +2740,8 @@ Source files: 663
 - Function `_tokens`
 - Class `EvidencePatternProcessor`: `__init__`, `process_query`
 - Class `EvidenceFirstRAGOrchestrator`: `__init__`, `build_plan`, `execute`
+
+- Semantic highlighting leaves native images/tables, Markdown tables and fenced code intact; sentence compression remains available for plain prose.
 
 ## server/app/services/rag_patterns/orchestration/orchestrator.py
 

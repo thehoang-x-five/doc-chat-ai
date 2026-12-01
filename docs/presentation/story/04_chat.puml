@@ -1,0 +1,13 @@
+@startdot 04_chat
+digraph G {
+graph [bgcolor="#15191E", rankdir=TB, splines=ortho, nodesep=0.34, ranksep=0.52, pad=0.1, outputorder=edgesfirst];
+node [shape=box, style=filled, fillcolor="#222A31", color="#697E8E", fontcolor="#F2F5F7", fontname="Arial", fontsize=21, margin="0.16,0.13", penwidth=1.2];
+edge [color="#57D6E9", fontcolor="#B3BEC7", fontname="Arial", fontsize=17, arrowsize=0.8, penwidth=1.4];
+A [label=<<B>Câu hỏi + ngữ cảnh được phép</B><BR/>Lịch sử liên quan / nguồn / model>];
+B [label=<<B>Router chọn cách trả lời</B><BR/>Fast: không cần nguồn; RAG: nguồn → model>];
+C [label=<<B>Research P3 khi phù hợp</B><BR/>Coordinator lập DAG → Evidence lấy nguồn<BR/>Learner chỉ khi cần quyết định học>];
+D [label=<<B>Draft → Critic → gate</B><BR/>Đối chiếu nhận định và trích dẫn<BR/>Sửa / lấy thêm có giới hạn>];
+E [label=<<B>Lưu và trả kết quả</B><BR/>Đầy đủ / phần đã xác minh / từ chối>];
+A -> B -> C -> D -> E; B -> E [style=dashed,color="#83DBBA"];
+}
+@enddot

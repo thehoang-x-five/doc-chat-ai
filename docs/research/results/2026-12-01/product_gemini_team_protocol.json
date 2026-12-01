@@ -1,0 +1,48 @@
+{
+  "schema": "thedocai-gemini-team-development:v1",
+  "cohort_id": "product-gemini-team-confirmation-20261201-v15",
+  "client_date": "2026-12-01",
+  "status": "locked_before_generation",
+  "scope": "A separate Gemini development confirmation after unavailable Opus preflight; never pooled with Opus scores",
+  "model": "gemini-3.8-flash-tiered",
+  "workspace_id": "08aa4504-b4e0-467a-929b-3984960a3098",
+  "agent_ids": {
+    "lead": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+    "requirements": "c844991d-796d-46ee-8cc9-080c8f97806a",
+    "data": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+    "qa": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01"
+  },
+  "sources": [
+    "01_project_policy.md",
+    "02_requirements.docx",
+    "03_permissions.csv",
+    "04_data_dictionary.xlsx",
+    "05_design_review.pdf",
+    "06_superseded_draft.txt",
+    "07_erd.png",
+    "08_librarian_mockup.png"
+  ],
+  "pilot_order": [
+    [
+      "PV30-03",
+      "team"
+    ]
+  ],
+  "root_budget": {
+    "max_input_tokens": 64000,
+    "max_output_tokens": 10000,
+    "max_tool_calls": 8,
+    "timeout_seconds": 240
+  },
+  "top_k": 5,
+  "max_agent_steps": 20,
+  "max_replans": 1,
+  "physical_send_cap": 300,
+  "physical_sends_before_this_cohort": 96,
+  "pilot_send_cap": 20,
+  "automatic_retry": false,
+  "automatic_model_switch": false,
+  "preflight": "Require an authorized eligible account for the exact pinned Gemini model before generation",
+  "source_change": "Deployed egress source 7a18eaa9090ce8574c6bc62722483c3f2c348b7491c65fdf54ba811e54db87fe; no new production edits",
+  "authorization": "User instructed continuing rather than waiting after the separate Gemini campaign was presented. This starts a new explicitly announced Gemini cohort within 204 remaining calls, not a retry or silent fallback of Opus. Max 20 sends, no replay/model/endpoint switch, stop on quota/auth/service errors."
+}

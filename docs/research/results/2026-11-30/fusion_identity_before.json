@@ -1,0 +1,31 @@
+{
+  "schema": "fusion-identity-regression:v1",
+  "tests": 18,
+  "failures": 12,
+  "errors": 0,
+  "failed_cases": [
+    "test_ambiguous_same_block_artifacts_do_not_split_or_duplicate_credit",
+    "test_asset_owned_block_id_overrules_parent_looking_metadata",
+    "test_cross_modal_siblings_remain_distinct_from_text_anchor",
+    "test_document_mismatch_cannot_inherit_parent_credit",
+    "test_inherited_only_block_id_does_not_establish_identity",
+    "test_lexical_pinning_does_not_treat_siblings_as_three_leaders",
+    "test_matching_block_id_with_wrong_parent_modality_does_not_promote",
+    "test_missing_asset_block_marker_clears_inherited_value",
+    "test_missing_parent_block_id_does_not_promote",
+    "test_native_block_marker_comes_from_asset_not_parent",
+    "test_only_exact_sibling_can_inherit_credit",
+    "test_page_siblings_do_not_clone_parent_score_or_discard_passage"
+  ],
+  "source_sha256": {
+    "server/app/services/search/hybrid_retriever_service.py": "066d84e65381756b268a537c0b10bec0a0e3ad32b775b00282ecd80bad1d3a9c",
+    "server/app/services/search/multimodal_retriever_service.py": "83df8b0c390ec4a80956f83156780482c880afa5ca5963b96454c1aecc91f496"
+  },
+  "production_fusion_module_imported": false,
+  "native_metadata_test": "AST extraction; not SQL integration",
+  "provider_calls": 0,
+  "database_calls": 0,
+  "model_quality_measurement": false,
+  "script_sha256": "9c4b05090b9468052e542f7ccfd06eb4c5a799cb02bd8ec68df8ced74b29e34c",
+  "returncode": 1
+}

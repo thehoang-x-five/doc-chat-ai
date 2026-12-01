@@ -1,0 +1,28 @@
+{
+  "schema": "thedocai-action-protocol-confirmation:v1",
+  "cohort_id": "product-action-json-confirmation-20261201-v5",
+  "client_date": "2026-12-01",
+  "status": "locked_before_generation",
+  "scope": "One separate post-fix development confirmation, not a replacement for failed original results and not a held-out benchmark",
+  "model": "claude-opus-4-6-thinking",
+  "workspace_id": "08aa4504-b4e0-467a-929b-3984960a3098",
+  "agent_ids": {
+    "lead": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+    "requirements": "c844991d-796d-46ee-8cc9-080c8f97806a",
+    "data": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+    "qa": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01"
+  },
+  "sources": ["01_project_policy.md", "02_requirements.docx", "03_permissions.csv", "04_data_dictionary.xlsx", "05_design_review.pdf", "06_superseded_draft.txt", "07_erd.png", "08_librarian_mockup.png"],
+  "pilot_order": [["PV30-03", "team"]],
+  "root_budget": {"max_input_tokens": 64000, "max_output_tokens": 10000, "max_tool_calls": 8, "timeout_seconds": 240},
+  "top_k": 5,
+  "max_agent_steps": 8,
+  "max_replans": 1,
+  "physical_send_cap": 300,
+  "physical_sends_before_this_cohort": 43,
+  "pilot_send_cap": 16,
+  "automatic_retry": false,
+  "automatic_model_switch": false,
+  "source_change": "actor-action-json:v2: explicit JSON envelope, per-call output limit, sanitized repair feedback; parser and repair count unchanged",
+  "schema_diagnostic": "Syntax location and response shape only, no raw private prompt or reasoning"
+}

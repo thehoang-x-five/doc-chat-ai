@@ -1,0 +1,19 @@
+@startuml 07_learner_results
+skinparam backgroundColor #15191E
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 22
+skinparam defaultFontColor #F2F5F7
+skinparam legendBackgroundColor #15191E
+skinparam legendBorderColor #45515D
+skinparam legendFontColor #F2F5F7
+skinparam legendFontSize 22
+skinparam padding 10
+skinparam roundcorner 0
+legend
+|= Phương pháp |= AUC ↑ |= Brier ↓ |
+| SAKT | 0,748 | 0,196 |
+| Logistic | 0,708 | 0,210 |
+| Beta | 0,662 | 0,228 |
+endlegend
+@enduml

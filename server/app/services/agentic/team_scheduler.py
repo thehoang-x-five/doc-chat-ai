@@ -162,7 +162,7 @@ class TeamScheduler:
         if not ready:
             return
         from app.services.agentic.actor_execution import AgentActor
-        sizes = {}
+        sizes, step_floors, output_floors = {}, {}, {}
         async with root.session_factory() as session:
             preview = copy.copy(root)
             preview.session, preview.repository, preview.team_worker = session, AgentRunRepository(session), True
@@ -173,10 +173,17 @@ class TeamScheduler:
                 actor.history.append({"role": "user", "content": task.task})
                 prompt_tokens = estimate_tokens(actor.messages()) + 256
                 from app.services.agentic.adapters.actor_workspace import SOURCE_TOOLS
-                source_work = bool(set(actor.agent.config.tool_ids) & SOURCE_TOOLS
-                    and actor.context.document_ids != [])
-                # Admit retrieval -> draft -> review, not just the first action.
-                sizes[task.id] = max(1500, 2 * prompt_tokens + 3200 if source_work else prompt_tokens)
+                source_work = bool(actor.context.document_ids != [] and (
+                    set(actor.agent.config.tool_ids) & SOURCE_TOOLS
+                    or any(name.startswith("search_") and name.partition(":")[0].endswith("_evidence")
+                        for name in actor.agent.config.tool_ids)))
+                pending_skill = bool(set(actor.bound_skills()) - set(actor.loaded_skills))
+                # Include the independent review, not just retrieval and drafting.
+                sizes[task.id] = max(1500, (3 + pending_skill) * prompt_tokens + 1600
+                    if source_work else (1 + pending_skill) * prompt_tokens)
+                output_floors[task.id] = min(actor.agent.config.max_output_tokens, 1000) + (1200 if source_work else 0)
+                # Source work needs retrieval, final action and an independent review.
+                step_floors[task.id] = (3 if source_work else 1) + pending_skill
         ready.sort(key=lambda pair: sizes[pair[0].id])
         lead = next((actor for actor in root.active_actors if not actor.ancestors), None)
         reserve = self.publication_reserve(lead)
@@ -185,7 +192,11 @@ class TeamScheduler:
             minimum = max(sizes[task.id] for task, _ in ready[:count])
             try:
                 leases = reserve_team_budget(root.tracker, count, input_reserve=reserve,
-                    minimum_worker_input=minimum)
+                    minimum_worker_input=minimum,
+                    worker_input_cap=minimum,
+                    output_reserve=min(lead.agent.config.max_output_tokens, 1000) + 1600 if lead else 2600,
+                    minimum_worker_output=max(output_floors[task.id] for task, _ in ready[:count]),
+                    minimum_worker_steps=max(step_floors[task.id] for task, _ in ready[:count]))
                 break
             except TeamCapacityError:
                 continue

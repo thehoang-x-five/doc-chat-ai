@@ -1,0 +1,29 @@
+{
+  "schema": "optional-assistance-deadline-fix:v1",
+  "recorded_at_utc": "2026-12-01T05:05:35.736642+00:00",
+  "files": [
+    {
+      "path": "server/app/services/conversation/answer_assistance.py",
+      "sha256_before": "8434fcf5a5ec737dcf8b3b9079bbdb7314aa7cda644823959b4d6c084b010f37",
+      "sha256_after": "39ae68a172cdca938a24b1980b278e3a5e1b7076beb67bcf485787c41d5c7c47"
+    }
+  ],
+  "change": "Reserve time for proposal and independent review; do not consume tokens/steps or send optional calls below five seconds; propagate quota and rate errors",
+  "offline_tests_passed": 19,
+  "generation_calls": 0,
+  "runtime_restart": "backend_and_celery_worker_agentic_restarted",
+  "unchanged": [
+    "Existing request deadline",
+    "all budgets and ACLs",
+    "two-call assistance review gate",
+    "provider retry/fallback",
+    "verified source blocks and prior receipts"
+  ],
+  "live_confirmation": {
+    "phase": {
+      "status": "completed",
+      "wall_seconds": 303.037
+    },
+    "circuit": null
+  }
+}

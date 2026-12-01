@@ -1,0 +1,343 @@
+{
+  "schema": "product-evaluation-current:v4",
+  "recorded_at_utc": "2026-12-01T06:51:31.208903+00:00",
+  "generation_ledger": {
+    "campaign_cap": 300,
+    "used": 216,
+    "remaining": 84,
+    "authorized_batch_cap": 116,
+    "authorized_batch_start": 184,
+    "authorized_batch_used": 32,
+    "authorized_batch_remaining": 84
+  },
+  "model": "gemini-3.8-flash-tiered",
+  "development_cases": 8,
+  "comparison": {
+    "planned_pairs": 8,
+    "attempted_pairs": 4,
+    "not_attempted": [
+      "CMP-02:rag",
+      "CMP-01:agent",
+      "CMP-02:team",
+      "CMP-01:team_nopeer"
+    ],
+    "published_task_answers": 0,
+    "cases": [
+      {
+        "key": "CMP-01:rag",
+        "raw_status": "published",
+        "audited_status": "controlled_refusal",
+        "has_task_answer": false,
+        "tasks_created": 0,
+        "tasks_completed": 0,
+        "physical_sends": 0,
+        "wall_ms": 2673,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "usage_note": "Provider usage where reported; failed sends may retain reserved estimates, not billed usage",
+        "quality_score": null,
+        "independent_expert_score": false
+      },
+      {
+        "key": "CMP-02:agent",
+        "raw_status": "execution_incomplete",
+        "audited_status": "execution_incomplete",
+        "has_task_answer": false,
+        "tasks_created": 0,
+        "tasks_completed": 0,
+        "physical_sends": 2,
+        "wall_ms": 46614,
+        "input_tokens": 6727,
+        "output_tokens": 1045,
+        "usage_note": "Provider usage where reported; failed sends may retain reserved estimates, not billed usage",
+        "quality_score": null,
+        "independent_expert_score": false
+      },
+      {
+        "key": "CMP-01:team",
+        "raw_status": "execution_incomplete",
+        "audited_status": "execution_incomplete",
+        "has_task_answer": false,
+        "tasks_created": 3,
+        "tasks_completed": 0,
+        "physical_sends": 3,
+        "wall_ms": 31334,
+        "input_tokens": 13716,
+        "output_tokens": 2586,
+        "usage_note": "Provider usage where reported; failed sends may retain reserved estimates, not billed usage",
+        "quality_score": null,
+        "independent_expert_score": false
+      },
+      {
+        "key": "CMP-02:team_nopeer",
+        "raw_status": "execution_incomplete",
+        "audited_status": "execution_incomplete",
+        "has_task_answer": false,
+        "tasks_created": 0,
+        "tasks_completed": 0,
+        "physical_sends": 1,
+        "wall_ms": 5127,
+        "input_tokens": 5004,
+        "output_tokens": 1000,
+        "usage_note": "Provider usage where reported; failed sends may retain reserved estimates, not billed usage",
+        "quality_score": null,
+        "independent_expert_score": false
+      }
+    ],
+    "all_pairs_attempted": false,
+    "same_code_across_all_pairs": false,
+    "statistical_superiority_established": false,
+    "limitation": "Two known-source tasks; original outcomes retained across explicitly recorded code fixes. No all-method same-version or independent-expert superiority inference."
+  },
+  "new_sends_this_followup": 32,
+  "physical_http_outcomes": {
+    "200": 28,
+    "503": 4
+  },
+  "code_fixes": [
+    {
+      "schema": "source-intent-and-coverage-fix:v1",
+      "recorded_at_utc": "2026-12-01T06:00:43.217113+00:00",
+      "files": [
+        {
+          "path": "server/app/services/agents/evidence_agent.py",
+          "sha256_before": "12539fcda37180e4da98937a2978fdd7d441d7cf341c0d2f6bcf78f33c67e830",
+          "sha256_after": "692943e656fecf15734d7f183c83d056dc5d4b5655fb0fde76afdee665163c75"
+        },
+        {
+          "path": "server/app/services/agentic/agent_registry.py",
+          "sha256_before": "ec2bf0d3d708e17550ea24e485bd6bbcdd8aca277d0110007ea5e3cab71853df",
+          "sha256_after": "919fc13f7d5c2a86b5f17a5009aa47479976f7119b53f7743ba6b97f93f8d667"
+        },
+        {
+          "path": "server/app/services/conversation/quality_contract.py",
+          "sha256_before": "c80aa53c31dac669d108e2d0bbe9a41435158d85f4575d5d8a2232b4fd48db80",
+          "sha256_after": "8889288dbfa3aefc13c303f10f1b21ccaab639b4c1eb40ec7763566f480c3339"
+        }
+      ],
+      "offline_test_methods": 10,
+      "provider_calls": 0,
+      "changes": [
+        "Accent-normalized source intent without altering literal retrieval queries",
+        "Permission matrix detection, source-table/output-table distinction and image/model/pronoun negatives",
+        "Consistent explicit multimodal channels in Chat and fixed research workflow",
+        "Multipart answer coverage and complete test-case expectations in shared quality contract"
+      ],
+      "unchanged": [
+        "ACLs",
+        "model",
+        "all token/tool/step/time budgets",
+        "Critic and citation gate",
+        "provider retry policy"
+      ],
+      "restarted": [
+        "backend",
+        "celery-worker-agentic",
+        "celery-worker-study"
+      ],
+      "runtime_before": {
+        "active_runs": 0,
+        "active_jobs": [],
+        "strict_parser_and_feedback": "passed",
+        "provider_calls": 0,
+        "source_sha256": "2577c1f3867827e3981b0568e9dfd802963e18d5bcafac8b4e1a8d2dcb7f62b1"
+      }
+    },
+    {
+      "schema": "native-context-and-team-length-fix:v1",
+      "recorded_at_utc": "2026-12-01T06:23:39.785925+00:00",
+      "files": [
+        {
+          "path": "server/app/services/conversation/chat_pipeline.py",
+          "sha256_before": "3cd34f7e29bf53db94a8e5d04476b2642da141d1956941014b305ce068f28107",
+          "sha256_after": "4109811a45c57a17f2c3ff7ed6f3bf636226db526160a046a5ead3312e0a4f62"
+        },
+        {
+          "path": "server/app/services/agentic/actor_execution.py",
+          "sha256_before": "2577c1f3867827e3981b0568e9dfd802963e18d5bcafac8b4e1a8d2dcb7f62b1",
+          "sha256_after": "c24f8f2fc535b8721b9b34a067311e348f2ff6d6b2cc02e41102031b3e4041c2"
+        },
+        {
+          "path": "server/app/services/conversation/quality_contract.py",
+          "sha256_before": "8889288dbfa3aefc13c303f10f1b21ccaab639b4c1eb40ec7763566f480c3339",
+          "sha256_after": "10dc292d6b81b9a0d2bb66898c8f3cd760bfbc69d9cf694e0898c30da71b9d0a"
+        }
+      ],
+      "offline_test_methods": 11,
+      "provider_calls": 0,
+      "changes": [
+        "Preserve image/table artifact identity and native source ordering before generation",
+        "Reserve one existing authorized source per requested native modality within the unchanged top-k",
+        "Language-aware finish character hint without changing any provider or root token cap",
+        "Reject invented schema fields, status codes or retry policies in source-bound guidance"
+      ],
+      "unchanged": [
+        "ACLs and relevance filters",
+        "model",
+        "all token/tool/step/time budgets",
+        "Critic and citation gate",
+        "provider retry policy"
+      ],
+      "restarted": [
+        "backend",
+        "celery-worker-agentic",
+        "celery-worker-study"
+      ],
+      "runtime_before": {
+        "active_runs": 0,
+        "active_jobs": [],
+        "strict_parser_and_feedback": "passed",
+        "provider_calls": 0,
+        "source_sha256": "2577c1f3867827e3981b0568e9dfd802963e18d5bcafac8b4e1a8d2dcb7f62b1"
+      }
+    },
+    {
+      "schema": "structured-evidence-compression-fix:v1",
+      "recorded_at_utc": "2026-12-01T06:34:42.592934+00:00",
+      "files": [
+        {
+          "path": "server/app/services/rag_patterns/orchestration/evidence_first.py",
+          "sha256_before": "30a75b83ef5cd234a8285ec6284f0ebce20b8588ed58d77d0fe0337da713a213",
+          "sha256_after": "83b6c2fa881eb6a60676531769ce2e51d56c1337f655fc4d601268db0fdc4a0d"
+        }
+      ],
+      "offline_tests": 6,
+      "provider_calls": 0,
+      "runtime_before": {
+        "active_runs": 0,
+        "active_jobs": [],
+        "strict_parser_and_feedback": "passed",
+        "provider_calls": 0,
+        "source_sha256": "c24f8f2fc535b8721b9b34a067311e348f2ff6d6b2cc02e41102031b3e4041c2"
+      },
+      "change": "Do not sentence-compress native visual/table evidence, Markdown tables or fenced code; preserve deny rows and state labels",
+      "unchanged": [
+        "plain-prose compression",
+        "source permissions",
+        "top-k",
+        "all budgets",
+        "model",
+        "Critic and citation gate"
+      ]
+    },
+    {
+      "schema": "explicit-file-command-fix:v1",
+      "recorded_at_utc": "2026-12-01T06:41:09.863911+00:00",
+      "files": [
+        {
+          "path": "server/app/services/tools/function_calling_service.py",
+          "sha256_before": "8e03f736745c09c8f1b36ab8f584f0f53595894bd9ebb1c068ff515bd69b358b",
+          "sha256_after": "126e0a10c147ef78acec942608fea3eef35ff3baec892c50da25a86a8db8b944"
+        }
+      ],
+      "offline_tests": 6,
+      "provider_calls": 0,
+      "runtime_before": {
+        "active_runs": 0,
+        "active_jobs": [],
+        "strict_parser_and_feedback": "passed",
+        "provider_calls": 0,
+        "source_sha256": "c24f8f2fc535b8721b9b34a067311e348f2ff6d6b2cc02e41102031b3e4041c2"
+      },
+      "change": "Only explicit leading file-open/read commands route to get_document_chunks; embedded reading instructions and long multi-clause analysis use RAG instead of a fabricated file title",
+      "unchanged": [
+        "tool ACLs and workspace policy",
+        "study routes",
+        "metadata count/list routes",
+        "source scope",
+        "model and all budgets",
+        "Critic and citation gate"
+      ],
+      "live_confirmation_after_deploy": "not_yet_run"
+    },
+    {
+      "schema": "recent-provider-failure-route-fix:v1",
+      "recorded_at_utc": "2026-12-01T06:46:56.843719+00:00",
+      "files": [
+        {
+          "path": "server/app/services/infrastructure/ai_providers/cloudcode_provider_service.py",
+          "sha256_before": "c892e33cbda09465b9b8cc7b0b79008ea731bb973b415a5d5506a46b3e0351bd",
+          "sha256_after": "b3bba9767b52694a64a46552b16bee7aea3a2ab6119cdef3e1e492853a091767"
+        }
+      ],
+      "offline_tests": 7,
+      "provider_calls": 0,
+      "runtime_before": {
+        "active_runs": 0,
+        "active_jobs": [],
+        "strict_parser_and_feedback": "passed",
+        "provider_calls": 0,
+        "source_sha256": "c24f8f2fc535b8721b9b34a067311e348f2ff6d6b2cc02e41102031b3e4041c2"
+      },
+      "change": "A model failure newer than last success removes stale verified-route preference; later success restores it",
+      "unchanged": [
+        "quota percentages and eligibility",
+        "authorized account scope",
+        "model",
+        "all budgets",
+        "request retry/fallback policy",
+        "error propagation"
+      ],
+      "live_confirmation_after_deploy": "not_yet_run"
+    }
+  ],
+  "current_source_hashes": {
+    "server/app/services/agents/evidence_agent.py": "692943e656fecf15734d7f183c83d056dc5d4b5655fb0fde76afdee665163c75",
+    "server/app/services/agentic/agent_registry.py": "919fc13f7d5c2a86b5f17a5009aa47479976f7119b53f7743ba6b97f93f8d667",
+    "server/app/services/conversation/quality_contract.py": "10dc292d6b81b9a0d2bb66898c8f3cd760bfbc69d9cf694e0898c30da71b9d0a",
+    "server/app/services/conversation/chat_pipeline.py": "4109811a45c57a17f2c3ff7ed6f3bf636226db526160a046a5ead3312e0a4f62",
+    "server/app/services/agentic/actor_execution.py": "c24f8f2fc535b8721b9b34a067311e348f2ff6d6b2cc02e41102031b3e4041c2",
+    "server/app/services/rag_patterns/orchestration/evidence_first.py": "83b6c2fa881eb6a60676531769ce2e51d56c1337f655fc4d601268db0fdc4a0d",
+    "server/app/services/tools/function_calling_service.py": "126e0a10c147ef78acec942608fea3eef35ff3baec892c50da25a86a8db8b944",
+    "server/app/services/infrastructure/ai_providers/cloudcode_provider_service.py": "b3bba9767b52694a64a46552b16bee7aea3a2ab6119cdef3e1e492853a091767"
+  },
+  "technical_checks": {
+    "intent": 10,
+    "native_context": 11,
+    "compression": 6,
+    "file_command_routing": 6,
+    "recent_success_routing": 7,
+    "ablation_isolation": 4,
+    "harness": 21
+  },
+  "human_learning_study_completed": false,
+  "old_benchmark_metrics_replaced": false,
+  "reports_and_slides_resynchronized_to_this_followup": false,
+  "runtime_after": {
+    "active_runs": 0,
+    "active_jobs": [],
+    "strict_parser_and_feedback": "passed",
+    "provider_calls": 0,
+    "source_sha256": "c24f8f2fc535b8721b9b34a067311e348f2ff6d6b2cc02e41102031b3e4041c2"
+  },
+  "infrastructure_health": {
+    "schema": "product-current-health:v1",
+    "client_date": "2026-12-01",
+    "services": {
+      "backend": "healthy",
+      "celery-worker-agentic": "healthy",
+      "celery-worker-enrichment": "healthy",
+      "celery-worker-index": "healthy",
+      "celery-worker-memori": "healthy",
+      "celery-worker-ocr": "healthy",
+      "celery-worker-study": "healthy",
+      "frontend": "healthy",
+      "minio": "healthy",
+      "neo4j": "healthy",
+      "postgres": "healthy",
+      "redis": "healthy",
+      "redis-broker": "healthy"
+    },
+    "http_checks": {
+      "http://127.0.0.1:8000/api/health": 200,
+      "http://127.0.0.1:5173/healthz": 200
+    },
+    "restarted": [
+      "backend",
+      "celery-worker-agentic"
+    ],
+    "database_or_volume_changes": false,
+    "provider_calls": 0,
+    "scope": "Infrastructure health, not answer quality or live success"
+  }
+}

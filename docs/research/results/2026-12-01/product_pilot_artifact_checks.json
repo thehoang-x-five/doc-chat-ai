@@ -1,0 +1,102 @@
+{
+  "schema": "product-evaluation-artifact-checks:v1",
+  "checks": [
+    {
+      "check": "e4_recomputed",
+      "passed": true
+    },
+    {
+      "check": "e4_zero_provider_db",
+      "passed": true
+    },
+    {
+      "check": "e4_unit_mismatch_explicit",
+      "passed": true
+    },
+    {
+      "check": "parse:e5_participant_csv_schema.json",
+      "passed": true
+    },
+    {
+      "check": "no_fabricated_subjects:e5_participant_csv_schema.json",
+      "passed": true
+    },
+    {
+      "check": "no_secret_material:e5_participant_csv_schema.json",
+      "passed": true
+    },
+    {
+      "check": "parse:e5_preparation.json",
+      "passed": true
+    },
+    {
+      "check": "no_fabricated_subjects:e5_preparation.json",
+      "passed": true
+    },
+    {
+      "check": "no_secret_material:e5_preparation.json",
+      "passed": true
+    },
+    {
+      "check": "parse:e5_protocol.json",
+      "passed": true
+    },
+    {
+      "check": "no_fabricated_subjects:e5_protocol.json",
+      "passed": true
+    },
+    {
+      "check": "no_secret_material:e5_protocol.json",
+      "passed": true
+    },
+    {
+      "check": "parse:e5_schedule.json",
+      "passed": true
+    },
+    {
+      "check": "no_fabricated_subjects:e5_schedule.json",
+      "passed": true
+    },
+    {
+      "check": "no_secret_material:e5_schedule.json",
+      "passed": true
+    },
+    {
+      "check": "e5_zero_new_participants",
+      "passed": true
+    },
+    {
+      "check": "e5_not_approved",
+      "passed": true
+    },
+    {
+      "check": "e5_no_learning_gain_claim",
+      "passed": true
+    },
+    {
+      "check": "e5_two_conditions",
+      "passed": true
+    },
+    {
+      "check": "e5_sixteen_unassigned_slots",
+      "passed": true
+    },
+    {
+      "check": "e5_four_sequences_balanced",
+      "passed": true
+    },
+    {
+      "check": "e5_topic_condition_balanced",
+      "passed": true
+    },
+    {
+      "check": "e5_order_balanced",
+      "passed": true
+    }
+  ],
+  "provider_calls": 0,
+  "database_calls": 0,
+  "e4_checks_passed": 43,
+  "e5_status": "preparation_only_not_approved_for_recruitment_or_execution",
+  "schedule_review": "planned allocations, not actual enrollments"
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "product-current-health:v1",
+  "client_date": "2026-12-01",
+  "services": {
+    "backend": "healthy",
+    "celery-worker-agentic": "healthy",
+    "celery-worker-enrichment": "healthy",
+    "celery-worker-index": "healthy",
+    "celery-worker-memori": "healthy",
+    "celery-worker-ocr": "healthy",
+    "celery-worker-study": "healthy",
+    "frontend": "healthy",
+    "minio": "healthy",
+    "neo4j": "healthy",
+    "postgres": "healthy",
+    "redis": "healthy",
+    "redis-broker": "healthy"
+  },
+  "http_checks": {
+    "http://127.0.0.1:8000/api/health": 200,
+    "http://127.0.0.1:5173/healthz": 200
+  },
+  "restarted": [
+    "backend",
+    "celery-worker-agentic"
+  ],
+  "database_or_volume_changes": false,
+  "provider_calls": 0,
+  "scope": "Infrastructure health, not answer quality or live success"
+}

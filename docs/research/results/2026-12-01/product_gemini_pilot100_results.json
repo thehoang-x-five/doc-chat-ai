@@ -1,0 +1,316 @@
+{
+  "schema": "product-development-cohort-results:v1",
+  "model": "gemini-3.8-flash-tiered",
+  "protocol_sha256": "cb6fc679afec83a2b17c84dc800c84029accda3d6f0805df434ac952b263bff8",
+  "harness_revision": 4,
+  "source_unchanged": true,
+  "cases": [
+    {
+      "key": "PV30-03:team",
+      "task_id": "PV30-03",
+      "method": "team",
+      "conversation_id": "b3c16e99-ebcd-434b-99ee-e39bc1fe838f",
+      "status": "controlled_refusal",
+      "http_status": 200,
+      "answer_quality": "not_scored",
+      "wall_ms": 69498,
+      "calls_start": 0,
+      "calls_end": 5,
+      "observed_input_tokens": 22632,
+      "observed_output_tokens": 4943,
+      "messages": [
+        {
+          "message_id": "82bdfdc6-3d45-4db3-9347-e167f3d26774",
+          "content": "Answer verification could not finish this turn. You can ask to check again; this does not establish that the documents lack the information.",
+          "citations": [],
+          "model_reported": "gemini-3.8-flash-tiered",
+          "public_run": {
+            "schema_version": "public-run:v1",
+            "surface": "group",
+            "run_id": "878da52d-2253-4633-ac8d-a26db5aa6ae8",
+            "message_id": "82bdfdc6-3d45-4db3-9347-e167f3d26774",
+            "status": "refused",
+            "outcome": "refusal",
+            "terminal": true,
+            "publication": "committed",
+            "continuation": "none",
+            "cancellation": "unavailable",
+            "error_code": null,
+            "automatic_retry": false
+          },
+          "responding_agent": {
+            "id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+            "icon": "bot",
+            "name": "Lead - Trưởng nhóm",
+            "revision": 6,
+            "appearance": {
+              "color": "#0f766e",
+              "image": null
+            }
+          },
+          "agent_citations": [],
+          "context_usage": {
+            "bytes": 0,
+            "items": [],
+            "surface": "group",
+            "version": "scoped-context:v1",
+            "actor_id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+            "memory_items": [],
+            "memory_scope": "group",
+            "recall_method": "not_needed",
+            "public_work_seen": [],
+            "memory_recall_method": "not_granted"
+          }
+        }
+      ],
+      "terminal_errors": [],
+      "run_statuses": [
+        {
+          "id": "33142044-d049-422d-887d-f723283a6143",
+          "status": "completed"
+        },
+        {
+          "id": "878da52d-2253-4633-ac8d-a26db5aa6ae8",
+          "status": "refused"
+        }
+      ],
+      "team_task_statuses": {},
+      "team_tasks": [],
+      "task_attempts": [],
+      "harness_original_status": "published",
+      "classification_note": "Saved refusal is not a completed task; raw receipt retained unchanged"
+    }
+  ],
+  "calls": [
+    {
+      "number": 98,
+      "pair": "PV30-03:team",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 4420,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "049a472c5a0cea9b52da5f1587cb7e162c12dfefac66f2d9369c19a4f6ca9718",
+      "started_at_utc": "2026-12-01T04:07:29.048487+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 4066,
+      "output_tokens": 51,
+      "usage_source": "provider",
+      "wall_ms": 3236
+    },
+    {
+      "number": 99,
+      "pair": "PV30-03:team",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 5600,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "508e46baf0c326820ab056efc1a22461bbc04edc9a89d39cc3909c0b117071ec",
+      "started_at_utc": "2026-12-01T04:08:09.695010+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user",
+          "model",
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 5057,
+      "output_tokens": 385,
+      "usage_source": "provider",
+      "wall_ms": 5684
+    },
+    {
+      "number": 100,
+      "pair": "PV30-03:team",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 4249,
+      "requested_output_tokens": 3200,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "4576b48c9b408b00347fd47734e67a2186a719addc309f0b53bdf1da7babbc0c",
+      "started_at_utc": "2026-12-01T04:08:16.545266+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 3966,
+      "output_tokens": 997,
+      "usage_source": "provider",
+      "wall_ms": 7763
+    },
+    {
+      "number": 101,
+      "pair": "PV30-03:team",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 6357,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "d1a605a835dd4bac9bed60cf1b35128f5b08d3949b5b0bd6a88548a60d29e4c3",
+      "started_at_utc": "2026-12-01T04:08:27.699116+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user",
+          "model",
+          "user",
+          "model",
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 5602,
+      "output_tokens": 310,
+      "usage_source": "provider",
+      "wall_ms": 3891
+    },
+    {
+      "number": 102,
+      "pair": "PV30-03:team",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 3941,
+      "requested_output_tokens": 3200,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "7125e420f9520974ff07e1ac06ad37f26dd6682038019a70a3d87c8fa20620cd",
+      "started_at_utc": "2026-12-01T04:08:32.475833+00:00",
+      "account_route": {
+        "account_hash": "f8cc352de66f",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 503,
+      "usage_source": "reserved_estimate",
+      "wall_ms": 631
+    }
+  ],
+  "action_parse_failures": [],
+  "caught_exceptions": [],
+  "routing_errors": [
+    {
+      "stage": "completion",
+      "type": "ProviderException",
+      "frames": [
+        {
+          "file": "<stdin>",
+          "line": 415
+        },
+        {
+          "file": "manager.py",
+          "line": 685
+        },
+        {
+          "file": "manager.py",
+          "line": 640
+        },
+        {
+          "file": "cloudcode.py",
+          "line": 134
+        }
+      ]
+    },
+    {
+      "stage": "completion",
+      "type": "ProviderException",
+      "frames": [
+        {
+          "file": "<stdin>",
+          "line": 415
+        },
+        {
+          "file": "manager.py",
+          "line": 685
+        },
+        {
+          "file": "manager.py",
+          "line": 640
+        },
+        {
+          "file": "cloudcode.py",
+          "line": 134
+        }
+      ]
+    }
+  ],
+  "phases": {
+    "preflight_pilot": {
+      "status": "failed",
+      "error_type": "RuntimeError",
+      "error": "PROVIDER_CIRCUIT_OPEN",
+      "stack": "Traceback (most recent call last):\n  File \"<stdin>\", line 622, in run\n  File \"<stdin>\", line 297, in preflight_pilot\n  File \"<stdin>\", line 285, in pilot\nRuntimeError: PROVIDER_CIRCUIT_OPEN\n"
+    }
+  }
+}

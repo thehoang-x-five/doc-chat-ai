@@ -1,0 +1,89 @@
+{
+  "schema": "report-seven-chapter-no-appendix:v1",
+  "date": "2026-12-01",
+  "pages": 171,
+  "tables": 53,
+  "inline_images": 54,
+  "numbered_figures": 48,
+  "references": 21,
+  "chapters": [
+    {
+      "title": "CHƯƠNG 1. TỔNG QUAN ĐỀ TÀI VÀ BÀI TOÁN NGHIÊN CỨU",
+      "pdf_page": 18
+    },
+    {
+      "title": "CHƯƠNG 2. CƠ SỞ LÝ THUYẾT VÀ NGHIÊN CỨU LIÊN QUAN",
+      "pdf_page": 25
+    },
+    {
+      "title": "CHƯƠNG 3. PHÂN TÍCH YÊU CẦU VÀ ĐẶC TẢ CA SỬ DỤNG",
+      "pdf_page": 35
+    },
+    {
+      "title": "CHƯƠNG 4. KIẾN TRÚC VÀ PHƯƠNG PHÁP ĐỀ XUẤT",
+      "pdf_page": 44
+    },
+    {
+      "title": "CHƯƠNG 5. HIỆN THỰC VÀ GIAO DIỆN HỆ THỐNG",
+      "pdf_page": 117
+    },
+    {
+      "title": "CHƯƠNG 6. THỰC NGHIỆM, KIỂM THỬ VÀ ĐÁNH GIÁ",
+      "pdf_page": 143
+    },
+    {
+      "title": "CHƯƠNG 7. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN",
+      "pdf_page": 165
+    }
+  ],
+  "checks": {
+    "seven_chapters": true,
+    "no_appendix_headings": true,
+    "no_dangling_appendix_references": true,
+    "rq_tables_identical": true,
+    "rq2_critic_rq3_team": true,
+    "tables_images_match_no_appendix_receipt": true,
+    "references_21": true,
+    "old_metrics_retained": true,
+    "new_analyses_present": true,
+    "no_broken_word_reference": true,
+    "no_replacement_glyph": true,
+    "no_personal_absolute_paths": true,
+    "no_empty_pages": true,
+    "no_appendix_bookmarks": true,
+    "render_matches_structure": true,
+    "chapter4_figures_sequential": true,
+    "seven_chapter_pdf_bookmarks": true,
+    "word_and_pdf_page_count_agree": true
+  },
+  "passed": 18,
+  "failed": 0,
+  "appendices_removed_by_user_request": true,
+  "detailed_project_specifications_deleted": false,
+  "independent_human_study_completed": false,
+  "original_public_benchmark_scores_replaced": false,
+  "all_pdf_pages_individually_visually_reviewed": false,
+  "preview_pages": [
+    1,
+    15,
+    16,
+    17,
+    18,
+    25,
+    35,
+    44,
+    117,
+    143,
+    152,
+    153,
+    156,
+    157,
+    160,
+    161,
+    162,
+    163,
+    165,
+    171
+  ],
+  "word_renderer": "Microsoft Word"
+}

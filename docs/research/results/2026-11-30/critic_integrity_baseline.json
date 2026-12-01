@@ -1,0 +1,17 @@
+{
+  "schema": "critic-context-integrity-regressions:v1",
+  "label": "baseline-20261130",
+  "tests": 14,
+  "failures": 0,
+  "errors": 0,
+  "cases_failed": [],
+  "source_sha256": {
+    "/app/app/services/agents/critic_agent.py": "843699dbd20a2d92aac952f379e925cac82ce1d1b456ff0df858de5352febdd7",
+    "/app/app/services/agentic/workflow_engine.py": "703fcc38566a53ab3ed50a786cdb92360334ecf442d42fd92447b36a42c30736"
+  },
+  "real_production_modules_imported": true,
+  "provider_calls": 0,
+  "database_calls": 0,
+  "network_forbidden": true,
+  "model_quality_measurement": false
+}

@@ -1,0 +1,19 @@
+@startuml 02_contributions
+skinparam backgroundColor #15191E
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 23
+skinparam defaultFontColor #F2F5F7
+skinparam legendBackgroundColor #15191E
+skinparam legendBorderColor #45515D
+skinparam legendFontColor #F2F5F7
+skinparam legendFontSize 23
+skinparam padding 12
+skinparam roundcorner 0
+legend
+|= Việc cần giải quyết |= Cơ chế TheDocAI hiện thực |= Lợi ích cho người học |
+| **1. Khó kiểm lại kết luận** | Giữ đoạn trích, ô bảng hoặc vùng hình\ncùng vị trí và phiên bản; kiểm nhận định\nrồi gắn trích dẫn. | Mở đúng căn cứ của câu trả lời;\nphân biệt phần có bằng chứng\nvới phần chưa xác nhận. |
+| **2. Một yêu cầu có nhiều phần** | Trưởng nhóm chia việc có phụ thuộc;\nthành viên tự xử lý và trả kết quả riêng;\ntổng hợp từ kết quả đã nhận. | Biết ai làm, phần nào đã xong\nvà phần nào còn thiếu; không chỉ\nnhận một đáp án cuối. |
+| **3. Chưa biết nên học gì tiếp** | Từ bài làm được chấm đến hồ sơ khái niệm;\nchọn ôn/luyện theo chủ đề, thời gian\nvà độ tin cậy; thiếu dữ liệu thì chẩn đoán. | Có lý do cho đề xuất học tập;\nkhông suy năng lực chỉ từ một câu hỏi\nhoặc lời tự nhận của người học. |
+endlegend
+@enduml

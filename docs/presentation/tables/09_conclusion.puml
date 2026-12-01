@@ -1,0 +1,19 @@
+@startuml 09_conclusion
+skinparam backgroundColor #15191E
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 23
+skinparam defaultFontColor #F2F5F7
+skinparam legendBackgroundColor #15191E
+skinparam legendBorderColor #45515D
+skinparam legendFontColor #F2F5F7
+skinparam legendFontSize 23
+skinparam padding 12
+skinparam roundcorner 0
+legend
+|= Phần cốt lõi |= Đã có trong sản phẩm |= Cần cải thiện tiếp |
+| **Nguồn và câu trả lời** | Định vị nguồn; kiểm nhận định;\nhiển thị trích dẫn để đối chiếu. | Giảm nhiễu khi gộp ảnh/bảng;\ngiảm báo nhầm của Critic. |
+| **Agent và Team** | Chia việc có phụ thuộc; tác nhân làm riêng;\nhiển thị từng kết quả trước tổng hợp. | Đo tỷ lệ hoàn tất trên nhiều nhiệm vụ;\nđối sánh Team thật cùng ngân sách. |
+| **Quyết định học tập** | Dùng bài làm và hồ sơ để đề xuất\nhoạt động có lý do, đúng ràng buộc. | Đánh giá khuyến nghị với người học thực;\nđo tác động lên kết quả học tập. |
+endlegend
+@enduml

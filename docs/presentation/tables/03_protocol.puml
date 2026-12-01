@@ -1,0 +1,20 @@
+@startuml 03_protocol
+skinparam backgroundColor #15191E
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam defaultFontColor #F2F5F7
+skinparam legendBackgroundColor #15191E
+skinparam legendBorderColor #45515D
+skinparam legendFontColor #F2F5F7
+skinparam legendFontSize 19
+skinparam padding 10
+skinparam roundcorner 0
+legend
+|= Lớp đánh giá |= Dữ liệu / đơn vị thực nghiệm |= Đối chứng và thước đo |
+| Truy hồi đa phương thức | MultiModalQA dev: 420 câu, 7 nhóm × 60; seed 20261127. Tập ứng\nviên theo câu hỏi, không phải toàn kho. | BM25 / dense / hybrid text / native multimodal; Recall@5 và\nHit@5. |
+| Hỏi đáp và ablation | 140 câu × 7 cấu hình = 980 cặp; cùng nguồn top-5, cùng model\nGemini Flash Low và trần 64k input / 6k output / 180 giây. | Direct LLM, RAG, ReAct-style, MM-ReAct-style, Magentic-One-\nstyle, P0, P1; EM / F1 scorer chính thức. |
+| Kiểm chứng phát biểu | RAGTruth official test: 150 nguồn khác nhau, mỗi nguồn 1 phản hồi;\n24 có lỗi / 126 không lỗi. Critic Sonnet. | Precision / recall / F1; confusion matrix; mốc luôn chấp nhận. |
+| Người học và chính sách | Cognitive Tutor example: 16.857 tương tác / 587 người; test 118\nngười, 3.334 tương tác. Policy: 32 ca nội bộ. | SAKT / logistic / Beta: AUC, Brier, log loss. Policy / LLM-\nonly / heuristics: tuân thủ ràng buộc. |
+endlegend
+@enduml

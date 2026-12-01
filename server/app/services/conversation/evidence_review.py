@@ -51,10 +51,44 @@ def _aligned_citation_draft(draft, evidence, verification):
                 or (claim.evidence_ids and set(claim.evidence_ids).issubset(result.evidence_ids))):
             continue
         markers = " ".join(f"[{index}]" for index in sorted({visible[key] for key in result.evidence_ids}))
-        edits.append((start, cursor, strip_citation_markers(claim.text).rstrip() + " " + markers))
+        text = strip_citation_markers(claim.text).rstrip()
+        if text.endswith("|"):
+            text = text[:-1].rstrip() + " " + markers + " |"
+        elif text.endswith((".", "!", "?", ",", ";", ":")):
+            text = text[:-1].rstrip() + " " + markers + text[-1]
+        else:
+            text += " " + markers
+        edits.append((start, cursor, text))
     for start, end, replacement in reversed(edits):
         draft = draft[:start] + replacement + draft[end:]
     return draft if edits else None
+
+
+def _verified_citation_draft(draft, evidence, verification):
+    """Reuse this review only for marker edits that leave its exact catalog intact."""
+    from app.services.agentic.citation_markers import strip_citation_markers
+    if not verification or verification.action != "accept" or verification.decision_issues:
+        return None
+    before = CriticVerificationAgent.draft_claims(draft, evidence)
+    checked = {item.claim_id: item for item in verification.claims}
+    if not before or len(checked) != len(verification.claims) or set(checked) != {item.id for item in before}:
+        return None
+
+    def plain(text):
+        return re.sub(r"\s+", " ", re.sub(r"\s+([.,!?;:])", r"\1",
+            strip_citation_markers(text))).strip()
+
+    if any(plain(item.text) != plain(checked[item.id].claim_text)
+           or item.claim_type != checked[item.id].claim_type for item in before):
+        return None
+    revised = _aligned_citation_draft(draft, evidence, verification)
+    if revised is None:
+        return None
+    after = CriticVerificationAgent.draft_claims(revised, evidence)
+    if [(item.id, item.claim_type, plain(item.text)) for item in before] != [
+            (item.id, item.claim_type, plain(item.text)) for item in after]:
+        return None
+    return revised
 
 
 def _source_quote_draft(draft, evidence, verification):
@@ -109,6 +143,7 @@ async def review_answer(*, question: str, draft: str, evidence: list[Evidence],
                         assistance_input_reserve=0, assistance_step_reserve=0,
                         identity_question: str | None = None, response_context=None,
                         allow_citation_repair=False, repair_citation_alignment=False, repair_source_quotes=False,
+                        reuse_verified_citations=False, repair_verified_revision=False,
                         assistance_question: str | None = None,
                         current_request: str | None = None, context_bundle=None,
                         context_session=None, context_anchor=None
@@ -157,10 +192,34 @@ async def review_answer(*, question: str, draft: str, evidence: list[Evidence],
                      "cost_usd": budget.usage.cost_usd - before[2],
                      "source": "provider" if budget.usage.provider_usage_calls > before[3]
                         and budget.usage.estimated_usage_calls == before[4] else "estimated"}
+    if reuse_verified_citations and not failed and retrieval_state == "ok":
+        draft = _verified_citation_draft(draft, evidence, verification) or draft
     published = publish_answer(question=question, draft=draft, evidence=evidence, verification=verification,
         source_only=context.source_constraint == "source_only", retrieval_state=retrieval_state,
         verification_failed=failed, identity_question=identity_question, verification_budget_error=budget_error,
         literal_request=requests_literal(current_request or ""))
+    if (repair_verified_revision and not partition.lines and not failed and retrieval_state == "ok" and verification
+            and verification.action == "revise" and verification.revised_answer
+            and not verification.decision_issues and verification.revised_answer.strip() != draft.strip()):
+        revised = verification.revised_answer
+        reserve = estimate_tokens(question + revised + "".join(item.excerpt for item in evidence)) * 2 + 1500
+        if (budget.usage.steps + 1 + assistance_step_reserve <= budget.budget.max_steps
+                and budget.usage.input_tokens + reserve + assistance_input_reserve <= budget.budget.max_input_tokens
+                and budget.budget.max_output_tokens - budget.usage.output_tokens >= 256):
+            # Critic prose is a candidate, never evidence. The recursive review
+            # cannot revise again and must pass the normal final source gate.
+            candidate, checked, _ = await review_answer(question=question, draft=revised, evidence=evidence,
+                context=context, budget=budget, retrieval_state=retrieval_state,
+                identity_question=identity_question, current_request=current_request,
+                context_bundle=context_bundle, context_session=context_session, context_anchor=context_anchor,
+                reuse_verified_citations=reuse_verified_citations)
+            if candidate.decision.state == "supported":
+                published, verification, draft = candidate, checked, revised
+            usage = {"input_tokens": budget.usage.input_tokens - before[0],
+                     "output_tokens": budget.usage.output_tokens - before[1],
+                     "cost_usd": budget.usage.cost_usd - before[2],
+                     "source": "provider" if budget.usage.provider_usage_calls > before[3]
+                        and budget.usage.estimated_usage_calls == before[4] else "estimated"}
     if (repair_source_quotes and not failed and retrieval_state == "ok"
             and "unsupported_source_absence" in published.decision.gaps
             and not any(gap in published.decision.gaps for gap in

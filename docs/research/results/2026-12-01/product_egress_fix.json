@@ -1,0 +1,35 @@
+{
+  "schema": "cloudcode-egress-fix:v1",
+  "recorded_at_utc": "2026-12-01T03:16:43.204291+00:00",
+  "files": [
+    {
+      "path": "server/app/services/infrastructure/ai_providers/cloudcode_provider_service.py",
+      "sha256_before": "5537e8633cc3a20ac1be828f5b827351854608329eab41cba9e0a16a89d6c313",
+      "sha256_after": "7a18eaa9090ce8574c6bc62722483c3f2c348b7491c65fdf54ba811e54db87fe"
+    }
+  ],
+  "changes": [
+    "Matched local upstream Hub version/changelist/platform baseline",
+    "Shared nonstream/stream headers including Claude beta and project billing rules"
+  ],
+  "upstream_reference": {
+    "repository": "Antigravity-Manager",
+    "commit": "148838519e12b2f27aec227a4e789e9bacde2f49",
+    "version": "2.33.0",
+    "changelist": "1023160026",
+    "platform": "windows/amd64"
+  },
+  "diagnosis": "404 is generic NOT_FOUND; cached project matches authoritative discovery. Protocol drift fixed; causal 404 resolution needs a real confirmation.",
+  "offline_checks_passed": 88,
+  "generation_calls": 0,
+  "runtime_restart": "backend_and_celery_worker_agentic_restarted",
+  "unchanged": [
+    "model IDs",
+    "endpoints and fallback/retry policy",
+    "account grants and selection",
+    "all budgets and strict parser/evidence gates",
+    "credential contents and project IDs"
+  ],
+  "live_confirmation": "preflight_stopped_missing_requested_model_before_generation",
+  "live_404_resolution": "not_established_no_generation_after_fix"
+}

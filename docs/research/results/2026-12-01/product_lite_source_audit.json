@@ -1,0 +1,272 @@
+{
+  "schema": "product-lite-source-audit:v1",
+  "cohort": "gemini-3.5-flash-lite-2026-12-01",
+  "reviewer": "AI-assisted source audit by the coding assistant; not blind and not independent expert review",
+  "rubric_path": "product_comparison_rubric.json",
+  "rubric_sha256": "5DAD4B7DF1D558CC38F6360C4D37059B66ADFD8877A6EDA1F68ECFAF254A5D45",
+  "tasks_path": "product_comparison_tasks.json",
+  "tasks_sha256": "0067AABC9A6AAE958B8D0938091B91887930DAEB887C65CDC3BCF5180A5FE7B8",
+  "result_artifacts": [
+    {
+      "path": "HealthCare/.product-eval-20261201/contribution_validation/lite_results.json",
+      "sha256": "954FB5087DC59E13FD7A46A855D1284D3908E8D58E7F04EB0C2E376FE2CA9FD8",
+      "case": "CMP-01:rag",
+      "assistant_message_id": "a356f3a9-d31f-49ee-b8bc-22928b3f4b98",
+      "status": "published",
+      "provider_sends": 4,
+      "citation_records": 0,
+      "score": 25,
+      "score_max": 100,
+      "facets": {
+        "correctness": {
+          "score": 0,
+          "max": 30
+        },
+        "coverage": {
+          "score": 5,
+          "max": 25
+        },
+        "evidence": {
+          "score": 0,
+          "max": 25
+        },
+        "consistency": {
+          "score": 10,
+          "max": 10
+        },
+        "constraints": {
+          "score": 10,
+          "max": 10
+        }
+      },
+      "items": {
+        "C1": {
+          "score": 0,
+          "max": 6,
+          "reason": "Does not state the current maximum of three open loans."
+        },
+        "C2": {
+          "score": 0,
+          "max": 6,
+          "reason": "Identifies DRAFT-0.3 and rejects 5/21 as current policy, but omits the current 14-day loan period."
+        },
+        "C3": {
+          "score": 0,
+          "max": 6,
+          "reason": "Does not state Book-level reservation, no-available-Copy condition, or the relationship rule."
+        },
+        "C4": {
+          "score": 0,
+          "max": 6,
+          "reason": "Does not give FIFO or the reservation_id tie-break."
+        },
+        "C5": {
+          "score": 0,
+          "max": 6,
+          "reason": "Does not state the active-reservation uniqueness rule."
+        },
+        "P1": {
+          "score": 5,
+          "max": 5,
+          "reason": "Names POL-1.2 as current and DRAFT-0.3 as an old draft."
+        },
+        "P2": {
+          "score": 0,
+          "max": 5,
+          "reason": "No Book-versus-Copy explanation."
+        },
+        "P3": {
+          "score": 0,
+          "max": 5,
+          "reason": "No concrete limit-test input or expected decision."
+        },
+        "P4": {
+          "score": 0,
+          "max": 5,
+          "reason": "No equal-created_at tie or ID-order test."
+        },
+        "P5": {
+          "score": 0,
+          "max": 5,
+          "reason": "No same-Reader/Book duplicate-reservation test."
+        },
+        "E1": {
+          "score": 0,
+          "max": 5,
+          "reason": "No citation record supports a current 3/14 policy claim."
+        },
+        "E2": {
+          "score": 0,
+          "max": 5,
+          "reason": "Inline numeric markers do not resolve to citation records in the saved answer."
+        },
+        "E3": {
+          "score": 0,
+          "max": 5,
+          "reason": "No reservation rule or supporting source citation."
+        },
+        "E4": {
+          "score": 0,
+          "max": 5,
+          "reason": "No FIFO/uniqueness findings or citations."
+        },
+        "E5": {
+          "score": 0,
+          "max": 5,
+          "reason": "No proposed test outcomes or citations."
+        },
+        "I1": {
+          "score": 5,
+          "max": 5,
+          "reason": "Does not state a conflicting current loan limit or duration."
+        },
+        "I2": {
+          "score": 5,
+          "max": 5,
+          "reason": "Does not invent a queue transition, Copy foreign key, or permission rule."
+        },
+        "S1": {
+          "score": 5,
+          "max": 5,
+          "reason": "Explicitly distinguishes design criteria from deployed or tested software."
+        },
+        "S2": {
+          "score": 5,
+          "max": 5,
+          "reason": "Policy, reservation and test-case sections are identifiable, and the answer does not impersonate members or claim tests ran; the requested cases themselves remain incomplete."
+        }
+      },
+      "interpretation": "A published database message is not a correct task answer. This answer is incomplete and unsupported; do not use it as evidence of RAG quality advantage.",
+      "published_answer_text": "**Phiên bản áp dụng và nội dung hiện hành:** Theo bộ thiết kế hiện hành (gồm POL-1.2, SRS-1.2, PERM-1.2 và các tài liệu cùng phiên bản ngày 26/11/2026), các tài liệu này là phiên bản đã chốt cho demo [2], [5].\n\n**Bản nháp cũ:** Bản nháp `06_superseded_draft.txt` (DRAFT-0.3) từng đề xuất tỷ lệ hoặc con số 5/21 [1] và ghi nhận nhóm từng cân nhắc cho `LibraryAdmin` xác nhận mượn và trả [3].\n\nKhông dùng tỷ lệ 5/21 làm chính sách hiện hành [1].\n\nNếu chỉ xét bản nháp, tài liệu từng đề xuất 5/21 nhưng không được suy ra là quy tắc cuối cùng [1].\n\nLưu ý rằng các tài liệu thiết kế chỉ là tiêu chí thiết kế, không phải bằng chứng hệ thống đã triển khai hoặc vượt qua kiểm thử [2], [4].\n\n*Lưu ý: Các ca dưới đây là tiêu chí thiết kế và định hướng kiểm thử, chưa phải là kết quả kiểm thử thực tế vì hệ thống chưa triển khai hay chạy kiểm thử [2], [4].*\n\nĐể hoàn thành ba phần còn lại theo đúng yêu cầu mà không lặp lại các thông tin đã xác thực, bạn cần bổ sung các nội dung chi tiết sau đây dựa trên bộ tài liệu hiện hành:\n\n1. **Phần đặt chỗ (Reservations):** Cần xác định rõ thực thể mà đặt chỗ gắn liền (như đầu sách hay bản sao cụ thể), điều kiện cần để được chấp nhận nhận đặt chỗ (ví dụ: tài liệu đang được mượn hết), và quy tắc thứ tự xử lý khi có nhiều yêu cầu trùng thời điểm (thường theo nguyên tắc FIFO - đến trước phục vụ trước).\n2. **Phần đề xuất ba ca kiểm thử:** Cần thiết kế chi tiết đầu vào (input) và kết quả mong đợi (expected output) cho từng kịch bản:\n   - Ca 1: Kiểm thử giới hạn mượn (số lượng tối đa và thời hạn).\n   - Ca 2: Kiểm thử hàng đợi đặt chỗ khi có tranh chấp thời điểm.\n   - Ca 3: Kiểm thử ngăn chặn việc đặt chỗ trùng lặp của cùng một người dùng.\n\nBạn có thể tự kiểm tra các tài liệu nguồn chi tiết trong kho lưu trữ để trích xuất chính xác các điều kiện này cho từng phần.",
+      "citations": []
+    },
+    {
+      "path": "HealthCare/.product-eval-20261201/contribution_validation/lite_remaining_results.json",
+      "sha256": "3F76EB19FCBAF1AF9DECBDC98581F1815EBFB08B55EEC0E3288F0DB6F9BD8A69",
+      "case": "CMP-02:rag",
+      "assistant_message_id": "003f7647-7613-4aad-8d0f-a45acd168f6f",
+      "status": "published",
+      "provider_sends": 5,
+      "citation_records": 0,
+      "score": 0,
+      "score_max": 100,
+      "facets": {
+        "correctness": {
+          "score": 0,
+          "max": 30
+        },
+        "coverage": {
+          "score": 0,
+          "max": 25
+        },
+        "evidence": {
+          "score": 0,
+          "max": 25
+        },
+        "consistency": {
+          "score": 0,
+          "max": 10
+        },
+        "constraints": {
+          "score": 0,
+          "max": 10
+        }
+      },
+      "items": {
+        "C1": {
+          "score": 0,
+          "max": 6
+        },
+        "C2": {
+          "score": 0,
+          "max": 6
+        },
+        "C3": {
+          "score": 0,
+          "max": 6
+        },
+        "C4": {
+          "score": 0,
+          "max": 6
+        },
+        "C5": {
+          "score": 0,
+          "max": 6
+        },
+        "P1": {
+          "score": 0,
+          "max": 5
+        },
+        "P2": {
+          "score": 0,
+          "max": 5
+        },
+        "P3": {
+          "score": 0,
+          "max": 5
+        },
+        "P4": {
+          "score": 0,
+          "max": 5
+        },
+        "P5": {
+          "score": 0,
+          "max": 5
+        },
+        "E1": {
+          "score": 0,
+          "max": 5
+        },
+        "E2": {
+          "score": 0,
+          "max": 5
+        },
+        "E3": {
+          "score": 0,
+          "max": 5
+        },
+        "E4": {
+          "score": 0,
+          "max": 5
+        },
+        "E5": {
+          "score": 0,
+          "max": 5
+        },
+        "I1": {
+          "score": 0,
+          "max": 5
+        },
+        "I2": {
+          "score": 0,
+          "max": 5
+        },
+        "S1": {
+          "score": 0,
+          "max": 5
+        },
+        "S2": {
+          "score": 0,
+          "max": 5
+        }
+      },
+      "interpretation": "Published indicates the message was persisted; it does not mean the task was answered.",
+      "published_answer_text": "Mình chưa kiểm chứng xong phần trả lời trong lượt này. Bạn có thể yêu cầu kiểm tra tiếp; điều này không có nghĩa tài liệu thiếu thông tin.",
+      "citations": []
+    }
+  ],
+  "aggregate": {
+    "published_rag_messages": 2,
+    "answers_scored": 2,
+    "mean_score_percent": 12.5,
+    "fully_answered_cases": 0,
+    "independent_review": false,
+    "causal_comparison_claim_allowed": false
+  },
+  "limitations": [
+    "The two tasks use synthetic library-design materials already known to the team, not a new-domain holdout.",
+    "The audit was conducted by the coding assistant and may share assumptions with task construction.",
+    "No score from this audit is an independent or blind quality estimate.",
+    "No Team-versus-RAG superiority conclusion is supported by these outcomes."
+  ]
+}

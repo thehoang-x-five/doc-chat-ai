@@ -1,0 +1,62 @@
+{
+  "schema": "thedocai-evaluation-tasks:v1",
+  "client_date": "2026-12-01",
+  "tasks": [
+    {
+      "id": "T01",
+      "title": "Khóa RQ, rubric, ngân sách và tập pilot",
+      "status": "completed",
+      "evidence": "protocol.json"
+    },
+    {
+      "id": "T02",
+      "title": "Kiểm tra xác thực, nguồn, cấu hình và bộ đếm API",
+      "status": "completed",
+      "evidence": "preflight.log; 18 preflight checks; 7 offline runner checks"
+    },
+    {
+      "id": "T03",
+      "title": "Chạy pilot RAG – Agent – Team sản phẩm",
+      "status": "pilot_readiness_and_quality_pending",
+      "evidence": "product_pilot_summary.json",
+      "quality_review": "pending"
+    },
+    {
+      "id": "T04",
+      "title": "Phân tích lỗi và sửa trên tập phát triển",
+      "status": "in_progress",
+      "completed_part": "Source-role and schema feedback fixes, atomic budget accounting, source-aware step floors and child action isolation deployed; one live isolation case executed",
+      "remaining": "Live readiness and full requirement scoring; bounded capacity does not prove quality",
+      "evidence": "product_execution_update.json"
+    },
+    {
+      "id": "T05",
+      "title": "Khóa và chạy đối sánh chính cùng ablation theo chi phí pilot",
+      "status": "pilot_readiness_and_quality_pending"
+    },
+    {
+      "id": "T06",
+      "title": "Kiểm chứng Beta runtime và chuẩn bị đánh giá đề xuất",
+      "status": "in_progress",
+      "completed_part": "43 offline receipt/formula checks",
+      "remaining": "quiz-level validation and independent recommendation review"
+    },
+    {
+      "id": "T07",
+      "title": "Chuẩn bị protocol 16 người và đề độc lập",
+      "status": "preparation_complete_expert_review_pending",
+      "evidence": "e5_preparation.json"
+    },
+    {
+      "id": "T08",
+      "title": "Nghiên cứu người học và retention sau 48 giờ",
+      "status": "awaiting_participants_and_expert_review"
+    },
+    {
+      "id": "T09",
+      "title": "Đồng bộ số thực đo vào Excel và tài liệu",
+      "status": "in_progress",
+      "completed_part": "Task protocol and current experiment receipts; historical scores preserved"
+    }
+  ]
+}

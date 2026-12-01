@@ -1,0 +1,192 @@
+{
+  "schema": "product-execution-update:v1",
+  "client_date": "2026-12-01",
+  "recorded_at_utc": "2026-12-01T01:33:10.679983+00:00",
+  "model": "claude-opus-4-6-thinking",
+  "previous_snapshot": "product_evaluation_current.json",
+  "generation_ledger": {
+    "prior_before_previous_snapshot": 46,
+    "newly_published_physical_sends": 27,
+    "prior_before_isolation_confirmation": 63,
+    "isolation_confirmation_new_sends": 10,
+    "used": 73,
+    "remaining": 227,
+    "cap": 300,
+    "http_outcomes": {
+      "200": 38,
+      "unknown": 2,
+      "429": 1
+    }
+  },
+  "cohorts": {
+    "system_boundary": {
+      "phases": {
+        "preflight_pilot": {
+          "status": "completed",
+          "wall_seconds": 36.435
+        }
+      },
+      "harness_revision": 3,
+      "attempted_pairs": 1,
+      "published_without_terminal_error": 0,
+      "quality_scores": "not_available_for_incomplete_runs",
+      "circuit": null,
+      "outcomes": [
+        {
+          "key": "PV30-03:team",
+          "status": "execution_incomplete",
+          "wall_ms": 12801,
+          "physical_sends": 2,
+          "team_task_statuses": {}
+        }
+      ]
+    },
+    "prefix": {
+      "phases": {
+        "preflight_pilot": {
+          "status": "completed",
+          "wall_seconds": 92.968
+        }
+      },
+      "harness_revision": 3,
+      "attempted_pairs": 1,
+      "published_without_terminal_error": 0,
+      "quality_scores": "not_available_for_incomplete_runs",
+      "circuit": null,
+      "outcomes": [
+        {
+          "key": "PV30-03:team",
+          "status": "execution_incomplete",
+          "wall_ms": 74980,
+          "physical_sends": 6,
+          "team_task_statuses": {
+            "deferred": 3
+          }
+        }
+      ]
+    },
+    "budget": {
+      "phases": {
+        "preflight_pilot": {
+          "status": "completed",
+          "wall_seconds": 124.433
+        }
+      },
+      "harness_revision": 3,
+      "attempted_pairs": 1,
+      "published_without_terminal_error": 0,
+      "quality_scores": "not_available_for_incomplete_runs",
+      "circuit": "CALLER_CANCELLED_INSPECT_BEFORE_CONTINUING",
+      "outcomes": [
+        {
+          "key": "PV30-03:team",
+          "status": "execution_incomplete",
+          "wall_ms": 103776,
+          "physical_sends": 9,
+          "team_task_statuses": {
+            "failed": 3
+          }
+        }
+      ]
+    },
+    "isolation": {
+      "phases": {
+        "preflight_pilot": {
+          "status": "completed",
+          "wall_seconds": 153.624
+        }
+      },
+      "harness_revision": 3,
+      "attempted_pairs": 1,
+      "published_without_terminal_error": 0,
+      "quality_scores": "not_available_for_incomplete_runs",
+      "circuit": null,
+      "outcomes": [
+        {
+          "key": "PV30-03:team",
+          "status": "execution_incomplete",
+          "wall_ms": 138530,
+          "physical_sends": 10,
+          "team_task_statuses": {
+            "deferred": 2,
+            "failed": 1
+          }
+        }
+      ]
+    }
+  },
+  "routing": {
+    "same_account_hash_as_successful_UI_call": true,
+    "general_account_or_model_exhaustion_established": false
+  },
+  "latest_team": {
+    "protocol_steps": 20,
+    "default_steps_unchanged": 8,
+    "published_without_terminal_error": false,
+    "team_task_statuses": {
+      "deferred": 2,
+      "failed": 1
+    },
+    "terminal_error_codes": [
+      "MAX_INPUT_TOKENS"
+    ],
+    "physical_sends": 10,
+    "http_outcomes": {
+      "200": 10
+    },
+    "observed_input_tokens": 56283,
+    "observed_output_tokens": 6705,
+    "member_public_response_count": 1,
+    "member_response_source_policies": [
+      {
+        "version": "shared-evidence:v1",
+        "state": "error",
+        "basis": "limitation",
+        "intent": {
+          "source_specific": false,
+          "freshness_required": false,
+          "web_requested": false,
+          "method": "bounded_vi_en_rules"
+        },
+        "supported_claims": 0,
+        "assessed_claims": 6,
+        "gaps": [
+          "verification_unavailable",
+          "verification_budget_exhausted",
+          "unsupported_claims"
+        ],
+        "next_action": "retry",
+        "source_only": false,
+        "support_scope": "catalogued_claims_only",
+        "score_semantics": "not_accuracy_probability",
+        "sources": [],
+        "assistance": "none",
+        "literal_references": []
+      }
+    ],
+    "checkpoint_diagnostic": "product_isolation_checkpoint_diagnostic.json",
+    "quality": "not_yet_independently_scored",
+    "full_requirement_success": "not_established_by_transport_or_task_status"
+  },
+  "fixes": [
+    "preserve CloudCode system role",
+    "prefix-specific schema feedback without parser relaxation",
+    "atomic rejected step/tool/replan admissions",
+    "native retrieval and skill step-floor admission",
+    "child action failure isolation and concise incomplete-JSON repair"
+  ],
+  "offline_tests": {
+    "cloudcode_request_boundary": 11,
+    "actor_protocol": 7,
+    "child_response_isolation": 8,
+    "strict_parser": 9,
+    "team_budget_admission": 14,
+    "runner": 14,
+    "are_live_quality_scores": false
+  },
+  "main_comparison": "not_started_waiting_for_pilot_quality_and_operational_readiness",
+  "ablation": "not_started",
+  "new_learning_study_participants": 0,
+  "learning_gain_measured": false,
+  "historical_numeric_scores_modified": false
+}

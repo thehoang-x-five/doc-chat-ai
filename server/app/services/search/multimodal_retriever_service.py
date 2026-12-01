@@ -257,6 +257,7 @@ class MultimodalRetriever:
                 "object_key": asset.object_key,
                 "mime_type": asset.mime_type,
                 "locator": locator,
+                "native_block_id": source_metadata.get("block_id"),
                 "native_embedding_model": model_name,
                 "selected_asset_fallback": score < minimum_score,
             })

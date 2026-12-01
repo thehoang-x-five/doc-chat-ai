@@ -1,0 +1,177 @@
+{
+  "schema": "product-source-based-pilot-audit:v1",
+  "evaluator": "coding_assistant_source_review",
+  "independent_expert_review": false,
+  "blind_review": false,
+  "numeric_quality_score": null,
+  "scope": "Two previously seen development tasks, six real-route responses; not a held-out benchmark",
+  "cases": [
+    {
+      "key": "PV30-03:team",
+      "execution_outcome": "published",
+      "rubric_review": {
+        "status": "substantive_answer_source_coverage_partial",
+        "supported_observations": [
+          "Current three-loan limit, fourteen-day due date and Copy availability",
+          "Exactly one concurrent request succeeds; COPY_UNAVAILABLE for the other",
+          "Locks and uniqueness are proposals, not implemented or PASS claims"
+        ],
+        "remaining": [
+          "No citation to the requested design-review document",
+          "Additional closing suggestions do not add the requested source comparison",
+          "No member task was created; this does not evaluate multi-agent coordination"
+        ]
+      },
+      "cited_source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx"
+      ],
+      "actual_team_tasks": 0,
+      "team_task_statuses": {},
+      "responding_agent_count": 1,
+      "physical_sends": 7,
+      "wall_ms": 72086,
+      "observed_input_tokens": 24685,
+      "observed_output_tokens": 2849
+    },
+    {
+      "key": "PV30-03:rag",
+      "execution_outcome": "published",
+      "rubric_review": {
+        "status": "substantive_answer_request_coverage_partial",
+        "supported_observations": [
+          "Loan references Copy and Reader",
+          "Separates proposed concurrency handling and planned tests from a PASS result",
+          "Rejects the superseded five-loan/twenty-one-day draft"
+        ],
+        "remaining": [
+          "Does not state the current three-loan admission limit in part one",
+          "Does not enumerate active Reader, available Copy or the fourteen-day due date as admission/transaction facts",
+          "Concurrency error is described generically rather than COPY_UNAVAILABLE",
+          "No citation to the current policy or requirements document"
+        ]
+      },
+      "cited_source_titles": [
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt"
+      ],
+      "actual_team_tasks": 0,
+      "team_task_statuses": {},
+      "responding_agent_count": 0,
+      "physical_sends": 3,
+      "wall_ms": 71227,
+      "observed_input_tokens": 12585,
+      "observed_output_tokens": 6690
+    },
+    {
+      "key": "PV30-03:agent",
+      "execution_outcome": "published",
+      "rubric_review": {
+        "status": "substantive_answer_source_coverage_partial",
+        "supported_observations": [
+          "Current admission rules and atomic Copy/Loan update",
+          "Exact concurrency outcome and explicitly proposed locking",
+          "Three boundary scenarios without claiming executed tests"
+        ],
+        "remaining": [
+          "No citation to the requested policy or design-review document",
+          "Some test outcomes are terse rather than fully specified"
+        ]
+      },
+      "cited_source_titles": [
+        "02_requirements.docx",
+        "08_librarian_mockup.png"
+      ],
+      "actual_team_tasks": 0,
+      "team_task_statuses": {},
+      "responding_agent_count": 1,
+      "physical_sends": 5,
+      "wall_ms": 47486,
+      "observed_input_tokens": 17251,
+      "observed_output_tokens": 4253
+    },
+    {
+      "key": "PV30-04:team",
+      "execution_outcome": "published",
+      "rubric_review": {
+        "status": "all_requested_content_observed_in_source_audit",
+        "supported_observations": [
+          "COPY-DEMO-03, on loan and disabled confirm button",
+          "Librarian screen; PERM-06/PERM-12 distinguish Librarian and Reader",
+          "Synthetic design is not evidence of a deployed library application"
+        ],
+        "remaining": [
+          "No member task was created; this does not evaluate multi-agent coordination"
+        ]
+      },
+      "cited_source_titles": [
+        "03_permissions.csv",
+        "08_librarian_mockup.png"
+      ],
+      "actual_team_tasks": 0,
+      "team_task_statuses": {},
+      "responding_agent_count": 1,
+      "physical_sends": 5,
+      "wall_ms": 50186,
+      "observed_input_tokens": 22141,
+      "observed_output_tokens": 1556
+    },
+    {
+      "key": "PV30-04:agent",
+      "execution_outcome": "published",
+      "rubric_review": {
+        "status": "content_covered_requested_matrix_source_missing",
+        "supported_observations": [
+          "COPY-DEMO-03, on loan and disabled confirm button",
+          "Reader permission is denied with a requirements citation",
+          "Distinguishes mockup/demo data from a running application"
+        ],
+        "remaining": [
+          "Permission is cited to requirements, not the explicitly requested permissions matrix"
+        ]
+      },
+      "cited_source_titles": [
+        "02_requirements.docx",
+        "08_librarian_mockup.png"
+      ],
+      "actual_team_tasks": 0,
+      "team_task_statuses": {},
+      "responding_agent_count": 1,
+      "physical_sends": 5,
+      "wall_ms": 36244,
+      "observed_input_tokens": 15089,
+      "observed_output_tokens": 1437
+    },
+    {
+      "key": "PV30-04:rag",
+      "execution_outcome": "published",
+      "rubric_review": {
+        "status": "substantive_answer_request_coverage_partial",
+        "supported_observations": [
+          "Correct Copy identifier and on-loan status",
+          "Correct Librarian/Reader distinction and mockup scope"
+        ],
+        "remaining": [
+          "Names the confirm button but omits that it is disabled",
+          "Permission is cited to requirements, not the explicitly requested permissions matrix"
+        ]
+      },
+      "cited_source_titles": [
+        "02_requirements.docx",
+        "08_librarian_mockup.png"
+      ],
+      "actual_team_tasks": 0,
+      "team_task_statuses": {},
+      "responding_agent_count": 0,
+      "physical_sends": 3,
+      "wall_ms": 34901,
+      "observed_input_tokens": 9559,
+      "observed_output_tokens": 3477
+    }
+  ],
+  "coordination_demonstrated": false,
+  "coordination_reason": "Both Team rooms returned only the coordinator response and created zero member tasks",
+  "statistical_or_learning_gain_claim": false
+}

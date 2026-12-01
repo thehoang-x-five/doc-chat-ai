@@ -19,14 +19,14 @@ import hashlib
 import json
 import os
 import logging
-import platform
+import math
 import re
 import time
 import unicodedata
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from app.utils.time import utc_now
 from pathlib import Path
 from typing import Dict, List, Optional, Any, Tuple, AsyncGenerator
@@ -118,23 +118,22 @@ GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 
 # Google Cloud Code API Endpoints
-# Antigravity-Manager v4.9.x endpoint order: Daily, Sandbox, Prod.
+# Generation and quota must use the same data-plane hosts. Prod is retained
+# only for project discovery; its inference/quota responses are not equivalent.
 CLOUDCODE_FALLBACK_URLS = [
-    "https://daily-cloudcode-pa.googleapis.com/v1internal",          # Daily
-    "https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal",  # Sandbox fallback
-    "https://cloudcode-pa.googleapis.com/v1internal",                # Ưu tiên 3: Prod (chỉ làm lưới an toàn)
+    "https://daily-cloudcode-pa.googleapis.com/v1internal",
+    "https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal",
+]
+CLOUDCODE_PROJECT_URLS = [
+    *CLOUDCODE_FALLBACK_URLS,
+    "https://cloudcode-pa.googleapis.com/v1internal",
 ]
 CLOUDCODE_BASE_URL = CLOUDCODE_FALLBACK_URLS[0]  # Default cho các hàm fetch_project_id, fetch_quota
 
-_CLOUDCODE_OS = {"Darwin": "darwin", "Windows": "windows", "Linux": "linux"}.get(
-    platform.system(), platform.system().lower()
-)
-_CLOUDCODE_ARCH = {"x86_64": "amd64", "AMD64": "amd64", "aarch64": "arm64", "ARM64": "arm64"}.get(
-    platform.machine(), platform.machine().lower()
-)
+# Keep the observed client version, changelist and platform as one protocol baseline.
 CLOUDCODE_USER_AGENT = (
-    "antigravity/hub/2.17.0 "
-    f"(aidev_client; os_type={_CLOUDCODE_OS}; arch={_CLOUDCODE_ARCH}; cl=986210228)"
+    "antigravity/hub/2.33.0 "
+    "(aidev_client; os_type=windows; arch=amd64; cl=1023160026)"
 )
 
 
@@ -154,8 +153,63 @@ def _stream_payload_error(data: Any) -> Optional[str]:
     if isinstance(error, dict):
         code = error.get("code") or error.get("status") or "UPSTREAM_ERROR"
         message = error.get("message") or "Cloud Code stream failed"
+        if isinstance(error.get("details"), list):
+            return f"{code}: {json.dumps({'error': error}, ensure_ascii=True)}"
         return f"{code}: {message}"
     return str(error)
+
+
+def _quota_reading(info: Any) -> tuple[Optional[float], Optional[datetime]]:
+    """Preserve unknown quota; proto3 can omit an exhausted fraction."""
+    if not isinstance(info, dict):
+        return None, None
+    reset = None
+    raw_reset = info.get("resetTime")
+    if isinstance(raw_reset, str) and raw_reset.strip():
+        try:
+            reset = datetime.fromisoformat(raw_reset.replace("Z", "+00:00"))
+            if reset.tzinfo is None:
+                reset = reset.replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    value = info.get("remainingFraction")
+    if value is None and isinstance(raw_reset, str) and raw_reset.strip():
+        return 0.0, reset
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return None, reset
+    return max(0.0, min(1.0, value)) * 100, reset
+
+
+def _group_quota_reading(
+    model: str, groups: Any
+) -> tuple[Optional[float], Optional[datetime]]:
+    """Use only an unambiguous family group, with its most restrictive window."""
+    if not isinstance(groups, list):
+        return None, None
+    third_party = model.startswith(("claude", "gpt"))
+    matched = []
+    for group in groups:
+        if not isinstance(group, dict):
+            continue
+        label = str(group.get("displayName") or "").casefold()
+        is_third_party = bool(re.search(r"\b(?:claude|gpt|3p)\b", label))
+        if (third_party and is_third_party) or (
+            model.startswith("gemini-") and label.strip() == "gemini"
+        ):
+            matched.append(group)
+    if len(matched) != 1:
+        return None, None
+    buckets = matched[0].get("buckets")
+    if not isinstance(buckets, list):
+        return None, None
+    readings = [_quota_reading(bucket) for bucket in buckets]
+    known = [(value, reset) for value, reset in readings if value is not None]
+    if not known:
+        return None, None
+    percentage = min(value for value, _ in known)
+    limiting_resets = [reset for value, reset in known if value == percentage and reset]
+    reset = max(limiting_resets, key=lambda value: value.timestamp()) if limiting_resets else None
+    return percentage, reset
 
 # OAuth Scopes
 OAUTH_SCOPES = [
@@ -620,6 +674,8 @@ class CloudCodeAccount:
     
     def get_model_quota(self, model: str) -> float:
         """Lấy % quota còn lại cho model."""
+        if self._model_quota_reset(model) is not None:
+            return 0.0
         if model in self.quotas:
             return self.quotas[model].effective_percentage
         return 100.0  # Giả sử full quota nếu chưa track
@@ -627,7 +683,15 @@ class CloudCodeAccount:
     def has_quota_for_model(self, model: str) -> bool:
         """Check xem account còn đủ quota cho model không."""
         return (model in self.quotas and self.quotas[model].is_available
+                and self.get_model_quota(model) >= MIN_QUOTA_THRESHOLD
                 and not self.is_model_access_blocked(model))
+
+    def _model_quota_reset(self, model: str) -> Optional[datetime]:
+        usage = self.model_usage.get(model) or {}
+        if not isinstance(usage, dict):
+            return None
+        until = CloudCodeProviderManager._parse_optional_datetime(usage.get("quota_blocked_until"))
+        return until if until and utc_now() < until else None
 
     def is_model_access_blocked(self, model: str) -> bool:
         usage = self.model_usage.get(model) or {}
@@ -641,7 +705,9 @@ class CloudCodeAccount:
         if not isinstance(usage, dict):
             return False
         timestamp = CloudCodeProviderManager._parse_optional_datetime(usage.get("last_success_at"))
-        return bool(timestamp and timedelta(0) <= utc_now() - timestamp < timedelta(hours=24))
+        failure = CloudCodeProviderManager._parse_optional_datetime(usage.get("last_failure_at"))
+        return bool(timestamp and timedelta(0) <= utc_now() - timestamp < timedelta(hours=24)
+                    and not (failure and failure >= timestamp))
 
     def observed_model_latency_ms(self, model: str) -> Optional[float]:
         usage = self.model_usage.get(model) or {}
@@ -936,13 +1002,38 @@ class CloudCodeClient:
         if self._http_client and not self._http_client.is_closed:
             await self._http_client.aclose()
 
+    @staticmethod
+    def _generation_headers(access_token: str, model: str, project_id: Optional[str]) -> Dict[str, str]:
+        headers = {
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json",
+            "User-Agent": CLOUDCODE_USER_AGENT,
+        }
+        if "claude" in model.lower():
+            headers["anthropic-beta"] = "claude-code-20250219"
+        if project_id and project_id not in {"aicode-consumers", "test-project", "project-id", "cloudcode-default"}:
+            headers["x-goog-user-project"] = project_id
+        return headers
+
+    @staticmethod
+    def _request_type(model: str, request: Dict[str, Any]) -> Optional[str]:
+        if "-image" in model.lower() or "imagen" in model.lower():
+            return "image_gen"
+        native_calls = any(
+            isinstance(part, dict) and ("functionCall" in part or "functionResponse" in part)
+            for content in request.get("contents", []) if isinstance(content, dict)
+            for part in content.get("parts", [])
+        )
+        return "agent" if request.get("tools") or native_calls else None
+
     async def _post_auxiliary(
         self, access_token: str, method: str, payload: Dict[str, Any]
     ) -> Dict[str, Any]:
-        """Use the generation endpoint policy for account metadata requests."""
+        """Keep quota on inference hosts; project discovery has a control-plane fallback."""
         client = await self._get_client()
-        for index, base_url in enumerate(CLOUDCODE_FALLBACK_URLS):
-            has_next = index + 1 < len(CLOUDCODE_FALLBACK_URLS)
+        endpoints = CLOUDCODE_PROJECT_URLS if method == "loadCodeAssist" else CLOUDCODE_FALLBACK_URLS
+        for index, base_url in enumerate(endpoints):
+            has_next = index + 1 < len(endpoints)
             try:
                 response = await client.post(
                     f"{base_url}:{method}",
@@ -952,6 +1043,7 @@ class CloudCodeClient:
                         "User-Agent": CLOUDCODE_USER_AGENT,
                     },
                     json=payload,
+                    timeout=min(self.timeout, 15.0) if method == "retrieveUserQuotaSummary" else self.timeout,
                 )
             except httpx.RequestError:
                 if has_next:
@@ -985,53 +1077,44 @@ class CloudCodeClient:
         try:
             data = await self._post_auxiliary(access_token, "fetchAvailableModels", payload)
             
-            quotas = {}
-            models = data.get("models", {})
-            
-            # Xử lý cả format dict và list
+            groups = None
+            try:
+                summary = await self._post_auxiliary(access_token, "retrieveUserQuotaSummary", payload)
+                if isinstance(summary, dict):
+                    groups = summary.get("groups")
+            except Exception as exc:
+                logger.warning("Cloud Code grouped quota unavailable: %s", type(exc).__name__)
+            models = data.get("models", {}) if isinstance(data, dict) else {}
             if isinstance(models, dict):
-                for model_name, model_info in models.items():
-                    if "gemini" in model_name.lower() or "claude" in model_name.lower():
-                        quota_info = model_info.get("quotaInfo", {})
-                        remaining = quota_info.get("remainingFraction", 0.0)
-                        reset_time_str = quota_info.get("resetTime")
-                        
-                        reset_time = None
-                        if reset_time_str:
-                            try:
-                                reset_time = datetime.fromisoformat(reset_time_str.replace("Z", "+00:00"))
-                            except ValueError:
-                                pass
-                        
-                        quotas[model_name] = ModelQuota(
-                            name=model_name,
-                            percentage=remaining * 100,
-                            reset_time=reset_time,
-                        )
+                entries = models.items()
             elif isinstance(models, list):
-                for model_info in models:
-                    model_name = model_info.get("name", "")
-                    # Trích model name từ path đầy đủ kiểu "projects/xxx/models/gemini-2.5-flash"
-                    if "/" in model_name:
-                        model_name = model_name.split("/")[-1]
-                    
-                    if "gemini" in model_name.lower() or "claude" in model_name.lower():
-                        quota_info = model_info.get("quotaInfo", {})
-                        remaining = quota_info.get("remainingFraction", 0.0)
-                        reset_time_str = quota_info.get("resetTime")
-                        
-                        reset_time = None
-                        if reset_time_str:
-                            try:
-                                reset_time = datetime.fromisoformat(reset_time_str.replace("Z", "+00:00"))
-                            except ValueError:
-                                pass
-                        
-                        quotas[model_name] = ModelQuota(
-                            name=model_name,
-                            percentage=remaining * 100,
-                            reset_time=reset_time,
+                entries = ((info.get("name", ""), info) for info in models if isinstance(info, dict))
+            else:
+                return {}
+            quotas = {}
+            for name, info in entries:
+                if not isinstance(name, str) or not isinstance(info, dict) or info.get("disabled") is True:
+                    continue
+                model_name = name.rsplit("/", 1)[-1]
+                if not model_name.startswith(("gemini-", "claude-")):
+                    continue
+                model_pct, model_reset = _quota_reading(info.get("quotaInfo"))
+                group_pct, group_reset = _group_quota_reading(model_name, groups)
+                if model_pct is None:
+                    percentage, reset = group_pct, group_reset
+                elif group_pct is not None and group_pct < model_pct:
+                    percentage, reset = group_pct, group_reset
+                else:
+                    percentage, reset = model_pct, model_reset
+                    if group_pct == model_pct and group_reset is not None:
+                        reset = max(
+                            (value for value in (model_reset, group_reset) if value is not None),
+                            key=lambda value: value.timestamp(),
                         )
+                if percentage is None:
+                    # Missing quota is not evidence of a full allowance.
+                    continue
+                quotas[model_name] = ModelQuota(name=model_name, percentage=percentage, reset_time=reset)
             
             return quotas
             
@@ -1062,7 +1145,7 @@ class CloudCodeClient:
         start_time = time.time()
         
         # Chuyển messages sang format Gemini
-        gemini_contents = self._convert_messages_to_gemini(messages)
+        gemini_contents, message_instructions = self._prepare_request_messages(messages)
         
         # Cap max_tokens based on Antigravity's empirical limits
         generation_config = _build_generation_config(model, max_tokens, temperature)
@@ -1098,17 +1181,12 @@ class CloudCodeClient:
                     {"text": "\n--- [SYSTEM_PROMPT_END] ---"}
                 ]
             }
+        if message_instructions:
+            instruction = inner_request.setdefault("systemInstruction", {"role": "user", "parts": []})
+            instruction["parts"].extend(message_instructions)
         
-        # Xác định request type dựa trên model (theo logic Antigravity)
-        # - "agent" cho hầu hết models
-        # - "web_search" cho models chất lượng cao như gemini-2.5-flash
-        # - "image_gen" cho models tạo ảnh
-        if "-image" in model.lower() or "imagen" in model.lower():
-            request_type = "image_gen"
-        elif model in ["gemini-2.5-flash", "gemini-1.5-pro"] or model.startswith("gemini-2.5-flash-") or model.startswith("gemini-1.5-pro-"):
-            request_type = "web_search"
-        else:
-            request_type = "agent"
+        # Product action JSON is text, not a native CloudCode function-call request.
+        request_type = self._request_type(model, inner_request)
         
         # Build request body v1internal đầy đủ
         request_id = f"agent-{uuid.uuid4()}"
@@ -1118,8 +1196,9 @@ class CloudCodeClient:
             "request": inner_request,
             "model": model,
             "userAgent": CLOUDCODE_USER_AGENT,
-            "requestType": request_type,
         }
+        if request_type is not None:
+            body["requestType"] = request_type
         
         # ===== Multi-endpoint fallback (Antigravity upstream/client.rs logic) =====
         # Endpoint fallback follows the shared 404/408/5xx policy.
@@ -1127,11 +1206,7 @@ class CloudCodeClient:
         api_method = "streamGenerateContent" if stream else "generateContent"
         query = "alt=sse" if stream else None
         
-        request_headers = {
-            "Authorization": f"Bearer {access_token}",
-            "Content-Type": "application/json",
-            "User-Agent": CLOUDCODE_USER_AGENT,
-        }
+        request_headers = self._generation_headers(access_token, model, project_id)
         
         last_error_text = None
         
@@ -1233,6 +1308,22 @@ class CloudCodeClient:
             latency_ms=int((time.time() - start_time) * 1000),
         )
     
+    def _prepare_request_messages(self, messages: List[Dict[str, Any]]) -> tuple[List[Dict[str, Any]], List[Dict[str, str]]]:
+        """Keep trusted system messages out of the user's conversation content."""
+        instructions = []
+        conversation = []
+        for message in messages:
+            if message.get("role") != "system":
+                conversation.append(message)
+                continue
+            content = message.get("content", "")
+            blocks = [{"type": "text", "text": content}] if isinstance(content, str) else content
+            if isinstance(blocks, list):
+                instructions.extend({"text": block["text"]} for block in blocks
+                    if isinstance(block, dict) and block.get("type") == "text"
+                    and isinstance(block.get("text"), str) and block["text"].strip())
+        return self._convert_messages_to_gemini(conversation), instructions
+
     def _convert_messages_to_gemini(self, messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
         Chuyển messages OpenAI/Claude sang format Gemini.
@@ -2224,6 +2315,7 @@ class CloudCodeProviderManager:
                     if success:
                         usage["success_latency_ms"] = int(usage.get("success_latency_ms", 0) or 0) + latency_ms
                         usage.pop("access_blocked_until", None)
+                        usage.pop("quota_blocked_until", None)
                     usage["input_tokens"] = int(usage.get("input_tokens", 0) or 0) + max(0, input_tokens or 0)
                     usage["output_tokens"] = int(usage.get("output_tokens", 0) or 0) + max(0, output_tokens or 0)
                     usage["last_success_at" if success else "last_failure_at"] = recorded_at.isoformat()
@@ -2235,6 +2327,9 @@ class CloudCodeProviderManager:
                         )
                         if cls._is_model_access_error(error):
                             usage["access_blocked_until"] = (recorded_at + timedelta(hours=1)).isoformat()
+                        if cls._is_model_quota_error(error):
+                            reset = cls._quota_reset_from_error(error) or recorded_at + timedelta(hours=24)
+                            usage["quota_blocked_until"] = reset.isoformat()
                     if route_decision and route_decision.get("model") == model:
                         usage["last_auto_route"] = {
                             **route_decision,
@@ -2370,8 +2465,51 @@ class CloudCodeProviderManager:
         )
 
     @staticmethod
-    def _quota_reset_from_error(error: Optional[str]) -> Optional[datetime]:
-        """Parse upstream messages such as ``Resets in 80h11m52s``."""
+    def _quota_error_details(error: Optional[str]) -> List[Dict[str, Any]]:
+        """Read typed quota details from HTTP/SSE error envelopes, not message guesses."""
+        value = error or ""
+        offset = value.find("{")
+        if offset < 0:
+            return []
+        try:
+            payload, _ = json.JSONDecoder().raw_decode(value, offset)
+        except ValueError:
+            return []
+        envelope = payload.get("error") if isinstance(payload, dict) else None
+        if not isinstance(envelope, dict):
+            return []
+        code = envelope.get("code")
+        if code is not None and code != 429:
+            return []
+        if code != 429 and envelope.get("status") != "RESOURCE_EXHAUSTED":
+            return []
+        details = envelope.get("details")
+        return [item for item in details if isinstance(item, dict)] if isinstance(details, list) else []
+
+    @classmethod
+    def _is_model_quota_error(cls, error: Optional[str]) -> bool:
+        return any(
+            item.get("@type") == "type.googleapis.com/google.rpc.ErrorInfo"
+            and item.get("reason") == "QUOTA_EXHAUSTED"
+            for item in cls._quota_error_details(error)
+        )
+
+    @classmethod
+    def _quota_reset_from_error(cls, error: Optional[str]) -> Optional[datetime]:
+        """Honor RetryInfo (including fractional seconds), then legacy reset prose."""
+        resets = []
+        for item in cls._quota_error_details(error):
+            delay = item.get("retryDelay")
+            if (item.get("@type") != "type.googleapis.com/google.rpc.RetryInfo"
+                    or not isinstance(delay, str)
+                    or re.fullmatch(r"\d+(?:\.\d{1,9})?s", delay) is None):
+                continue
+            try:
+                resets.append(utc_now() + timedelta(seconds=float(delay[:-1])))
+            except (ValueError, OverflowError):
+                continue
+        if resets:
+            return max(resets)
         match = re.search(
             r"resets?\s+in\s+(?:(\d+)d)?\s*(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+)s)?",
             error or "",
@@ -2399,6 +2537,7 @@ class CloudCodeProviderManager:
             ("429" in normalized or "resource_exhausted" in normalized)
             and cls._quota_reset_from_error(error) is None
             and not cls._is_account_quota_error(error)
+            and not cls._is_model_quota_error(error)
         )
 
     @staticmethod
@@ -2565,8 +2704,9 @@ class CloudCodeProviderManager:
         if not available:
             return None
         
-        # Sort theo quota cho model này (giảm dần), rồi theo total requests (tăng dần)
-        available.sort(key=lambda a: (a.get_model_quota(model), -a.total_requests), reverse=True)
+        # A fresh quota estimate is weaker evidence than a recent successful call.
+        available.sort(key=lambda a: (a.has_recent_model_success(model),
+            a.get_model_quota(model), -a.total_requests), reverse=True)
         return available[0]
 
     def _best_available_model_for_account(
@@ -2695,7 +2835,9 @@ class CloudCodeProviderManager:
                         if time.time() - last_time < 60:
                             request_account_ids = {item.id for item in self._accounts_for_request()}
                             if account_id in request_account_ids and self._accounts[account_id].is_available:
-                                if self._accounts[account_id].has_quota_for_model(model):
+                                if (self._accounts[account_id].has_quota_for_model(model)
+                                        and (not account.has_recent_model_success(model)
+                                            or self._accounts[account_id].has_recent_model_success(model))):
                                     return (self._accounts[account_id], model)
                     
                     self._last_used_account = (account.id, time.time())
@@ -2939,10 +3081,10 @@ class CloudCodeProviderManager:
                     response.error,
                 ):
                     logger.warning(f"Lỗi {response.error} trên {account.email} cho {actual_model}, tự động xoay vòng sang tài khoản khác...")
-
+                    async with self._lock:
+                        if self._last_used_account and self._last_used_account[0] == account.id:
+                            self._last_used_account = None
                     if auto_fallback:
-                        async with self._lock:
-                            self._last_used_account = None  # Xóa lock để ép lấy tài khoản khác
                         delay = 0.3 # 300ms fallback theo chuẩn Antigravity
                         await asyncio.sleep(delay)
                         continue
@@ -3070,7 +3212,7 @@ class CloudCodeProviderManager:
                 
                 # Prepare request body (similar to generate_content)
                 import uuid
-                gemini_contents = self._client._convert_messages_to_gemini(messages)
+                gemini_contents, message_instructions = self._client._prepare_request_messages(messages)
                 
                 # Cap max_tokens based on Antigravity's empirical limits
                 generation_config = _build_generation_config(
@@ -3101,13 +3243,12 @@ class CloudCodeProviderManager:
                         "role": "user",
                         "parts": [{"text": identity_patch + system_prompt + "\n--- [SYSTEM_PROMPT_END] ---"}]
                     }
+                if message_instructions:
+                    instruction = inner_request.setdefault("systemInstruction", {"role": "user", "parts": []})
+                    instruction["parts"].extend(message_instructions)
                 
                 request_id = f"agent-{uuid.uuid4()}"
-                body_request_type = "agent"
-                if "-image" in actual_model.lower() or "imagen" in actual_model.lower():
-                    body_request_type = "image_gen"
-                elif actual_model in ["gemini-2.5-flash", "gemini-1.5-pro"] or actual_model.startswith("gemini-2.5-flash-") or actual_model.startswith("gemini-1.5-pro-"):
-                    body_request_type = "web_search"
+                body_request_type = self._client._request_type(actual_model, inner_request)
 
                 body = {
                     "project": project_id or "cloudcode-default",
@@ -3115,16 +3256,13 @@ class CloudCodeProviderManager:
                     "request": inner_request,
                     "model": actual_model,
                     "userAgent": CLOUDCODE_USER_AGENT,
-                    "requestType": body_request_type,
                 }
+                if body_request_type is not None:
+                    body["requestType"] = body_request_type
                 
                 # ===== Multi-endpoint fallback for streaming =====
                 client = await self._client._get_client()
-                stream_headers = {
-                    "Authorization": f"Bearer {access_token}",
-                    "Content-Type": "application/json",
-                    "User-Agent": CLOUDCODE_USER_AGENT,
-                }
+                stream_headers = self._client._generation_headers(access_token, actual_model, project_id)
                 
                 stream_success = False
                 best_endpoint_error: Optional[str] = None
@@ -3365,6 +3503,11 @@ class CloudCodeProviderManager:
                 await self._save_account(account, update_fields={"token"})
 
             quotas = await self._client.fetch_quota(access_token, project_id)
+            # A fresh metadata estimate must not lift an observed model rejection.
+            for model_name in quotas:
+                reset = account._model_quota_reset(model_name)
+                if reset is not None:
+                    quotas[model_name] = ModelQuota(name=model_name, percentage=0, reset_time=reset)
             
             if quotas:
                 account.quotas = quotas

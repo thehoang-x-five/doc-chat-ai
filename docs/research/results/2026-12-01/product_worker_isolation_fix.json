@@ -1,0 +1,30 @@
+{
+  "schema": "worker-response-isolation-fix:v1",
+  "client_date": "2026-12-01",
+  "recorded_at_utc": "2026-12-01T01:23:24.801048+00:00",
+  "path": "server/app/services/agentic/actor_execution.py",
+  "sha256_before": "cd73d478c8fd64bb5242086acbeafefa5b10fbaf6572edba37fb45ffaa6a8c5b",
+  "sha256_after": "e751e4e2ecc07f4ca38892912c8ea15aef67bc09d6d5aaf2b9bf22c104b41aa9",
+  "evidence": "A child repeated incomplete JSON at 1000 output tokens; its local ValueError became scheduler-fatal and cancelled other work",
+  "fix": [
+    "Treat child AGENT_ACTION_INVALID like the existing child citation failure: failed recipient, not scheduler-wide error",
+    "For unterminated JSON, request substantially shorter content within the existing single repair"
+  ],
+  "unchanged": [
+    "root invalid-action failure",
+    "strict parser",
+    "one repair",
+    "Stop/scope/ACL/model errors",
+    "root and agent token limits",
+    "provider routing"
+  ],
+  "offline_checks": {
+    "protocol": 7,
+    "delivery_error_boundary": 8
+  },
+  "provider_calls": 0,
+  "runtime_restart": "backend_and_celery_worker_agentic_restarted_before_confirmation",
+  "live_confirmation": "product_isolation_confirmation_results.json",
+  "restart_receipt": "product_execution_health.json",
+  "current_source": true
+}

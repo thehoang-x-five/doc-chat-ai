@@ -1,0 +1,53 @@
+{
+  "schema": "product-egress-followup-manifest:v1",
+  "recorded_at_utc": "2026-12-01T03:24:43.002802+00:00",
+  "files": [
+    {
+      "path": "docs/research/PRODUCT_EVALUATION_TASKS_2026_12_01.md",
+      "sha256": "edbeb5550821012dd48cb596d3453b30fab102bb0b1ec0576bb986d9ec195b8d"
+    },
+    {
+      "path": "docs/research/README.md",
+      "sha256": "e07a7de739cdea88794a34e79f48d0a0127ab788991956480cdafc32f949ab73"
+    },
+    {
+      "path": "docs/CODEBASE_INVENTORY.md",
+      "sha256": "b9ee122b8399754f1aa8025d4193578fb36c765bd8914337bc2e34b6154c05fe"
+    },
+    {
+      "path": "docs/uml/03_ai_model_management_full_flow.puml",
+      "sha256": "7e1da890ddbed600566cbad1de26df7b26e0b1715806c3066c760f8319590f72"
+    },
+    {
+      "path": "docs/uml/ai_model_management_full_flow.svg",
+      "sha256": "0105dd3e9fd5494d3cd9bf65ce6267444d0b152172e0570cca9434e6544520fe"
+    },
+    {
+      "path": "docs/uml/ai_model_management_full_flow.png",
+      "sha256": "0d6bff6e3c8fbd44787a9df7fe20ecc61052548ddb8d597b34b9e0d38bd2b490"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_egress_protocol.json",
+      "sha256": "9d8bb93d61bb8095add97e9f82c53fb637ff70ec74053de961bf024b476aeea1"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_egress_results.json",
+      "sha256": "54adf49b5c7b16e9708da1c283ba967cef95bb40b59a58f4b5861a7a145a57a0"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_egress_fix.json",
+      "sha256": "9ec3edc5c98f412f1cd755bdf6a05a68318a07b6be24d7775e0b433ca2157b6c"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_egress_catalog_control.json",
+      "sha256": "30470dd1122f84b53ff577123037197a9fff07f21b8be9004b17ac70a82c8cea"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_egress_followup.json",
+      "sha256": "e8aa99f7079640ab76709f13658a084ccd3cb71081ec55ae9e56038c537ccb45"
+    }
+  ],
+  "generation_calls": 0,
+  "campaign_total": 96,
+  "old_scores_changed": false
+}

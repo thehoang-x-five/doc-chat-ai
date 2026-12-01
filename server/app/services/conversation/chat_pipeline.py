@@ -663,23 +663,43 @@ class ChatPipeline:
 
     @staticmethod
     def _requires_native_retrieval_order(query: str) -> bool:
-        """Keep modality-aware ranking when the request targets a source table."""
+        """Keep modality-aware ranking for requested source tables and images."""
         from app.services.agents.evidence_agent import MultimodalEvidenceAgent
 
-        return MultimodalEvidenceAgent._wants_source_table(query)
+        return (MultimodalEvidenceAgent._wants_source_table(query)
+                or MultimodalEvidenceAgent._wants_visual_source(query))
 
     @staticmethod
     def _select_native_diverse_citations(
         citations: List[Dict[str, Any]],
         top_k: int,
+        query: str = "",
     ) -> List[Dict[str, Any]]:
-        """Keep top table rows while reserving context for complementary sources."""
+        """Keep requested native artifacts and complementary document context."""
         limit = max(1, int(top_k))
         if len(citations) <= limit:
             return list(citations)
 
         seed_count = max(1, limit // 2)
-        selected = list(citations[:seed_count])
+        from app.services.agents.evidence_agent import MultimodalEvidenceAgent
+        modalities = []
+        if MultimodalEvidenceAgent._wants_visual_source(query):
+            modalities.append("image")
+        if MultimodalEvidenceAgent._wants_source_table(query):
+            modalities.append("table")
+        selected = []
+        for modality in modalities:
+            native = next((item for item in citations
+                if item.get("modality") == modality and item.get("artifact_id")
+                and item not in selected), None)
+            if native is not None and len(selected) < limit:
+                selected.append(native)
+        for item in citations:
+            if len(selected) >= seed_count:
+                break
+            if item not in selected and not any(item.get("chunk_id")
+                    and item.get("chunk_id") == existing.get("chunk_id") for existing in selected):
+                selected.append(item)
         selected_keys = {
             str(item.get("chunk_id") or f"{item.get('document_id')}:{index}")
             for index, item in enumerate(selected)
@@ -687,10 +707,12 @@ class ChatPipeline:
         represented_documents = {
             str(item.get("document_id") or "") for item in selected
         }
+        if len(selected) >= limit:
+            return selected
 
         # Whole-table assets often produce many high-ranked row chunks. Reserve
         # the second half for metadata or prose from other selected documents.
-        for index, item in enumerate(citations[seed_count:], start=seed_count):
+        for index, item in enumerate(citations):
             document_id = str(item.get("document_id") or "")
             key = str(item.get("chunk_id") or f"{document_id}:{index}")
             if key in selected_keys or document_id in represented_documents:
@@ -701,7 +723,7 @@ class ChatPipeline:
             if len(selected) >= limit:
                 return selected
 
-        for index, item in enumerate(citations[seed_count:], start=seed_count):
+        for index, item in enumerate(citations):
             key = str(
                 item.get("chunk_id")
                 or f"{item.get('document_id')}:{index}"
@@ -4234,6 +4256,8 @@ class ChatPipeline:
                             "page": r.page_start,
                             "page_end": r.page_end,
                             "provenance": list(getattr(r, "provenance", []) or []),
+                            "modality": getattr(r, "modality", "text"),
+                            "artifact_id": str(r.artifact_id) if getattr(r, "artifact_id", None) else None,
                         }
                         for r in results
                     ],
@@ -4458,7 +4482,8 @@ class ChatPipeline:
                 deduped_citations = []
                 for citation in raw_citations:
                     chunk_id = str(citation.get("chunk_id") or "")
-                    key = chunk_id or f"{citation.get('document_id')}:{citation.get('content', '')[:80]}"
+                    key = (str(citation["artifact_id"]) if citation.get("artifact_id") else chunk_id
+                        or f"{citation.get('document_id')}:{citation.get('content', '')[:80]}")
                     if key in seen_chunk_ids:
                         continue
                     seen_chunk_ids.add(key)
@@ -4581,10 +4606,11 @@ class ChatPipeline:
                 citations = self._select_native_diverse_citations(
                     raw_citations,
                     requested_top_k,
+                    query=retrieval_query,
                 )
                 quality_scores["reranker"] = {
                     "bypassed": True,
-                    "reason": "native_table_preserved_order",
+                    "reason": "native_source_preserved_order",
                     "selected_count": len(citations),
                 }
             elif raw_citations:

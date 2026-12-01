@@ -1,0 +1,36 @@
+{
+  "schema": "learner-automatic-check-manifest:v1",
+  "technical_assertions": 142,
+  "decision_scenarios": 9,
+  "quiz_fixtures": 8,
+  "provider_calls": 0,
+  "human_participants": 0,
+  "T08_completed": false,
+  "previous_evaluation_manifest": "docs/research/results/2026-12-01/product_reviewfix_manifest.json",
+  "files": [
+    {
+      "path": "docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
+      "sha256": "78132280bc899d8e9f6411495a1880f2ad4ba0b617282e56a491492238adbc5a"
+    },
+    {
+      "path": "docs/research/PRODUCT_EVALUATION_TASKS_2026_12_01.md",
+      "sha256": "86e588b0964417503e212034a6eb6a4aaeb577fcb3cbbc38437950f60f39de23"
+    },
+    {
+      "path": "docs/research/README.md",
+      "sha256": "e4a567b97526cd51b2becc24d941e33d3fec374d8e7bd05a5d4e2e52e02b1641"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/learner_automatic_protocol.json",
+      "sha256": "c62e41d61b28c357e1f060ca7ad199474bb3f9c27d3f04c523698b555ed4df26"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/learner_automatic_results.json",
+      "sha256": "5e30f99af026a920768e9e5517e8fa559e239b7dd9ad1b992f33e10ce1c2a7d4"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/learner_automatic_summary.json",
+      "sha256": "ec658ef7da2555d5ea7c6e17ac791c1624f5d306b758a14c7b1cea97797d7640"
+    }
+  ]
+}

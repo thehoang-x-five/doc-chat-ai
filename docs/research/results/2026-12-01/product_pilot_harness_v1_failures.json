@@ -1,0 +1,145 @@
+{
+  "schema": "product-pilot-harness-v1-failures:v1",
+  "classification": "zero_send_harness_failures_not_quality_scores",
+  "physical_sends": 0,
+  "cases": [
+    {
+      "key": "PV30-03:rag",
+      "status": "execution_incomplete",
+      "terminal_errors": [
+        {
+          "type": "error",
+          "data": {
+            "message": "Không thể hoàn tất câu trả lời vào lúc này.",
+            "code": "RAG_GENERATION_FAILED"
+          }
+        }
+      ]
+    },
+    {
+      "key": "PV30-03:agent",
+      "status": "execution_incomplete",
+      "terminal_errors": [
+        {
+          "type": "failed",
+          "data": {
+            "event_id": "e2b1fd96-74b9-4a8e-a535-e30e54332d59",
+            "schema_version": "agent-event:v1",
+            "run_id": "d1b4ace8-2c43-4b5b-87d8-266aedcb14a3",
+            "sequence": 5,
+            "event_type": "failed",
+            "occurred_at": "2026-11-30T18:43:34.194140Z",
+            "payload": {
+              "error_code": "AGENT_ACTOR_EXECUTION_FAILED",
+              "retryable": true
+            }
+          }
+        },
+        {
+          "type": "error",
+          "data": {
+            "message": "Agent workflow could not complete the response.",
+            "code": "AGENT_ACTOR_EXECUTION_FAILED"
+          }
+        }
+      ]
+    },
+    {
+      "key": "PV30-03:team",
+      "status": "execution_incomplete",
+      "terminal_errors": [
+        {
+          "type": "failed",
+          "data": {
+            "event_id": "f29f4c28-79ec-4d8c-ae1f-8a2180716573",
+            "schema_version": "agent-event:v1",
+            "run_id": "594403fd-4553-4a59-aaa7-55b2f3cadf18",
+            "sequence": 5,
+            "event_type": "failed",
+            "occurred_at": "2026-11-30T18:43:42.332910Z",
+            "payload": {
+              "error_code": "AGENT_ACTOR_EXECUTION_FAILED",
+              "retryable": true
+            }
+          }
+        },
+        {
+          "type": "error",
+          "data": {
+            "message": "Agent workflow could not complete the response.",
+            "code": "AGENT_ACTOR_EXECUTION_FAILED"
+          }
+        }
+      ]
+    },
+    {
+      "key": "PV30-04:agent",
+      "status": "execution_incomplete",
+      "terminal_errors": [
+        {
+          "type": "failed",
+          "data": {
+            "event_id": "5ad6d01a-b611-4981-b9b5-a51dfa7c3bb5",
+            "schema_version": "agent-event:v1",
+            "run_id": "d55c1bc0-680f-43d5-9407-ee1cbd1ae342",
+            "sequence": 5,
+            "event_type": "failed",
+            "occurred_at": "2026-11-30T18:43:46.239437Z",
+            "payload": {
+              "error_code": "AGENT_ACTOR_EXECUTION_FAILED",
+              "retryable": true
+            }
+          }
+        },
+        {
+          "type": "error",
+          "data": {
+            "message": "Agent workflow could not complete the response.",
+            "code": "AGENT_ACTOR_EXECUTION_FAILED"
+          }
+        }
+      ]
+    },
+    {
+      "key": "PV30-04:team",
+      "status": "execution_incomplete",
+      "terminal_errors": [
+        {
+          "type": "failed",
+          "data": {
+            "event_id": "a1eacf7c-76f5-4667-9d52-aa0bb8431301",
+            "schema_version": "agent-event:v1",
+            "run_id": "0b78a9fc-e6f7-456f-a509-e20bf6836b0b",
+            "sequence": 5,
+            "event_type": "failed",
+            "occurred_at": "2026-11-30T18:43:53.974637Z",
+            "payload": {
+              "error_code": "AGENT_ACTOR_EXECUTION_FAILED",
+              "retryable": true
+            }
+          }
+        },
+        {
+          "type": "error",
+          "data": {
+            "message": "Agent workflow could not complete the response.",
+            "code": "AGENT_ACTOR_EXECUTION_FAILED"
+          }
+        }
+      ]
+    },
+    {
+      "key": "PV30-04:rag",
+      "status": "execution_incomplete",
+      "terminal_errors": [
+        {
+          "type": "error",
+          "data": {
+            "message": "Không thể hoàn tất câu trả lời vào lúc này.",
+            "code": "RAG_GENERATION_FAILED"
+          }
+        }
+      ]
+    }
+  ]
+}

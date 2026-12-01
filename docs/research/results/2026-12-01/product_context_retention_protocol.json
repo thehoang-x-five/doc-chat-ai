@@ -1,0 +1,23 @@
+{
+  "schema": "native-context-retention-protocol:v1",
+  "status": "locked_before_measurement",
+  "scope": "Three known-source development queries; same authorized retrieval and top-5 selection, old versus current semantic-highlighting implementation. Measures retained source conditions, not answer accuracy or whole-corpus Recall@5.",
+  "generation_calls": 0,
+  "retrieval": {"top_k_candidates": 20, "top_k_context": 5, "graph": false, "hyde": false, "visual": true, "table": true},
+  "queries": [
+    {"id":"CTX-UI","query":"Đọc ảnh giao diện thủ thư, mô tả dòng Copy, trạng thái nút xác nhận và vai trò màn hình.","source":"08_librarian_mockup.png","markers":[
+      ["copy_identifier","COPY-DEMO-03"], ["loan_state","on[ _]loan|đang mượn"],
+      ["disabled_button","disabled|vô hiệu"], ["librarian_role","Librarian|thủ thư"],
+      ["open_loan_indicator","2\\s*/\\s*3"], ["loan_duration","14"]]},
+    {"id":"CTX-PERM","query":"Đọc bảng ma trận quyền, đối chiếu vai trò xác nhận mượn trả và Reader xem phiếu của mình hay người khác.","source":"03_permissions.csv","markers":[
+      ["reader_confirmation_denied","PERM-12\\s*\\|\\s*Reader\\s*\\|\\s*confirm_loan_return\\s*\\|\\s*library\\s*\\|\\s*false"],
+      ["admin_confirmation_denied","PERM-03\\s*\\|\\s*LibraryAdmin\\s*\\|\\s*confirm_loan_return\\s*\\|\\s*library\\s*\\|\\s*false"],
+      ["librarian_confirmation_allowed","PERM-06\\s*\\|\\s*Librarian\\s*\\|\\s*confirm_loan_return\\s*\\|\\s*library\\s*\\|\\s*true"],
+      ["reader_own_loans_allowed","PERM-09\\s*\\|\\s*Reader\\s*\\|\\s*view_loans\\s*\\|\\s*own\\s*\\|\\s*true"],
+      ["reader_other_loans_denied","PERM-10\\s*\\|\\s*Reader\\s*\\|\\s*view_loans\\s*\\|\\s*others\\s*\\|\\s*false"]]},
+    {"id":"CTX-ERD","query":"Đọc ảnh ERD và xác định Loan, Reservation tham chiếu Copy hay Book; đây là thiết kế hay cơ sở dữ liệu đã triển khai?","source":"07_erd.png","markers":[
+      ["loan_copy_relation","Loan\\s+references\\s+Copy"], ["reservation_book_relation","Reservation\\s+references\\s+Book"],
+      ["not_reservation_copy","not\\s+Copy"], ["design_not_deployed","not a deployed database|chưa.*triển khai"]]}
+  ],
+  "metrics": "For all 15 preregistered markers, record presence before compression and in selected top-5 after each implementation. Missing retrieval markers stay in the denominator. Compare marker retention, source availability and context character counts. Do not treat markers or queries as independent human participants or statistical superiority evidence."
+}

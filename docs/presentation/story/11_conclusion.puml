@@ -1,0 +1,19 @@
+@startuml 11_conclusion
+skinparam backgroundColor #15191E
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 22
+skinparam defaultFontColor #F2F5F7
+skinparam legendBackgroundColor #15191E
+skinparam legendBorderColor #45515D
+skinparam legendFontColor #F2F5F7
+skinparam legendFontSize 22
+skinparam padding 10
+skinparam roundcorner 0
+legend
+|= Đóng góp |= Đã hiện thực và kiểm tra |= Cần kiểm chứng / cải thiện tiếp |
+| D1 · Bằng chứng | Nguồn đa phương thức có vị trí;\nkiểm nhận định; trích dẫn để đối chiếu. | Giảm nhiễu fusion ảnh/bảng và báo nhầm Critic;\nđánh giá lại trên tập độc lập. |
+| D2 · Tác tử / Team | Vòng hành động có giới hạn; task phụ thuộc;\nkết quả thành viên riêng và tổng hợp có nguồn. | Đối sánh Team sản phẩm trên nhiều nhiệm vụ;\ncùng model, nguồn và ngân sách với đối chứng. |
+| D3 · Quyết định học | Hồ sơ từ bài làm; policy có lý do,\nràng buộc và xử lý thiếu dữ kiện. | Hiệu chỉnh độ tin cậy và đánh giá người học thực;\nđo learning gain, không suy từ AUC hay policy pass. |
+endlegend
+@enduml

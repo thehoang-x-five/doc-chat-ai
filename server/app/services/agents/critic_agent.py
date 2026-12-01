@@ -41,7 +41,7 @@ logger = logging.getLogger(__name__)
 
 
 class CriticVerificationAgent:
-    version = "critic-verification:v14"
+    version = "critic-verification:v17"
 
     def __init__(self, budget: BudgetTracker):
         self.budget = budget
@@ -142,6 +142,8 @@ class CriticVerificationAgent:
     def _evidence_text(evidence: list[Evidence]) -> str:
         parts = []
         for index, item in enumerate(evidence, start=1):
+            if not item.excerpt.strip():
+                continue
             locator = item.locator.model_dump(exclude_none=True)
             parts.append(
                 f"[Evidence {index}] id={item.id} title={item.title!r} "
@@ -337,13 +339,29 @@ class CriticVerificationAgent:
             # Parenthetical calculations share a sentence-final citation.
             # Splitting their comma clauses loses the amount's citation and
             # can publish only an orphaned tax fragment in a partial answer.
-            claim_parts = re.split(split_pattern, line, flags=re.IGNORECASE)
+            claim_parts, start = [], 0
+            for boundary in re.finditer(split_pattern, line, flags=re.IGNORECASE):
+                prefix = line[:boundary.start()]
+                if prefix.count("(") > prefix.count(")"):
+                    continue
+                claim_parts.append(line[start:boundary.start()])
+                start = boundary.end()
+            claim_parts.append(line[start:])
             # "Fact. [1] Next fact." cites the preceding sentence only.
             # Use prose-marker parsing so code and Markdown links cannot grant evidence.
             from app.services.agentic.citation_markers import leading_citation_end
             joined_parts = []
             for part in claim_parts:
                 end = leading_citation_end(part) if joined_parts else 0
+                # A source-local locator belongs to the preceding assertion,
+                # but is not an authorized numeric Evidence citation.
+                locator = re.match(
+                    r"^\s*\(Passage\s+\d+(?::\d+)?\)(?=\s|$)",
+                    part[end:], flags=re.IGNORECASE,
+                ) if joined_parts else None
+                if locator:
+                    end += locator.end()
+                    end += leading_citation_end(part[end:])
                 if end:
                     joined_parts[-1] = joined_parts[-1].rstrip() + " " + part[:end].strip()
                     part = part[end:]
@@ -596,6 +614,20 @@ class CriticVerificationAgent:
             ],
             ensure_ascii=False,
         )
+        actor_review = getattr(context, "agent_snapshot", None) is not None
+        claim_shape = ('{"claim_id":"exact-id-from-catalog","status":"supported|contradicted|insufficient|unverifiable",'
+            '"confidence":0.0,"evidence_indices":[1],"reason_summary":"brief reason",'
+            '"source_quote":"exact span for explicit absence only"}') if actor_review else (
+            '{"claim_id":"exact-id-from-catalog","claim":"...","claim_type":"factual|recommendation|limitation|procedural",'
+            '"status":"supported|contradicted|insufficient|unverifiable","confidence":0.0,"evidence_indices":[1],'
+            '"reason_summary":"...","source_quote":"exact source span for explicit absence, otherwise empty"}')
+        compact_instruction = (
+            "Actor review: the server binds claim text and type to the required catalog. Omit duplicate claim/claim_type "
+            "fields in your response. Return every claim ID with its individual status and evidence links; never merge "
+            "or skip claims. Keep summary to one short sentence and each reason under 12 words. "
+            "For accept, revised_answer must be null. Do not restate the draft or evidence; use a short source_quote "
+            "only for an explicit source-absence claim. A revision, when necessary, must be concise.\n"
+        ) if actor_review else ""
         prompt = f"""Question:
 {question}
 
@@ -611,14 +643,22 @@ Evidence:
 Learning decision (verify its rationale, evidence use and approval policy when present):
 {decision_text}
 
-Return this JSON shape:
+Verify every condition, entity relationship and alternative in each factual claim, including choices joined
+by a slash or "or". A source about one operation or entity does not support a different operation or
+relationship. Check preconditions and expected outcomes separately; do not infer an allowed outcome
+from a general test-plan mention. Mark insufficient or contradicted when any substantive part lacks
+support. A source that merely names a test is not proof of its expected result. If a concise correction
+is possible from visible evidence, return revise with a corrected answer; it will be independently
+reviewed, not published on your authority. Never fabricate a missing outcome.
+
+{compact_instruction}Return this JSON shape:
 {{
   "action": "accept|retrieve_more|revise|refuse",
   "confidence": 0.0,
   "summary": "...",
   "revised_answer": null,
   "follow_up_queries": [],
-  "claims": [{{"claim_id": "exact-id-from-catalog", "claim": "...", "claim_type": "factual|recommendation|limitation|procedural", "status": "supported|contradicted|insufficient|unverifiable", "confidence": 0.0, "evidence_indices": [1], "reason_summary": "...", "source_quote": "exact source span for explicit absence, otherwise empty"}}]
+  "claims": [{claim_shape}]
 }}"""
         visual_parts = list(visual_parts or [])
         visual_count = sum(

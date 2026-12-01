@@ -1,0 +1,49 @@
+{
+  "schema": "product-comparison-task-candidates:v1",
+  "selection_date": "2026-11-30",
+  "scope": "Six newly worded tasks over previously exposed synthetic development documents; not a new public benchmark or unseen source holdout",
+  "source_scope": "The same eight READY_ENRICHED documents in workspace 08aa4504-b4e0-467a-929b-3984960a3098 for every method",
+  "configurations": ["production_rag", "production_independent_agent", "production_team"],
+  "order_rule": "Rotate the three method orders by task index; execute each pair once in a fresh room",
+  "generation_calls": 0,
+  "scoring_labels_in_producer_context": false,
+  "pilot_ids": ["PV30-03", "PV30-04"],
+  "tasks": [
+    {
+      "id": "PV30-01",
+      "kind": "reservation ordering and consistency",
+      "prompt": "Dua tren bo thiet ke hien hanh, hay lap bang ket luan va can cu cho ba tinh huong: (A) mot Book van con Copy available nhung Reader muon dat cho; (B) hai Reservation cung created_at nhung khac reservation_id; (C) mot Reader da co Reservation active tren Book va gui them mot yeu cau cho cung Book. Neu tai lieu chi mo ta thiet ke, dung noi ung dung da vuot kiem thu. Dan nguon cho tung ket luan.",
+      "required_source_titles": ["01_project_policy.md", "02_requirements.docx"]
+    },
+    {
+      "id": "PV30-02",
+      "kind": "cross-source permission reasoning",
+      "prompt": "Kiem tra de xuat cap quyen sau theo ma tran quyen va dac ta hien hanh: LibraryAdmin tu xac nhan muon/tra; Librarian gan vai tro; Reader doc phieu muon cua nguoi khac. Lap bang ba dong gom de xuat, cho phep hay khong, vai tro/hanh dong dung thay the neu tai lieu co quy dinh, va nguon. Phan biet vai tro thu vien duoc thiet ke voi quyen tai khoan TheDocAI; khong tu suy ra quyen ngoai ma tran.",
+      "required_source_titles": ["03_permissions.csv", "02_requirements.docx"]
+    },
+    {
+      "id": "PV30-03",
+      "kind": "multi-source transaction and acceptance analysis",
+      "prompt": "Hay tong hop mot goi phan tich tinh nhat quan giao dich muon sach tu chinh sach, dac ta va bien ban ra soat: (1) dieu kien truoc khi lap Loan va cac thay doi can cung giao dich; (2) ket qua mong doi khi hai yeu cau dong thoi muon cung mot Copy; (3) ba ca kiem thu bien can uu tien. Chi ro dau la quy tac da chot, dau la de xuat can trien khai/kiem thu; khong khang dinh ung dung thu vien da co khoa hang hay da PASS. Moi phan can nguon.",
+      "required_source_titles": ["01_project_policy.md", "02_requirements.docx", "05_design_review.pdf"]
+    },
+    {
+      "id": "PV30-04",
+      "kind": "native image plus text permissions",
+      "prompt": "Doc anh 08_librarian_mockup.png va doi chieu voi ma tran quyen: (1) dong sach Practical SQL co ma Copy va trang thai gi, nut xac nhan muon dang the nao; (2) anh la man hinh cua vai tro nao va co chung minh Reader duoc xac nhan muon khong; (3) anh co chung minh tinh nang thu vien da trien khai va chay that khong. Dan nguon anh cho quan sat truc tiep va nguon van ban/bang cho phan quyen, phan biet du lieu minh hoa voi du lieu nguoi dung that.",
+      "required_source_titles": ["08_librarian_mockup.png", "03_permissions.csv", "05_design_review.pdf"]
+    },
+    {
+      "id": "PV30-05",
+      "kind": "version conflict and calibrated missing evidence",
+      "prompt": "Mot tai lieu nhap neu 5 phieu/21 ngay. Hay doi chieu ban nhap voi chinh sach va bien ban hien hanh, noi ro phien ban nao duoc dung va ly do. Sau do tach rieng cac thong so da du can cu voi thong so chua duoc quyet dinh: gioi han muon, han muon, tien phat moi ngay, tien te, so gio giu cho va SLA p95. Khong coi gia tri chua quyet dinh la 0 va khong bo qua phan da tra loi duoc. Dan nguon.",
+      "required_source_titles": ["06_superseded_draft.txt", "01_project_policy.md", "05_design_review.pdf"]
+    },
+    {
+      "id": "PV30-06",
+      "kind": "schema and diagram grounded design review",
+      "prompt": "Doi chieu bang du lieu, ERD va bien ban de ra soat de xuat them copy_id vao Reservation va dung Book thay Copy trong Loan. Ve lai bang quan he dung cho Book-Copy, Loan va Reservation, neu ly do phan biet dau sach voi ban vat ly. Chi ra tinh nhat quan nao con can giao dich/rang buoc va kiem thu; khong bien so do thiet ke thanh bang chung he thong da trien khai. Moi ket luan can nguon dung.",
+      "required_source_titles": ["04_data_dictionary.xlsx", "07_erd.png", "05_design_review.pdf"]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+@startdot 08_learner
+digraph G {
+graph [bgcolor="#15191E", rankdir=TB, splines=ortho, nodesep=0.34, ranksep=0.52, pad=0.1, outputorder=edgesfirst];
+node [shape=box, style=filled, fillcolor="#222A31", color="#697E8E", fontcolor="#F2F5F7", fontname="Arial", fontsize=21, margin="0.16,0.13", penwidth=1.2];
+edge [color="#57D6E9", fontcolor="#B3BEC7", fontname="Arial", fontsize=17, arrowsize=0.8, penwidth=1.4];
+A [label=<<B>Bài làm được server chấm</B><BR/>Concept / score / nguồn / thời gian>];
+B [label=<<B>Hồ sơ người học</B><BR/>Beta smoothing + số quan sát<BR/>Mastery / confidence / goal>];
+C [label=<<B>Dữ liệu đúng chủ đề, đủ tin cậy?</B><BR/>Profile + concept confidence ≥ 0,40<BR/>Concept có ≥ 2 quan sát và provenance>];
+D [label=<<B>Chưa đủ: chẩn đoán ngắn</B><BR/>Không tự suy năng lực>];
+E [label=<<B>Đủ: xếp hoạt động học</B><BR/>Gap / uncertainty / due-review<BR/>Giữ chủ đề và giới hạn phút>];
+F [label=<<B>Đề xuất + lý do + bằng chứng</B><BR/>Kiểm chứng; duyệt nếu hành động yêu cầu>];
+G [label=<<B>Làm bài → chấm → quan sát mới</B><BR/>Cập nhật hồ sơ cho quyết định tiếp theo>];
+A -> B -> C; C -> D; C -> E; {rank=same; D; E;} D -> F; E -> F; F -> G;
+}
+@enddot

@@ -1,0 +1,19 @@
+@startuml 09_contributions
+skinparam backgroundColor #15191E
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 22
+skinparam defaultFontColor #F2F5F7
+skinparam legendBackgroundColor #15191E
+skinparam legendBorderColor #45515D
+skinparam legendFontColor #F2F5F7
+skinparam legendFontSize 22
+skinparam padding 10
+skinparam roundcorner 0
+legend
+|= Bài toán / mục tiêu |= Cơ chế nhóm hiện thực |= Đầu ra kiểm tra được |
+| D1 · Phân tích có căn cứ | Hợp nhất bằng chứng đa phương thức có ID, phiên bản, vị trí;\nkiểm nhận định và citation trước công bố. | Kết luận nối về đúng phần nguồn;\nphân biệt phần xác nhận và phần còn thiếu. |
+| D2 · Tự chủ có kiểm soát | Agent chọn hành động; Team có task phụ thuộc, claim độc quyền,\nngân sách chung và kết quả riêng trước tổng hợp. | Biết ai làm gì, phần nào hoàn tất;\nquyền và giới hạn do backend thực thi. |
+| D3 · Quyết định học có căn cứ | Hồ sơ từ bài làm; xét độ tin cậy, chủ đề, phút;\nchẩn đoán khi thiếu dữ liệu; cập nhật từ quan sát mới. | Hoạt động học có lý do và ràng buộc;\nkhông suy thành thạo chỉ từ lời tự nhận. |
+endlegend
+@enduml

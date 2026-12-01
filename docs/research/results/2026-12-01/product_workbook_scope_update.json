@@ -1,0 +1,15 @@
+{
+  "schema": "product-workbook-scope-note:v1",
+  "client_date": "2026-12-01",
+  "before": "f36489da4acadbe17eb7d9c234dd98f9a04b8a4db3f38f4021de9355bfea2ae5",
+  "after": "dcea926fdfcca2c6356e563310af36de9ca957540111e44e69f68e50bf84aa98",
+  "edited_cells": [
+    "G7",
+    "H7"
+  ],
+  "other_values_unchanged_verified": true,
+  "numeric_scores_changed": false,
+  "sheets": 6,
+  "experiment_rows": 8,
+  "quality_scores_from_partial_pilot_added": false
+}

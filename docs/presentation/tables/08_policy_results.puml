@@ -1,0 +1,20 @@
+@startuml 08_policy_results
+skinparam backgroundColor #15191E
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 22
+skinparam defaultFontColor #F2F5F7
+skinparam legendBackgroundColor #15191E
+skinparam legendBorderColor #45515D
+skinparam legendFontColor #F2F5F7
+skinparam legendFontSize 22
+skinparam padding 10
+skinparam roundcorner 0
+legend
+|= Phương pháp |= Đạt ràng buộc |
+| Policy sản phẩm | 32/32 |
+| LLM-only | 25/32 |
+| Weakest-only | 4/32 |
+| Due-first | 4/32 |
+endlegend
+@enduml

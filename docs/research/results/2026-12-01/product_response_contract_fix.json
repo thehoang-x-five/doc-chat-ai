@@ -1,0 +1,28 @@
+{
+  "schema": "current-response-contract-fix:v1",
+  "client_date": "2026-12-01",
+  "recorded_at_utc": "2026-12-01T01:56:08.145761+00:00",
+  "files": [
+    {
+      "path": "server/app/services/agentic/actor_execution.py",
+      "sha256_before": "4e2894f56538a57d32dc321befe90e9b2df4e5c2d030fa501873af891006c504",
+      "sha256_after": "e347d4d743df1c4ad67116c3a9d1b30ee775c3091f90b2dabbc16f048a5089df"
+    }
+  ],
+  "changes": [
+    "Keep current JSON/size contract after tool history and public peer context",
+    "Express a conservative character target inside the existing output token allowance",
+    "Constrain prompt FinishAction content without relaxing the execution parser",
+    "Do not duplicate an empty public-work projection"
+  ],
+  "unchanged": [
+    "one existing action repair",
+    "strict typed parser",
+    "all source and publication checks",
+    "model, root limits and per-call token cap"
+  ],
+  "offline_tests_passed": 83,
+  "provider_calls": 0,
+  "runtime_restart": "backend_and_celery_worker_agentic_restarted_after_deployment",
+  "live_confirmation": "product_contract_confirmation_results.json"
+}

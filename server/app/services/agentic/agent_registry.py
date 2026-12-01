@@ -69,7 +69,7 @@ def build_product_agent_registry() -> AgentCapabilityRegistry:
     ))
     registry.register(AgentCapability(
         name="MultimodalEvidenceAgent",
-        version="multimodal-evidence:v3",
+        version="multimodal-evidence:v4",
         supported_tasks=frozenset({"retrieve", "retrieve_visual", "retrieve_more"}),
         allowed_tools=frozenset({
             "search_semantic_evidence:v2",

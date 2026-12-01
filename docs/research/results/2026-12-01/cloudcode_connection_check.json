@@ -1,0 +1,122 @@
+{
+  "schema": "cloudcode-connection-check:v1",
+  "recorded_at_utc": "2026-12-01T02:33:18.008196+00:00",
+  "model": "claude-opus-4-6-thinking",
+  "quota_snapshot_at_utc": "2026-12-01T02:25:25.425669+00:00",
+  "quota_snapshot": {
+    "accounts_total": 8,
+    "authorized_scopes": [
+      {
+        "principal_hash": "d3413f49fb9c",
+        "visible": 8,
+        "opus_eligible_by_metadata": 5
+      }
+    ],
+    "quota_blocked_accounts": 3,
+    "basis": "Saved metadata and observed cooldowns, not a fresh generation test"
+  },
+  "root_cause": "Nginx forwarded $host without the public port; OAuth used request.base_url",
+  "fix": "Forward $http_host for /api/ so the public browser host:port reaches FastAPI",
+  "before": {
+    "schema": "cloudcode-oauth-proxy-check:v1",
+    "checks": [
+      {
+        "request_host": "127.0.0.1:5173",
+        "redirect_host": "127.0.0.1",
+        "redirect_port": null,
+        "redirect_path": "/api/v1/cloudcode/oauth/browser-callback",
+        "port_preserved": false,
+        "auth_url_matches_session": true,
+        "callback_and_status_round_trip": "passed"
+      },
+      {
+        "request_host": "localhost:5173",
+        "redirect_host": "127.0.0.1",
+        "redirect_port": null,
+        "redirect_path": "/api/v1/cloudcode/oauth/browser-callback",
+        "port_preserved": false,
+        "auth_url_matches_session": true,
+        "callback_and_status_round_trip": "passed"
+      }
+    ],
+    "local_http_requests": 6,
+    "provider_calls": 0,
+    "google_consent_completed": false,
+    "sessions_revoked_in_finally": true
+  },
+  "after": {
+    "schema": "cloudcode-oauth-proxy-check:v1",
+    "checks": [
+      {
+        "request_host": "127.0.0.1:5173",
+        "redirect_host": "127.0.0.1",
+        "redirect_port": 5173,
+        "redirect_path": "/api/v1/cloudcode/oauth/browser-callback",
+        "port_preserved": true,
+        "auth_url_matches_session": true,
+        "callback_and_status_round_trip": "passed"
+      },
+      {
+        "request_host": "localhost:5173",
+        "redirect_host": "127.0.0.1",
+        "redirect_port": 5173,
+        "redirect_path": "/api/v1/cloudcode/oauth/browser-callback",
+        "port_preserved": true,
+        "auth_url_matches_session": true,
+        "callback_and_status_round_trip": "passed"
+      }
+    ],
+    "local_http_requests": 6,
+    "provider_calls": 0,
+    "google_consent_completed": false,
+    "sessions_revoked_in_finally": true
+  },
+  "verification": {
+    "nginx_config_test": "passed",
+    "frontend_image_build": "passed",
+    "healthy_services": {
+      "backend": "healthy",
+      "celery-worker-agentic": "healthy",
+      "celery-worker-enrichment": "healthy",
+      "celery-worker-index": "healthy",
+      "celery-worker-memori": "healthy",
+      "celery-worker-ocr": "healthy",
+      "celery-worker-study": "healthy",
+      "frontend": "healthy",
+      "minio": "healthy",
+      "neo4j": "healthy",
+      "postgres": "healthy",
+      "redis": "healthy",
+      "redis-broker": "healthy"
+    },
+    "http_checks": {
+      "http://127.0.0.1:5173/healthz": 200,
+      "http://127.0.0.1:8000/api/health": 200,
+      "http://127.0.0.1:5173/api/v1/cloudcode/oauth/browser-callback?session_id=nonexistent-connection-check": 200
+    },
+    "google_consent_completed": false,
+    "full_account_onboarding": "Requires the user to complete Google consent in a new popup",
+    "typescript_lint_typecheck": "Not run; no TypeScript or UI source changed"
+  },
+  "files": [
+    {
+      "path": "fe/nginx.conf",
+      "sha256": "69d2e7649405306f38264105a0898202fcdd2932e0674c296d2f0c1876fe6de3"
+    },
+    {
+      "path": "docs/INSTALLATION.md",
+      "sha256_before": "e5b5c4b7adfc2ddfb56080e8bec8fb088b71c76c173250d86a6c2f66163caa7b",
+      "sha256_after": "2e9094f1506244a480436b95fc2daefe16b6807af92057a37ba1ba87656abae2"
+    },
+    {
+      "path": "docs/research/PRODUCT_EVALUATION_TASKS_2026_12_01.md",
+      "sha256_before": "cb4cc622d558b639c65f3b385175ad8fbdb3ede04f0d44ad13fa4fa6e1bc3992",
+      "sha256_after": "26e94c5b85af6be509d6ea206004b0151579a27fa902eb831ca0517b5720af9d"
+    }
+  ],
+  "changes_to_credentials_grants_or_models": false,
+  "generation_calls": 0,
+  "campaign_generation_calls_unchanged": 87,
+  "experiment_restarted": false,
+  "reference": "https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_set_header"
+}

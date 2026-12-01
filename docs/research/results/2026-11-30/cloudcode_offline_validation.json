@@ -1,0 +1,17 @@
+{
+  "candidate_sha256": "2b95f4c392416c664e78b25062b93530b091875197f213b94e1fef9706e9574e",
+  "checks": [
+    {
+      "suite": "test_alignment.py",
+      "passed": 43,
+      "script_sha256": "1a5fa9df25532f4a3be64d189511dbf29854239d095171d1e1a02889d0d0d42f"
+    },
+    {
+      "suite": "cloudcode_error_boundary_v1_test.py",
+      "passed": 8,
+      "script_sha256": "21bc42791cdb66cfd1bee72472eab3eb629dbdf53b5acdc059fd0b5831309d1b"
+    }
+  ],
+  "total_passed": 51,
+  "real_AI_calls": 0
+}

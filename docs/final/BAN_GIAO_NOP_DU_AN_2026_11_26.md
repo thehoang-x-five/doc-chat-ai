@@ -9,7 +9,7 @@ Tài liệu này chỉ đường tới bản nộp, demo và kết quả thực 
 
 | Mục đích | Tệp chuẩn |
 |---|---|
-| Học dự án, kiến trúc, API, trace và 60 câu hỏi bảo vệ | [Hướng dẫn chuyên sâu Word](HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI_CHUYEN_SAU_2026_11_26.docx), [PDF](HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI_CHUYEN_SAU_2026_11_26.pdf), [nguồn biên soạn](HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md) |
+| Học dự án, kiến trúc, API, dữ liệu và từng flow | [Hướng dẫn học hợp nhất](THEDOCAI_HUONG_DAN_HOC_TOAN_BO_DU_AN.html) |
 | Nộp báo cáo cuối kỳ | [Báo cáo Word](../reports/final/BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx), [PDF](../reports/final/BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.pdf) |
 | Bảng kiểm thử và thực nghiệm | [Excel](BANG_KIEM_THU_VA_THUC_NGHIEM_THEDOCAI.xlsx), [evidence](evidence/manifest.json) |
 | Kịch bản demo và nguồn đa định dạng | [Demo Library Mini](../demo/README.md) |
@@ -17,19 +17,11 @@ Tài liệu này chỉ đường tới bản nộp, demo và kết quả thực 
 | Kiến trúc chuẩn | [Bốn surfaces](../uml/surfaces/README.md), [workflow](../uml/07_agent_full_flow.puml) |
 | Chi tiết nghiệm thu và lịch sử | [File test canonical](../reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md) |
 
-Hướng dẫn học chuyên sâu có 222 trang, 23 chương; chương 19–23 giải thích sâu Chat,
-actor loop, trưởng nhóm/task/scheduler, Sổ tay/Study/learner và các luồng nền.
-Có trace xuyên suốt, ví dụ JSON, công thức minh họa, thuật ngữ, 60 câu hỏi,
-phụ lục 328 operation/110 request payload schema từ OpenAPI và đối chiếu 14 PUML
-canonical với đầy đủ 189 note, 13 legend và 314 nhánh/điều kiện.
-File `.uml-index.json` cạnh nguồn hướng dẫn giữ statement/số dòng/SHA256 để tra lại;
-kiểm kê tài liệu không thay nghiệm thu runtime. Bản Word/PDF có hậu tố `CHUYEN_SAU`
-là bản mới; bản không hậu tố vẫn giữ, không dùng thay bản chuyên sâu.
-Việc dọn source không thay đổi chức năng sản phẩm hoặc dữ liệu demo.
-Kiểm tra bộ biên soạn đạt 11/11; PDF có 619 bookmark, không có trang trắng,
-ký tự thay thế hoặc từ nằm ngoài khổ trang theo kiểm tra tự động. Đã xem ảnh
-các trang đại diện của chương mới, timeline nhóm, bảng schema và phụ lục PUML.
-Đây là kiểm tra tài liệu, không phải lượt chạy lại acceptance hay model live.
+Hướng dẫn học được hợp nhất thành một file HTML tự chứa, có giải thích
+từng input, API, module, điều kiện xử lý, bản ghi và đầu ra; kèm toàn bộ
+sơ đồ, PUML, API/payload, ERD và use case. Các bản học cũ không còn là
+đầu vào cần mở riêng. Kiểm tra tài liệu không thay nghiệm thu runtime.
+
 Báo cáo cuối kỳ được nâng cấp từ toàn bộ bản Word giữa kỳ V6 (305 trang),
 không dùng bản rút gọn 67 trang làm nội dung nộp. Bản mới có 375 trang, bảy chương,
 70 ca sử dụng (giữ 54 đặc tả gốc, thêm 16 ca hiện hành), 241 bảng;

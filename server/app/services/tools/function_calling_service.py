@@ -135,9 +135,18 @@ class FunctionCallingService:
                 return []
             tool, args = "get_document_info", {"title": name}
         elif re.search(r"\b(doc|mo|read|open|chunks?)\b", text):
+            read_command = re.match(
+                r"^(?:(?:hay|vui long|please|giup toi|cho toi)\s+)*"
+                r"(?:doc|mo|read|open|show\s+chunks?)\b", text,
+            )
+            # Mentioning reading inside an analysis/delegation request is not a file-open command.
+            if not read_command:
+                return []
             if not name:
                 match = re.search(r"\b(?:tài liệu|tai lieu|học liệu|hoc lieu|files?|documents?)\b\s+(.+)", question, re.I)
                 name = match.group(1).strip(" ?.") if match else ""
+                if len(name) > 120 or len(name.split()) > 12 or re.search(r"[,;:\n]", name):
+                    return []
             if not name:
                 return []
             tool, args = "get_document_chunks", {"title": name, "limit": 8}

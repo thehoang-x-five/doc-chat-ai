@@ -1,2 +1,2 @@
-<?xml version='1.0' encoding='utf-8'?>
-<report-checks version="submission-polish-v6" at_utc="2026-11-27T19:09:52.550433+00:00"><check name="pages" value="364" status="passed" /><check name="tables" value="244" status="passed" /><check name="inline_shapes" value="105" status="passed" /><check name="numbered_figures" value="99" status="passed" /><check name="embedded_images_unchanged" value="True" status="passed" /><check name="benchmark_scores_unchanged" value="True" status="passed" /><check name="outside_words" value="0" status="passed" /><check name="blank_pages" value="0" status="passed" /><check name="new_inference_calls" value="0" status="passed" /></report-checks>
+<?xml version="1.0" encoding="utf-8"?>
+<report-checks passed="18" failed="0" chapters="7" appendices="0" tables="53" images="54" references="21" />

@@ -1,0 +1,122 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "methods": [
+    {
+      "method": "rag",
+      "attempted": 2,
+      "published": 2,
+      "tasks_created": 0,
+      "tasks_completed": 0,
+      "physical_sends": 9,
+      "http_outcomes": {
+        "200": 8,
+        "503": 1
+      },
+      "total_wall_ms": 128274
+    },
+    {
+      "method": "agent",
+      "attempted": 2,
+      "published": 0,
+      "tasks_created": 0,
+      "tasks_completed": 0,
+      "physical_sends": 2,
+      "http_outcomes": {
+        "503": 2
+      },
+      "total_wall_ms": 11538
+    },
+    {
+      "method": "team",
+      "attempted": 2,
+      "published": 0,
+      "tasks_created": 3,
+      "tasks_completed": 1,
+      "physical_sends": 10,
+      "http_outcomes": {
+        "200": 8,
+        "503": 2
+      },
+      "total_wall_ms": 95098
+    },
+    {
+      "method": "team_nopeer",
+      "attempted": 2,
+      "published": 0,
+      "tasks_created": 6,
+      "tasks_completed": 1,
+      "physical_sends": 11,
+      "http_outcomes": {
+        "200": 7,
+        "503": 4
+      },
+      "total_wall_ms": 68766
+    }
+  ],
+  "same_product_hashes": true,
+  "global_used": 251,
+  "calls": 32,
+  "all_pairs_attempted": true,
+  "independent_quality_rating_complete": false,
+  "case_receipts": [
+    {
+      "key": "CMP-01:rag",
+      "status": "published",
+      "wall_ms": 80515,
+      "calls": 4
+    },
+    {
+      "key": "CMP-02:agent",
+      "status": "execution_incomplete",
+      "wall_ms": 7988,
+      "calls": 1
+    },
+    {
+      "key": "CMP-01:team",
+      "status": "execution_incomplete",
+      "wall_ms": 89402,
+      "calls": 9
+    },
+    {
+      "key": "CMP-02:team_nopeer",
+      "status": "execution_incomplete",
+      "wall_ms": 35496,
+      "calls": 5
+    },
+    {
+      "key": "CMP-02:rag",
+      "status": "published",
+      "wall_ms": 47759,
+      "calls": 5
+    },
+    {
+      "key": "CMP-01:agent",
+      "status": "execution_incomplete",
+      "wall_ms": 3550,
+      "calls": 1
+    },
+    {
+      "key": "CMP-02:team",
+      "status": "execution_incomplete",
+      "wall_ms": 5696,
+      "calls": 1
+    },
+    {
+      "key": "CMP-01:team_nopeer",
+      "status": "execution_incomplete",
+      "wall_ms": 33270,
+      "calls": 6
+    }
+  ],
+  "post_run_source_audit": {
+    "path": "product_lite_source_audit.json",
+    "scores_by_case": {
+      "CMP-01:rag": 25,
+      "CMP-02:rag": 0
+    },
+    "descriptive_mean_percent": 12.5,
+    "all_requirements_met": false,
+    "reviewer": "AI-assisted source audit by the coding assistant; not blind and not independent expert review",
+    "independent_blind_review": false
+  }
+}

@@ -1,0 +1,18 @@
+@startdot 06_team
+digraph G {
+graph [bgcolor="#15191E", rankdir=TB, splines=ortho, nodesep=0.34, ranksep=0.52, pad=0.1, outputorder=edgesfirst];
+node [shape=box, style=filled, fillcolor="#222A31", color="#697E8E", fontcolor="#F2F5F7", fontname="Arial", fontsize=21, margin="0.16,0.13", penwidth=1.2];
+edge [color="#57D6E9", fontcolor="#B3BEC7", fontname="Arial", fontsize=17, arrowsize=0.8, penwidth=1.4];
+A [label=<<B>1. Lead chia task</B><BR/>Mục tiêu / đầu ra<BR/>Thành viên / phụ thuộc>];
+B [label=<<B>2. Kiểm và lưu</B><BR/>DAG không chu trình<BR/>Task board có trạng thái>];
+C [label=<<B>3. Lập lịch task ready</B><BR/>Đủ deps + actor rảnh<BR/>Đủ phần ngân sách>];
+D [label=<<B>4a. Thành viên A</B><BR/>Actor loop riêng<BR/>Review → lưu → trả riêng>];
+E [label=<<B>4b. Thành viên B</B><BR/>Actor loop riêng<BR/>Review → lưu → trả riêng>];
+F [label=<<B>4c. Thành viên C</B><BR/>Actor loop riêng<BR/>Review → lưu → trả riêng>];
+G [label=<<B>5. Nhận kết quả đến trước</B><BR/>Mở task phụ thuộc từ kết quả đã lưu<BR/>Không đợi cả nhóm mới trả thành viên>];
+H [label=<<B>6. Lead tổng hợp → kiểm → công bố</B><BR/>Chỉ kết quả thực nhận và nguồn hợp lệ>];
+{rank=same; A; B; C;}
+{rank=same; D; E; F;}
+A -> B -> C; C -> D; C -> E; C -> F; D -> G; E -> G; F -> G; G -> H;
+}
+@enddot

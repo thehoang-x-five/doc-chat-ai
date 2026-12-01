@@ -1,509 +1,396 @@
 {
-  "schema": "thedocai-defense-presentation:v2",
-  "created_at_utc": "2026-11-28T06:43:56.935213+00:00",
-  "title": "Phát triển hệ thống AI đa tác tử tự chủ hỗ trợ phân tích học liệu đa phương thức và ra quyết định học tập cá nhân",
-  "language": "vi-VN",
-  "slide_count": 30,
-  "main_slides": 26,
-  "appendix_slides": 4,
-  "editable_architecture_shapes": true,
-  "speaker_notes_all_slides": true,
-  "logo_every_slide": true,
-  "logo_report_blob_sha256": "e8db0340a55802441be3a8dfe9ceadeeac0f3b82ecf6b0368d1e7ffa84522385",
+  "schema": "thesis-defense-problem-method-evidence:v2",
+  "slide_count": 13,
   "slides": [
     {
-      "slide": 1,
-      "title": "Mở đầu",
-      "seconds": 35,
-      "appendix": false,
-      "notes": "Kính thưa Thầy, nhóm chúng em trình bày hệ thống TheDocAI. Mục tiêu là giúp người học phân tích học liệu có nguồn, thực hiện yêu cầu nhiều bước bằng các tác tử và lựa chọn bước học tiếp theo. Em sẽ đi từ bài toán đến kiến trúc, sau đó trình bày thực nghiệm và demo sản phẩm.",
-      "sources": [
-        "docs\\reports\\final\\BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx",
-        "docs\\final\\HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md"
-      ],
-      "points": "Ba trục: đa phương thức; đa tác tử; quyết định học cá nhân.",
-      "transition": "Trước hết, hệ thống giải quyết nhu cầu nào?"
+      "number": 1,
+      "title": "TheDocAI",
+      "subtitle": "Hệ thống AI hỗ trợ phân tích học liệu và quyết định học tập",
+      "section": "ĐỀ TÀI",
+      "notes": "Kính thưa Thầy, nhóm em trình bày đề tài Phát triển hệ thống AI đa tác tử tự chủ hỗ trợ phân tích học liệu đa phương thức và ra quyết định học tập cá nhân. Sản phẩm kết nối ba việc: tìm và phân tích nguồn, thực hiện nhiệm vụ bằng tác tử, và chọn hoạt động học dựa trên dữ liệu bài làm. Đây là đề tài phát triển và đánh giá hệ thống, không phải huấn luyện một mô hình ngôn ngữ nền mới. Trước hết, nhóm xin làm rõ tình huống mà hệ thống cần giải quyết."
     },
     {
-      "slide": 2,
-      "title": "Bài toán và khác biệt với chat",
-      "seconds": 35,
-      "appendix": false,
-      "notes": "So với một luồng chat cơ bản, hệ thống bổ sung chuỗi xử lý có thể truy vết: tìm đúng học liệu, giao nhiệm vụ cho đúng vai trò và giải thích căn cứ của đề xuất học. Điểm khác biệt là cách tổ chức toàn hệ thống, không chỉ thêm một lời nhắc đóng vai cho mô hình.",
-      "sources": [
-        "docs\\final\\HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md"
-      ],
-      "points": "Học liệu có nguồn; công việc nhiều bước; hành động học tiếp.",
-      "transition": "Từ nhu cầu đó, nhóm xác định ba trục cốt lõi."
+      "number": 2,
+      "title": "Bài toán: có học liệu chưa đủ để biết và học đúng",
+      "subtitle": "Đối tượng: sinh viên tự học và nhóm học tập có học liệu, nhiệm vụ và dữ liệu bài làm.",
+      "section": "01 · BÀI TOÁN",
+      "notes": "Ví dụ một sinh viên học Machine Learning có PDF lý thuyết, bảng kết quả và hình đường học. Bạn muốn đối chiếu kết quả với lý thuyết và chỉ có hai mươi phút để ôn phần cần thiết. Yêu cầu này có ba phần khác nhau: tìm đúng căn cứ giữa nhiều dạng nguồn, thực hiện các bước phân tích và lựa chọn hoạt động học phù hợp. Một câu trả lời trôi chảy chưa cho biết kết luận dựa trên đâu, phần việc nào đã làm và đề xuất học căn cứ vào quan sát nào. Vì thế đầu vào của TheDocAI là học liệu, yêu cầu và dữ liệu học tập; đầu ra cần có là phân tích có nguồn, kết quả nhiệm vụ và đề xuất học khi phù hợp. Ba yêu cầu này dẫn tới ba nhóm đóng góp tiếp theo."
     },
     {
-      "slide": 3,
-      "title": "Mục tiêu và giới hạn tự chủ",
-      "seconds": 35,
-      "appendix": false,
-      "notes": "Tự chủ ở đây là tự lựa chọn hành động trong nguồn, quyền và ngân sách cho phép. Người học hỏi, hệ thống phân tích và hỗ trợ thực hành; kết quả làm bài trở lại hồ sơ để điều chỉnh gợi ý học. Sổ tay và xuất tệp là chức năng hỗ trợ cho vòng này.",
-      "sources": [
-        "docs/PROJECT_OVERVIEW.md",
-        "docs\\final\\HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md"
-      ],
-      "points": "Hiểu nhiều phương thức; tự chọn công cụ; quyết định có căn cứ.",
-      "transition": "Em trình bày các lớp của hệ thống."
+      "number": 3,
+      "title": "Mục tiêu và ba đóng góp của hệ thống",
+      "subtitle": "Từ công nghệ kế thừa đến các cơ chế nhóm thiết kế, hiện thực và kiểm tra trong sản phẩm.",
+      "section": "02 · MỤC TIÊU VÀ ĐÓNG GÓP",
+      "notes": "Nhóm tổ chức đóng góp theo ba mục tiêu. D1 là làm cho phân tích kiểm lại được: không chỉ truy hồi nội dung mà giữ vị trí, phiên bản và nối bằng chứng với nhận định cuối cùng. D2 là làm cho quá trình tự chủ kiểm soát được: một Agent tự chọn hành động, còn Team có phân công, phụ thuộc, kết quả riêng và ngân sách chung. D3 là làm cho khuyến nghị học có căn cứ: dùng bài làm được chấm và độ tin cậy, đồng thời giữ chủ đề và thời gian của người học. OCR, embedding, RAG, DAG và Beta là các phương pháp được kế thừa, không phải thuật toán mới do nhóm phát minh. Phần nhóm xây dựng là cơ chế tích hợp và vận hành chúng trong một chu trình. Các trang sau giải thích cơ chế, còn phần thực nghiệm xác định chất lượng đã đo đến đâu."
     },
     {
-      "slide": 4,
-      "title": "Kiến trúc hệ thống",
-      "seconds": 45,
-      "appendix": false,
-      "notes": "Trình duyệt gửi yêu cầu đến FastAPI. Backend kiểm quyền rồi gọi dịch vụ hội thoại, truy hồi và model. PostgreSQL giữ dữ liệu chuẩn, MinIO giữ tệp, Redis phục vụ cache và hàng đợi; graph dùng khi được cấu hình. Celery xử lý công việc nền. Một worker container không tương đương một thành viên Agent.",
-      "sources": [
-        "docs/uml/01_system_architecture_full.puml",
-        "docs/uml/design/deployment.puml",
-        "docker-compose.yml"
-      ],
-      "points": "React nhận tương tác; FastAPI điều phối; dữ liệu và worker tách trách nhiệm.",
-      "transition": "Các lớp này liên kết qua những miền dữ liệu nào?"
+      "number": 4,
+      "title": "Kiến trúc tổng thể: một đầu vào, ba cách thực thi",
+      "subtitle": "D1 cung cấp bằng chứng · D2 xử lý yêu cầu · D3 tham gia khi cần quyết định học.",
+      "section": "03 · PHƯƠNG PHÁP — TỔNG THỂ",
+      "notes": "Kiến trúc gồm hai đường. Đường nạp học liệu chạy trước để tạo nguồn có thể tìm lại. Đường yêu cầu nhận câu hỏi, nguồn được chọn và lựa chọn tương tác rồi kiểm quyền. Nếu không chọn tác nhân, Chat dùng đường hỏi đáp phù hợp. Nếu chọn Agent, hệ thống chạy vòng hành động của tác nhân đó. Nếu chọn Team, lead phân công các vòng Agent độc lập. Ba nhánh này là lựa chọn thay thế, không phải ba công đoạn chạy nối tiếp. Chúng có thể dùng chung truy hồi nhưng không tự chia sẻ lịch sử riêng hay quyền công cụ. Hồ sơ người học chỉ được đọc khi yêu cầu cần cá nhân hóa; nó có thể tham gia ngay trong quá trình trả lời. Kết quả hợp lệ được lưu trước khi công bố. Sau đây nhóm mở phần dùng chung đầu tiên: nguồn và bằng chứng."
     },
     {
-      "slide": 5,
-      "title": "Đường đi của học liệu",
-      "seconds": 35,
-      "appendix": false,
-      "notes": "Học liệu được kiểm tra và lưu trước khi worker chuẩn hóa. Văn bản, bảng, ảnh và transcript giữ nguồn cùng vị trí. Sau đó mới tạo chỉ mục để truy hồi. OCR và ASR chủ yếu chạy khi đưa tài liệu vào, không đọc lại toàn bộ tài liệu ở mỗi câu hỏi.",
-      "sources": [
-        "docs/uml/04_knowledge_ingestion_full_flow.puml",
-        "docs/uml/design/sequence_ingestion.puml"
-      ],
-      "points": "Tiếp nhận; chuẩn hóa; định danh và lập chỉ mục.",
-      "transition": "Từ các chỉ mục này, hệ thống chọn bằng chứng ra sao?"
+      "number": 5,
+      "title": "D1 · Từ học liệu đa phương thức đến bằng chứng",
+      "subtitle": "Hai giai đoạn khác nhau: nạp và lập chỉ mục trước; truy hồi phần liên quan khi có yêu cầu.",
+      "section": "03 · PHƯƠNG PHÁP — BẰNG CHỨNG",
+      "notes": "Khi nạp học liệu, parser đọc cấu trúc, OCR nhận chữ từ ảnh và ASR chuyển lời nói theo loại nguồn được hỗ trợ. Hệ thống giữ chunk văn bản, bảng, ảnh và vị trí tương ứng. Đến lúc hỏi, truy hồi chỉ xét nguồn người dùng được phép sử dụng. Vector tìm gần nghĩa, tìm từ khóa hỗ trợ mã và thuật ngữ; kênh bảng, ảnh hoặc quan hệ chỉ tham gia khi câu hỏi cần. Kết quả được hợp nhất và loại trùng thành Evidence, tức đơn vị bằng chứng có nội dung, danh tính và vị trí. Model nhận đoạn hoặc bảng được chọn, không nhận vector như câu trả lời; pixel chỉ được nạp qua đường vision thích hợp. Với ví dụ Machine Learning, kết luận phải nối về đúng phần lý thuyết, ô kết quả hoặc hình liên quan. Điểm truy hồi cao chỉ biểu thị mức liên quan, chưa chứng minh nhận định đúng; phần kiểm chứng nằm ở nhánh xử lý tiếp theo."
     },
     {
-      "slide": 6,
-      "title": "Tìm kiếm hybrid và bằng chứng",
-      "seconds": 35,
-      "appendix": false,
-      "notes": "Câu hỏi ngữ nghĩa dùng vector và từ vựng; bảng, ảnh hoặc quan hệ có kênh phù hợp. Kết quả trở về Evidence có định danh, đoạn trích, vị trí và quyền. Hệ thống lấy phần liên quan trong top-k, không đưa mọi tài liệu vào mọi Agent. Citation nối câu trả lời với Evidence đó.",
-      "sources": [
-        "docs/uml/05_retrieval_rag_full_flow.puml",
-        "docs/uml/07_agent_full_flow.puml"
-      ],
-      "points": "Không chỉ vector; chọn kênh theo mục tiêu; chuẩn hóa Evidence.",
-      "transition": "Cùng hạ tầng nhưng các bề mặt tương tác khác nhau."
+      "number": 6,
+      "title": "D2 · Chat và Agent: khác nhau ở quyền chọn bước làm",
+      "subtitle": "Chat dùng luồng do hệ thống định nghĩa; Agent tự chọn hành động trong công cụ và giới hạn được cấp.",
+      "section": "03 · PHƯƠNG PHÁP — TÁC TỬ",
+      "notes": "Chat và Agent khác nhau ở cách điều khiển công việc. Trong Chat, router chọn Fast, RAG hoặc workflow nghiên cứu cố định. Với P3, Coordinator tạo kế hoạch, Evidence lấy nguồn, Learner tham gia khi cần, rồi Draft và Critic xử lý theo phụ thuộc. Đây không phải Team do người dùng tạo. Với Agent độc lập, mỗi vòng model chọn một hành động: dùng công cụ, đọc kỹ năng, hỏi lại, xin duyệt hoặc kết thúc. Backend kiểm quyền, đầu vào, phạm vi và ngân sách trước thực thi; kết quả công cụ trở lại ngữ cảnh để Agent quyết định tiếp. Vì vậy tính tự chủ là chọn bước thực hiện, không phải có quyền chạy tùy ý. Cả hai đường vẫn phải kiểm đầu ra; sửa hoặc tìm thêm đều hữu hạn. Khi cần nhiều vai trò phối hợp, hệ thống dùng Team ở trang sau."
     },
     {
-      "title": "Chi tiết pipeline Chat",
-      "points": "Đầu vào có scope; chọn nhánh; kiểm chứng rồi mới công bố.",
-      "notes": "Với câu hỏi này, lịch sử giúp xác định đang nói về thư viện nào, còn chính sách mới chứng minh giới hạn mượn. Backend kiểm quyền và chốt context, sau đó chọn nhánh truy hồi phù hợp. Model chỉ nhận phần nguồn liên quan. Kết quả qua kiểm tra của nhánh, được lưu rồi mới báo đã lưu cho giao diện.",
-      "transition": "Khi câu hỏi cần nhiều bước, Chat chuyển vào workflow có phụ thuộc.",
-      "sources": [
-        "docs/uml/06_chat_full_flow.puml"
-      ],
-      "appendix": false,
-      "seconds": 40,
-      "slide": 7
+      "number": 7,
+      "title": "D2 · Team: từ mục tiêu đến kết quả từng thành viên",
+      "subtitle": "Lead phân công · Scheduler chọn việc sẵn sàng · Thành viên tự xử lý · Lead tổng hợp kết quả thực nhận.",
+      "section": "03 · PHƯƠNG PHÁP — PHỐI HỢP TEAM",
+      "notes": "Với yêu cầu đối chiếu kết quả Machine Learning, lead có thể giao đọc lý thuyết, phân tích bảng và kiểm hình đường học. Lead tạo mục tiêu, đầu ra và phụ thuộc, còn server kiểm kế hoạch không có chu trình rồi lưu bảng nhiệm vụ. Scheduler mới là thành phần chọn việc đủ phụ thuộc và có tác nhân rảnh để chạy. Mỗi thành viên có phiên và phần ngân sách riêng lấy từ ngân sách nhóm, đồng thời tự chọn công cụ trong actor loop. Kết quả được review và lưu rồi công bố riêng ngay khi hoàn tất, không chờ cả nhóm xuất hiện cùng lúc. Các kết quả đã lưu mở nhiệm vụ phụ thuộc; lead chỉ tổng hợp phần thực nhận và không báo hoàn tất nếu còn thiếu. DAG bên phải minh họa ba phân tích độc lập cùng cung cấp đầu vào cho việc đối chiếu. Lợi ích thiết kế là phân công và truy vết được quá trình; mức tăng chất lượng và độ ổn định phải đo trên nhiều nhiệm vụ, không suy từ số lượng Agent."
     },
     {
-      "slide": 8,
-      "title": "Workflow P0–P3",
-      "seconds": 45,
-      "appendix": false,
-      "notes": "Đây là workflow hữu hạn của Chat, không phải một nhóm Agent do người dùng tạo. Coordinator lập kế hoạch có kiểu; Evidence lấy nguồn; bước quyết định học chỉ chạy khi yêu cầu phù hợp; Draft tạo trả lời rồi Critic kiểm chứng. P0 bỏ Critic, P1 có Critic; P2 và P3 bổ sung quyết định học có điều kiện.",
-      "sources": [
-        "docs/uml/07_agent_full_flow.puml",
-        "server/app/services/agentic/workflow_engine.py"
-      ],
-      "points": "Evidence trước; learner khi cần; Draft và Critic theo phụ thuộc.",
-      "transition": "Kết quả không được công bố chỉ vì mô hình đã sinh xong."
+      "number": 8,
+      "title": "D3 · Từ bài làm đến quyết định nên học gì tiếp",
+      "subtitle": "Không suy năng lực từ lời tự nhận; thiếu quan sát đáng tin cậy thì chẩn đoán trước.",
+      "section": "03 · PHƯƠNG PHÁP — CÁ NHÂN HÓA",
+      "notes": "Cá nhân hóa bắt đầu từ quan sát hợp lệ, ví dụ câu trả lời được server chấm, gắn khái niệm và nguồn. Hồ sơ tổng hợp điểm, số quan sát, độ tin cậy và mục tiêu theo từng người học trong workspace. Nếu dữ liệu cho chủ đề đang hỏi chưa đủ tin cậy, hệ thống chọn bài chẩn đoán ngắn thay vì tự kết luận người học yếu ở đâu. Khi đủ dữ liệu, chính sách xét khoảng thiếu kiến thức, bất định và nhu cầu ôn, rồi lọc theo chủ đề và thời gian. Đề xuất giữ lý do và bằng chứng; hành động cần duyệt chỉ được thực hiện sau duyệt hợp lệ. Người học làm bài và được chấm mới tạo quan sát mới, không phải cứ tạo một hoạt động là tăng thành thạo. Với yêu cầu hai mươi phút, chính sách phải giữ giới hạn này. SAKT được dùng làm đối chứng dự báo offline, không phải mô hình đang phục vụ quyết định trong sản phẩm."
     },
     {
-      "slide": 9,
-      "title": "Cổng chất lượng và công bố nguyên tử",
-      "seconds": 35,
-      "appendix": false,
-      "notes": "Critic đối chiếu nhận định với nguồn và chỉ ra phần cần sửa. Citation Gate kiểm hợp đồng nguồn và cấu trúc đầu ra bằng code; nó không tự hiểu toàn bộ ngữ nghĩa. Khi đạt điều kiện, hệ thống lưu câu trả lời, citation, run và outbox nhất quán trước khi báo đã lưu cho giao diện.",
-      "sources": [
-        "docs/uml/07_agent_full_flow.puml",
-        "server/app/services/agentic/finalizer.py"
-      ],
-      "points": "Critic kiểm ý nghĩa; code kiểm citation; commit trước công bố.",
-      "transition": "Agent riêng dùng cùng nguyên tắc nguồn nhưng có vòng hành động khác."
+      "number": 9,
+      "title": "Sản phẩm: ba cơ chế đã xuất hiện trên giao diện",
+      "subtitle": "Ảnh chụp sản phẩm minh họa khả năng đã hiện thực, không thay cho kết quả đánh giá định lượng.",
+      "section": "04 · HIỆN THỰC SẢN PHẨM",
+      "notes": "Ba vùng giao diện cho thấy cơ chế đã đi vào sản phẩm. Ở D1, câu trả lời của tác nhân có nhãn nguồn để mở và đối chiếu. Ở D2, tin nhắn thành viên xuất hiện riêng và bảng phân công cho biết công việc cùng kết quả, thay vì chỉ hiển thị một câu tổng hợp của lead. Ở D3, hệ thống nêu chưa đủ dữ liệu cá nhân hóa và đưa bài chẩn đoán ngắn kèm thời gian, không tự gán mức năng lực. Đây là ảnh chụp chức năng đã có; nội dung mẫu trong ảnh không phải dữ liệu benchmark Machine Learning vừa nêu. Hệ thống còn kiểm quyền, dừng lượt và đọc lại trạng thái đã lưu. Minh họa chứng minh tính hiện thực, còn việc nguồn và đáp án đúng đến đâu cần phép đo riêng ở phần tiếp theo."
     },
     {
-      "slide": 10,
-      "title": "Vòng lặp của Agent riêng",
-      "seconds": 45,
-      "appendix": false,
-      "notes": "Agent riêng có model, lịch sử, kỹ năng và quyền công cụ riêng. Nó chọn hành động có cấu trúc; server kiểm quyền, thực thi công cụ và trả observation. Agent đọc kết quả rồi quyết định tiếp tục, hỏi thêm hoặc kết thúc. Skills hướng dẫn cách làm, nhưng không tự cấp quyền gọi tool.",
-      "sources": [
-        "docs/uml/surfaces/02_personal_agent_architecture.puml",
-        "docs/uml/design/sequence_personal_agent.puml",
-        "server/app/services/agentic/actor_execution.py"
-      ],
-      "points": "Snapshot cấu hình; chọn hành động; tool và observation.",
-      "transition": "Em minh họa vòng đó bằng một yêu cầu cụ thể."
+      "number": 10,
+      "title": "Thực nghiệm: mỗi đóng góp được kiểm bằng cách nào?",
+      "subtitle": "Tách chất lượng truy hồi, đáp án, kiểm chứng, phối hợp và quyết định học; không gộp thành một điểm chung.",
+      "section": "05 · THỰC NGHIỆM — THIẾT KẾ",
+      "notes": "D1 được kiểm bằng truy hồi và QA. Truy hồi dùng bốn trăm hai mươi câu MultiModalQA thuộc bảy nhóm, đo nguồn đúng trong top năm. QA dùng cùng một trăm bốn mươi câu cho bảy cấu hình, cùng model, nguồn top năm và ngân sách; gold chỉ dùng khi chấm EM và F1. D2 có phép đo Critic riêng trên một trăm năm mươi nguồn RAGTruth và ca tích hợp Team sản phẩm. Các adapter nghiên cứu không được coi là Team thật hoặc tái lập đầy đủ mô hình gốc. D3 tách dự đoán tương tác người học trên tập Cognitive Tutor example và ba mươi hai ca ràng buộc của policy. Các phép đo dùng model khác nhau ở các nhiệm vụ khác nhau được báo riêng, không trộn. Từ chối hoặc không có đáp án vẫn thuộc mẫu số. Phần kết quả sẽ nối lại đúng ba đóng góp này."
     },
     {
-      "title": "Agent riêng qua một yêu cầu cụ thể",
-      "points": "Tự chọn action; observation có nguồn; finish sau review.",
-      "notes": "Agent nhận mục tiêu kiểm khóa ngoại, tự chọn công cụ đọc bảng hoặc nguồn liên quan. Server không quyết thay nội dung chuyên môn nhưng kiểm hành động có hợp quyền hay không. Observation được đưa lại cho chính Agent để quyết định bước kế tiếp. Khi kết thúc, kết luận phải chỉ rõ khóa ngoại và nguồn; nếu chưa đủ thì hỏi lại hoặc nêu phạm vi.",
-      "transition": "Trong Team, nhiều vòng Agent như vậy được phối hợp bằng task.",
-      "sources": [
-        "docs/uml/surfaces/02_personal_agent_architecture.puml"
-      ],
-      "appendix": false,
-      "seconds": 40,
-      "slide": 11
+      "number": 11,
+      "title": "D1 · Kết quả tìm nguồn và trả lời",
+      "subtitle": "MultiModalQA: 420 câu truy hồi; 140 câu hỏi đáp dùng chung giữa các cấu hình.",
+      "section": "05 · THỰC NGHIỆM — D1",
+      "notes": "Bảng trái đo nguồn được tìm thấy, bảng phải đo đáp án cuối, đây là hai tiêu chí khác nhau. Hybrid văn bản đạt Recall top năm là bảy mươi mốt phẩy mười ba phần trăm, cao hơn mốc BM25 và dense trong mẫu. Hybrid đa phương thức đạt sáu mươi lăm phẩy tám mươi hai nên chưa vượt hybrid văn bản ở trung bình chung. Về QA, RAG đạt F1 bốn mươi hai phẩy hai mươi ba, cao hơn Direct LLM là hai mươi bốn phẩy tám mươi bảy. P1 có Critic đạt ba mươi mốt phẩy sáu mươi bốn, cao hơn P0 trong mẫu nhưng chưa vượt RAG. Vì vậy các cơ chế nhiều bước đã có thể vận hành và được đo, song chưa có bằng chứng rằng cứ thêm Agent hay thêm kênh là chính xác hơn. Hướng cần cải thiện là chọn kênh đúng intent và giảm loại nhầm nội dung đã có căn cứ, không nới gate để tăng điểm."
     },
     {
-      "slide": 12,
-      "title": "Kiến trúc Agent Team",
-      "seconds": 45,
-      "appendix": false,
-      "notes": "Trưởng nhóm tạo task với mục tiêu, kết quả cần trả và phụ thuộc. Scheduler chọn thành viên rảnh, nhận việc độc quyền và cấp một phần ngân sách chung. Thành viên tự chọn công cụ trong quyền của mình. Kết quả được kiểm chứng và lưu riêng; trưởng nhóm tổng hợp từ các kết quả công khai, không viết thay từng thành viên.",
-      "sources": [
-        "docs/uml/surfaces/03_agent_team_architecture.puml",
-        "docs/uml/design/sequence_agent_team.puml",
-        "server/app/services/agentic/team_scheduler.py"
-      ],
-      "points": "Lead giao mục tiêu; scheduler cấp việc; worker tự làm.",
-      "transition": "Một bảng nhiệm vụ cụ thể giúp thấy rõ ranh giới trách nhiệm."
+      "number": 12,
+      "title": "D2–D3 · Kết quả kiểm chứng, phối hợp và quyết định",
+      "subtitle": "Mỗi phép đo trả lời một câu hỏi; ca Team tích hợp không thay thế đối sánh thống kê trên nhiều nhiệm vụ.",
+      "section": "05 · THỰC NGHIỆM — D2 VÀ D3",
+      "notes": "Critic phát hiện hai mươi ba trong hai mươi bốn phản hồi có lỗi, nhưng báo nhầm ba mươi tám phản hồi không lỗi. Vì thế recall chín mươi lăm phẩy tám mươi ba phải đọc cùng precision ba mươi bảy phẩy bảy mươi. Ca tích hợp Team đã ghi nhận ba nhiệm vụ có nguồn, dùng khoảng bốn mươi sáu nghìn token đầu vào và một trăm năm mươi sáu giây; đây là một ca, chưa suy ra tỷ lệ ổn định chung. Với dự đoán tương tác người học, SAKT có AUC không phẩy bảy bốn tám và Brier không phẩy một chín sáu trong đánh giá offline, cao hơn hai đối chứng theo AUC. Runtime vẫn dùng hồ sơ Beta và policy. Policy đạt ràng buộc ở ba mươi hai trên ba mươi hai ca so với LLM-only là hai mươi lăm. Kết quả này kiểm tính phù hợp với ràng buộc, chưa chứng minh khuyến nghị làm người học tăng điểm."
     },
     {
-      "title": "Phân công và trách nhiệm trong Team",
-      "points": "Lead định nghĩa việc; worker chọn cách làm; scheduler bảo vệ trạng thái.",
-      "notes": "Trưởng nhóm chịu trách nhiệm mục tiêu, đầu ra cần trả và tổng hợp, không điều khiển từng tool của thành viên. Ba task đầu độc lập nên có thể chạy đồng thời nếu ngân sách cho phép. Scheduler bảo đảm mỗi task chỉ có một người đang nhận. Ai xong được lưu và trả kết quả riêng; lead đọc kết quả đã kiểm để chốt yêu cầu chung.",
-      "transition": "Điểm tiếp theo là thời điểm task và phản hồi thực sự hoàn tất.",
-      "sources": [
-        "docs/uml/surfaces/03_agent_team_architecture.puml"
-      ],
-      "appendix": false,
-      "seconds": 40,
-      "slide": 13
-    },
-    {
-      "slide": 14,
-      "title": "Quản lý token và context",
-      "seconds": 35,
-      "appendix": false,
-      "notes": "64.000 token đầu vào là giới hạn tích lũy của lượt, không phải mỗi model call đều gửi đủ 64.000 token. Mỗi worker nhận phần ngân sách không chồng nhau và context theo việc được giao. Hệ thống giữ tài nguyên cho kiểm chứng và phần tổng hợp của lead; memory và lời đồng đội không thay thế nguồn.",
-      "sources": [
-        "docs/uml/surfaces/03_agent_team_architecture.puml",
-        "server/app/services/agentic/team_budget.py",
-        "server/app/services/agentic/team_collaboration.py"
-      ],
-      "points": "Một ngân sách chung; context liên quan; giữ phần tổng hợp.",
-      "transition": "Sau phối hợp là cơ chế chọn hành động học cá nhân."
-    },
-    {
-      "slide": 15,
-      "title": "Cơ chế quyết định học tập",
-      "seconds": 45,
-      "appendix": false,
-      "notes": "Kết quả quiz được server chấm trở thành quan sát học tập. Hồ sơ tổng hợp mức thành thạo và độ tin cậy; policy xét chủ đề, thời gian và nhu cầu ôn tập. Chưa đủ dữ liệu thì đề nghị bài chẩn đoán. Hành động cần đồng ý chỉ tạo tác vụ sau khi người dùng phê duyệt.",
-      "sources": [
-        "docs/uml/design/learning_decision.puml",
-        "docs/uml/09_study_tasks_full_flow.puml",
-        "server/app/services/learner"
-      ],
-      "points": "Quan sát có nguồn; độ tin cậy; đề xuất và phê duyệt.",
-      "transition": "Quyền và vòng đời bảo vệ toàn bộ chuỗi đó."
-    },
-    {
-      "slide": 16,
-      "title": "Quyền và vòng đời",
-      "seconds": 35,
-      "appendix": false,
-      "notes": "Server kiểm lại quyền khi dùng nguồn và khi công bố. Phê duyệt gắn với đúng hành động và phiên bản dữ liệu. Stop chặn các kết quả đến muộn; tải lại chỉ đọc trạng thái đã lưu. Recovery giữ ngân sách còn lại và không gửi lại mù quáng thao tác ghi chưa rõ kết quả.",
-      "sources": [
-        "docs/uml/06_chat_full_flow.puml",
-        "docs/uml/design/state_actor.puml",
-        "server/app/services/agentic/actor_wait.py",
-        "server/app/services/agentic/actor_recovery.py"
-      ],
-      "points": "Kiểm quyền ở backend; approval gắn payload; Stop và recovery có ràng buộc.",
-      "transition": "Sổ tay sử dụng các dịch vụ này trong phạm vi trang."
-    },
-    {
-      "slide": 17,
-      "title": "Thiết kế thực nghiệm",
-      "seconds": 35,
-      "appendix": false,
-      "notes": "Nhóm chia đánh giá thành ba câu hỏi: có tìm và trả lời đúng từ học liệu không, kiểm chứng có phát hiện thông tin thiếu căn cứ không, và hồ sơ có hỗ trợ quyết định học không. Các cấu hình QA dùng cùng 140 câu, model và top-5 nguồn. Kiểm thử sản phẩm được báo riêng, không gộp vào điểm benchmark.",
-      "sources": [
-        "docs/research/README.md",
-        "docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
-        "docs\\reports\\final\\BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx"
-      ],
-      "points": "Ba dataset; so sánh cùng điều kiện; tách benchmark với demo.",
-      "transition": "Trước tiên là kết quả tìm bằng chứng."
-    },
-    {
-      "slide": 18,
-      "title": "Kết quả truy hồi",
-      "seconds": 35,
-      "appendix": false,
-      "notes": "Recall@5 đo tỷ lệ nguồn hỗ trợ xuất hiện trong năm kết quả đầu. Hybrid văn bản đạt 71,13%, còn native hybrid đạt 65,82% trên toàn tập. Kênh ảnh hữu ích cho nhóm chỉ ảnh nhưng không tốt cho mọi truy vấn. Kết luận thực tế là cần chọn kênh phù hợp, không phải bật mọi kênh cho tất cả câu hỏi.",
-      "sources": [
-        "docs/research/results/2026-11-27/mmqa-retrieval-bounded-cpu_summary.json",
-        "docs/research/results/2026-11-27/mmqa-retrieval-bounded-cpu_paired_ablation.json"
-      ],
-      "points": "420 câu; Recall@5; tác động tùy phương thức.",
-      "transition": "Khi đã có nguồn, chất lượng trả lời được đo riêng."
-    },
-    {
-      "slide": 19,
-      "title": "Kết quả hỏi đáp chính",
-      "seconds": 45,
-      "appendix": false,
-      "notes": "Trên cùng 140 câu, RAG đạt F1 vận hành 42,23%, cao hơn chat không nguồn 24,87%. P1 có Critic đạt 31,64%, so với P0 27,82%, nhưng chưa vượt RAG. Điểm giữ mẫu số toàn bộ câu hỏi, kể cả không có đầu ra hợp lệ; F1 này không phải tỷ lệ mọi câu trả lời đúng hoàn toàn.",
-      "sources": [
-        "docs/research/results/2026-11-27/controlled_qa_v10_final_summary.json",
-        "docs/research/results/2026-11-27/controlled_qa_v10_final_paired_ci.json"
-      ],
-      "points": "F1 chồng lấp đáp án; RAG là đối chứng mạnh; P1 và P0 là ablation.",
-      "transition": "Vì vậy cần xem riêng khả năng phát hiện lỗi của Critic."
-    },
-    {
-      "slide": 20,
-      "title": "Kết quả Critic",
-      "seconds": 35,
-      "appendix": false,
-      "notes": "Critic phát hiện 23 trong 24 phản hồi có thông tin không được hỗ trợ, tương ứng recall 95,83%. Tuy nhiên có 38 cảnh báo nhầm nên precision là 37,70%, F1 là 54,12%. Bộ kiểm chứng nhạy nhưng cần kiểm soát từ chối quá mức; không lấy accuracy trên tập lệch lớp để kết luận một chiều.",
-      "sources": [
-        "docs/research/results/2026-11-27/critic_sonnet_150_v1_summary.json"
-      ],
-      "points": "150 phản hồi; recall cao; còn đánh đổi precision.",
-      "transition": "Với cá nhân hóa, dự đoán và chọn hành động cũng phải tách biệt."
-    },
-    {
-      "slide": 21,
-      "title": "Kết quả hồ sơ học và policy",
-      "seconds": 35,
-      "appendix": false,
-      "notes": "SAKT đạt AUC 0,748 trên 3.334 tương tác test, tốt hơn logistic và Beta trong phép đo dự đoán. SAKT là đối chứng nghiên cứu, không phải model đang thay Beta trong sản phẩm. Policy đạt 32/32 tình huống đặc tả, LLM-only đạt 25/32. Đây là tuân thủ ràng buộc, chưa phải đo người học tăng điểm.",
-      "sources": [
-        "docs/research/results/2026-11-27/sakt_final_summary.json",
-        "docs/research/LEARNING_DECISION_PROTOCOL.md"
-      ],
-      "points": "SAKT là đối chứng; Beta là thành phần sản phẩm; policy kiểm ràng buộc.",
-      "transition": "Em chuyển sang demo để thấy các cơ chế trên giao diện."
-    },
-    {
-      "slide": 22,
-      "title": "Demo và kết quả quan sát",
-      "seconds": 35,
-      "appendix": false,
-      "notes": "Tình huống Library Mini giao ba việc: kiểm chính sách, kiểm thiết kế dữ liệu và kiểm thông tin mức phạt. Ca tích hợp ghi nhận ba task hoàn tất, ba phản hồi riêng và phần tổng hợp sau cùng, khoảng 156 giây. Đây là bằng chứng chức năng của tình huống đó; các ảnh tiếp theo minh họa thao tác trên sản phẩm.",
-      "sources": [
-        "docs/research/results/2026-11-28/product_team_postfix_v5_audit.json"
-      ],
-      "points": "Ba vai trò; ba kết quả riêng; một tổng hợp.",
-      "transition": "Bắt đầu từ nguồn học liệu trong workspace."
-    },
-    {
-      "title": "Demo 2 · Chat trả lời và giữ ngữ cảnh hội thoại",
-      "points": "Tối đa 3 phiếu đang mở; Thời hạn 14 ngày; Có nút trích dẫn để đối chiếu",
-      "notes": "Em hỏi giới hạn mượn theo POL-1.2. Ở đây câu trả lời là ba phiếu và 14 ngày; em mở citation để đối chiếu. Sau đó hỏi lại mã đã đưa trong hội thoại để minh họa ngữ cảnh. Hai chức năng khác nhau: lịch sử giúp nhớ mã, còn nguồn tài liệu chứng minh chính sách.",
-      "transition": "Bây giờ cùng xem Agent làm việc với dữ liệu ảnh.",
-      "sources": [
-        "docs/reports/final/assets/02_chat.png"
-      ],
-      "appendix": false,
-      "seconds": 35,
-      "slide": 23
-    },
-    {
-      "title": "Demo 3 · Agent đọc dữ liệu nhìn thấy trong ảnh",
-      "points": "Mã VIOLET-17; Copy COPY-DEMO-03; Trả lời dưới danh tính Agent",
-      "notes": "Em mở Agent Thiết kế dữ liệu và đưa ảnh mockup. Câu hỏi yêu cầu đọc hai mã xuất hiện trong ảnh. Agent trả VIOLET-17 và COPY-DEMO-03, có liên kết nguồn ảnh. Đây là kết quả dùng dữ liệu nhìn thấy, không chỉ suy từ tên file. Một ca này minh họa chức năng, không thay điểm trên dataset.",
-      "transition": "Sau Agent riêng là giao việc giữa các thành viên.",
-      "sources": [
-        "docs/reports/final/assets/03_agent.png"
-      ],
-      "appendix": false,
-      "seconds": 35,
-      "slide": 24
-    },
-    {
-      "title": "Demo 4 · Nhóm hiển thị người giao, người nhận và kết quả",
-      "points": "Người giao → người nhận; Việc được giao / output cần trả; Tiến trình, kết quả, trạng thái",
-      "notes": "Em mở tab Nhiệm vụ và chỉ người giao, người nhận, yêu cầu đầu ra và kết quả. Ảnh là một lượt trao đổi đã lưu để minh họa bảng nhiệm vụ; số đo ba task hoàn tất ở slide trước thuộc ca tích hợp riêng. Khi demo trực tiếp, em chờ từng thành viên trả kết quả rồi chỉ phần tổng hợp của lead.",
-      "transition": "Từ các quan sát đó, em tổng kết đóng góp của đề tài.",
-      "sources": [
-        "docs/reports/final/assets/04_team.png"
-      ],
-      "appendix": false,
-      "seconds": 35,
-      "slide": 25
-    },
-    {
-      "slide": 26,
-      "title": "Kết luận",
-      "seconds": 35,
-      "appendix": false,
-      "notes": "Đóng góp của nhóm là một hệ thống nối học liệu đa phương thức, tác tử có vòng công cụ và quyết định học cá nhân trong cùng cơ chế kiểm quyền, kiểm chứng và truy vết. Thực nghiệm chỉ ra điều kiện phù hợp của từng thành phần, không khẳng định nhiều Agent luôn tốt hơn. Chúng em xin kết thúc phần trình bày và sẵn sàng trả lời câu hỏi.",
-      "sources": [
-        "docs\\reports\\final\\BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx"
-      ],
-      "points": "Tích hợp bằng chứng; phối hợp task; quyết định có căn cứ.",
-      "transition": "Các slide sau là phụ lục kỹ thuật để trao đổi khi cần."
-    },
-    {
-      "slide": 27,
-      "title": "API cốt lõi",
-      "seconds": 35,
-      "appendix": true,
-      "notes": "Tên một endpoint chỉ là biên giao tiếp. Sau API còn có schema, session, membership, resource service và runtime kiểm dữ liệu. POST chat/stream mở SSE, nhưng HTTP 200 không đồng nghĩa run hoặc answer đã hoàn tất. GET events và tasks cho phép xem lại trace/task đã lưu mà không gọi model lần nữa.",
-      "sources": [
-        "docs/API_REFERENCE.md",
-        "server/app/api/v1/chat.py",
-        "server/app/api/v1/agent_runs.py",
-        "server/app/api/v1/notebook_assistant.py"
-      ],
-      "points": "API cốt lõi",
-      "transition": "Chỉ mở khi có câu hỏi tương ứng."
-    },
-    {
-      "slide": 28,
-      "title": "Quan hệ thực thể cốt lõi",
-      "seconds": 35,
-      "appendix": true,
-      "notes": "Truy ngược một answer: Message thuộc Conversation có owner/workspace; citation tham chiếu Chunk hoặc evidence có nguồn công khai được phép; run lưu request/response identity, provenance, budget và terminal status. TeamTask gắn root run, TaskAttempt giữ claim/lease và lần thực hiện. AgentEvidence giữ định danh, locator, modality và source provenance; không chứa raw base64. Observation của người học và mastery tạo dữ liệu đầu vào cho quyết định; AgentDecision, recommendation và approval giữ kết quả cùng điều kiện thực thi.",
-      "sources": [
-        "docs/uml/erd/full_schema.puml",
-        "docs/uml/design/data_architecture.puml",
-        "server/app/db/team_task_models.py",
-        "server/app/db/execution_models.py"
-      ],
-      "points": "Quan hệ thực thể cốt lõi",
-      "transition": "Chỉ mở khi có câu hỏi tương ứng."
-    },
-    {
-      "slide": 29,
-      "title": "Năm bài và năm cơ chế đối sánh",
-      "seconds": 35,
-      "appendix": true,
-      "notes": "SAKT: A Self-Attentive Model for Knowledge Tracing, Pandey và Karypis, 2019. RAG: Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks, Lewis và cộng sự, 2020. ReAct: Synergizing Reasoning and Acting in Language Models, Yao và cộng sự, 2023. MM-ReAct: Prompting ChatGPT for Multimodal Reasoning and Action, Yang và cộng sự, 2023.",
-      "sources": [
-        "docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
-        "docs/reports/final/BAO_CAO_CUOI_KY_THEDOCAI.md"
-      ],
-      "points": "Năm bài và năm cơ chế đối sánh",
-      "transition": "Chỉ mở khi có câu hỏi tương ứng."
-    },
-    {
-      "slide": 30,
-      "title": "Hỏi đáp trọng tâm",
-      "seconds": 35,
-      "appendix": true,
-      "notes": "Nếu được hỏi điểm mới, trả lời đây là đóng góp hệ thống: nối provenance đa phương thức, execution identity, task ownership và quyết định học trong một chuỗi truy vết, không tuyên bố phát minh model nền. Nếu hỏi agent có tự chủ không, chỉ vào action schema, tool registry, observation, vòng tiếp theo và budget; prompt vai trò không đủ. Nếu hỏi team có phải nhiều avatar, giải thích từng Actor có model/session/context/grant, claim và kết quả task riêng. Nếu hỏi bằng chứng đúng, phân biệt retrieval, Critic, final citation code và đánh giá gold; không nói citation tự chứng minh sự thật.",
-      "sources": [
-        "docs\\final\\HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md",
-        "docs\\reports\\final\\BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx"
-      ],
-      "points": "Hỏi đáp trọng tâm",
-      "transition": "Chỉ mở khi có câu hỏi tương ứng."
+      "number": 13,
+      "title": "Kết luận: giá trị hiện có và bước cần kiểm chứng tiếp",
+      "subtitle": "Phân tích kiểm được căn cứ · Tự chủ theo nhiệm vụ · Quyết định học theo quan sát.",
+      "section": "06 · KẾT LUẬN",
+      "notes": "TheDocAI đã hiện thực một chu trình từ học liệu đến bằng chứng, từ yêu cầu đến kết quả tác nhân và từ bài làm đến quyết định học. Giá trị hệ thống nằm ở việc các khâu dùng cùng danh tính nguồn, phạm vi quyền và trạng thái kiểm tra lại được. Thực nghiệm đã đo từng thành phần và cho biết cả điểm có ích lẫn phần chưa vượt đối chứng; không khẳng định hệ thống luôn hơn RAG. Ba hướng tiếp theo đi đúng ba đóng góp: cải thiện fusion và kiểm chứng, đánh giá Team thật trên nhiều nhiệm vụ trong cùng ngân sách, và đo tác động khuyến nghị với người học thực. Các kết quả này phân biệt phần sản phẩm đã xây dựng với giả thuyết còn cần chứng minh. Nhóm em xin cảm ơn Thầy và sẵn sàng trình diễn hoặc giải thích sâu từng luồng."
     }
   ],
-  "sources": [
-    {
-      "path": "docs/reports/final/BAO_CAO_CUOI_KY_DU_AN_CNTT_THEDOCAI_52300082_52300065.docx",
-      "sha256": "dd097cae5a5df1678ccfc165d78af0c9b042458f8fbb544fa9e2c43fe90d596d"
-    },
-    {
-      "path": "docs/final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md",
-      "sha256": "b1a335be876a7cb70b6d2abfb62687839e8e3e36970fcb86c15c5667dfb5d626"
-    },
-    {
-      "path": "docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
-      "sha256": "898091f065ffaf0c382843adfbedd76664242c7cef2b90acf41ff64c909c5282"
-    },
-    {
-      "path": "docs/uml/06_chat_full_flow.puml",
-      "sha256": "b99e7900549c5c0cf8f0bb879606364776036d3d4f6923e7bc5e513924293484"
-    },
-    {
-      "path": "docs/uml/07_agent_full_flow.puml",
-      "sha256": "b10fff9fe961d67edee8b11704ff868b6caf4a73a17947776d8c80fec91dce5e"
-    },
-    {
-      "path": "docs/uml/surfaces/01_default_chat_architecture.puml",
-      "sha256": "e4970ab74ed24a757c522d0a364da442be552d6d857b9bae9d159a72a5c57649"
-    },
-    {
-      "path": "docs/uml/surfaces/02_personal_agent_architecture.puml",
-      "sha256": "a8a03fe38f4a01411dfc32741884fc875eefbf9537ef97969fc785da86c80595"
-    },
-    {
-      "path": "docs/uml/surfaces/03_agent_team_architecture.puml",
-      "sha256": "cc65a0c7b465b9e6e8ca16eee9037ada802bc5b0df753d7afa8a585b9cebfe55"
-    },
-    {
-      "path": "docs/uml/surfaces/04_notebook_assistant_architecture.puml",
-      "sha256": "c30fc5837c0912dc0802e94b65b9c30751db5cc226e75fdf7ad349a701b7c377"
-    },
-    {
-      "path": "docs/reports/final/assets/screenshots_manifest.json",
-      "sha256": "4bb71a9b23ed59cc3db321a1a085acdcb568b559487c5d3bac4371951036e895"
-    },
-    {
-      "path": "docs/reports/final/assets/01_sources.png",
-      "sha256": "11de41ebc41fa5c5d110e04c9bc5d8afc8fadf9bff10383db008d7143bde8661"
-    },
-    {
-      "path": "docs/reports/final/assets/02_chat.png",
-      "sha256": "d383895d14f1cd22f75d8df34cb434ba366e54c520df4811ae1dce4dd7581cb0"
-    },
-    {
-      "path": "docs/reports/final/assets/03_agent.png",
-      "sha256": "7cf11d51e517d869f54867f5cf085c338ae2ddeaa593a1720efc2501e89950db"
-    },
-    {
-      "path": "docs/reports/final/assets/04_team.png",
-      "sha256": "6c01bfb612c884772bd4a677317f82a9c3b3af26ec2ce66435ae357841d276df"
-    },
-    {
-      "path": "docs/research/results/2026-11-28/product_team_postfix_v5_audit.json",
-      "sha256": "efe8b1b7843cb0c44f35b5649bfff227b242770c836611895c6220398276c77e"
-    },
-    {
-      "path": "docs/research/results/2026-11-27/controlled_qa_v10_final_summary.json",
-      "sha256": "eb9252e219b3f27d2082a2d48b52e596e2e4d3d0a4ed6a3291161c7c050a385a"
-    }
+  "narrative_order": [
+    "Bài toán và đầu vào/đầu ra",
+    "Mục tiêu và D1–D3",
+    "Kiến trúc tổng thể",
+    "D1: nạp và truy hồi",
+    "D2: Chat và Agent",
+    "D2: Team và DAG",
+    "D3: hồ sơ và quyết định",
+    "Minh họa sản phẩm thật",
+    "Thiết kế thực nghiệm theo đóng góp",
+    "Kết quả D1",
+    "Kết quả D2–D3",
+    "Kết luận"
   ],
-  "screenshots_policy": "Existing deployed-UI captures, visibly cropped without rewriting pixels; not screenshots of the later three-task audit.",
-  "measurement_policy": "Original operational QA scores; original full denominator and coverage; product audit separate.",
-  "new_model_calls": 0,
-  "preflight": {
-    "shape_bounds_errors": [],
-    "all_logos": 30,
-    "all_notes": 30,
-    "notes_docx_reopened": true
+  "contribution_map": {
+    "D1": {
+      "method_slides": [
+        5,
+        6
+      ],
+      "product_slide": 9,
+      "evaluation_slides": [
+        10,
+        11
+      ]
+    },
+    "D2": {
+      "method_slides": [
+        6,
+        7
+      ],
+      "product_slide": 9,
+      "evaluation_slides": [
+        10,
+        12
+      ]
+    },
+    "D3": {
+      "method_slides": [
+        8
+      ],
+      "product_slide": 9,
+      "evaluation_slides": [
+        10,
+        12
+      ]
+    }
   },
+  "review_scope": "Full narrative restructuring, methods linked to objectives, real UI excerpts, synchronized speech; not only wording changes.",
+  "measurements": "Existing measured numbers unchanged. Product integration case separate from QA. No new provider calls or superiority claim.",
+  "client_date": "2026-11-30",
+  "background": {
+    "path": "assets/it_hardware_background.png",
+    "sha256": "76e9308d9b36d87aa96c9f25de4b21e27989199e50ed7e99d36ce38af02392c4",
+    "origin": "Built-in image_gen",
+    "prompt": "Use case: productivity-visual. Asset type: a photographic 16:9 background plate for a Vietnamese university computer science thesis defense PowerPoint about multimodal learning materials and controlled autonomous AI agents. Create one photorealistic, restrained technical image, 16:9 landscape. Near-black neutral charcoal working surface, with a real black computer motherboard corner, processor socket and fine PCB traces visible only along the far right edge and lower right corner; a few subtle cool cyan and brushed-metal details, realistic sharp hardware texture, no invented floating interfaces. The left 78 percent and center must be an almost-uniform clean charcoal #15191E negative-space field, with no objects, to support dense white text and architecture diagrams. Keep the top-right 12 percent clear for a university logo. The hardware is intentionally edge-framed and secondary, not a focal hero composition. Professional engineering-document mood, quiet natural studio lighting. No text, letters, numbers, logos, watermarks, labels, code, people, robots, brains, neon, gradient effects, glowing orbs, bokeh, blur or decorative network-node graphics. Opaque background."
+  },
+  "evidence_sources": [
+    "docs/research/results/2026-11-27/mmqa-retrieval-bounded-cpu_summary.json",
+    "docs/research/results/2026-11-28/followup_summary.json",
+    "docs/research/README.md",
+    "docs/uml/06_chat_full_flow.puml",
+    "docs/uml/07_agent_full_flow.puml",
+    "docs/final/THEDOCAI_HUONG_DAN_HOC_TOAN_BO_DU_AN.html"
+  ],
+  "product_images": [
+    {
+      "source": "docs/reports/final/assets/03_agent.png",
+      "sha256": "7cf11d51e517d869f54867f5cf085c338ae2ddeaa593a1720efc2501e89950db",
+      "framing": "Native PowerPoint crop; pixels unchanged; contextual screenshot, not benchmark evidence."
+    },
+    {
+      "source": "docs/reports/final/assets/04_team.png",
+      "sha256": "6c01bfb612c884772bd4a677317f82a9c3b3af26ec2ce66435ae357841d276df",
+      "framing": "Native PowerPoint crop; pixels unchanged; contextual screenshot, not benchmark evidence."
+    },
+    {
+      "source": "docs/reports/final/assets/07_decision.png",
+      "sha256": "f4645b4152aa7015ea03ac569e265eb540243175d63867207dab5e05d798ed2a",
+      "framing": "Native PowerPoint crop; pixels unchanged; contextual screenshot, not benchmark evidence."
+    }
+  ],
+  "validation": {
+    "slides": 13,
+    "logo_each_slide": true,
+    "word_notes_match_all_slides": true,
+    "contributions_before_architecture": true,
+    "product_UI_included": true,
+    "existing_measurements_unchanged": true,
+    "new_AI_calls": 0,
+    "visual_review_required": false
+  },
+  "native_render": {
+    "slides": 13,
+    "renderer": "Microsoft PowerPoint",
+    "overflows": [],
+    "outside_pdf_words": [],
+    "all_slides_nonblank": true
+  },
+  "visual_review": {
+    "slides_reviewed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "updated_slides_rechecked": [
+      8,
+      10,
+      12
+    ],
+    "result": "Readable dark technical layout; straight connectors; no visible text overlap. Product screenshots are native crops of existing images, not fabricated results.",
+    "contributions_before_methods": true,
+    "evaluation_separate_from_implementation": true
+  },
+  "notes_validation": {
+    "pages": 13,
+    "one_slide_and_speech_per_page": true,
+    "outside_words": [],
+    "renderer": "Microsoft Word"
+  },
+  "resources": [
+    {
+      "path": "story/01_overview.png",
+      "sha256": "b8aeaa9eae2031ec8f9699f072d673664a17394a03d18c5f52030b1a48892c8d"
+    },
+    {
+      "path": "story/01_overview.puml",
+      "sha256": "e14058e60ce6116e108177996394a2d70aed21b8f392eaa59f3b40c27eddeae1"
+    },
+    {
+      "path": "story/01_overview.svg",
+      "sha256": "e1bb58790acdc5f971a34bf9fe9dc0a6907f47d02d43c2657659700361141a40"
+    },
+    {
+      "path": "story/02_ingestion.png",
+      "sha256": "d2b5f75b0fac91294a7c07c2de19ca4a8d29ae661e4283d8be3e0aa40f156635"
+    },
+    {
+      "path": "story/02_ingestion.puml",
+      "sha256": "efe796d77f7a1448644623f4d61267cb1adfeac622953d010df1e516588599d7"
+    },
+    {
+      "path": "story/02_ingestion.svg",
+      "sha256": "ac341ed8ee24ba9241adfbaac6ec9cd9cf26dd4081088c226abaa5ee134635d0"
+    },
+    {
+      "path": "story/03_retrieval.png",
+      "sha256": "c5f3302670d99f1ab32f7502f8c1bba601566e4a2cbd9804426b411c5907717f"
+    },
+    {
+      "path": "story/03_retrieval.puml",
+      "sha256": "94b0b69f1c5d4e2277ee6e2f099772e4669f853526695460b57bef9fd7786d38"
+    },
+    {
+      "path": "story/03_retrieval.svg",
+      "sha256": "be8950681f718c21fa2f0a4f146c070a0ec62a6aef05b85dc7ff57a5f58bc99b"
+    },
+    {
+      "path": "story/04_chat.png",
+      "sha256": "f7476817c180706999ab63c9ddcd9208f166fcf9f4b5e67aef513a87d9bec6a7"
+    },
+    {
+      "path": "story/04_chat.puml",
+      "sha256": "7b8f221cf719ae34eed9c9880048b3e8fb673a7a9b32aa00661397d3053e6e88"
+    },
+    {
+      "path": "story/04_chat.svg",
+      "sha256": "0520a07dc74025f427aa3b59763390acf2224857dd28768e48dbefc7686777e4"
+    },
+    {
+      "path": "story/05_agent.png",
+      "sha256": "634627ba3c7ad149283f80eef63f7a6e2e4e9d58392c024ee1bf09983d4a6ee2"
+    },
+    {
+      "path": "story/05_agent.puml",
+      "sha256": "16e42b7f5b54c4eec4c3f81d7b5701fbcb2a4b54d2476f677309c9cbc45bd509"
+    },
+    {
+      "path": "story/05_agent.svg",
+      "sha256": "8e3f87398c4e2d252aecf9f01bab74fe34d53484bb3c841b11f6f2c3adfdf169"
+    },
+    {
+      "path": "story/06_team.png",
+      "sha256": "7f4ee887f772ced49808d6ef5f6c710212195b021fe3579038973c4dc12edb81"
+    },
+    {
+      "path": "story/06_team.puml",
+      "sha256": "05e4291cd4b1133611add0afdf71c9892c67f81aae0d4cfd93c8a94d3ca8624a"
+    },
+    {
+      "path": "story/06_team.svg",
+      "sha256": "d5964ffcd84785e58d6aaa9177667e4bca18d1c53f67e7007cbf49de7a1d8b29"
+    },
+    {
+      "path": "story/07_task_dag.png",
+      "sha256": "9b7e13e012f541d1a4643d551854d1eeca0f9f14da8062757a7b1b5842e97634"
+    },
+    {
+      "path": "story/07_task_dag.puml",
+      "sha256": "8dcc67fd786d8bb1ebd481df62afe753c8484929f88adcd9f4e318c7f8cdf1c2"
+    },
+    {
+      "path": "story/07_task_dag.svg",
+      "sha256": "3cc2f42d1aa2794dd6c4b1b09b166cf4aa616452f78d916e8102e69cfd91ee26"
+    },
+    {
+      "path": "story/08_learner.png",
+      "sha256": "4b5e64dbc29a1db0ae91e8639988a6fee258357ab08991c101e726fe24512fac"
+    },
+    {
+      "path": "story/08_learner.puml",
+      "sha256": "515650638b8c5a9d30301b44b21818b9723230ea1a21f7439c9d84b06a90287a"
+    },
+    {
+      "path": "story/08_learner.svg",
+      "sha256": "c04064d9327ba909cf46e605bf3042f12c930ea3c7fe349387323e84e3ae251b"
+    },
+    {
+      "path": "story/09_contributions.png",
+      "sha256": "d1c064fc57ccc01f98ff0db0f1ec897ab76e0c941f96afffd46015a4116e13cb"
+    },
+    {
+      "path": "story/09_contributions.puml",
+      "sha256": "0af432a8e1cfc9a4a67fced19aa497ec722a6cafc9cf1127a8e034ecc84ba62a"
+    },
+    {
+      "path": "story/09_contributions.svg",
+      "sha256": "6f037456a279aec42ed72078a088f37fbbf28d4533b96d4a1109e648a5a98d82"
+    },
+    {
+      "path": "story/10_protocol.png",
+      "sha256": "21370b12595017767b5991767e9818672556bae6b23a6a9dd5e0a281eb4b1bd4"
+    },
+    {
+      "path": "story/10_protocol.puml",
+      "sha256": "d953505efe16071831df03e26cfa1291ef496422acd021e40bef7154f15addac"
+    },
+    {
+      "path": "story/10_protocol.svg",
+      "sha256": "d4ba0e21792c3b5714bdbd72dd2d7c6d09e72b2ce5b60f1cf2ff7fe27224ab94"
+    },
+    {
+      "path": "story/11_conclusion.png",
+      "sha256": "92bebf3b8147b40d31ab3fb4056fd5aac00d293f18bb225699d48a51cfa844e2"
+    },
+    {
+      "path": "story/11_conclusion.puml",
+      "sha256": "08cb7eb1df9e087f040a0c7b1cb8314b6215cf85078a56febaa87c5508ccc4e5"
+    },
+    {
+      "path": "story/11_conclusion.svg",
+      "sha256": "54744cfb6cafffab80b5ed5af40cd38bb4defdba1798835de4a90936124215b8"
+    }
+  ],
+  "referenced_assets": [
+    {
+      "path": "assets/it_hardware_background.png",
+      "sha256": "76e9308d9b36d87aa96c9f25de4b21e27989199e50ed7e99d36ce38af02392c4"
+    },
+    {
+      "path": "assets/tdtu_logo.png",
+      "sha256": "e8db0340a55802441be3a8dfe9ceadeeac0f3b82ecf6b0368d1e7ffa84522385"
+    },
+    {
+      "path": "tables/04_retrieval_results.png",
+      "sha256": "e33b4cb92a149ed496dc8e08dce606f81c85e9eea75ac31dde696ee45c7815a6"
+    },
+    {
+      "path": "tables/05_qa_results.png",
+      "sha256": "7ccc9986f780b9c98327dcb14a7c01ae4b4661e02c0b6b94e584b71a45c38847"
+    }
+  ],
   "artifacts": [
     {
       "path": "THEDOCAI_THUYET_TRINH_BAO_VE_CUOI_KY.pptx",
-      "bytes": 682992,
-      "sha256": "ddbbe7f7327e5b23756249abcbaa8be3640704b3c718a02c4484851a56a03240"
+      "bytes": 4534237,
+      "sha256": "50352b0d728865cdf1e7fdeb186ee091b7b42d158628fedeb8e874e646a4fb9e"
     },
     {
       "path": "THEDOCAI_THUYET_TRINH_BAO_VE_CUOI_KY.pdf",
-      "bytes": 832572,
-      "sha256": "4438b7cfb62c2c699fc6adc7a412b0977b4ba618e2418fa143c884bf3efae747"
+      "bytes": 2238551,
+      "sha256": "a3f779c295b2cfb2fe8c57579e09132fe73a9f61d514d9285f73653a6978e6c9"
     },
     {
       "path": "GHI_CHU_THUYET_TRINH_THEDOCAI.docx",
-      "bytes": 52565,
-      "sha256": "95ec7e5dcea3fd786da17dbda48d812f5cfaa661b1147590746411e7f70d587c"
+      "bytes": 16955835,
+      "sha256": "4a7611b6b8bac6ce56ba72424fa0e77e69019136b74202134a9af27333478338"
     }
-  ],
-  "suggested_main_seconds": 985,
-  "native_render": {
-    "slides": 30,
-    "native_text_overflows": [],
-    "blank_slides": [],
-    "outside_pdf_words": [],
-    "renderer": "Microsoft PowerPoint hidden read-only candidate; preexisting presentations preserved",
-    "owned_pid": 7452,
-    "preexisting_pids": []
-  }
+  ]
 }

@@ -1,0 +1,28 @@
+{
+  "schema": "team-provider-limit-propagation:v1",
+  "client_date": "2026-12-01",
+  "recorded_at_utc": "2026-12-01T02:04:39.615328+00:00",
+  "files": [
+    {
+      "path": "server/app/services/agentic/actor_execution.py",
+      "sha256_before": "e347d4d743df1c4ad67116c3a9d1b30ee775c3091f90b2dabbc16f048a5089df",
+      "sha256_after": "972ce06bb019314739db455b293373a2db69fbe4d4cdba765601cbea47e87350"
+    }
+  ],
+  "changes": [
+    "Quota/rate exceptions remain root-fatal and preserve their stable code",
+    "They cannot become a local failed-task receipt that allows additional work",
+    "Scheduler fatal path cancels in-flight siblings; already-sent calls remain counted"
+  ],
+  "unchanged": [
+    "local JSON/citation isolation",
+    "Stop/ACL/cancellation behavior",
+    "model and all budget limits",
+    "provider selection and retry policy"
+  ],
+  "offline_tests_passed": 86,
+  "provider_calls": 0,
+  "runtime_restart": "backend_and_celery_worker_agentic_restarted_after_deployment",
+  "live_confirmation": "not_run_after_HTTP429_stop",
+  "last_measured_cohort_before_this_fix": "product-current-contract-confirmation-20261201-v12"
+}

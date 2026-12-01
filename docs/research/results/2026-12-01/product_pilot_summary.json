@@ -1,0 +1,156 @@
+{
+  "schema": "product-evaluation-summary:v1",
+  "client_date": "2026-12-01",
+  "status": "development_pilots_incomplete_quality_review_pending",
+  "model": "claude-opus-4-6-thinking",
+  "phase_result": {
+    "status": "failed",
+    "error_type": "RuntimeError",
+    "error": "PROVIDER_CIRCUIT_OPEN",
+    "stack": "Traceback (most recent call last):\n  File \"<stdin>\", line 429, in run\n  File \"<stdin>\", line 270, in pilot\nRuntimeError: PROVIDER_CIRCUIT_OPEN\n"
+  },
+  "locked_pairs": 6,
+  "attempted_pairs": 1,
+  "published_without_terminal_error": 0,
+  "independently_quality_scored_pairs": 0,
+  "separate_actor_cohort": {
+    "phase": {
+      "status": "completed",
+      "wall_seconds": 100.037
+    },
+    "harness_revision": 3,
+    "planned_pairs": 2,
+    "attempted_pairs": 2,
+    "published_without_terminal_error": 0,
+    "outcomes": [
+      {
+        "key": "PV30-03:agent",
+        "status": "execution_incomplete",
+        "wall_ms": 71764,
+        "physical_sends": 5,
+        "team_task_statuses": {}
+      },
+      {
+        "key": "PV30-03:team",
+        "status": "execution_incomplete",
+        "wall_ms": 10875,
+        "physical_sends": 2,
+        "team_task_statuses": {}
+      }
+    ],
+    "quality_comparison_with_prior_RAG_permitted": false,
+    "reason": "Streaming instrumentation changed; this is a separate development cohort, not a fair complete comparison."
+  },
+  "outcomes": [
+    {
+      "key": "PV30-03:rag",
+      "status": "execution_incomplete",
+      "wall_ms": 156646,
+      "physical_sends": 2,
+      "team_task_statuses": {}
+    }
+  ],
+  "additional_development_cohorts": {
+    "visual": {
+      "phases": {
+        "preflight_pilot": {
+          "status": "completed",
+          "wall_seconds": 32.033
+        }
+      },
+      "harness_revision": 3,
+      "attempted_pairs": 1,
+      "published_without_terminal_error": 0,
+      "quality_scores": "not_available_for_incomplete_runs",
+      "circuit": null,
+      "outcomes": [
+        {
+          "key": "PV30-04:team",
+          "status": "execution_incomplete",
+          "wall_ms": 15450,
+          "physical_sends": 2,
+          "team_task_statuses": {}
+        }
+      ]
+    },
+    "postfix": {
+      "phases": {
+        "preflight_pilot": {
+          "status": "completed",
+          "wall_seconds": 34.455
+        }
+      },
+      "harness_revision": 3,
+      "attempted_pairs": 1,
+      "published_without_terminal_error": 0,
+      "quality_scores": "not_available_for_incomplete_runs",
+      "circuit": null,
+      "outcomes": [
+        {
+          "key": "PV30-03:team",
+          "status": "execution_incomplete",
+          "wall_ms": 15821,
+          "physical_sends": 2,
+          "team_task_statuses": {}
+        }
+      ]
+    }
+  },
+  "generation_ledger": {
+    "prior": 32,
+    "new_physical_sends": 13,
+    "used": 45,
+    "remaining": 255,
+    "cap": 300,
+    "first_cohort_circuit": "TRANSPORT_CancelledError",
+    "actor_cohort_circuit": null,
+    "http_outcomes": {
+      "200": 12,
+      "unknown": 1
+    }
+  },
+  "action_protocol_fix": {
+    "artifact": "action_protocol_deployment.json",
+    "source_sha256": "2476996d2615de8caf8d81d9c79ab4af23213f719651dc7a887bf854ec9fe2ab",
+    "live_result": "postfix_cohort_still_incomplete_not_a_confirmed_runtime_fix",
+    "parser_or_budgets_relaxed": false
+  },
+  "additional_probe": {
+    "physical_sends": 0,
+    "status": "permission_review_rejected_pending_explicit_user_confirmation",
+    "risk": "A fresh provider request transmits workspace context to CloudCode"
+  },
+  "source_unchanged": true,
+  "actor_source_unchanged": true,
+  "diagnostic": {
+    "physical_sends": 0,
+    "forced_timeout_fixture_status": "published",
+    "conclusion": "An isolated synthetic draft with a forced review timeout published a controlled limitation. It did not reproduce the full live failure; product cause remains unresolved.",
+    "instrumentation_fix": "Removed eager HTTP stream buffering and differentiated caller cancellation from quota errors."
+  },
+  "pilot_scope": "Development source bundle, real authenticated routes and DB; not an unseen benchmark or browser deployment test",
+  "first_harness_attempt": {
+    "pairs": 6,
+    "provider_sends": 0,
+    "quality_results": 0,
+    "artifact": "product_pilot_harness_v1_failures.json",
+    "preserved": true
+  },
+  "e4": {
+    "receipt_checks_passed": 43,
+    "response_prefixes_reconstructed": 16857,
+    "runtime_quiz_unit_mismatch_resolved": false,
+    "provider_calls": 0,
+    "conclusion": "Historical response-level metrics reproduced, not new quiz-level calibration or learning gain"
+  },
+  "e5": {
+    "status": "preparation_only_requires_expert_and_voluntary_participants",
+    "planned_slots": 16,
+    "new_study_participants": 0,
+    "learning_gain_measured": false,
+    "single_prior_diagnostic_is_excluded": true
+  },
+  "main_benchmark": "not_started_not_locked",
+  "ablation": "not_run",
+  "old_benchmark_scores_changed": false
+}

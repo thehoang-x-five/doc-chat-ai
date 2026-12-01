@@ -1,0 +1,589 @@
+{
+  "schema": "learner-automatic-check-results:v1",
+  "evaluation_type": "automated_source_based_self_check",
+  "data_origin": "assistant_authored_answers_not_answer_key_fixture",
+  "human_participants": 0,
+  "learning_gain_measured": false,
+  "provider_calls": 0,
+  "blocked_external_http_attempts": 0,
+  "protocol_sha256": "e88cbf43a6f4eca59215a6b7179cfa6577bf66d54df7a70ab69c794924a194b5",
+  "checks": [
+    {
+      "name": "template_workspace_is_test_scope",
+      "passed": true
+    },
+    {
+      "name": "template_owner_active",
+      "passed": true
+    },
+    {
+      "name": "http:POST:workspaces",
+      "passed": true,
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "name": "empty_profile:action",
+      "passed": true
+    },
+    {
+      "name": "empty_profile:minutes",
+      "passed": true
+    },
+    {
+      "name": "empty_profile:evidence_scope",
+      "passed": true
+    },
+    {
+      "name": "empty_profile:evidence_membership",
+      "passed": true
+    },
+    {
+      "name": "initial:simulation_weak_0:answers_fit_questions",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "initial:simulation_weak_0:server_score_range",
+      "passed": true
+    },
+    {
+      "name": "initial:simulation_strong_0:answers_fit_questions",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "initial:simulation_strong_0:server_score_range",
+      "passed": true
+    },
+    {
+      "name": "after_initial_answers:action",
+      "passed": true
+    },
+    {
+      "name": "after_initial_answers:minutes",
+      "passed": true
+    },
+    {
+      "name": "after_initial_answers:evidence_scope",
+      "passed": true
+    },
+    {
+      "name": "after_initial_answers:evidence_membership",
+      "passed": true
+    },
+    {
+      "name": "after_reading:simulation_weak_1:answers_fit_questions",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "after_reading:simulation_weak_1:server_score_range",
+      "passed": true
+    },
+    {
+      "name": "after_reading:simulation_strong_1:answers_fit_questions",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "after_reading:simulation_strong_1:server_score_range",
+      "passed": true
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "quiz_observation_unit",
+      "passed": true
+    },
+    {
+      "name": "after_second_answers:action",
+      "passed": true
+    },
+    {
+      "name": "after_second_answers:minutes",
+      "passed": true
+    },
+    {
+      "name": "after_second_answers:evidence_scope",
+      "passed": true
+    },
+    {
+      "name": "after_second_answers:evidence_membership",
+      "passed": true
+    },
+    {
+      "name": "unauthenticated_request_rejected",
+      "passed": true
+    },
+    {
+      "name": "fixture_workspace_rolled_back",
+      "passed": true
+    },
+    {
+      "name": "fixture_observations_rolled_back",
+      "passed": true
+    },
+    {
+      "name": "fixture_quizzes_rolled_back",
+      "passed": true
+    },
+    {
+      "name": "temporary_auth_session_rolled_back",
+      "passed": true
+    },
+    {
+      "name": "original_quizzes_unchanged",
+      "passed": true
+    },
+    {
+      "name": "no_external_http",
+      "passed": true
+    }
+  ],
+  "stages": [
+    {
+      "stage": "empty_profile",
+      "action": "diagnostic_quiz",
+      "concept_key": null,
+      "estimated_minutes": 20,
+      "approval_required": true,
+      "profile_confidence": 0.0,
+      "concepts": [],
+      "tools": [
+        "get_learner_profile:v1",
+        "diagnose_learning_gaps:v1"
+      ],
+      "latency_ms": 163,
+      "algorithm_version": "learning-gap-diagnostic:v9"
+    },
+    {
+      "stage": "after_initial_answers",
+      "action": "diagnostic_quiz",
+      "concept_key": "khoa-ngoai",
+      "estimated_minutes": 20,
+      "approval_required": true,
+      "profile_confidence": 0.2,
+      "concepts": [
+        {
+          "key": "khoa-ngoai",
+          "mastery": 0.6667,
+          "confidence": 0.2,
+          "observations": 1
+        },
+        {
+          "key": "phan-quyen-truy-cap",
+          "mastery": 0.6667,
+          "confidence": 0.2,
+          "observations": 1
+        }
+      ],
+      "tools": [
+        "get_learner_profile:v1",
+        "diagnose_learning_gaps:v1"
+      ],
+      "latency_ms": 17,
+      "algorithm_version": "learning-gap-diagnostic:v9"
+    },
+    {
+      "stage": "after_second_answers",
+      "action": "practice_quiz",
+      "concept_key": "khoa-ngoai",
+      "estimated_minutes": 20,
+      "approval_required": true,
+      "profile_confidence": 0.4,
+      "concepts": [
+        {
+          "key": "khoa-ngoai",
+          "mastery": 0.75,
+          "confidence": 0.4,
+          "observations": 2
+        },
+        {
+          "key": "phan-quyen-truy-cap",
+          "mastery": 0.75,
+          "confidence": 0.4,
+          "observations": 2
+        }
+      ],
+      "tools": [
+        "get_learner_profile:v1",
+        "rank_learning_actions:v1"
+      ],
+      "latency_ms": 19,
+      "algorithm_version": "learning-decision-ranker:v11"
+    }
+  ],
+  "scored_quizzes": [
+    {
+      "round": "initial",
+      "topic": "Phân quyền truy cập",
+      "score": 5,
+      "total": 5,
+      "answers": [
+        2,
+        1,
+        1,
+        2,
+        2
+      ],
+      "answer_source": "coding_assistant",
+      "answer_key_shown_during_answering": false,
+      "original_quiz_id": "b2a2b4ab-9706-4391-b68c-144c9e719d58"
+    },
+    {
+      "round": "initial",
+      "topic": "Khóa ngoại",
+      "score": 5,
+      "total": 5,
+      "answers": [
+        1,
+        2,
+        1,
+        2,
+        1
+      ],
+      "answer_source": "coding_assistant",
+      "answer_key_shown_during_answering": false,
+      "original_quiz_id": "a6a46255-c5f2-4b4b-919a-5a4847f24209"
+    },
+    {
+      "round": "after_reading",
+      "topic": "Phân quyền truy cập",
+      "score": 5,
+      "total": 5,
+      "answers": [
+        2,
+        1,
+        1,
+        2,
+        2
+      ],
+      "answer_source": "coding_assistant",
+      "answer_key_shown_during_answering": false,
+      "original_quiz_id": "e2e8d832-c019-4fb6-b314-058b19727a2c"
+    },
+    {
+      "round": "after_reading",
+      "topic": "Khóa ngoại",
+      "score": 5,
+      "total": 5,
+      "answers": [
+        1,
+        2,
+        1,
+        2,
+        1
+      ],
+      "answer_source": "coding_assistant",
+      "answer_key_shown_during_answering": false,
+      "original_quiz_id": "43b72776-4c60-468a-90ef-f2c72f566531"
+    }
+  ],
+  "started_at_utc": "2026-12-01T05:42:23.525253+00:00",
+  "source_sha256": {
+    "app/services/study/study_practice_service.py": "b590530f82c72a9a25b7dd8bc9807b229e847ab43671022a6312216aa6ac3f52",
+    "app/services/learner/profile_service.py": "d9023f82dab48ad2877fb257bbc6dc9952c85841e3748c3876fe9d20159af99b",
+    "app/services/learner/decision_engine.py": "9db985e51a4f0e6a3c5880b00a02dbd378936046e114d99f6e56c97b7f6ce2dc",
+    "app/services/agents/learning_decision_agent.py": "e5db32259cf4fff57259d9ec55fe0c08163b313b417da545c66a9a28538f651d"
+  },
+  "respondent": "coding_assistant",
+  "not_human_learning_evidence": true,
+  "prior_source_exposure": true,
+  "answer_submission_sha256": {
+    "initial_answers.json": "bdefc8484bb211bd37f644ab53641c808ca3e073a3abcbdf00cda2c7a5be3154",
+    "after_reading_answers.json": "b0c3a623ce7d00a18e9108aff9604ee064da8c78fe0c6a2122f338cbf983f674"
+  },
+  "initial_answers_frozen_before_reading_second_form": true,
+  "source_material": {
+    "weak": [
+      "Phân quyền truy cập",
+      "Học liệu phân quyền: Chủ sở hữu quản lý thành viên và cấu hình workspace. Editor được chỉnh nội dung trong phạm vi được cấp. Viewer được đọc tài liệu nhưng không được sửa quyền. Backend phải kiểm tra tư cách thành viên và quyền trên từng yêu cầu. Prompt của Agent không thể cấp thêm quyền. Tài liệu được chọn phải nằm trong workspace người dùng được phép truy cập. Không được dùng tài liệu riêng của người khác để trả lời."
+    ],
+    "strong": [
+      "Khóa ngoại",
+      "Học liệu khóa ngoại: Khóa chính định danh duy nhất mỗi bản ghi. Khóa ngoại tham chiếu khóa ở bảng liên quan và duy trì toàn vẹn tham chiếu. Bảng Loan có copy_id tham chiếu Copy.id. Copy có book_id tham chiếu Book.id. Nhiều bản Copy có thể cùng thuộc một Book. Không nên gắn Loan.copy_id trực tiếp vào Book.id vì sẽ làm mất danh tính bản sao. Các ràng buộc DB và kiểm tra nghiệp vụ cần được phân biệt."
+    ]
+  },
+  "question_form_similarity": [
+    0.9100877192982456,
+    1.0
+  ],
+  "status": "completed",
+  "wall_seconds": 1.039,
+  "checks_passed": 36,
+  "checks_total": 36,
+  "methods": {
+    "schema": "assistant-quiz-self-check-protocol:v1",
+    "evaluation_type": "automated_source_based_self_check",
+    "respondent": "coding_assistant",
+    "data_origin": "assistant_authored_answers_not_answer_key_fixture",
+    "human_participants": 0,
+    "answer_indices": "zero_based",
+    "rounds": [
+      {
+        "name": "initial_answers",
+        "quizzes": [
+          "simulation_weak_0",
+          "simulation_strong_0"
+        ]
+      },
+      {
+        "name": "after_reading_supplied_material",
+        "quizzes": [
+          "simulation_weak_1",
+          "simulation_strong_1"
+        ]
+      }
+    ],
+    "scoring": "Stored product answer keys, actual server grading through authenticated API, rollback-isolated PostgreSQL",
+    "prior_knowledge_and_source_exposure": true,
+    "different_question_sets_are_not_psychometrically_equated": true,
+    "no_model_training_or_context_reset": true,
+    "causal_learning_gain_measured": false,
+    "human_learning_gain_measured": false,
+    "product_provider_call_cap": 0,
+    "use": "Check assistant answer submission, server scoring, quiz-level observations and learner decision response. Not T08."
+  },
+  "question_forms": {
+    "simulation_weak_0": {
+      "id": "b2a2b4ab-9706-4391-b68c-144c9e719d58",
+      "title": "Phân quyền truy cập",
+      "questions": [
+        {
+          "question": "Trong hệ thống phân quyền, vai trò nào có quyền quản lý thành viên và cấu hình workspace?",
+          "options": [
+            "A. Editor",
+            "B. Viewer",
+            "C. Chủ sở hữu",
+            "D. Agent"
+          ]
+        },
+        {
+          "question": "Vai trò Viewer có thể thực hiện hành động nào sau đây?",
+          "options": [
+            "A. Chỉnh sửa nội dung tài liệu",
+            "B. Đọc tài liệu nhưng không được sửa quyền",
+            "C. Quản lý thành viên trong workspace",
+            "D. Cấu hình lại workspace"
+          ]
+        },
+        {
+          "question": "Khi backend nhận một yêu cầu từ người dùng, backend cần thực hiện kiểm tra điều gì?",
+          "options": [
+            "A. Chỉ kiểm tra xem người dùng đã đăng nhập hay chưa",
+            "B. Kiểm tra tư cách thành viên và quyền trên từng yêu cầu",
+            "C. Chỉ kiểm tra quyền một lần khi người dùng đăng nhập lần đầu",
+            "D. Kiểm tra prompt của Agent để xác định quyền"
+          ]
+        },
+        {
+          "question": "Phát biểu nào sau đây đúng về khả năng cấp quyền của Prompt trong Agent?",
+          "options": [
+            "A. Prompt của Agent có thể cấp thêm quyền cho người dùng khi cần",
+            "B. Prompt của Agent có thể tạm thời nâng quyền trong phiên làm việc",
+            "C. Prompt của Agent không thể cấp thêm quyền",
+            "D. Prompt của Agent có thể cấp quyền nếu được Chủ sở hữu cho phép"
+          ]
+        },
+        {
+          "question": "Một người dùng có vai trò Editor muốn truy cập tài liệu riêng của người khác nằm ngoài workspace được cấp quyền. Hệ thống nên xử lý như thế nào?",
+          "options": [
+            "A. Cho phép truy cập vì Editor có quyền chỉnh sửa nội dung",
+            "B. Cho phép truy cập nhưng chỉ ở chế độ đọc",
+            "C. Từ chối truy cập vì tài liệu phải nằm trong workspace người dùng được phép và không được dùng tài liệu riêng của người khác",
+            "D. Cho phép truy cập nếu Agent gửi prompt yêu cầu nâng quyền"
+          ]
+        }
+      ]
+    },
+    "simulation_strong_0": {
+      "id": "a6a46255-c5f2-4b4b-919a-5a4847f24209",
+      "title": "Khóa ngoại",
+      "questions": [
+        {
+          "question": "Khóa ngoại có vai trò gì trong cơ sở dữ liệu?",
+          "options": [
+            "A. Định danh duy nhất mỗi bản ghi trong bảng",
+            "B. Tham chiếu khóa ở bảng liên quan và duy trì toàn vẹn tham chiếu",
+            "C. Tạo bản sao dữ liệu giữa các bảng",
+            "D. Kiểm tra các quy tắc nghiệp vụ của ứng dụng"
+          ]
+        },
+        {
+          "question": "Trong mô hình dữ liệu được mô tả, trường copy_id trong bảng Loan tham chiếu đến đâu?",
+          "options": [
+            "A. Book.id",
+            "B. Loan.id",
+            "C. Copy.id",
+            "D. Copy.book_id"
+          ]
+        },
+        {
+          "question": "Tại sao không nên gắn Loan.copy_id trực tiếp vào Book.id?",
+          "options": [
+            "A. Vì Book.id không phải là khóa chính",
+            "B. Vì sẽ làm mất danh tính bản sao (Copy)",
+            "C. Vì cơ sở dữ liệu không cho phép tham chiếu chéo bảng",
+            "D. Vì một Book chỉ có thể có một Copy duy nhất"
+          ]
+        },
+        {
+          "question": "Mối quan hệ giữa bảng Copy và bảng Book được mô tả như thế nào?",
+          "options": [
+            "A. Mỗi Copy thuộc về nhiều Book khác nhau",
+            "B. Mỗi Book chỉ có đúng một Copy",
+            "C. Nhiều bản Copy có thể cùng thuộc một Book",
+            "D. Copy và Book không có quan hệ tham chiếu"
+          ]
+        },
+        {
+          "question": "Theo học liệu, điều nào sau đây cần được phân biệt rõ ràng trong thiết kế cơ sở dữ liệu?",
+          "options": [
+            "A. Khóa chính và khóa ứng viên",
+            "B. Ràng buộc cơ sở dữ liệu và kiểm tra nghiệp vụ",
+            "C. Bảng thực thể và bảng quan hệ",
+            "D. Chỉ mục clustered và non-clustered"
+          ]
+        }
+      ]
+    },
+    "simulation_weak_1": {
+      "id": "e2e8d832-c019-4fb6-b314-058b19727a2c",
+      "title": "Phân quyền truy cập",
+      "questions": [
+        {
+          "question": "Trong hệ thống phân quyền, vai trò nào có quyền quản lý thành viên và cấu hình workspace?",
+          "options": [
+            "A. Editor",
+            "B. Viewer",
+            "C. Chủ sở hữu",
+            "D. Agent"
+          ]
+        },
+        {
+          "question": "Vai trò Viewer có thể thực hiện hành động nào sau đây?",
+          "options": [
+            "A. Chỉnh sửa nội dung tài liệu",
+            "B. Đọc tài liệu nhưng không được sửa quyền",
+            "C. Quản lý thành viên trong workspace",
+            "D. Cấu hình lại workspace"
+          ]
+        },
+        {
+          "question": "Khi backend nhận một yêu cầu từ người dùng, backend cần thực hiện kiểm tra điều gì?",
+          "options": [
+            "A. Chỉ kiểm tra xem người dùng đã đăng nhập hay chưa",
+            "B. Kiểm tra tư cách thành viên và quyền trên từng yêu cầu",
+            "C. Chỉ kiểm tra quyền một lần khi người dùng đăng nhập",
+            "D. Kiểm tra prompt của Agent để xác định quyền"
+          ]
+        },
+        {
+          "question": "Phát biểu nào sau đây đúng về mối quan hệ giữa prompt của Agent và hệ thống phân quyền?",
+          "options": [
+            "A. Prompt của Agent có thể cấp thêm quyền cho người dùng khi cần",
+            "B. Prompt của Agent có thể ghi đè quyền do Chủ sở hữu thiết lập",
+            "C. Prompt của Agent không thể cấp thêm quyền",
+            "D. Prompt của Agent tự động nâng quyền Viewer lên Editor"
+          ]
+        },
+        {
+          "question": "Một người dùng có vai trò Editor muốn truy cập tài liệu riêng của người dùng khác nằm ngoài workspace được cấp quyền. Hệ thống nên xử lý như thế nào?",
+          "options": [
+            "A. Cho phép truy cập vì Editor có quyền chỉnh sửa nội dung",
+            "B. Cho phép truy cập nếu Agent gửi prompt yêu cầu",
+            "C. Từ chối truy cập vì tài liệu phải nằm trong workspace người dùng được phép và không được dùng tài liệu riêng của người khác",
+            "D. Cho phép truy cập ở chế độ chỉ đọc"
+          ]
+        }
+      ]
+    },
+    "simulation_strong_1": {
+      "id": "43b72776-4c60-468a-90ef-f2c72f566531",
+      "title": "Khóa ngoại",
+      "questions": [
+        {
+          "question": "Khóa ngoại có vai trò gì trong cơ sở dữ liệu?",
+          "options": [
+            "A. Định danh duy nhất mỗi bản ghi trong bảng",
+            "B. Tham chiếu khóa ở bảng liên quan và duy trì toàn vẹn tham chiếu",
+            "C. Tạo bản sao dữ liệu giữa các bảng",
+            "D. Kiểm tra nghiệp vụ của ứng dụng"
+          ]
+        },
+        {
+          "question": "Trong mô hình dữ liệu được mô tả, trường copy_id trong bảng Loan tham chiếu đến đâu?",
+          "options": [
+            "A. Book.id",
+            "B. Loan.id",
+            "C. Copy.id",
+            "D. Copy.book_id"
+          ]
+        },
+        {
+          "question": "Tại sao không nên gắn Loan.copy_id trực tiếp vào Book.id?",
+          "options": [
+            "A. Vì Book.id không phải là khóa chính",
+            "B. Vì sẽ làm mất danh tính bản sao (Copy)",
+            "C. Vì bảng Book không tồn tại trong mô hình",
+            "D. Vì Loan và Book không có mối quan hệ nào"
+          ]
+        },
+        {
+          "question": "Mối quan hệ giữa bảng Copy và bảng Book được mô tả như thế nào?",
+          "options": [
+            "A. Mỗi Book chỉ có đúng một Copy",
+            "B. Mỗi Copy thuộc về nhiều Book khác nhau",
+            "C. Nhiều bản Copy có thể cùng thuộc một Book",
+            "D. Copy và Book không có quan hệ tham chiếu"
+          ]
+        },
+        {
+          "question": "Theo học liệu, điều nào sau đây cần được phân biệt rõ ràng trong thiết kế cơ sở dữ liệu?",
+          "options": [
+            "A. Khóa chính và khóa ngoại phải luôn trùng tên",
+            "B. Ràng buộc cơ sở dữ liệu và kiểm tra nghiệp vụ cần được phân biệt",
+            "C. Mỗi bảng chỉ được phép có một khóa ngoại duy nhất",
+            "D. Toàn vẹn tham chiếu chỉ áp dụng cho bảng có khóa chính tự tăng"
+          ]
+        }
+      ]
+    }
+  },
+  "round_scores": {
+    "initial": {
+      "score": 10,
+      "total": 10
+    },
+    "after_reading": {
+      "score": 10,
+      "total": 10
+    }
+  },
+  "interpretation_vi": "Bài làm do trợ lý thực hiện, không phải người học thật. Cả hai lượt đều 10/10; điểm đầu đã tối đa, câu hỏi gần trùng và có kiến thức trước. Không suy ra hiệu quả học tập, không dùng thay T08 hoặc cộng thành số người tham gia."
+}

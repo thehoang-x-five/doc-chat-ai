@@ -1,0 +1,12 @@
+@startdot 05_agent
+digraph G {
+graph [bgcolor="#15191E", rankdir=TB, splines=ortho, nodesep=0.34, ranksep=0.52, pad=0.1, outputorder=edgesfirst];
+node [shape=box, style=filled, fillcolor="#222A31", color="#697E8E", fontcolor="#F2F5F7", fontname="Arial", fontsize=21, margin="0.16,0.13", penwidth=1.2];
+edge [color="#57D6E9", fontcolor="#B3BEC7", fontname="Arial", fontsize=17, arrowsize=0.8, penwidth=1.4];
+A [label=<<B>Nhiệm vụ + cấu hình</B><BR/>Vai trò / skills / tools<BR/>Nguồn / model của Agent>];
+B [label=<<B>Model chọn hành động</B><BR/>Tool / hỏi lại / chờ duyệt<BR/>Hoặc finish khi đủ kết quả>];
+C [label=<<B>Server kiểm và chạy</B><BR/>Quyền / scope / budget / Stop<BR/>ToolResult + bằng chứng>];
+E [label=<<B>Finish → review → công bố</B><BR/>Đúng task và nguồn<BR/>Không chỉ tool success>];
+A -> B -> C; C -> E [style=invis]; C -> B [color="#F1C37C",constraint=false]; B -> E [color="#83DBBA"];
+}
+@enddot

@@ -1373,6 +1373,20 @@ class HybridRetriever:
                 if item not in results_map[result_key].provenance:
                     results_map[result_key].provenance.append(dict(item))
 
+        # A page-level anchor is not the identity of every artifact on that page.
+        same_block_artifacts: Dict[UUID, set[UUID]] = {}
+        for native in [*visual_results, *table_results]:
+            parent = results_map.get(("chunk", native.chunk_id))
+            metadata = native.source_metadata or {}
+            if (
+                parent is not None
+                and parent.document_id == native.document_id
+                and native.artifact_id is not None
+                and parent.source_metadata.get("block_id")
+                and parent.source_metadata.get("block_id") == metadata.get("native_block_id")
+                and parent.source_metadata.get("block_type") == native.modality
+            ):
+                same_block_artifacts.setdefault(native.chunk_id, set()).add(native.artifact_id)
         native_parent_keys: set[tuple[str, UUID]] = set()
         for channel, channel_results, weight in (
             (
@@ -1396,8 +1410,10 @@ class HybridRetriever:
                     else parent_key
                 )
                 rrf_score = weight / (self.RRF_K + rank)
+                parent = results_map.get(parent_key)
+                if same_block_artifacts.get(chunk_id) != {artifact_id}:
+                    parent = None
                 if result_key not in results_map:
-                    parent = results_map.get(parent_key)
                     results_map[result_key] = HybridResult(
                         chunk_id=chunk_id,
                         document_id=result.document_id,
@@ -1436,7 +1452,7 @@ class HybridRetriever:
                         vector_rank=parent.vector_rank if parent is not None else None,
                         bm25_rank=parent.bm25_rank if parent is not None else None,
                     )
-                if artifact_id is not None:
+                if artifact_id is not None and parent is not None:
                     native_parent_keys.add(parent_key)
                 target = results_map[result_key]
                 target.score += rrf_score

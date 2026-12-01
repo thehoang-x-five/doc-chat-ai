@@ -1,0 +1,20 @@
+@startuml 04_retrieval_results
+skinparam backgroundColor #15191E
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 23
+skinparam defaultFontColor #F2F5F7
+skinparam legendBackgroundColor #15191E
+skinparam legendBorderColor #45515D
+skinparam legendFontColor #F2F5F7
+skinparam legendFontSize 23
+skinparam padding 10
+skinparam roundcorner 0
+legend
+|= Truy hồi |= Recall@5 (%) |
+| BM25 | 68,63 |
+| Dense vector | 68,63 |
+| Hybrid văn bản | 71,13 |
+| Hybrid đa phương thức | 65,82 |
+endlegend
+@enduml

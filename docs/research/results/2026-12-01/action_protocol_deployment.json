@@ -1,0 +1,54 @@
+{
+  "recorded_at_utc": "2026-11-30T23:56:17.056311+00:00",
+  "client_date": "2026-12-01",
+  "path": "server/app/services/agentic/actor_execution.py",
+  "sha256_before": "05b9ec09af11e9c0b8d2d357347242bce02692fab2f5efc699fd025b77f6be2c",
+  "sha256_after": "2476996d2615de8caf8d81d9c79ab4af23213f719651dc7a887bf854ec9fe2ab",
+  "protocol": "actor-action-json:v2",
+  "scope": [
+    "explicit per-call output allowance",
+    "exact JSON finish example",
+    "sanitized syntax/schema feedback in the existing repair turn"
+  ],
+  "unchanged": [
+    "strict parser",
+    "one schema repair",
+    "permissions",
+    "model selection",
+    "root budget",
+    "agent configuration"
+  ],
+  "validation": {
+    "candidate_unit_tests": 5,
+    "strict_parser_baseline_tests": 9
+  },
+  "runtime_restart": {
+    "services": [
+      "backend",
+      "celery-worker-agentic"
+    ],
+    "active_runs_before": 0,
+    "active_jobs_before": 0,
+    "volume_changes": false
+  },
+  "live_confirmation": "HTTP 200 but both action responses failed strict JSON parsing; runtime defect NOT resolved",
+  "service_health": {
+    "backend": "healthy",
+    "celery-worker-agentic": "healthy",
+    "celery-worker-enrichment": "healthy",
+    "celery-worker-index": "healthy",
+    "celery-worker-memori": "healthy",
+    "celery-worker-ocr": "healthy",
+    "celery-worker-study": "healthy",
+    "frontend": "healthy",
+    "minio": "healthy",
+    "neo4j": "healthy",
+    "postgres": "healthy",
+    "redis": "healthy",
+    "redis-broker": "healthy"
+  },
+  "http_checks": {
+    "http://127.0.0.1:8000/api/health": 200,
+    "http://127.0.0.1:5173/healthz": 200
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "schema": "learner-automatic-check-protocol:v1",
+  "evaluation_type": "automated_integration_check",
+  "data_origin": "scripted_answer_fixtures",
+  "human_participants": 0,
+  "causal_learning_gain_measured": false,
+  "new_provider_call_cap": 0,
+  "database": "actual_product_PostgreSQL_with_outer_transaction_rollback",
+  "http": "authenticated_production_FastAPI_routes_via_ASGI",
+  "fixture_setup": "Copy four existing test quiz templates; quiz generation is not evaluated",
+  "unit_of_observation": "one_scored_quiz_not_one_question",
+  "trajectory": [
+    "cold_start",
+    "one_low_score",
+    "two_low_scores",
+    "two_high_scores_other_topic",
+    "four_additional_high_scores_first_topic"
+  ],
+  "checks": [
+    "server_grading",
+    "client_score_not_trusted",
+    "idempotency",
+    "conflicting_key_rejection",
+    "invalid_answers_rejection",
+    "profile_observation_unit",
+    "mastery_smoothing",
+    "diagnostic_confidence_gate",
+    "topic_scope",
+    "minute_limit",
+    "approval_requirement",
+    "decision_changes_with_observations",
+    "evidence_scope",
+    "no_external_HTTP",
+    "fixture_rollback",
+    "original_quizzes_unchanged"
+  ],
+  "not_measured": [
+    "human_learning",
+    "retention_after_48_hours",
+    "pedagogical_optimality",
+    "LLM_answer_quality",
+    "browser_or_network_behavior",
+    "general_population_benefit"
+  ]
+}

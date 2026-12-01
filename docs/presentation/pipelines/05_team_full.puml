@@ -1,0 +1,63 @@
+@startdot 05_team_full
+digraph pipeline {
+graph [bgcolor="#15191E", rankdir=TB, nodesep=0.50, ranksep=0.82, pad=0.16, splines=ortho, outputorder=edgesfirst];
+node [shape=box, style=filled, fillcolor="#222A31", color="#697E8E", fontcolor="#F2F5F7", fontname="Arial", fontsize=20, margin="0.16,0.12", penwidth=1.3];
+edge [color="#57D6E9", fontcolor="#B3BEC7", fontname="Arial", fontsize=16, arrowsize=0.8, penwidth=1.5, constraint=false];
+A [label=<<B>1. Snapshot nhóm + root budget</B><BR/>Lead, members, model từng actor<BR/>Nguồn / skills / grants riêng<BR/>Một deadline và ngân sách chung>];
+B [label=<<B>2. Lead phân rã mục tiêu</B><BR/>create_tasks: key / task / output<BR/>Người nhận hoặc tự claim<BR/>depends_on theo task key>];
+C [label=<<B>3. Server kiểm task plan</B><BR/>Key, member, dependency hợp lệ<BR/>DAG không chu trình / peer-call<BR/>cap<BR/>Không nhận kế hoạch vượt hợp đồng>];
+D [label=<<B>4. Lưu task board / SQL</B><BR/>Task UUID do server cấp<BR/>Root, requester, assignee, deps<BR/>Trạng thái queued + request Outbox>];
+E [label=<<B>5. Scheduler chọn việc sẵn sàng</B><BR/>Deps có kết quả công khai đã<BR/>commit<BR/>Actor rảnh + đủ một chu kỳ budget<BR/>Giữ phần tổng hợp / review cho<BR/>lead>];
+F [label=<<B>6. Lease + claim độc quyền</B><BR/>Cấp phần token/cost không chồng<BR/>Root lock; một active attempt<BR/>Kiểm lại scope / assignee /<BR/>dependency>];
+G [label=<<B>7. Thành viên tự thực hiện</B><BR/>Session / repository riêng<BR/>Actor loop: model ↔ tool ↔<BR/>evidence<BR/>Chỉ context của việc và mailbox<BR/>liên quan>];
+H [label=<<B>8. Review đúng task</B><BR/>Canonical sources + claim/citation<BR/>Scope / lease / cancel / publish<BR/>fence<BR/>Không đạt: deferred hoặc failed>];
+I [label=<<B>9. COMMIT kết quả thành viên</B><BR/>Result + attempt + Outbox<BR/>Trả riêng đúng actor / reply_to<BR/>Không phải chờ cả nhóm cùng đợt>];
+J [label=<<B>10. Nhận kết quả đến trước</B><BR/>FIRST_COMPLETED + receipt<BR/>Quyết toán lease / mở task phụ<BR/>thuộc<BR/>Không tự kích hoạt cả nhóm mỗi tin>];
+K [label=<<B>11. Lead chờ và tổng hợp</B><BR/>wait_for_tasks(next / all)<BR/>Dùng nguồn của kết quả thực nhận<BR/>Không finish khi task còn pending>];
+L [label=<<B>12. Root final gate + COMMIT</B><BR/>Kiểm nguồn, scope, cancel cuối<BR/>Message tổng hợp + terminal Outbox<BR/>Stop: cancel + await + fence kết<BR/>quả muộn>];
+{rank=same; A; B; C;}
+A -> B -> C [style=invis, constraint=true, weight=100];
+{rank=same; F; E; D;}
+F -> E -> D [style=invis, constraint=true, weight=100];
+{rank=same; G; H; I;}
+G -> H -> I [style=invis, constraint=true, weight=100];
+{rank=same; L; K; J;}
+L -> K -> J [style=invis, constraint=true, weight=100];
+A -> F [style=invis, constraint=true, weight=100];
+F -> G [style=invis, constraint=true, weight=100];
+G -> L [style=invis, constraint=true, weight=100];
+A -> B [xlabel=""];
+B -> C [xlabel=""];
+C -> D [xlabel=""];
+D -> E [xlabel=""];
+E -> F [xlabel=""];
+F -> G [xlabel=""];
+G -> H [xlabel=""];
+H -> I [xlabel=""];
+I -> J [xlabel=""];
+J -> E [xlabel="mở task",style=dashed,color="#F1C37C",fontcolor="#F1C37C"];
+J -> K [xlabel=""];
+K -> L [xlabel=""];
+A [group="column-0"];
+B [group="column-1"];
+C [group="column-2"];
+F [group="column-0"];
+E [group="column-1"];
+D [group="column-2"];
+G [group="column-0"];
+H [group="column-1"];
+I [group="column-2"];
+L [group="column-0"];
+K [group="column-1"];
+J [group="column-2"];
+A -> F [style=invis, constraint=true, weight=100];
+B -> E [style=invis, constraint=true, weight=100];
+C -> D [style=invis, constraint=true, weight=100];
+F -> G [style=invis, constraint=true, weight=100];
+E -> H [style=invis, constraint=true, weight=100];
+D -> I [style=invis, constraint=true, weight=100];
+G -> L [style=invis, constraint=true, weight=100];
+H -> K [style=invis, constraint=true, weight=100];
+I -> J [style=invis, constraint=true, weight=100];
+}
+@enddot

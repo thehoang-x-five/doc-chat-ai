@@ -171,6 +171,7 @@ if (Connect CloudCode account?) then (OAuth)
   :POST /cloudcode/oauth/start;
   |#E8F5E9|cloudcode.py|
   :Create random session/state in Redis with TTL;
+  :Preserve the browser Host and published port through Nginx;
   :Return Google authorization URL and session ID;
   |#F3E5F5|Google OAuth / CloudCode|
   :User authorizes; callback returns code + state;
@@ -253,6 +254,10 @@ partition "Runtime model selection" #E0F2FE {
   :After first token, finish same stream or report interruption;
   :Keep CloudCode ahead of BYOK providers to avoid paid calls;
   :For CloudCode explicit requests, keep the requested model;
+  :Within its eligible account scope, prefer a recent successful
+  model route over an unverified higher quota estimate;
+  :Unverified sticky affinity cannot override a verified choice;
+  :Clear only failed-account affinity, without enabling a retry;
   :Treat an empty pre-token stream as failure; Auto may try next provider;
   note right
     CloudCode models from the newer upstream catalog
@@ -274,8 +279,16 @@ partition "Runtime model selection" #E0F2FE {
   endif
   :Apply max output tokens, temperature and vision/text capability;
   :Re-resolve a missing/placeholder legacy project before generation;
-  :CloudCode calls Daily, then Sandbox, then Prod;
-  :Send Antigravity Hub 2.17.0 User-Agent with runtime OS/arch;
+  :CloudCode generation/quota calls Daily, then Sandbox;
+  :Project discovery may additionally use Prod;
+  :Send the matched Hub 2.33.0 / CL 1023160026
+  Windows amd64 protocol baseline in header and body;
+  :Claude includes anthropic-beta=claude-code-20250219;
+  :Send x-goog-user-project for non-consumer projects only;
+  :Use the same header builder for completion and streaming;
+  :Omit requestType for plain text and product action JSON;
+  :Use agent type only for native tools/function interactions;
+  :Keep image_gen for image-generation models;
   :Omit stale x-client-name/x-client-version headers;
   :Try next endpoint only for 404, 408 or 5xx/network errors;
   :Treat 429 as account/request throttling, not endpoint failure;

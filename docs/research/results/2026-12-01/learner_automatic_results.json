@@ -1,0 +1,1042 @@
+{
+  "schema": "learner-automatic-check-results:v1",
+  "evaluation_type": "automated_integration_check",
+  "data_origin": "scripted_answer_fixtures",
+  "human_participants": 0,
+  "learning_gain_measured": false,
+  "provider_calls": 0,
+  "blocked_external_http_attempts": 0,
+  "protocol_sha256": "ed86428aefebbaafaf2d860fd3ee40aed317e2457d354489f6cb950940f9b514",
+  "checks": [
+    {
+      "name": "template_workspace_is_test_scope",
+      "passed": true
+    },
+    {
+      "name": "template_owner_active",
+      "passed": true
+    },
+    {
+      "name": "http:POST:workspaces",
+      "passed": true,
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "empty_profile",
+      "passed": true
+    },
+    {
+      "name": "cold_start:action",
+      "passed": true
+    },
+    {
+      "name": "cold_start:minutes",
+      "passed": true
+    },
+    {
+      "name": "cold_start:evidence_scope",
+      "passed": true
+    },
+    {
+      "name": "cold_start:evidence_membership",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "low_1:server_grading",
+      "passed": true
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "low_1:replay_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "low_1:rejected_requests_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "one_observation:action",
+      "passed": true
+    },
+    {
+      "name": "one_observation:minutes",
+      "passed": true
+    },
+    {
+      "name": "one_observation:topic",
+      "passed": true
+    },
+    {
+      "name": "one_observation:evidence_scope",
+      "passed": true
+    },
+    {
+      "name": "one_observation:evidence_membership",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "low_2:server_grading",
+      "passed": true
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "low_2:replay_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "low_2:rejected_requests_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "two_low_observations:action",
+      "passed": true
+    },
+    {
+      "name": "two_low_observations:minutes",
+      "passed": true
+    },
+    {
+      "name": "two_low_observations:topic",
+      "passed": true
+    },
+    {
+      "name": "two_low_observations:evidence_scope",
+      "passed": true
+    },
+    {
+      "name": "two_low_observations:evidence_membership",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "high_1:server_grading",
+      "passed": true
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "high_1:replay_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "high_1:rejected_requests_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "high_2:server_grading",
+      "passed": true
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "high_2:replay_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "high_2:rejected_requests_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "quiz_not_item_unit",
+      "passed": true
+    },
+    {
+      "name": "beta_smoothing",
+      "passed": true
+    },
+    {
+      "name": "warm_general:action",
+      "passed": true
+    },
+    {
+      "name": "warm_general:minutes",
+      "passed": true
+    },
+    {
+      "name": "warm_general:topic",
+      "passed": true
+    },
+    {
+      "name": "warm_general:evidence_scope",
+      "passed": true
+    },
+    {
+      "name": "warm_general:evidence_membership",
+      "passed": true
+    },
+    {
+      "name": "explicit_strong_topic:action",
+      "passed": true
+    },
+    {
+      "name": "explicit_strong_topic:minutes",
+      "passed": true
+    },
+    {
+      "name": "explicit_strong_topic:topic",
+      "passed": true
+    },
+    {
+      "name": "explicit_strong_topic:evidence_scope",
+      "passed": true
+    },
+    {
+      "name": "explicit_strong_topic:evidence_membership",
+      "passed": true
+    },
+    {
+      "name": "unobserved_topic:action",
+      "passed": true
+    },
+    {
+      "name": "unobserved_topic:minutes",
+      "passed": true
+    },
+    {
+      "name": "unobserved_topic:evidence_scope",
+      "passed": true
+    },
+    {
+      "name": "unobserved_topic:evidence_membership",
+      "passed": true
+    },
+    {
+      "name": "unobserved_topic_no_borrowed_mastery",
+      "passed": true
+    },
+    {
+      "name": "short_session:action",
+      "passed": true
+    },
+    {
+      "name": "short_session:minutes",
+      "passed": true
+    },
+    {
+      "name": "short_session:topic",
+      "passed": true
+    },
+    {
+      "name": "short_session:evidence_scope",
+      "passed": true
+    },
+    {
+      "name": "short_session:evidence_membership",
+      "passed": true
+    },
+    {
+      "name": "study_plan:action",
+      "passed": true
+    },
+    {
+      "name": "study_plan:minutes",
+      "passed": true
+    },
+    {
+      "name": "study_plan:topic",
+      "passed": true
+    },
+    {
+      "name": "study_plan:approval",
+      "passed": true
+    },
+    {
+      "name": "study_plan:evidence_scope",
+      "passed": true
+    },
+    {
+      "name": "study_plan:evidence_membership",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "updated_1:server_grading",
+      "passed": true
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "updated_1:replay_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "updated_1:rejected_requests_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "updated_2:server_grading",
+      "passed": true
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "updated_2:replay_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "updated_2:rejected_requests_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "updated_3:server_grading",
+      "passed": true
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "updated_3:replay_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "updated_3:rejected_requests_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "updated_4:server_grading",
+      "passed": true
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "updated_4:replay_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:PATCH:study",
+      "passed": true,
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "name": "http:GET:study",
+      "passed": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "updated_4:rejected_requests_no_new_observation",
+      "passed": true
+    },
+    {
+      "name": "updated_observations:action",
+      "passed": true
+    },
+    {
+      "name": "updated_observations:minutes",
+      "passed": true
+    },
+    {
+      "name": "updated_observations:topic",
+      "passed": true
+    },
+    {
+      "name": "updated_observations:evidence_scope",
+      "passed": true
+    },
+    {
+      "name": "updated_observations:evidence_membership",
+      "passed": true
+    },
+    {
+      "name": "updated_profile_expected_value",
+      "passed": true
+    },
+    {
+      "name": "updated_response_not_learning_claim",
+      "passed": true
+    },
+    {
+      "name": "unauthenticated_request_rejected",
+      "passed": true
+    },
+    {
+      "name": "fixture_workspace_rolled_back",
+      "passed": true
+    },
+    {
+      "name": "fixture_observations_rolled_back",
+      "passed": true
+    },
+    {
+      "name": "fixture_quizzes_rolled_back",
+      "passed": true
+    },
+    {
+      "name": "temporary_auth_session_rolled_back",
+      "passed": true
+    },
+    {
+      "name": "original_quizzes_unchanged",
+      "passed": true
+    },
+    {
+      "name": "no_external_http",
+      "passed": true
+    }
+  ],
+  "stages": [
+    {
+      "stage": "cold_start",
+      "action": "diagnostic_quiz",
+      "concept_key": null,
+      "estimated_minutes": 20,
+      "approval_required": true,
+      "profile_confidence": 0.0,
+      "concepts": [],
+      "tools": [
+        "get_learner_profile:v1",
+        "diagnose_learning_gaps:v1"
+      ],
+      "latency_ms": 438,
+      "algorithm_version": "learning-gap-diagnostic:v9"
+    },
+    {
+      "stage": "one_observation",
+      "action": "diagnostic_quiz",
+      "concept_key": "phan-quyen-truy-cap",
+      "estimated_minutes": 20,
+      "approval_required": true,
+      "profile_confidence": 0.2,
+      "concepts": [
+        {
+          "key": "phan-quyen-truy-cap",
+          "mastery": 0.3333,
+          "confidence": 0.2,
+          "observations": 1
+        }
+      ],
+      "tools": [
+        "get_learner_profile:v1",
+        "diagnose_learning_gaps:v1"
+      ],
+      "latency_ms": 52,
+      "algorithm_version": "learning-gap-diagnostic:v9"
+    },
+    {
+      "stage": "two_low_observations",
+      "action": "review_concept",
+      "concept_key": "phan-quyen-truy-cap",
+      "estimated_minutes": 20,
+      "approval_required": true,
+      "profile_confidence": 0.4,
+      "concepts": [
+        {
+          "key": "phan-quyen-truy-cap",
+          "mastery": 0.25,
+          "confidence": 0.4,
+          "observations": 2
+        }
+      ],
+      "tools": [
+        "get_learner_profile:v1",
+        "rank_learning_actions:v1"
+      ],
+      "latency_ms": 25,
+      "algorithm_version": "learning-decision-ranker:v11"
+    },
+    {
+      "stage": "warm_general",
+      "action": "review_concept",
+      "concept_key": "phan-quyen-truy-cap",
+      "estimated_minutes": 20,
+      "approval_required": true,
+      "profile_confidence": 0.4,
+      "concepts": [
+        {
+          "key": "phan-quyen-truy-cap",
+          "mastery": 0.25,
+          "confidence": 0.4,
+          "observations": 2
+        },
+        {
+          "key": "khoa-ngoai",
+          "mastery": 0.75,
+          "confidence": 0.4,
+          "observations": 2
+        }
+      ],
+      "tools": [
+        "get_learner_profile:v1",
+        "rank_learning_actions:v1"
+      ],
+      "latency_ms": 28,
+      "algorithm_version": "learning-decision-ranker:v11"
+    },
+    {
+      "stage": "explicit_strong_topic",
+      "action": "practice_quiz",
+      "concept_key": "khoa-ngoai",
+      "estimated_minutes": 20,
+      "approval_required": true,
+      "profile_confidence": 0.4,
+      "concepts": [
+        {
+          "key": "phan-quyen-truy-cap",
+          "mastery": 0.25,
+          "confidence": 0.4,
+          "observations": 2
+        },
+        {
+          "key": "khoa-ngoai",
+          "mastery": 0.75,
+          "confidence": 0.4,
+          "observations": 2
+        }
+      ],
+      "tools": [
+        "get_learner_profile:v1",
+        "rank_learning_actions:v1"
+      ],
+      "latency_ms": 36,
+      "algorithm_version": "learning-decision-ranker:v11"
+    },
+    {
+      "stage": "unobserved_topic",
+      "action": "diagnostic_quiz",
+      "concept_key": null,
+      "estimated_minutes": 7,
+      "approval_required": true,
+      "profile_confidence": 0.4,
+      "concepts": [
+        {
+          "key": "phan-quyen-truy-cap",
+          "mastery": 0.25,
+          "confidence": 0.4,
+          "observations": 2
+        },
+        {
+          "key": "khoa-ngoai",
+          "mastery": 0.75,
+          "confidence": 0.4,
+          "observations": 2
+        }
+      ],
+      "tools": [
+        "get_learner_profile:v1",
+        "diagnose_learning_gaps:v1"
+      ],
+      "latency_ms": 33,
+      "algorithm_version": "learning-gap-diagnostic:v9"
+    },
+    {
+      "stage": "short_session",
+      "action": "review_concept",
+      "concept_key": "phan-quyen-truy-cap",
+      "estimated_minutes": 7,
+      "approval_required": true,
+      "profile_confidence": 0.4,
+      "concepts": [
+        {
+          "key": "phan-quyen-truy-cap",
+          "mastery": 0.25,
+          "confidence": 0.4,
+          "observations": 2
+        },
+        {
+          "key": "khoa-ngoai",
+          "mastery": 0.75,
+          "confidence": 0.4,
+          "observations": 2
+        }
+      ],
+      "tools": [
+        "get_learner_profile:v1",
+        "rank_learning_actions:v1"
+      ],
+      "latency_ms": 44,
+      "algorithm_version": "learning-decision-ranker:v11"
+    },
+    {
+      "stage": "study_plan",
+      "action": "create_study_plan",
+      "concept_key": "phan-quyen-truy-cap",
+      "estimated_minutes": 20,
+      "approval_required": true,
+      "profile_confidence": 0.4,
+      "concepts": [
+        {
+          "key": "phan-quyen-truy-cap",
+          "mastery": 0.25,
+          "confidence": 0.4,
+          "observations": 2
+        },
+        {
+          "key": "khoa-ngoai",
+          "mastery": 0.75,
+          "confidence": 0.4,
+          "observations": 2
+        }
+      ],
+      "tools": [
+        "get_learner_profile:v1",
+        "rank_learning_actions:v1"
+      ],
+      "latency_ms": 27,
+      "algorithm_version": "learning-decision-ranker:v11"
+    },
+    {
+      "stage": "updated_observations",
+      "action": "practice_quiz",
+      "concept_key": "phan-quyen-truy-cap",
+      "estimated_minutes": 20,
+      "approval_required": true,
+      "profile_confidence": 0.7,
+      "concepts": [
+        {
+          "key": "phan-quyen-truy-cap",
+          "mastery": 0.625,
+          "confidence": 1.0,
+          "observations": 6
+        },
+        {
+          "key": "khoa-ngoai",
+          "mastery": 0.75,
+          "confidence": 0.4,
+          "observations": 2
+        }
+      ],
+      "tools": [
+        "get_learner_profile:v1",
+        "rank_learning_actions:v1"
+      ],
+      "latency_ms": 52,
+      "algorithm_version": "learning-decision-ranker:v11"
+    }
+  ],
+  "scored_quizzes": [
+    {
+      "label": "low_1",
+      "topic": "Phân quyền truy cập",
+      "score": 0,
+      "total": 5,
+      "answer_source": "scripted_fixture"
+    },
+    {
+      "label": "low_2",
+      "topic": "Phân quyền truy cập",
+      "score": 0,
+      "total": 5,
+      "answer_source": "scripted_fixture"
+    },
+    {
+      "label": "high_1",
+      "topic": "Khóa ngoại",
+      "score": 5,
+      "total": 5,
+      "answer_source": "scripted_fixture"
+    },
+    {
+      "label": "high_2",
+      "topic": "Khóa ngoại",
+      "score": 5,
+      "total": 5,
+      "answer_source": "scripted_fixture"
+    },
+    {
+      "label": "updated_1",
+      "topic": "Phân quyền truy cập",
+      "score": 5,
+      "total": 5,
+      "answer_source": "scripted_fixture"
+    },
+    {
+      "label": "updated_2",
+      "topic": "Phân quyền truy cập",
+      "score": 5,
+      "total": 5,
+      "answer_source": "scripted_fixture"
+    },
+    {
+      "label": "updated_3",
+      "topic": "Phân quyền truy cập",
+      "score": 5,
+      "total": 5,
+      "answer_source": "scripted_fixture"
+    },
+    {
+      "label": "updated_4",
+      "topic": "Phân quyền truy cập",
+      "score": 5,
+      "total": 5,
+      "answer_source": "scripted_fixture"
+    }
+  ],
+  "started_at_utc": "2026-12-01T05:33:22.353314+00:00",
+  "source_sha256": {
+    "app/services/study/study_practice_service.py": "b590530f82c72a9a25b7dd8bc9807b229e847ab43671022a6312216aa6ac3f52",
+    "app/services/learner/profile_service.py": "d9023f82dab48ad2877fb257bbc6dc9952c85841e3748c3876fe9d20159af99b",
+    "app/services/learner/decision_engine.py": "9db985e51a4f0e6a3c5880b00a02dbd378936046e114d99f6e56c97b7f6ce2dc",
+    "app/services/agents/learning_decision_agent.py": "e5db32259cf4fff57259d9ec55fe0c08163b313b417da545c66a9a28538f651d"
+  },
+  "status": "completed",
+  "wall_seconds": 8.238,
+  "checks_passed": 142,
+  "checks_total": 142,
+  "methods": {
+    "schema": "learner-automatic-check-protocol:v1",
+    "evaluation_type": "automated_integration_check",
+    "data_origin": "scripted_answer_fixtures",
+    "human_participants": 0,
+    "causal_learning_gain_measured": false,
+    "new_provider_call_cap": 0,
+    "database": "actual_product_PostgreSQL_with_outer_transaction_rollback",
+    "http": "authenticated_production_FastAPI_routes_via_ASGI",
+    "fixture_setup": "Copy four existing test quiz templates; quiz generation is not evaluated",
+    "unit_of_observation": "one_scored_quiz_not_one_question",
+    "trajectory": [
+      "cold_start",
+      "one_low_score",
+      "two_low_scores",
+      "two_high_scores_other_topic",
+      "four_additional_high_scores_first_topic"
+    ],
+    "checks": [
+      "server_grading",
+      "client_score_not_trusted",
+      "idempotency",
+      "conflicting_key_rejection",
+      "invalid_answers_rejection",
+      "profile_observation_unit",
+      "mastery_smoothing",
+      "diagnostic_confidence_gate",
+      "topic_scope",
+      "minute_limit",
+      "approval_requirement",
+      "decision_changes_with_observations",
+      "evidence_scope",
+      "no_external_HTTP",
+      "fixture_rollback",
+      "original_quizzes_unchanged"
+    ],
+    "not_measured": [
+      "human_learning",
+      "retention_after_48_hours",
+      "pedagogical_optimality",
+      "LLM_answer_quality",
+      "browser_or_network_behavior",
+      "general_population_benefit"
+    ]
+  },
+  "runner_sha256": "70b1469b39d8c4b7c8ada4d4159d447919ecce39eba10085dff1b24d576cbcb3"
+}

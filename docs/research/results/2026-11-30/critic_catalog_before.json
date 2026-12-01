@@ -1,0 +1,20 @@
+{
+  "schema": "critic-catalog-regression:v1",
+  "tests": 12,
+  "failures": 4,
+  "errors": 0,
+  "failed_cases": [
+    "test_abbreviation_inside_parenthesis_keeps_citation",
+    "test_citation_before_locator_keeps_backwards_binding",
+    "test_nested_parenthetical_abbreviations_stay_atomic",
+    "test_passage_locator_attaches_to_preceding_assertion"
+  ],
+  "source_sha256": "843699dbd20a2d92aac952f379e925cac82ce1d1b456ff0df858de5352febdd7",
+  "production_module_imported": true,
+  "network_forbidden": true,
+  "provider_calls": 0,
+  "database_calls": 0,
+  "model_quality_measurement": false,
+  "script_sha256": "b22e6adea67e0e9a47c24883e042e8764f2daa643107caed8b842476032e06db",
+  "returncode": 1
+}

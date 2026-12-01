@@ -1,0 +1,60 @@
+{
+  "schema": "authorized-cloudcode-metadata-refresh:v1",
+  "generation_calls": 0,
+  "metadata_requests": 24,
+  "rows": [
+    {
+      "account_tag": "dbcb217cb0",
+      "refreshed": true,
+      "opus_effective_percent": 55.17579,
+      "opus_reset_utc": "2026-12-02T20:11:09+00:00"
+    },
+    {
+      "account_tag": "faaff0fb52",
+      "refreshed": true,
+      "opus_effective_percent": 65.88241500000001,
+      "opus_reset_utc": "2026-12-03T22:29:06+00:00"
+    },
+    {
+      "account_tag": "d33dc0757c",
+      "existing_rejection_reset_corrected": true,
+      "refreshed": true,
+      "opus_effective_percent": 0.0,
+      "opus_reset_utc": "2026-12-02T19:32:44.956399"
+    },
+    {
+      "account_tag": "56be9c6ad2",
+      "refreshed": true,
+      "opus_effective_percent": 49.940214,
+      "opus_reset_utc": "2026-12-03T06:51:20+00:00"
+    },
+    {
+      "account_tag": "db5dd58514",
+      "refreshed": true,
+      "opus_effective_percent": 57.32903,
+      "opus_reset_utc": "2026-12-03T17:52:56+00:00"
+    },
+    {
+      "account_tag": "7864ab53ce",
+      "refreshed": true,
+      "opus_effective_percent": 0.0,
+      "opus_reset_utc": "2026-12-03T17:48:16+00:00"
+    },
+    {
+      "account_tag": "86ed82bc23",
+      "refreshed": true,
+      "opus_effective_percent": 55.95099999999999,
+      "opus_reset_utc": "2026-12-03T22:15:53+00:00"
+    },
+    {
+      "account_tag": "7f6ac7c5ef",
+      "refreshed": true,
+      "opus_effective_percent": 0.0,
+      "opus_reset_utc": "2026-12-02T19:34:04+00:00"
+    }
+  ],
+  "grants_or_models_changed": false,
+  "request_counters_unchanged": true,
+  "accounts_refreshed": 8,
+  "success": true
+}

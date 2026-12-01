@@ -1,0 +1,23 @@
+@startuml 05_qa_results
+skinparam backgroundColor #15191E
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 22
+skinparam defaultFontColor #F2F5F7
+skinparam legendBackgroundColor #15191E
+skinparam legendBorderColor #45515D
+skinparam legendFontColor #F2F5F7
+skinparam legendFontSize 22
+skinparam padding 10
+skinparam roundcorner 0
+legend
+|= Cấu hình |= EM (%) |= F1 (%) |
+| Direct LLM | 18,57 | 24,87 |
+| RAG | 35,00 | 42,23 |
+| ReAct-style | 20,71 | 21,40 |
+| MM-ReAct-style | 32,86 | 38,89 |
+| Magentic-One-style | 27,14 | 33,49 |
+| P0: bỏ Critic | 22,86 | 27,82 |
+| P1: có Critic | 27,14 | 31,64 |
+endlegend
+@enduml

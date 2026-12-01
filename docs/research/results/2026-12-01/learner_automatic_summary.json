@@ -1,0 +1,84 @@
+{
+  "schema": "learner-automatic-check-summary:v1",
+  "recorded_at_utc": "2026-12-01T05:36:17.565303+00:00",
+  "evaluation_type": "automated_integration_check",
+  "data_origin": "scripted_answer_fixtures",
+  "human_participants": 0,
+  "technical_checks": {
+    "passed": 142,
+    "total": 142,
+    "independent_samples": false,
+    "scope": "Assertions include repeated HTTP status, grading, idempotency and persistence checks"
+  },
+  "scored_quiz_fixtures": 8,
+  "topics": 2,
+  "decision_scenarios": 9,
+  "execution": "Authenticated production FastAPI handlers via ASGI and actual PostgreSQL; not browser/network E2E",
+  "fixture_setup": "Copy four existing test quiz templates; quiz generation is not evaluated",
+  "cleanup": {
+    "outer_transaction_rolled_back": true,
+    "original_quizzes_unchanged": true,
+    "temporary_auth_session_rolled_back": true
+  },
+  "provider_calls": 0,
+  "campaign_generation_ledger_unchanged": true,
+  "results": [
+    {
+      "stage": "cold_start",
+      "action": "diagnostic_quiz",
+      "concept_key": null,
+      "minutes": 20
+    },
+    {
+      "stage": "one_observation",
+      "action": "diagnostic_quiz",
+      "concept_key": "phan-quyen-truy-cap",
+      "minutes": 20
+    },
+    {
+      "stage": "two_low_observations",
+      "action": "review_concept",
+      "concept_key": "phan-quyen-truy-cap",
+      "minutes": 20
+    },
+    {
+      "stage": "warm_general",
+      "action": "review_concept",
+      "concept_key": "phan-quyen-truy-cap",
+      "minutes": 20
+    },
+    {
+      "stage": "explicit_strong_topic",
+      "action": "practice_quiz",
+      "concept_key": "khoa-ngoai",
+      "minutes": 20
+    },
+    {
+      "stage": "unobserved_topic",
+      "action": "diagnostic_quiz",
+      "concept_key": null,
+      "minutes": 7
+    },
+    {
+      "stage": "short_session",
+      "action": "review_concept",
+      "concept_key": "phan-quyen-truy-cap",
+      "minutes": 7
+    },
+    {
+      "stage": "study_plan",
+      "action": "create_study_plan",
+      "concept_key": "phan-quyen-truy-cap",
+      "minutes": 20
+    },
+    {
+      "stage": "updated_observations",
+      "action": "practice_quiz",
+      "concept_key": "phan-quyen-truy-cap",
+      "minutes": 20
+    }
+  ],
+  "learning_gain_measured": false,
+  "independent_pedagogical_quality_measured": false,
+  "T08_completed": false
+}

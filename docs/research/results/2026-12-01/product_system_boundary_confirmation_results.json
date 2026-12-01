@@ -1,0 +1,199 @@
+{
+  "schema": "product-development-cohort-results:v1",
+  "model": "claude-opus-4-6-thinking",
+  "protocol_sha256": "b7247cb09f3fb0bf648e7654ca4f79a5d7e341f7730d9cf8d5ff169708f1820b",
+  "harness_revision": 3,
+  "source_unchanged": true,
+  "cases": [
+    {
+      "key": "PV30-03:team",
+      "task_id": "PV30-03",
+      "method": "team",
+      "conversation_id": "380154db-1a5d-44a8-80bd-e65ae25ae369",
+      "status": "execution_incomplete",
+      "http_status": 200,
+      "answer_quality": "not_scored",
+      "wall_ms": 12801,
+      "calls_start": 0,
+      "calls_end": 2,
+      "observed_input_tokens": 9791,
+      "observed_output_tokens": 125,
+      "messages": [],
+      "terminal_errors": [
+        {
+          "type": "failed",
+          "data": {
+            "event_id": "d7b3e445-7dc2-425b-8c30-94f4fc169d00",
+            "schema_version": "agent-event:v1",
+            "run_id": "bde84a1c-39fd-4b79-a05c-392f98ecc83d",
+            "sequence": 4,
+            "event_type": "failed",
+            "occurred_at": "2026-12-01T00:50:51.411878Z",
+            "payload": {
+              "error_code": "AGENT_ACTION_INVALID",
+              "retryable": true
+            }
+          }
+        },
+        {
+          "type": "error",
+          "data": {
+            "message": "Agent workflow could not complete the response.",
+            "code": "AGENT_ACTION_INVALID"
+          }
+        }
+      ],
+      "run_statuses": [
+        {
+          "id": "d4997745-71cb-471a-a191-d221904e8ee6",
+          "status": "failed"
+        },
+        {
+          "id": "bde84a1c-39fd-4b79-a05c-392f98ecc83d",
+          "status": "failed"
+        }
+      ],
+      "team_task_statuses": {},
+      "team_tasks": [],
+      "task_attempts": []
+    }
+  ],
+  "calls": [
+    {
+      "number": 47,
+      "pair": "PV30-03:team",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 4438,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "f465a20d72885338abdd22250c9a9d665ff9414c21416f0f17a181436cf981e6",
+      "started_at_utc": "2026-12-01T00:50:40.296989+00:00",
+      "account_route": {
+        "account_hash": "db5dd585140f",
+        "model": "claude-opus-4-6-thinking"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "http_status": 200,
+      "input_tokens": 4814,
+      "output_tokens": 62,
+      "usage_source": "provider",
+      "wall_ms": 3496
+    },
+    {
+      "number": 48,
+      "pair": "PV30-03:team",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 4595,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "c2c6800d08259e3c819c828ce9f7d02d2228e4bf7b9f4a600f39365c76b0d4ac",
+      "started_at_utc": "2026-12-01T00:50:46.812799+00:00",
+      "account_route": {
+        "account_hash": "db5dd585140f",
+        "model": "claude-opus-4-6-thinking"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "http_status": 200,
+      "input_tokens": 4977,
+      "output_tokens": 63,
+      "usage_source": "provider",
+      "wall_ms": 4060
+    }
+  ],
+  "action_parse_failures": [
+    {
+      "pair": "PV30-03:team",
+      "type": "JSONDecodeError",
+      "chars": 190,
+      "code": "TYPED_VALIDATION_ERROR",
+      "errors": [],
+      "syntax": {
+        "message": "Expecting value",
+        "line": 1,
+        "column": 1,
+        "position": 0
+      },
+      "shape": {
+        "starts_object": false,
+        "ends_object": true,
+        "starts_fence": false,
+        "ends_fence": false,
+        "first_character_codepoint": 73,
+        "leading_characters_before_object": 117,
+        "prefix_category": "other_text",
+        "suffix_is_valid_typed_action": true,
+        "suffix_action": "read_skill"
+      },
+      "json_decodable": false
+    },
+    {
+      "pair": "PV30-03:team",
+      "type": "JSONDecodeError",
+      "chars": 192,
+      "code": "TYPED_VALIDATION_ERROR",
+      "errors": [],
+      "syntax": {
+        "message": "Expecting value",
+        "line": 1,
+        "column": 1,
+        "position": 0
+      },
+      "shape": {
+        "starts_object": false,
+        "ends_object": true,
+        "starts_fence": false,
+        "ends_fence": false,
+        "first_character_codepoint": 73,
+        "leading_characters_before_object": 117,
+        "prefix_category": "other_text",
+        "suffix_is_valid_typed_action": true,
+        "suffix_action": "read_skill"
+      },
+      "json_decodable": false
+    }
+  ],
+  "caught_exceptions": [
+    {
+      "logger": "app.services.agentic.actor_execution",
+      "phase": "preflight_pilot",
+      "type": "ValueError",
+      "frames": [
+        {
+          "file": "actor_execution.py",
+          "line": 1506,
+          "function": "drive"
+        },
+        {
+          "file": "actor_execution.py",
+          "line": 1478,
+          "function": "initial_actor"
+        },
+        {
+          "file": "actor_execution.py",
+          "line": 1426,
+          "function": "deliver"
+        },
+        {
+          "file": "actor_execution.py",
+          "line": 762,
+          "function": "run"
+        }
+      ]
+    }
+  ],
+  "routing_errors": []
+}

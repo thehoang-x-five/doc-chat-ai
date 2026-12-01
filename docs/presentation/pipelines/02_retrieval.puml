@@ -1,0 +1,85 @@
+@startuml 02_retrieval
+
+skinparam backgroundColor #15191E
+skinparam defaultFontName Arial
+skinparam defaultFontSize 19
+skinparam defaultFontColor #F2F5F7
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam ArrowColor #57D6E9
+skinparam ArrowFontColor #B3BEC7
+skinparam ArrowFontSize 17
+skinparam BorderColor #697E8E
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam nodesep 28
+skinparam ranksep 32
+skinparam padding 5
+skinparam noteBackgroundColor #30302A
+skinparam noteBorderColor #F1C37C
+skinparam noteFontColor #F2F5F7
+skinparam rectangleBackgroundColor #222A31
+skinparam rectangleBorderColor #697E8E
+skinparam componentBackgroundColor #222A31
+skinparam componentBorderColor #697E8E
+skinparam databaseBackgroundColor #263238
+skinparam databaseBorderColor #83DBBA
+skinparam packageBackgroundColor #1B2228
+skinparam packageBorderColor #45515D
+skinparam packageFontColor #F1C37C
+skinparam activityBackgroundColor #222A31
+skinparam activityBorderColor #57D6E9
+skinparam activityFontColor #F2F5F7
+skinparam activityDiamondBackgroundColor #343128
+skinparam activityDiamondBorderColor #F1C37C
+skinparam activityDiamondFontColor #F1C37C
+skinparam partitionBackgroundColor #1B2228
+skinparam partitionBorderColor #45515D
+skinparam partitionFontColor #F1C37C
+skinparam sequenceParticipantBackgroundColor #222A31
+skinparam sequenceParticipantBorderColor #57D6E9
+skinparam sequenceParticipantFontColor #F2F5F7
+skinparam sequenceLifeLineBorderColor #697E8E
+skinparam sequenceLifeLineBackgroundColor #222A31
+skinparam sequenceGroupBackgroundColor #1B2228
+skinparam sequenceGroupBorderColor #697E8E
+skinparam sequenceGroupFontColor #F1C37C
+skinparam sequenceGroupHeaderFontColor #F1C37C
+skinparam sequenceDividerBackgroundColor #263238
+skinparam sequenceDividerBorderColor #697E8E
+skinparam sequenceDividerFontColor #F2F5F7
+skinparam sequenceMessageAlign center
+skinparam sequenceMessageFontSize 18
+skinparam sequenceArrowThickness 1.4
+hide footbox
+
+skinparam linetype ortho
+
+top to bottom direction
+package "A. Khi nạp học liệu" {
+ rectangle "1. Tiếp nhận\nWorkspace / ACL\nTệp + phiên bản" as A
+ rectangle "2. Chọn đường đọc\nParser hoặc OCR scan\nASR cho lời nói" as B
+ rectangle "3. Đơn vị nguồn\nText chunk / table / image\nTrang, sheet-cell, bbox, time" as C
+ rectangle "4. Lập chỉ mục\nEmbedding + PostgreSQL FTS\nVisual / table / graph theo cấu hình" as D
+ A -right-> B : MIME / cấu trúc
+ B -right-> C : nội dung / metadata
+ C -right-> D : IDs / hash
+}
+package "B. Khi câu hỏi cần nguồn" {
+ rectangle "5. Scope nguồn\nQuestion + selected docs\nKiểm ACL hiện hành" as E
+ rectangle "6. Chọn kênh\nSemantic / lexical\nVisual / table / temporal\nRelational khi phù hợp" as F
+ rectangle "7. Chọn ứng viên\nCác kênh được bật\nRRF + rerank theo đường gọi\nDedup đúng artifact / chunk / block" as G
+ rectangle "8. Evidence top-k\nBảng giữ hàng / cột\nẢnh: asset + locator; pixels khi hydrate\nText giữ trích đoạn / locator" as H
+ E -right-> F : intent
+ F -right-> G : scope / top-k
+ G -right-> H : coverage
+}
+D --> G : đọc chỉ mục trong scope
+rectangle "9. Draft / Agent\nNhận excerpt/bảng; vision mới nhận pixels\nKhông nhận vector làm câu trả lời\nThiếu nguồn: tìm thêm có hạn / từ chối" as R
+H --> R
+A -[hidden]down- E
+B -[hidden]down- F
+C -[hidden]down- G
+D -[hidden]down- H
+
+@enduml

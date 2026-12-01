@@ -1,0 +1,196 @@
+{
+  "schema_version": "thedocai-e5-protocol:v1",
+  "study_id": "E5-human-pilot-20261201",
+  "status": "draft_pending_human_approval",
+  "participant_count_new_study": 0,
+  "design": {
+    "type": "two_period_two_topic_within_person_counterbalanced_feasibility_pilot",
+    "target_participants": 16,
+    "sequences": 4,
+    "target_per_sequence": 4,
+    "participant_topic_periods_planned": 32,
+    "independent_measurement_occasions_planned": 96,
+    "independent_unit": "participant, not question, attempt, workspace or topic-period",
+    "scope": "Explore feasibility and independent learning-score differences between a single current-runtime policy recommendation and fixed study allocation. This is not a powered confirmatory efficacy trial.",
+    "primary_learning_estimand": "Mean within-person adaptive-minus-fixed difference in independent 48-hour score gain from each topic's own pretest, in percentage points.",
+    "carryover_caution": "Workspace separation prevents stored-history leakage, not cognitive carryover or fatigue. Counterbalance topic and condition order; do not describe the break as a cognitive washout."
+  },
+  "topics": [
+    {
+      "topic_id": "A",
+      "provisional_title": "Foreign keys and referential integrity",
+      "approval_status": "pending_domain_expert",
+      "canonical_quiz_title_if_approved": "Foreign keys and referential integrity",
+      "provisional_objectives": ["Identify valid parent-child references.", "Explain consequences of an invalid reference.", "Apply a foreign-key rule in a new small schema."],
+      "source_candidates": ["docs/demo/library-mini-v1/content/04_data_dictionary.json", "docs/demo/library-mini-v1/sourcepack/04_data_dictionary.xlsx"],
+      "source_candidate_status": "Existing synthetic library design material, not an approved general teaching explanation or assessment bank. Expert must add or approve the conceptual explanation.",
+      "exclude_from_packet": ["Permission rules belonging to topic B.", "Existing demo gold-qa answers.", "Independent assessment items, keys and rubrics."]
+    },
+    {
+      "topic_id": "B",
+      "provisional_title": "Role-based access control and permission scope",
+      "approval_status": "pending_domain_expert",
+      "canonical_quiz_title_if_approved": "Role-based access control and permission scope",
+      "provisional_objectives": ["Distinguish role labels from explicit grants.", "Apply own-resource versus other-resource scope.", "Resolve a permission request from an explicit rule table."],
+      "source_candidates": ["docs/demo/library-mini-v1/sourcepack/03_permissions.csv"],
+      "source_candidate_status": "Existing synthetic permission table, not an approved complete teaching explanation or independent test.",
+      "exclude_from_packet": ["Foreign-key explanations belonging to topic A.", "Existing demo gold-qa answers.", "Independent assessment items, keys and rubrics."]
+    }
+  ],
+  "topic_approval_rule": "An expert may replace either provisional topic before locking the study. If replaced, revise all affected packets, forms, mappings and hashes before any participant outcome; do not switch topics mid-cohort to improve results.",
+  "conditions": {
+    "ADAPTIVE": {
+      "label": "Current learner-policy allocation",
+      "delivery": "After the two genuine warm-up submissions, read GET /api/v1/study/learner-profile with the exact participant workspace UUID. Show only the returned suggested_step and its uncertainty, then deliver its mapped preapproved activity for 25 minutes.",
+      "mechanism": "The existing profile service calls ranker v11 using the generic next-step goal. The endpoint is read-only and deterministic; it is not a new recommendation API or a full Chat Agent run.",
+      "activity_mapping": {
+        "review_concept": "Use the approved topic review packet and worked examples for the full study interval.",
+        "practice_quiz": "Use the approved topic practice worksheet with its scheduled practice feedback for the full study interval.",
+        "diagnostic_quiz": "Preserve the conservative result and use the approved additional practice-diagnostic activity; log fallback and low confidence. Never manufacture observations to force personalization.",
+        "review_flashcards": "Unexpected without preexisting due cards; pause for scope audit and log a protocol deviation rather than silently substituting another action.",
+        "create_study_plan": "Unexpected with this generic goal and no saved goals; pause for scope audit. No long-term plan or approval-triggered generation in this version."
+      },
+      "updates": "Save a post-activity profile snapshot for fidelity only. No second adaptive decision, live Chat, live generation or memory import during the timed session. Offline activity scores are not injected into the learner profile."
+    },
+    "FIXED": {
+      "label": "Fixed review then practice allocation",
+      "delivery": "Use the same approved topic bank: 12.5 minutes of review, followed by 12.5 minutes of practice with the same practice-feedback policy. The order never depends on the person's scores.",
+      "profile_handling": "Collect the same warm-up attempts and private profile snapshots for audit, but do not display the learner profile, suggested_step or personalized chat. Supervise the view; current UI has no experiment-arm enforcement. Log any accidental recommendation exposure."
+    },
+    "held_constant": [
+      "Topic-specific learning objectives, source packet version, language, total 25-minute study time, device and facilitator script.",
+      "Two comparable three-question warm-up sets and feedback timing before allocation.",
+      "Approved review/practice activity bank and available source references.",
+      "Independent test blueprint, time limits, scorer blinding and delayed-test timing."
+    ],
+    "causal_scope_limit": "Allocation of review versus practice is intentionally different. Do not interpret a difference as the isolated effect of LLM quality, a full autonomous learning loop or per-skill mastery estimation."
+  },
+  "runtime_setup_after_approval_only": {
+    "accounts": "16 new pilot-only pseudonymous participant accounts; no shared facilitator login and no reused prior volunteer profile.",
+    "workspaces": "Two private fresh workspaces per person, one for each assigned topic-period, for 32 total. Each contains only that topic's approved packet. Store explicit account/workspace/topic/condition mappings in restricted operational records.",
+    "workspace_names": "Use neutral period/topic names, not public names implying a better condition. The same participant account can use both workspaces because profile aggregation is constrained by user and workspace.",
+    "scope_checks": [
+      "Before any practice, read the exact workspace profile and verify zero scored signals, no goals, no imported memory and no due flashcards.",
+      "Verify no other participant can read the workspace, quizzes or saved outputs using separately approved test-only ACL checks.",
+      "Verify the workspace contains only approved topic files, and source hashes and actual document IDs match the locked packet manifest.",
+      "Use separate browser profiles or explicit authenticated sessions per participant; verify active workspace and selected sources before each period.",
+      "Do not copy conversations, notebooks, approved memories, Agent definitions, study artifacts or scores across conditions. A new room alone is insufficient.",
+      "If an initial profile is nonempty, stop setup and investigate. Do not reset, delete or backfill historical rows as part of this preparation."
+    ],
+    "warmup_quizzes": {
+      "sets_per_person_per_topic": 2,
+      "questions_per_set": 3,
+      "planned_total_sets": 64,
+      "planned_total_practice_questions": 192,
+      "status": "not_created",
+      "creation_constraint": "Public POST /study/quizzes creates generated quizzes; it is not a question-import endpoint. Product ownership checks mean a facilitator-owned set cannot simply be submitted by everyone. Any per-user creation requires separate approved preparation-time provider sends and expert review.",
+      "equivalence": "Use the same frozen blueprint, approved packet, count, language and generation instructions for both conditions, without condition labels in generation prompts. Per-user generated sets are not guaranteed identical; expert review must establish acceptable comparability before use.",
+      "naming": "Both distinct warm-up quiz objects for a topic must have exactly the same canonical topic title. Store set number in the external manifest, not in the title, because quiz.title determines the concept key.",
+      "submission": "Participants personally answer every item without answers, hints or AI assistance. PATCH answers with null for omissions, an 8-to-100-character unique idempotency key, and measured duration_seconds. Never post client-created scores or scripted answer patterns.",
+      "feedback": "Use identical practice-feedback timing in both conditions and treat any exposed keys as practice exposure. These are not independent outcome assessments.",
+      "check_after_submission": "Read the same workspace profile. Two same-title submissions should yield two observations and concept/profile confidence at least 0.4 when no extra concept pollutes the scope. Verify returned values; never force a threshold by changing DB state or repeating answers.",
+      "fidelity_only": "Server correctness, smoothed mastery, confidence and same-quiz score trends remain operational signals, not learning-gain endpoints."
+    },
+    "teaching_bank": "Prepare one expert-approved review packet and one practice worksheet per topic, optionally saved through existing manual artifact APIs after authorization. Static artifact saving is not quiz import and does not create graded observations. Match content across condition arms; only the time allocation changes.",
+    "session_capacity": "Run supervised small waves, provisionally four people per wave with all four sequences represented. No generation during sessions. Current Study caps are four active runs per user and twenty per workspace; health is not permission to increase them.",
+    "access_between_visits": "Use approved supervised-only access until the delayed tests. Ask participants not to restudy or discuss the two topics, but do not claim this guarantees no outside exposure; collect a neutral exposure report.",
+    "no_hidden_mutation": "Do not import server modules merely to seed profiles, call rank_actions with invented state, bypass creator checks, set scores directly, reset flashcards to erase history or edit model budgets."
+  },
+  "source_granularity_constraints": {
+    "input_allowlist": "Study generation accepts document_ids, not an enforceable exact chapter/page/paragraph/chunk allowlist. A topic string or prompt asking for one page is not an isolation boundary.",
+    "practical_solution": "After approval, make immutable topic-only packet files and ingest them into the corresponding private workspace through existing authorized ingestion. Keep packet files narrow enough that all permitted content is appropriate for that topic. No other corpus or gold material belongs there.",
+    "required_request_policy": "Always supply the explicit nonempty approved document_ids list and record it with returned source_chunks. Never use workspace_id='default' or omit sources when isolation matters.",
+    "manual_text_alternative": "Manual source_text alone is truncated to 18000 characters and yields no source_chunks. It may be used only with an approved external packet hash and an explicit manual-provenance label, not claimed as verified retrieval or exact runtime citation coverage.",
+    "locator_limits": "StudySourceChunk exposes document/chunk IDs, title, content, page and chunk index; it does not guarantee exact table-cell, bounding-box or media-time provenance. Keep this pilot text/table based and retain a human item-to-source map.",
+    "version_freeze": "Freeze packet bytes, document IDs, document-version IDs when available, selected chunk IDs/content hashes, instructions and generated materials. Stop on source changes; do not let fresh retrieval silently redefine the study corpus."
+  },
+  "provider_and_approval_boundary": {
+    "preparation_calls_performed": 0,
+    "session_provider_calls_planned": 0,
+    "future_material_generation": "Blocked until explicit bounded approval. The parent campaign's 300-send ceiling is not an E5 allowance.",
+    "fallback_warning": "Study _call_llm can retry with Auto on selected-model quota/unavailability. This preparation does not change that behavior. If strict no-fallback sends are required, the current public runtime cannot promise them; obtain a separately approved execution approach before any generation. Merely discarding switched-model outputs does not undo the provider sends.",
+    "approved_generation_if_later_allowed": "Include any fallback in the authorized send ceiling; log requested and actual provider/model, source/config hashes, sends and errors. Freeze only approved expert-reviewed materials before sessions; do not substitute models mid-session.",
+    "chat_alternative_not_selected": "Full P3 learning decisions require source_constraint=None. Strict source_only disables that branch. A future Chat condition would need separate approval, explicit document selection, actual model logging and a revised condition definition.",
+    "action_approval": "This version does not press Chat approval buttons or create plans. If later enabled, an actual run owner must explicitly approve the bound action after reviewing sources/model; POST /agent-runs/{run_id}/approvals/{approval_id} is a side effect that can enqueue generation. Consent, research approval and runtime action approval are distinct gates."
+  },
+  "visit_one": {
+    "orientation_minutes": 5,
+    "orientation": "Use unrelated material for navigation only; do not teach either target topic or reveal outcome questions.",
+    "per_period": [
+      {"order": 1, "activity": "Independent offline pretest", "minutes": 12, "rules": "Closed book; no app, notes, AI, hints or feedback."},
+      {"order": 2, "activity": "Two genuine topic warm-up quiz submissions", "minutes": 8, "rules": "Same approved procedure in both conditions; then collect the scoped profile snapshot."},
+      {"order": 3, "activity": "Assigned study allocation", "minutes": 25, "rules": "One current policy suggestion for ADAPTIVE; fixed 12.5/12.5 allocation for FIXED. Log actual wall-clock duration and any technical interruption."},
+      {"order": 4, "activity": "Immediate independent offline posttest", "minutes": 12, "rules": "Different equivalent form; no app, notes, AI, assistance or answer feedback."},
+      {"order": 5, "activity": "Brief experience and fidelity record", "minutes": 3, "rules": "Collect perceived effort, usefulness, technical issues and accidental assistance without revealing scores or keys."}
+    ],
+    "break_between_periods_minutes": 10,
+    "total_planned_minutes": 135,
+    "break_rule": "Neutral rest with no target-topic discussion or materials. Repeat the period procedure using the second assigned topic and its separate workspace."
+  },
+  "independent_offline_assessment": {
+    "delivery": "Paper or an institution-approved offline form in a separate supervised assessment setting. No product endpoint, Chat, retrieval or provider receives these assessment responses.",
+    "forms_per_topic": ["X", "Y", "Z"],
+    "total_forms": 6,
+    "items_per_form": 8,
+    "proposed_blueprint": {"multiple_choice_items": 4, "points_per_multiple_choice": 1, "short_application_items": 4, "max_points_per_short_application": 2, "maximum_score": 12},
+    "planned_total_unique_items": 48,
+    "content": "Human experts author and validate novel but equivalent items for the same objectives, including near-transfer application. No existing volunteer quiz, demo gold-qa or warm-up question is an outcome item.",
+    "form_allocation": "In every four-person sequence, two planned slots use X pre / Y post / Z delayed for both topics, and two use Y pre / X post / Z delayed. A-X and B-X are different topic-specific forms. Thus form order is balanced within each topic-condition cell.",
+    "delayed_form_limit": "Z is always delayed. Expert review must establish comparable difficulty; absolute post-to-delay decline can still reflect form differences. Do not present cross-time decline as pure forgetting. The adaptive-versus-fixed comparison uses the same topic-specific delayed form in both arms.",
+    "test_security": "Keep all items, keys, rubrics, respondent papers and scoring sheets outside product storage, indexes, memories, notebooks, model prompts and public Git. Collect papers and study notes after each period. No independent-test feedback until all delayed tests are finished.",
+    "timing": "Twelve minutes per topic at each phase. Record actual start/end UTC timestamps and interruptions; the wall clock, not an API duration field alone, establishes assessment timing.",
+    "scoring": "Two humans independently score all short-application responses with a locked 0/1/2 rubric. Human key-based checking scores MCQs. Scramble response IDs so scorers do not receive condition, period, participant identity or timepoint. Topic may be apparent from content.",
+    "adjudication": "Lock both raters' independent scores before comparing. Report exact agreement and disagreement counts; retain both scores and a separate adjudicated final score. An adjudicator resolves disagreements without learning condition labels.",
+    "omissions": "An unanswered item during an attended assessment earns zero under the locked rubric. An unadministered or wholly missing assessment is missing, not zero.",
+    "no_generated_answers": "Actual participants supply their own responses. Do not auto-fill forms, simulate people, use AI graders or relabel technical test fixtures as participant data."
+  },
+  "visit_two_48h": {
+    "target_delay_hours": 48,
+    "allowed_window_hours": [44, 52],
+    "time_origin": "End of that topic's assigned study interval, recorded independently for each period.",
+    "duration_minutes": 30,
+    "procedure": "Administer the two topic-specific Z forms without study, notes, app or AI. Retain original topic order for predictable scheduling and record each actual delay. Collect an outside-study, discussion and AI-exposure report before any score feedback.",
+    "late_or_missed": "Offer the approved follow-up opportunity but keep actual timing. Out-of-window results are flagged and used only in the stated sensitivity analysis, never silently relabeled 48 hours.",
+    "debrief": "After both delayed forms, offer the approved debrief and learning resources, explain the two conditions neutrally, and remind participants of the withdrawal procedure."
+  },
+  "data_capture": {
+    "field_definitions": "e5_participant_csv_schema.json",
+    "actual_rows_created": 0,
+    "operational_log": "Record user/workspace/topic mappings, approved packet and quiz IDs, authentic submission keys, snapshot hashes, recommended action, displayed activity, timing, technical errors and deviations. Restrict linkable IDs.",
+    "export_constraint": "Current quiz metadata retains at most 20 attempt summaries. Snapshot each authorized attempt and profile at collection time; do not assume a dedicated full-history research export endpoint exists.",
+    "independent_responses": "Keep item-level response and blinded scoring records separately from the operational log. The analysis table contains scores and restricted references, not names or contact details.",
+    "provenance_required_at_lock": ["Protocol version/hash", "Relevant source-byte hashes plus HEAD and dirty-worktree state", "Serving backend/frontend image identity", "Topic packet hash/version", "Approved activity and form hashes", "Quiz IDs and actual generation model/provider if any", "Ranker/diagnostic version", "Human approvals and scorer rubric version"]
+  },
+  "planned_analysis": {
+    "status": "specified_not_run_no_observed_values",
+    "score_scale": "S_i,t,k = 100 * adjudicated_points_i,t,k / 12, where k is pre, post or delayed.",
+    "immediate_gain": "G_i,t = S_i,t,post - S_i,t,pre",
+    "delayed_gain": "R_i,t = S_i,t,delayed - S_i,t,pre",
+    "primary_person_contrast": "D_i = R_i,topic_assigned_ADAPTIVE - R_i,topic_assigned_FIXED",
+    "primary_summary": "Delta_48h = sum(D_i for complete eligible pairs) / n_complete_pairs; report n, each condition's score/gain distribution, mean/median contrast and uncertainty in percentage points.",
+    "secondary_person_contrast": "D_post_i = G_i,topic_assigned_ADAPTIVE - G_i,topic_assigned_FIXED",
+    "retention_change_descriptive": "C_i,t = S_i,t,delayed - S_i,t,post; interpret cautiously because Z is always the delayed form.",
+    "uncertainty": {"method": "participant-level bootstrap, stratified by assigned sequence", "resamples": 10000, "seed": 20261201, "confidence_interval": "2.5th and 97.5th percentiles of the mean paired contrast", "preserve": "Resample whole participants with both topic records, within nonempty sequence strata; never resample items as independent learners.", "sparse_data_rule": "Report actual eligible n per stratum. If n_complete_pairs<8, fewer than two sequences remain, or a required stratum has no eligible pair, report descriptive contrasts only and no bootstrap interval. Even four people per sequence yield unstable pilot intervals."},
+    "topic_and_order_sensitivity": "Exploratory only: D_i = beta0 + beta_topic*z_topic_i + beta_period*z_period_i + error_i, where z_topic=+1 for adaptive topic A and -1 for adaptive topic B, and z_period=+1 for adaptive second and -1 for adaptive first. Report beta0 with sample/fit limitations, not a confirmatory superiority claim.",
+    "carryover_sensitivity": "Also tabulate period-one outcomes by assigned condition and topic, with eight planned participants per condition. This avoids second-period carryover but is a small between-person comparison, not a replacement primary analysis.",
+    "feasibility_metrics": [
+      "Eligible, consented, enrolled, started, completed-both-periods and attended-delayed counts, with denominators.",
+      "Number with both delayed tests in the 44-to-52-hour window divided by actual enrolled count.",
+      "Assignment adherence and valid learner-policy recommendation counts.",
+      "Practice-history scope failures, inadvertent recommendation/answer exposure and outside-study exposure.",
+      "Actual duration distributions, technical failures and participant burden ratings."
+    ],
+    "missingness": "Keep allocation and available outcomes for all consenting participants subject to withdrawal policy. No invented answers, mean imputation, last-observation carry-forward or zero-scoring nonattendance. Primary paired learning contrast requires both topic pre/delayed scores and both delays in-window. Report who is absent from that estimate and why; available immediate results remain descriptive.",
+    "protocol_deviations": "A technical failure or unwanted exposure is not a reason to erase a participant. Include available independent outcomes under assigned condition in the primary observed-data analysis; separately report a prespecified clean-protocol sensitivity excluding documented contamination. No exclusion based on outcome direction.",
+    "late_delay_sensitivity": "Repeat the descriptive paired contrast using all observed delayed scores with actual delays shown; do not call late scores 48-hour observations.",
+    "no_overclaim": "Sixteen volunteers are a feasibility sample, not a demonstrated sufficient-power sample. No p-value threshold or success claim is pre-filled. Do not equate policy compliance, Beta-smoothed mastery, flashcard self-report, answer quality or the previous 4/5 diagnostic with independent learning gain."
+  },
+  "pause_and_stopping_rules": [
+    "Do not recruit or execute while a required approval gate is pending.",
+    "Immediately pause a session for withdrawal, distress, privacy/access leakage, wrong workspace, wrong topic packet or independent-test key exposure.",
+    "Stop setup on nonempty unexpected history, source/hash mismatch, unapproved model use or missing expert review.",
+    "For technical interruption record failure and actual exposure/time; do not silently grant extra study time, switch conditions, generate a replacement, increase budgets or replay submissions with new answers.",
+    "Keep a documented deviation and seek human authorization for rescheduling or protocol amendment before continuing.",
+    "Do not fill dropout slots with fictitious participants or recruit replacements after inspecting effects. Any replacement policy requires prospective approval and preserves original allocation/attrition records."
+  ]
+}

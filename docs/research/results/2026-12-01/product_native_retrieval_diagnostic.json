@@ -1,0 +1,194 @@
+{
+  "provider_calls": 0,
+  "graph_measured": false,
+  "candidates": [
+    {
+      "title": "08_librarian_mockup.png",
+      "modality": "image",
+      "native": true,
+      "content_characters": 385,
+      "has_disabled_marker": true,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "07_erd.png",
+      "modality": "image",
+      "native": true,
+      "content_characters": 428,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "03_permissions.csv",
+      "modality": "table",
+      "native": true,
+      "content_characters": 1654,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "04_data_dictionary.xlsx",
+      "modality": "table",
+      "native": true,
+      "content_characters": 2264,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "04_data_dictionary.xlsx",
+      "modality": "table",
+      "native": true,
+      "content_characters": 741,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "04_data_dictionary.xlsx",
+      "modality": "text",
+      "native": false,
+      "content_characters": 365,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "04_data_dictionary.xlsx",
+      "modality": "text",
+      "native": false,
+      "content_characters": 330,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "05_design_review.pdf",
+      "modality": "text",
+      "native": false,
+      "content_characters": 438,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "08_librarian_mockup.png",
+      "modality": "text",
+      "native": false,
+      "content_characters": 369,
+      "has_disabled_marker": true,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "04_data_dictionary.xlsx",
+      "modality": "text",
+      "native": false,
+      "content_characters": 305,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "04_data_dictionary.xlsx",
+      "modality": "text",
+      "native": false,
+      "content_characters": 351,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "07_erd.png",
+      "modality": "text",
+      "native": false,
+      "content_characters": 412,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "02_requirements.docx",
+      "modality": "text",
+      "native": false,
+      "content_characters": 417,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "01_project_policy.md",
+      "modality": "text",
+      "native": false,
+      "content_characters": 314,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "04_data_dictionary.xlsx",
+      "modality": "text",
+      "native": false,
+      "content_characters": 386,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "07_erd.png",
+      "modality": "text",
+      "native": false,
+      "content_characters": 132,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "02_requirements.docx",
+      "modality": "text",
+      "native": false,
+      "content_characters": 409,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "01_project_policy.md",
+      "modality": "text",
+      "native": false,
+      "content_characters": 392,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "05_design_review.pdf",
+      "modality": "text",
+      "native": false,
+      "content_characters": 404,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    },
+    {
+      "title": "02_requirements.docx",
+      "modality": "text",
+      "native": false,
+      "content_characters": 256,
+      "has_disabled_marker": false,
+      "retained_by_relevance": true
+    }
+  ],
+  "diagnostics": {
+    "graph": {
+      "status": "disabled",
+      "count": 0
+    },
+    "vector": {
+      "status": "ok",
+      "count": 54,
+      "latency_ms": 11651
+    },
+    "bm25": {
+      "status": "ok",
+      "count": 24,
+      "latency_ms": 27
+    },
+    "visual": {
+      "status": "ok",
+      "count": 2,
+      "latency_ms": 13377,
+      "native": true
+    },
+    "table": {
+      "status": "ok",
+      "count": 3,
+      "latency_ms": 39,
+      "native": true
+    }
+  }
+}

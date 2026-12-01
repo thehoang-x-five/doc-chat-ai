@@ -72,7 +72,17 @@ class EvidencePatternProcessor:
 
         if self.pattern_name == "semantic_highlight":
             overrides: dict[str, str] = {}
+            preserved_native = 0
             for chunk in bundle.chunks:
+                modalities = {str(chunk.metadata.get("modality") or "").lower()}
+                modalities.update(str(item.get("modality") or "").lower()
+                    for item in chunk.metadata.get("provenance", []) if isinstance(item, dict))
+                if (modalities.intersection({"image", "table", "visual"})
+                        or "```" in chunk.content
+                        or re.search(r"(?m)^\s*\|.+\|\s*$", chunk.content)):
+                    # Sentence ranking cannot preserve table rows or visual state labels.
+                    preserved_native += 1
+                    continue
                 sentences = [part.strip() for part in _SENTENCE_RE.split(chunk.content) if part.strip()]
                 if len(sentences) <= 3:
                     continue
@@ -92,7 +102,7 @@ class EvidencePatternProcessor:
                 pattern_name=self.pattern_name,
                 content_overrides=overrides,
                 confidence=0.85,
-                metadata={"compressed_chunks": len(overrides)},
+                metadata={"compressed_chunks": len(overrides), "preserved_structured_chunks": preserved_native},
             )
 
         if self.pattern_name == "corrective_rag":

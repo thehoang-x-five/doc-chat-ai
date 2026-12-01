@@ -75,6 +75,11 @@ Không chạy npm trong Nginx đang phục vụ. Phát triển host dùng `cd fe
   biến `VITE_*` vì đó là cấu hình public của browser.
 - Google OAuth là tùy chọn. Cần client Web hợp lệ, callback đúng backend và
   allowlist origin tương ứng; không bỏ kiểm nonce/origin để xử lý lỗi.
+- Khi thêm CloudCode qua frontend Docker, proxy phải giữ nguyên `Host` kèm
+  cổng công khai (`proxy_set_header Host $http_host`). Với cổng mặc định,
+  callback có địa chỉ `http://127.0.0.1:5173/api/v1/cloudcode/oauth/browser-callback`;
+  không bỏ `:5173` hoặc chuyển về cổng ngẫu nhiên trong container. Sau khi
+  sửa cấu hình, đóng cửa sổ OAuth cũ và bắt đầu kết nối mới trong ứng dụng.
 - Email OTP cần SMTP thật, TLS và địa chỉ From được phép gửi. Kết nối socket
   thành công chưa chứng minh email đã đến hộp thư.
 - Sửa biến môi trường của container cần recreate dịch vụ liên quan sau khi

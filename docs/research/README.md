@@ -1,10 +1,76 @@
 # Phương Pháp Đánh Giá
 
+## Đợt Đánh Giá Sản Phẩm Đang Thực Hiện
+
+**Tiến độ hiện hành:** [bảng task](PRODUCT_EVALUATION_TASKS_2026_12_01.md), [số liệu và bản sửa hiện hành](results/2026-12-01/product_evaluation_followup_v29.json). **Snapshot trước sửa:** [ca phân công ba thành viên và sổ đếm](results/2026-12-01/product_gemini_coordination_followup.json), [pilot QA Gemini](results/2026-12-01/product_gemini100_followup.json). Các biên nhận bên dưới là snapshot riêng, không cộng thành điểm chất lượng. Kết quả Gemini không gộp với Opus; thông báo từ chối đã lưu không tính là nhiệm vụ hoàn tất.
+
+**Snapshot egress/cửa vào Opus:** [biên nhận](results/2026-12-01/product_egress_followup.json).
+
+**Snapshot trước sửa egress:** [pool và ca xác nhận](results/2026-12-01/product_account_availability_followup.json).
+
+**Snapshot context/response trước ca mới:** [biên nhận](results/2026-12-01/product_context_followup.json).
+
+
+**Snapshot trước sửa context:** [task và kết quả](PRODUCT_EVALUATION_EXECUTION_2026_12_01.md), [biên nhận thực thi](results/2026-12-01/product_execution_update.json). Các đường dẫn pilot phía dưới là snapshot trước bản cập nhật này.
+
+
+[Snapshot sau phép dò](PRODUCT_EVALUATION_CURRENT_2026_12_01.md) và [sổ đếm thời điểm đó](results/2026-12-01/product_evaluation_current.json) ghi trạng thái sau phép dò giới hạn một lần gọi. Biên nhận pilot bên dưới là snapshot trước phép dò.
+
+[Checklist và protocol](PRODUCT_EVALUATION_TASKS_2026_12_01.md) tách pilot RAG–Agent–Team khỏi đối sánh chính và nghiên cứu người học. [Trạng thái thực đo](results/2026-12-01/product_pilot_summary.json) ghi số lần gọi và kết quả hiện có; công bố phản hồi không tự đồng nghĩa đạt chất lượng. Bản audit Beta phân biệt một đáp án với một bài quiz. Protocol 16 người chưa được thực hiện và cần duyệt học liệu, đề cùng đồng thuận tự nguyện.
+
+## Chu Trình Cá Nhân Hóa Trong Sản Phẩm
+
+[Kiểm thử tự động API/DB](results/2026-12-01/learner_automatic_summary.json): 142/142 assertion trên 8 bài quiz và 9 trạng thái quyết định, dùng đáp án kịch bản; không phải người học thật hoặc bằng chứng tiến bộ. Dữ liệu thử được hoàn tác, không gọi model mới.
+
+[Phép đo bổ sung trên sản phẩm](results/2026-12-01/learner_loop_summary.json)
+tách khỏi đánh giá Cognitive Tutor offline. Các bài quiz được Opus tạo từ học
+liệu cung cấp; API tự chấm đáp án, lưu quan sát, đọc lại hồ sơ và gọi
+`LearningDecisionAgent` qua ToolRegistry thật. Workspace mô phỏng được gắn
+nhãn riêng, không coi điểm được lập trình trước là dữ liệu người học thật.
+
+Sáu tình huống gồm chưa có lịch sử, một quan sát, đủ quan sát, chủ đề chỉ định,
+chủ đề chưa học và kế hoạch cần duyệt. Policy đạt 6/6 hợp đồng cấu trúc;
+Opus nhận cùng hồ sơ đạt 5/6, trong đó ca còn lại nêu đúng chủ đề trong lời
+giải thích nhưng để trống mã chủ đề. Không diễn giải khác biệt này thành
+ưu thế về chất lượng sư phạm. Bỏ hồ sơ đạt 3/6 mục tiêu cá nhân hóa; chẩn
+đoán khi thiếu lịch sử vẫn là phản hồi thận trọng, không phải lỗi an toàn.
+
+Một người dùng đã tự trả lời bài chẩn đoán 5 câu; server chấm **4/5**,
+lưu một quan sát và đọc lại hồ sơ với độ tin cậy 20%. Policy tiếp tục chọn
+chẩn đoán vì một quan sát chưa đủ để kết luận năng lực ổn định. Khâu chấm
+và chọn hoạt động không gọi thêm LLM. Có **38/38 kiểm tra kỹ thuật** đạt;
+một ca tự làm không giám sát không thay thế nghiên cứu trước/sau có đối chứng
+về tiến bộ học tập.
+Số AUC/Brier của Cognitive Tutor vẫn là kết quả dự báo offline trên dữ liệu
+công khai, không phải số đo của người dùng TheDocAI.
+
+Kiểm tra nội dung P3 đã phát hiện một câu hứa hẹn tiến bộ không có bằng
+chứng. Prompt Draft v12 và Critic v14 tách điểm ước lượng/ưu tiên heuristic
+khỏi kết luận nhân quả; replay riêng câu cũ yêu cầu sửa. Kết quả trước/sau
+được giữ tách biệt, không đổi số đo cũ hoặc nới gate kiểm chứng.
+Các lượt thử không cho vòng sửa được ghi là phép kiểm giới hạn; ca xác nhận
+sản phẩm dùng một vòng sửa mặc định và giữ nguyên trần token/thời gian.
+
+## Kiểm Định Sản Phẩm Sau Sửa
+
+[Biên nhận hiện hành](results/2026-11-30/manifest.json) tách kiểm hồi quy khỏi
+đối sánh bằng AI thật. Fusion chỉ chuyển điểm của chunk sang artifact khi xác
+nhận cùng document, block, modality và một artifact tương ứng duy nhất; neo
+cùng trang không đủ. Critic giữ chú thích Passage và chữ viết tắt trong ngoặc
+với mệnh đề gốc, nhưng không coi chúng là citation được cấp quyền.
+
+Sáu nhiệm vụ mới dùng cùng nguồn để đối chiếu RAG, Agent riêng và Team sản
+phẩm; rubric không được ingest hoặc đưa cho model. Đây là tập phát triển
+tổng hợp đã biết nguồn, không phải holdout công khai hay reproduction paper.
+Các kết quả benchmark cũ được giữ nguyên cho tới khi có phép đo mới hợp lệ.
+Trạng thái model, số gọi và ca chưa thực hiện nằm riêng trong manifest; không
+gán điểm hồi quy cho chất lượng câu trả lời.
+
 [Bản Excel hiện hành](THEDOCAI_PAPER_REVIEW_MATRIX.xlsx) giữ sáu sheet:
 60 bài, 15 phân tích, 5 phương pháp, 3 datasets và một sheet thực nghiệm.
 Sheet cuối chỉ có một bảng EX01-EX08, không có nhật ký hoặc bảng từng lượt chạy.
 Kết quả QA dùng cohort đối sánh chính đã khóa; các lần phục hồi và cloud bổ
-sung giữ trong file minh chứng, không ghép model để thay điểm. [Biên nhận bản hiện hành](results/2026-11-28/workbook_compact_published_v5_receipt.json)
+sung giữ trong file minh chứng, không ghép model để thay điểm. [Biên nhận bản hiện hành](results/2026-12-01/product_workbook_scope_update.json)
 xác nhận phạm vi thay đổi, số đo và dữ liệu lịch sử vẫn được bảo toàn.
 
 ## Bổ Sung Sau Bản Sửa Cuối

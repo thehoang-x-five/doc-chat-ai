@@ -1,0 +1,83 @@
+{
+  "schema": "product-evaluation-publication:v1",
+  "generation_calls_used": 216,
+  "previous_evaluation_manifest": "docs/research/results/2026-12-01/learner_automatic_manifest.json",
+  "files": [
+    {
+      "path": "docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
+      "sha256": "7b930b82d2d012aa1a584efa36d9a0bf71d963c2aee62bf44a4fecb4fd68b8ca"
+    },
+    {
+      "path": "docs/research/PRODUCT_EVALUATION_TASKS_2026_12_01.md",
+      "sha256": "29b8f17817933e0b1301f99983d44a46c90a4729d79307915b81c7b3e178b0fb"
+    },
+    {
+      "path": "docs/research/README.md",
+      "sha256": "874e0300438d0e943b802f9152a1be234352a2f9e868a7b402cbadb4cb80c402"
+    },
+    {
+      "path": "docs/CODEBASE_INVENTORY.md",
+      "sha256": "352d208fe489296772b6f8ffd38c8371e380f7850b0be8577a3839eb84b7e54e"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_intentfix_results.json",
+      "sha256": "e8051bba321218dfa7f7e09fe76121a3af107339dbd393661717dcf176892871"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_intentfix_protocol.json",
+      "sha256": "a11df7223efa75ae7636902df70cce4fdcb875a42efbd5f6ce0e1a01fd271ba5"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_nativefix_results.json",
+      "sha256": "87f4db1a94aef4f3de019325c1c994934e82f5694506fe4287c6082220d202ac"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_nativefix_protocol.json",
+      "sha256": "8f1f0ad1be954f142713ce0531be2d51ae64c955a601662392c2f7f192eda838"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_comparison_initial_results.json",
+      "sha256": "cb0b8ef17f3084da02e275b9bafaa8b5fd6d3b4f95603494fa872c91f2bd2a01"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_comparison_initial_protocol.json",
+      "sha256": "b8b6d3ff83f7099ecbf863cb107de222b8d79279540b5c248f03b4da4fe526db"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_comparison_continuation_results.json",
+      "sha256": "082c258303c097516737a899e4595da0959caceb0dc896cb1a7ead27399435df"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_comparison_continuation_protocol.json",
+      "sha256": "c921d28794420600cd8c8115e81905df07da31ab239dd773862ecfae4b0f2835"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_comparison_remaining_results.json",
+      "sha256": "e33ac2c9436ed9a818e80cbdf1f614bdd16d57785879f502434d9a59b38188ba"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_comparison_remaining_protocol.json",
+      "sha256": "bfeb18eabd4de2ede84ce12c52bcc5244b7cdcff852de3cc98a7a24a8a1be5bc"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_comparison_tasks.json",
+      "sha256": "0067aabc9a6aae958b8d0938091b91887930daeb887c65cdc3bcf5180a5fe7b8"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_comparison_rubric.json",
+      "sha256": "5dad4b7df1d558cc38f6360c4d37059b66adfd8877a6eda1f68ecfaf254a5d45"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_evaluation_followup_v29.json",
+      "sha256": "5e525bd68b1aee7dd1bc08947d141987e335451cb08fca3168e1edb6efbde563"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_native_retrieval_diagnostic.json",
+      "sha256": "35e0e05c0ef2669364c6cd6db151cb128d0218fb36e679a07c4e82d9f2967676"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_account_metadata_v29.json",
+      "sha256": "0392014aeb89cbe5f80538836f7f7336a59fe5691dc4340b3f4d676b36260c35"
+    }
+  ]
+}

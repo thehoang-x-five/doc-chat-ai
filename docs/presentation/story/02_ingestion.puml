@@ -1,0 +1,11 @@
+@startdot 02_ingestion
+digraph G {
+graph [bgcolor="#15191E", rankdir=LR, splines=ortho, nodesep=0.34, ranksep=0.52, pad=0.1, outputorder=edgesfirst];
+node [shape=box, style=filled, fillcolor="#222A31", color="#697E8E", fontcolor="#F2F5F7", fontname="Arial", fontsize=21, margin="0.16,0.13", penwidth=1.2];
+edge [color="#57D6E9", fontcolor="#B3BEC7", fontname="Arial", fontsize=17, arrowsize=0.8, penwidth=1.4];
+A [label=<<B>Học liệu được cấp</B><BR/>Tệp / ảnh / audio / URL hợp lệ>];
+B [label=<<B>Đọc và chuẩn hóa</B><BR/>Parser / OCR / ASR theo loại nguồn>];
+C [label=<<B>Lưu và lập chỉ mục</B><BR/>Chunk / bảng / ảnh + locator<BR/>Embedding và chỉ mục tìm kiếm>];
+A -> B -> C;
+}
+@enddot

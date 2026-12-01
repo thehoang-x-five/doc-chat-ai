@@ -58,21 +58,21 @@ class BudgetTracker:
 
     def consume_step(self) -> None:
         self.check_deadline()
-        self.usage.steps += 1
-        if self.usage.steps > self.budget.max_steps:
+        if self.usage.steps >= self.budget.max_steps:
             raise BudgetExceeded("MAX_AGENT_STEPS")
+        self.usage.steps += 1
 
     def consume_replan(self) -> None:
         self.check_deadline()
-        self.usage.replans += 1
-        if self.usage.replans > self.budget.max_replans:
+        if self.usage.replans >= self.budget.max_replans:
             raise BudgetExceeded("MAX_REPLANS")
+        self.usage.replans += 1
 
     def consume_tool_call(self) -> None:
         self.check_deadline()
-        self.usage.tool_calls += 1
-        if self.usage.tool_calls > self.budget.max_tool_calls:
+        if self.usage.tool_calls >= self.budget.max_tool_calls:
             raise BudgetExceeded("MAX_TOOL_CALLS")
+        self.usage.tool_calls += 1
 
     def consume_tokens(self, input_tokens: int = 0, output_tokens: int = 0) -> None:
         input_increment = max(0, input_tokens)

@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 
 from app.services.agentic.budget import BudgetTracker
 from app.services.agentic.contracts import Evidence, EvidenceBundle, ExecutionContext, ToolResult
 from app.services.agentic.tool_registry import ToolRegistry
 
 
+def _intent_text(query: str) -> str:
+    folded = unicodedata.normalize("NFKD", query.casefold().replace("đ", "d"))
+    return " ".join("".join(c for c in folded if not unicodedata.combining(c)).split())
+
+
 class MultimodalEvidenceAgent:
-    version = "multimodal-evidence:v3"
+    version = "multimodal-evidence:v4"
     compatibility_tool = "search_multimodal_evidence:v2"
 
     def __init__(self, registry: ToolRegistry, budget: BudgetTracker):
@@ -20,15 +26,17 @@ class MultimodalEvidenceAgent:
     @staticmethod
     def _wants_source_table(query: str) -> bool:
         """Distinguish source-table lookup from a requested table output format."""
-        normalized = query.casefold()
+        normalized = _intent_text(query)
         source_signals = (
             r"\b(?:csv|xlsx?|spreadsheet|worksheet|sheet|row|column|cell)\b",
             r"\b(?:in|from|according to|inside|read|inspect)\s+(?:the\s+)?table\b",
             r"\btable\s*(?:no\.?|number|#)?\s*\d+\b",
             r"\b(?:result|data|source)\s+table\b",
-            r"\b(?:trong|từ|theo|đọc|xem|kiểm tra)\s+bảng\b",
-            r"\bbảng\s*(?:số|dữ liệu|nguồn)?\s*\d+\b",
-            r"\b(?:hàng|cột|ô dữ liệu|trang tính)\b",
+            r"\b(?:trong|tu|theo|doc|xem|kiem tra)\s+(?:bang|ma tran)\b",
+            r"\bbang\s*(?:so|du lieu|nguon)?\s*\d+\b",
+            r"\bbang\s+(?:du lieu|nguon)\b",
+            r"\b(?:cot|o du lieu|trang tinh|hang du lieu)\b",
+            r"\b(?:ma tran (?:phan )?quyen|(?:permission|permissions|rbac|access control) matrix)\b",
         )
         if any(re.search(pattern, normalized) for pattern in source_signals):
             return True
@@ -36,12 +44,13 @@ class MultimodalEvidenceAgent:
         output_only = (
             r"\b(?:create|make|build|produce|format|present|summari[sz]e)\b.{0,30}\btable\b",
             r"\btabulate\b",
-            r"\b(?:tạo|lập|dựng|trình bày|tóm tắt|xuất)\b.{0,30}\bbảng\b",
-            r"\b(?:dạng|định dạng)\s+bảng\b",
+            r"\b(?:tao|lap|dung|trinh bay|tom tat|xuat)\b.{0,30}\bbang\b",
+            r"\b(?:dang|dinh dang)\s+bang\b",
         )
         if any(re.search(pattern, normalized) for pattern in output_only):
             return False
-        return bool(re.search(r"\btable\b", normalized) or "bảng" in normalized)
+        # Unaccented "bang" can also mean "by/equal"; do not treat it alone as a table.
+        return bool(re.search(r"\btable\b", normalized) or "bảng" in query.casefold())
 
     @staticmethod
     def _wants_visual_source(query: str) -> bool:
@@ -55,7 +64,14 @@ class MultimodalEvidenceAgent:
         # "mô hình" means model, not figure. Remove it before matching the
         # standalone Vietnamese visual nouns used by real image questions.
         vietnamese = re.sub(r"\bmô\s+hình\b", " ", normalized)
-        return bool(re.search(r"\b(?:hình|ảnh|biểu đồ|sơ đồ|vùng ảnh)\b", vietnamese))
+        if re.search(r"\b(?:hình|ảnh|biểu đồ|sơ đồ|vùng ảnh)\b", vietnamese):
+            return True
+        folded = re.sub(r"\bmo\s+hinh\b", " ", _intent_text(query))
+        return bool(re.search(
+            r"\b(?:bieu do|so do|vung anh)\b|"
+            r"\b(?:doc|xem|phan tich|kiem tra|doi chieu|trong|tu|theo)\s+(?:anh|hinh)\b|"
+            r"\b(?:anh|hinh)\s+(?:dinh kem|chup|giao dien)\b|"
+            r"\b[\w.-]+\.(?:png|jpe?g|webp|gif|bmp)\b", folded))
 
     @staticmethod
     def _focused_retrieval_query(query: str) -> str:
@@ -87,14 +103,15 @@ class MultimodalEvidenceAgent:
 
     @staticmethod
     def _channels(query: str) -> list[str]:
-        query_lower = query.lower()
+        query_lower = _intent_text(query)
         channels = ["vector", "bm25"]
-        if MultimodalEvidenceAgent._wants_visual_source(query_lower):
+        multimodal = bool(re.search(r"\b(?:multimodal|cross-modal|all modalities|da phuong thuc|nhieu phuong thuc)\b", query_lower))
+        if multimodal or MultimodalEvidenceAgent._wants_visual_source(query):
             channels.append("visual")
-        if MultimodalEvidenceAgent._wants_source_table(query_lower):
+        if multimodal or MultimodalEvidenceAgent._wants_source_table(query):
             channels.append("table")
         if re.search(
-            r"\b(so sánh|đối chiếu|mâu thuẫn|khác biệt|tổng quan|quan hệ|liên quan|"
+            r"\b(so sanh|doi chieu|mau thuan|khac biet|tong quan|quan he|lien quan|"
             r"global|compare|contrast|contradiction|relationship)\b",
             query_lower,
         ):
@@ -103,16 +120,16 @@ class MultimodalEvidenceAgent:
 
     @staticmethod
     def _select_tool(query: str) -> tuple[str, list[str], str]:
-        normalized = query.casefold()
+        normalized = _intent_text(query)
         wants_multimodal = bool(
             re.search(r"\b(multimodal|cross-modal|all modalities)\b", normalized)
-            or any(term in normalized for term in ("đa phương thức", "nhiều phương thức"))
+            or any(term in normalized for term in ("da phuong thuc", "nhieu phuong thuc"))
         )
-        wants_visual = MultimodalEvidenceAgent._wants_visual_source(normalized)
-        wants_table = MultimodalEvidenceAgent._wants_source_table(normalized)
+        wants_visual = MultimodalEvidenceAgent._wants_visual_source(query)
+        wants_table = MultimodalEvidenceAgent._wants_source_table(query)
         wants_temporal = bool(
             re.search(r"\b(video|audio|timestamp|minute|second|transcript)\b", normalized)
-            or any(term in normalized for term in ("video", "âm thanh", "mốc thời gian", "bản chép lời"))
+            or any(term in normalized for term in ("video", "am thanh", "moc thoi gian", "ban chep loi"))
         )
         if wants_multimodal:
             return (
@@ -138,16 +155,16 @@ class MultimodalEvidenceAgent:
         ) or any(
             term in normalized
             for term in (
-                "so sánh",
-                "đối chiếu",
-                "mâu thuẫn",
-                "khác biệt",
-                "quan hệ",
-                "liên quan",
-                "tổng quan",
-                "giữa các nguồn",
-                "nhiều tài liệu",
-                "nhiều nguồn",
+                "so sanh",
+                "doi chieu",
+                "mau thuan",
+                "khac biet",
+                "quan he",
+                "lien quan",
+                "tong quan",
+                "giua cac nguon",
+                "nhieu tai lieu",
+                "nhieu nguon",
             )
         ):
             return (
@@ -156,7 +173,7 @@ class MultimodalEvidenceAgent:
                 "relational_or_comparative_goal",
             )
         if re.search(r"\b(exact|quote|number|value|date|formula|definition)\b", normalized) or any(
-            term in normalized for term in ("chính xác", "trích dẫn", "con số", "công thức", "định nghĩa")
+            term in normalized for term in ("chinh xac", "trich dan", "con so", "cong thuc", "dinh nghia")
         ):
             return "search_lexical_evidence:v2", ["bm25"], "exact_or_lexical_goal"
         return "search_semantic_evidence:v2", ["vector", "bm25"], "semantic_text_goal"

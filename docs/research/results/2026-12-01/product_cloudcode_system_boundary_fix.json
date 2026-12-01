@@ -1,0 +1,27 @@
+{
+  "schema": "cloudcode-system-boundary-fix:v1",
+  "client_date": "2026-12-01",
+  "recorded_at_utc": "2026-12-01T00:48:11.757122+00:00",
+  "path": "server/app/services/infrastructure/ai_providers/cloudcode_provider_service.py",
+  "sha256_before": "2b95f4c392416c664e78b25062b93530b091875197f213b94e1fef9706e9574e",
+  "sha256_after": "5537e8633cc3a20ac1be828f5b827351854608329eab41cba9e0a16a89d6c313",
+  "defect": "Trusted system-role message content was prepended to user content instead of systemInstruction",
+  "fix": "Both generate and stream request builders preserve system-role text blocks in systemInstruction",
+  "unchanged": [
+    "account selection",
+    "model selection",
+    "retry policy",
+    "root/agent budgets",
+    "strict action parser",
+    "usage extraction",
+    "image content",
+    "tool permissions"
+  ],
+  "offline_checks": 11,
+  "provider_calls": 0,
+  "causality_of_live_team_failure": "not_yet_established",
+  "deployment": "source_copied_restart_pending",
+  "live_confirmation": "pending_separate_authorization",
+  "restart_receipt": "product_execution_health.json",
+  "current_source": true
+}

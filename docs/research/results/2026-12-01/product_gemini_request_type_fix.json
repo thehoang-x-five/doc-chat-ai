@@ -1,0 +1,25 @@
+{
+  "schema": "cloudcode-request-type-fix:v1",
+  "recorded_at_utc": "2026-12-01T04:05:22.484509+00:00",
+  "files": [
+    {
+      "path": "server/app/services/infrastructure/ai_providers/cloudcode_provider_service.py",
+      "sha256_before": "7a18eaa9090ce8574c6bc62722483c3f2c348b7491c65fdf54ba811e54db87fe",
+      "sha256_after": "231bcfaefbd1d142bc860fa08a7c479563071c878502c50db37be47825973e09"
+    }
+  ],
+  "change": "Action JSON in text is not a native function call; omit requestType for plain requests, preserve image_gen and native agent interactions, same classifier for stream/nonstream",
+  "upstream_reference": "Antigravity-Manager 148838519e12b2f27aec227a4e789e9bacde2f49 src-tauri/src/proxy/mappers/claude/request.rs",
+  "offline_checks_passed": 100,
+  "generation_calls": 0,
+  "runtime_restart": "backend_and_celery_worker_agentic_restarted",
+  "timeout_cause": "Not proven; previous first call cancelled at 90-second per-call deadline, below send cap",
+  "unchanged": [
+    "per-run and per-call deadlines",
+    "token/step/tool budgets",
+    "model and account routing",
+    "endpoints, retries and access checks",
+    "strict JSON and citation gates"
+  ],
+  "live_confirmation": "Six responses published in separate post-route Gemini development pilot; quality and coordination audited separately"
+}

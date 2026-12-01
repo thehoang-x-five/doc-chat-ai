@@ -1,0 +1,7 @@
+{
+  "changed_file": "server/app/services/agentic/prompts.py",
+  "before": "6d53d84c85ac58081ea55f662ef3a88b9fbcb17839f4c5dfdaddcc34c63f9bca",
+  "after": "a59b9934a11f0f019758cec0b356cf9b560f90cbea201251799b2015ebef1530",
+  "backup": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\backups\\learner-gain-wording-dbbb1152",
+  "scope": "Draft and Critic epistemic wording only; no threshold, budget, grading or baseline changes."
+}

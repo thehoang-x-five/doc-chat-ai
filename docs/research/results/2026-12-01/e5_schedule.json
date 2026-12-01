@@ -1,0 +1,65 @@
+{
+  "schema_version": "thedocai-e5-schedule:v1",
+  "study_id": "E5-human-pilot-20261201",
+  "status": "unassigned_planning_slots_only",
+  "participant_count_new_study": 0,
+  "planned_slot_count": 16,
+  "topic_status": "A and B are provisional pending independent expert approval; topic IDs do not identify approved material yet.",
+  "conditions": ["ADAPTIVE", "FIXED"],
+  "sequences": [
+    {"sequence_id": "S1", "target_n": 4, "period_1": {"topic_id": "A", "condition": "ADAPTIVE"}, "period_2": {"topic_id": "B", "condition": "FIXED"}},
+    {"sequence_id": "S2", "target_n": 4, "period_1": {"topic_id": "A", "condition": "FIXED"}, "period_2": {"topic_id": "B", "condition": "ADAPTIVE"}},
+    {"sequence_id": "S3", "target_n": 4, "period_1": {"topic_id": "B", "condition": "ADAPTIVE"}, "period_2": {"topic_id": "A", "condition": "FIXED"}},
+    {"sequence_id": "S4", "target_n": 4, "period_1": {"topic_id": "B", "condition": "FIXED"}, "period_2": {"topic_id": "A", "condition": "ADAPTIVE"}}
+  ],
+  "form_orders": {
+    "XYZ": {"pre": "X", "post": "Y", "delayed": "Z"},
+    "YXZ": {"pre": "Y", "post": "X", "delayed": "Z"},
+    "rule": "Apply the slot's form order to both topic-specific form banks. A-X and B-X contain different questions. Two slots of each form order occur within each sequence."
+  },
+  "allocation_procedure": {
+    "status": "not_run",
+    "rule": "After approvals and actual consent, an independent allocator randomly permutes eligible pseudonyms onto the 16 slots. Conceal upcoming assignments from recruiters; record seed and sealed allocation before viewing any pretest or outcome.",
+    "randomization_seed": null,
+    "assignment_timestamp_utc": null,
+    "wave_rule": "Four supervised waves of four planned slots, each containing S1-S4 once. Wave labels are scheduling placeholders, not booked appointments.",
+    "no_fabrication": "participant_id and assigned_at_utc remain null until a real consenting person is assigned. Slot existence is not participant recruitment."
+  },
+  "planned_slots": [
+    {"slot_id": "E5-SLOT-01", "wave": 1, "sequence_id": "S1", "form_order": "XYZ", "participant_id": null, "assigned_at_utc": null},
+    {"slot_id": "E5-SLOT-02", "wave": 1, "sequence_id": "S2", "form_order": "YXZ", "participant_id": null, "assigned_at_utc": null},
+    {"slot_id": "E5-SLOT-03", "wave": 1, "sequence_id": "S3", "form_order": "XYZ", "participant_id": null, "assigned_at_utc": null},
+    {"slot_id": "E5-SLOT-04", "wave": 1, "sequence_id": "S4", "form_order": "YXZ", "participant_id": null, "assigned_at_utc": null},
+    {"slot_id": "E5-SLOT-05", "wave": 2, "sequence_id": "S1", "form_order": "YXZ", "participant_id": null, "assigned_at_utc": null},
+    {"slot_id": "E5-SLOT-06", "wave": 2, "sequence_id": "S2", "form_order": "XYZ", "participant_id": null, "assigned_at_utc": null},
+    {"slot_id": "E5-SLOT-07", "wave": 2, "sequence_id": "S3", "form_order": "YXZ", "participant_id": null, "assigned_at_utc": null},
+    {"slot_id": "E5-SLOT-08", "wave": 2, "sequence_id": "S4", "form_order": "XYZ", "participant_id": null, "assigned_at_utc": null},
+    {"slot_id": "E5-SLOT-09", "wave": 3, "sequence_id": "S1", "form_order": "XYZ", "participant_id": null, "assigned_at_utc": null},
+    {"slot_id": "E5-SLOT-10", "wave": 3, "sequence_id": "S2", "form_order": "YXZ", "participant_id": null, "assigned_at_utc": null},
+    {"slot_id": "E5-SLOT-11", "wave": 3, "sequence_id": "S3", "form_order": "XYZ", "participant_id": null, "assigned_at_utc": null},
+    {"slot_id": "E5-SLOT-12", "wave": 3, "sequence_id": "S4", "form_order": "YXZ", "participant_id": null, "assigned_at_utc": null},
+    {"slot_id": "E5-SLOT-13", "wave": 4, "sequence_id": "S1", "form_order": "YXZ", "participant_id": null, "assigned_at_utc": null},
+    {"slot_id": "E5-SLOT-14", "wave": 4, "sequence_id": "S2", "form_order": "XYZ", "participant_id": null, "assigned_at_utc": null},
+    {"slot_id": "E5-SLOT-15", "wave": 4, "sequence_id": "S3", "form_order": "YXZ", "participant_id": null, "assigned_at_utc": null},
+    {"slot_id": "E5-SLOT-16", "wave": 4, "sequence_id": "S4", "form_order": "XYZ", "participant_id": null, "assigned_at_utc": null}
+  ],
+  "planned_balance_checks": {
+    "slots_per_sequence": {"S1": 4, "S2": 4, "S3": 4, "S4": 4},
+    "topic_condition_cells": {"A_ADAPTIVE": 8, "A_FIXED": 8, "B_ADAPTIVE": 8, "B_FIXED": 8},
+    "adaptive_first": 8,
+    "fixed_first": 8,
+    "topic_A_first": 8,
+    "topic_B_first": 8,
+    "form_orders_per_sequence": {"XYZ": 2, "YXZ": 2},
+    "total_periods": 32,
+    "actual_people_assigned": 0
+  },
+  "isolation": {
+    "per_person": "Separate new workspace for each assigned topic-period; no reuse of the first workspace in period two.",
+    "per_topic": "Only approved topic-A packet in an A workspace and only approved topic-B packet in a B workspace.",
+    "per_condition": "Only ADAPTIVE displays and follows suggested_step. FIXED uses a neutral fixed script and does not expose profile recommendations.",
+    "per_assessment": "Offline response forms and scoring keys stay outside both workspaces and all product histories.",
+    "between_people": "No shared login, conversation, quiz ownership, notebook, approved memory or copied progress.",
+    "delayed_visit": "Assess both topics around 48 hours after their own study end; retain actual timestamps and flag delays outside 44-52 hours."
+  }
+}

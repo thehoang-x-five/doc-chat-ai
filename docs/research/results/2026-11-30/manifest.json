@@ -1,0 +1,191 @@
+{
+  "schema": "product-revalidation-manifest:v1",
+  "date": "2026-11-30",
+  "state": "scoped_fixes_verified_opus_smoke_passed_comparison_not_started",
+  "scientific_benchmark_complete": false,
+  "regressions": {
+    "unique_cases": 56,
+    "passed": 56,
+    "files": [
+      "critic_integrity_after.json",
+      "no_progress_after.json",
+      "critic_catalog_after.json",
+      "fusion_identity_production_after.json",
+      "native_search_fusion_after.json"
+    ],
+    "repeated_AST_production_execution_not_double_counted": true,
+    "provider_or_SQL_doubles_not_answer_quality": true
+  },
+  "live_generation": {
+    "logical_calls": 5,
+    "physical_sends": 5,
+    "answered": 0,
+    "quota_errors": 4,
+    "retries": 0,
+    "unused_allowance": 295,
+    "smoke_responses": 1
+  },
+  "baseline_protected_artifacts_unchanged": true,
+  "workbook_sha256": "898091f065ffaf0c382843adfbedd76664242c7cef2b90acf41ff64c909c5282",
+  "comparison_status": "comparison_status.json",
+  "task_plan": "product_tasks.json",
+  "rubric": "product_rubric.json",
+  "previous_evidence": "../2026-11-28/manifest.json",
+  "source_sha256": {
+    "server/app/services/agents/critic_agent.py": "7e436f9466321765dd4a124c0f58cb043775b0192187599172afb84ff770ac78",
+    "server/app/services/agentic/prompts.py": "6d53d84c85ac58081ea55f662ef3a88b9fbcb17839f4c5dfdaddcc34c63f9bca",
+    "server/app/services/search/hybrid_retriever_service.py": "21f1aee89f43cf35a444171dc5abd2f4d61204cafcf93d78a41b4a82c1a2a59d",
+    "server/app/services/search/multimodal_retriever_service.py": "4b8b0c5dc1c44ff7b217351ceca0f4f88566e6b562748cbaa6cfc1070a166eb0",
+    "server/app/services/infrastructure/ai_providers/cloudcode_provider_service.py": "2b95f4c392416c664e78b25062b93530b091875197f213b94e1fef9706e9574e"
+  },
+  "files": [
+    {
+      "name": "baseline.json",
+      "bytes": 36199,
+      "sha256": "5720163cf42fbe7b9377959c1c7e87a225aeef06f6b8c1083a1ef96865641579"
+    },
+    {
+      "name": "cloudcode_health.json",
+      "bytes": 1400,
+      "sha256": "8c22a4597d85c17d731e76abb0498916c9cbbf8c93da653f928fb226bc2d0268"
+    },
+    {
+      "name": "cloudcode_metadata_refresh.json",
+      "bytes": 1697,
+      "sha256": "b07294af1abf2b0c77f3dfc1ebe082e0e6cb13695eaedf7ea67e3b6916a7c403"
+    },
+    {
+      "name": "cloudcode_offline_validation.json",
+      "bytes": 505,
+      "sha256": "0f3d1f8cdf323c84fcce137cede8e5d07caa46736a9927dd32216343a12f95ea"
+    },
+    {
+      "name": "cloudcode_runtime_validation.json",
+      "bytes": 310,
+      "sha256": "fec232694af6f0f8c3e385c6c54751f661ee8093163d7d21362d73aae0e5936f"
+    },
+    {
+      "name": "cloudcode_upstream_alignment.json",
+      "bytes": 2791,
+      "sha256": "6e9195faf2e5da124c4f06a28ac2fbf0ce8a8aeb4bd787f90d2cdf262b1f8b6e"
+    },
+    {
+      "name": "comparison_protocol.json",
+      "bytes": 25060,
+      "sha256": "c110d201073d335fc773be3889fa0e121ec505aeca46db33e0f0833f71118d14"
+    },
+    {
+      "name": "comparison_status.json",
+      "bytes": 4042,
+      "sha256": "c3c8d6188526906e3865d15e6156e53e74219d4020a4280f003d099886ad7ed4"
+    },
+    {
+      "name": "critic_catalog_after.json",
+      "bytes": 475,
+      "sha256": "616701aefcd35d6b00e191fbe527967dbc7de8e404d95329fc652d620e4a17a7"
+    },
+    {
+      "name": "critic_catalog_before.json",
+      "bytes": 720,
+      "sha256": "189b949ccb473e422950c2b8c80926a2feabb41b81d33be38a59c3eed6aa9a64"
+    },
+    {
+      "name": "critic_integrity_after.json",
+      "bytes": 591,
+      "sha256": "1292b428209404aeaed5f04ed0fbccca1ed41268b0e6f90d76b5c26dad678e79"
+    },
+    {
+      "name": "critic_integrity_baseline.json",
+      "bytes": 594,
+      "sha256": "ac2989534e5dcea19f1715f7fad538f0b81c860db7e506673acbba175696b02b"
+    },
+    {
+      "name": "demo_preflight.json",
+      "bytes": 3908,
+      "sha256": "394deb92f9816173d23c139509675eff8760285500c886642d5da495d6773228"
+    },
+    {
+      "name": "deployment.json",
+      "bytes": 685,
+      "sha256": "9b5cdadf13ee7f048da7d85842f5cb23ee25e5987857cea950b761923ac05cc7"
+    },
+    {
+      "name": "fusion_identity_after.json",
+      "bytes": 725,
+      "sha256": "137d3a1c693afd1a69a9ea3ae47854e843e622327464bc41b7167a85b241b04f"
+    },
+    {
+      "name": "fusion_identity_before.json",
+      "bytes": 1512,
+      "sha256": "2b8bae7ad95fc3f438c72f5a9381287159ba8e21a974cc247b39dc9c74ee3533"
+    },
+    {
+      "name": "fusion_identity_production_after.json",
+      "bytes": 724,
+      "sha256": "3460f53ca9d921194c67fba64e22a4a0b1a6bb51b915f31667d23f241ceda485"
+    },
+    {
+      "name": "native_search_fusion_after.json",
+      "bytes": 712,
+      "sha256": "b10331c56a636aa23b079288d39acea5c9d7f9d25dcaf861879f96fed54280c2"
+    },
+    {
+      "name": "no_progress_after.json",
+      "bytes": 1551,
+      "sha256": "18ebce7eb958aea1885fd2ea06d76748db8bd27007a6bcd201b32667d05db927"
+    },
+    {
+      "name": "no_progress_baseline.json",
+      "bytes": 1554,
+      "sha256": "add4be68586ad870e86e50dd4a46d3fc2696c9ffbfd23c43ca236cf92b146e77"
+    },
+    {
+      "name": "opus_daily_after_alignment.json",
+      "bytes": 3983,
+      "sha256": "4f51980c7db9954e419481df9bbaec9e183e79a87be6c4f7f0a13be22b7c7902"
+    },
+    {
+      "name": "opus_daily_durable_selection.json",
+      "bytes": 3704,
+      "sha256": "0f8ba927e76764898f15b325fca93449b2eb9dd6f8820f2dd40507ea86d08bb6"
+    },
+    {
+      "name": "opus_model_smoke.json",
+      "bytes": 664,
+      "sha256": "8f5fc797ac8bbc2de442ed2fff2aa97f0299d4807e4f37b46fa44828185b8cf2"
+    },
+    {
+      "name": "pinned_model_smoke.json",
+      "bytes": 631,
+      "sha256": "efea2896fc468ebf850b09b083344c292ea5e22a228f80c615d4d94a66b41dd4"
+    },
+    {
+      "name": "preparation_checks.json",
+      "bytes": 523,
+      "sha256": "b9773ec9810455eb912a303ed4b50abc40f772365ac569c3e27d4d656e6a584b"
+    },
+    {
+      "name": "producer_plan.json",
+      "bytes": 16462,
+      "sha256": "b08275e72b13b26fc95436790f8c8ee26f1df6a44cdb5556654b1a194ca0c23d"
+    },
+    {
+      "name": "product_rubric.json",
+      "bytes": 2678,
+      "sha256": "a7aef44e4fde9906bcc9f84d294c910e005fc367199db0ac743f1c0156dcbcd9"
+    },
+    {
+      "name": "product_tasks.json",
+      "bytes": 4394,
+      "sha256": "56d92e7c396b43d8dcd67d4e9267b588453a955ab66109e9fc7ab36d1338734d"
+    },
+    {
+      "name": "restart_admission.json",
+      "bytes": 158,
+      "sha256": "5b7c4be6e7c2caa464699832f67ddc935de8483e7ecbd77d7a652428b5dca688"
+    }
+  ],
+  "preparation_checks": "preparation_checks.json",
+  "comparison_protocol": "comparison_protocol.json",
+  "cloudcode_alignment": "cloudcode_upstream_alignment.json"
+}

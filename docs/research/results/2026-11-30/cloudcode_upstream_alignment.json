@@ -1,0 +1,62 @@
+{
+  "schema": "cloudcode-upstream-alignment:v1",
+  "client_date": "2026-11-30",
+  "upstream_base": "b601f5e7375343343922ccab5e50653bc3450c3b",
+  "upstream_head": "148838519e12b2f27aec227a4e789e9bacde2f49",
+  "commits_after_base": 577,
+  "review_scope": "Commit metadata across the range and focused endpoint/quota/client diffs, not every line of all commits.",
+  "relevant_commits": [
+    {
+      "commit": "6a4806ecf0b368b908eb7a7b51cf75186f23890f",
+      "change": "Remove Prod from inference; keep Daily then Sandbox."
+    },
+    {
+      "commit": "508c86a6c258d0e90b87c6340840be6ea590c8bf",
+      "change": "Use the same Daily/Sandbox data-plane for quota."
+    },
+    {
+      "commit": "886e446983bb0a27e4f12975e68976e15d48f180",
+      "change": "Treat omitted remainingFraction with resetTime as exhausted, not 100%."
+    }
+  ],
+  "implemented": [
+    "Inference and quota use Daily/Sandbox; only project discovery may fall back to Prod.",
+    "Combine model quota with unambiguous family group using its most restrictive window.",
+    "Do not synthesize full quota for unknown/malformed model readings.",
+    "Preserve typed ErrorInfo and RetryInfo through HTTP and SSE errors.",
+    "Persist observed model-scoped quota reset; metadata refresh cannot lift that block.",
+    "Fix the smoke runner: persist fresh quota before selection and narrow scope to fresh eligible accounts."
+  ],
+  "not_ported": [
+    "Unrelated proxy/features",
+    "OAuth identity or account-grant migration",
+    "User-Agent/version changes",
+    "Global token-budget increases"
+  ],
+  "source_file": "server/app/services/infrastructure/ai_providers/cloudcode_provider_service.py",
+  "source_sha256": "2b95f4c392416c664e78b25062b93530b091875197f213b94e1fef9706e9574e",
+  "offline_cases_passed": 51,
+  "offline_receipt": "cloudcode_offline_validation.json",
+  "runtime_receipt": "cloudcode_runtime_validation.json",
+  "health_receipt": "cloudcode_health.json",
+  "metadata_refresh_receipt": "cloudcode_metadata_refresh.json",
+  "live_results": [
+    {
+      "receipt": "opus_daily_after_alignment.json",
+      "status": 429,
+      "interpretation": "Real QUOTA_EXHAUSTED on an account selected from stale disk quota; not evidence all accounts are exhausted."
+    },
+    {
+      "receipt": "opus_daily_durable_selection.json",
+      "status": 200,
+      "interpretation": "One fresh eligible account answered exactly OK on the pinned Opus model; no retry or fallback."
+    }
+  ],
+  "campaign_physical_sends": 5,
+  "remaining_campaign_allowance": 295,
+  "benchmark_questions_answered": 0,
+  "benchmark_scores_or_workbook_changed": false,
+  "test_sources_and_logs_archive": "cloudcode-upstream-alignment-20261130-v2",
+  "upstream_worktree_modified": false,
+  "account_grants_or_requested_model_changed": false
+}

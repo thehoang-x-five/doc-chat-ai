@@ -9,7 +9,7 @@ và ra quyết định học tập cá nhân.
 | --- | --- |
 | Chạy ứng dụng | [Cài đặt](INSTALLATION.md), [README dự án](../README.md) |
 | Hiểu sản phẩm | [Tổng quan](PROJECT_OVERVIEW.md) |
-| Học chi tiết để báo cáo | [Hướng dẫn chuyên sâu](final/README.md) |
+| Học chi tiết để báo cáo | [Hướng dẫn học toàn bộ dự án](final/THEDOCAI_HUONG_DAN_HOC_TOAN_BO_DU_AN.html) |
 | Nộp báo cáo | [Báo cáo cuối kỳ](reports/final/README.md) |
 | Xem kiến trúc | [Sơ đồ hệ thống](SYSTEM_ARCHITECTURE_DIAGRAM.md), [bốn bề mặt AI](uml/surfaces/README.md) |
 | Theo từng bước xử lý | [Full flow PUML](uml/README.md) |
@@ -43,7 +43,7 @@ docs/
     erd/                   ERD toàn bộ và theo miền
     usecases/              Use case tổng quan và 19 nhóm
     design/                Deployment, sequence, state và class
-  final/                   Hướng dẫn học, Word/PDF và bảng kiểm
+  final/                   Một file học HTML, bảng kiểm và bàn giao
   reports/
     final/                 Báo cáo cuối kỳ và snapshot hình/dữ liệu
     acceptance/            Checklist và bằng chứng nghiệm thu

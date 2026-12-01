@@ -1,0 +1,382 @@
+{
+  "schema": "native-context-retention-results:v1",
+  "at_utc": "2026-12-01T07:31:36.490442+00:00",
+  "generation_calls": 0,
+  "queries": [
+    {
+      "id": "CTX-UI",
+      "source": "08_librarian_mockup.png",
+      "input_markers": {
+        "copy_identifier": true,
+        "loan_state": true,
+        "disabled_button": true,
+        "librarian_role": true,
+        "open_loan_indicator": true,
+        "loan_duration": true
+      },
+      "before": {
+        "source_present": true,
+        "retained": {
+          "copy_identifier": true,
+          "loan_state": true,
+          "disabled_button": true,
+          "librarian_role": false,
+          "open_loan_indicator": false,
+          "loan_duration": false
+        },
+        "context_characters": 1542,
+        "source_content_sha256": "dab6bcaed8c281fc32746023166d58dd4ebb7bdb973b498827f50c999ef085a2",
+        "metadata": {
+          "mode": "evidence_first",
+          "mandatory": true,
+          "success": true,
+          "patterns": [
+            "semantic_highlight"
+          ],
+          "strategy": "sequential",
+          "latency_ms": 7,
+          "retrieval_count": 1,
+          "input_evidence_count": 20,
+          "output_evidence_count": 20,
+          "internal_llm_calls": 0,
+          "pattern_results": [
+            {
+              "pattern": "semantic_highlight",
+              "selected_chunk_count": 0,
+              "content_override_count": 13,
+              "confidence": 0.85,
+              "needs_second_retrieval": false,
+              "verification_required": false,
+              "warnings": [],
+              "compressed_chunks": 13
+            }
+          ],
+          "plan": {
+            "selected_patterns": [
+              "semantic_highlight"
+            ],
+            "primary_pattern": "semantic_highlight",
+            "verification_pattern": null,
+            "strategy": "sequential",
+            "complexity": "complex",
+            "domain": "general",
+            "router_confidence": 0.7,
+            "routing_reason": "Complexity: complex; Selected patterns: reveal, semantic_highlight; Strategy: sequential",
+            "needs_query_rewrite": true,
+            "needs_graph": true,
+            "needs_rerank": true,
+            "context_token_budget": 5000,
+            "sla_budget_ms": 30000
+          }
+        }
+      },
+      "current": {
+        "source_present": true,
+        "retained": {
+          "copy_identifier": true,
+          "loan_state": true,
+          "disabled_button": true,
+          "librarian_role": true,
+          "open_loan_indicator": true,
+          "loan_duration": true
+        },
+        "context_characters": 3194,
+        "source_content_sha256": "d49779a39e9a87e1082334a50a5c1f32492fed2aecc7f49282b16916437ff252",
+        "metadata": {
+          "mode": "evidence_first",
+          "mandatory": true,
+          "success": true,
+          "patterns": [
+            "semantic_highlight"
+          ],
+          "strategy": "sequential",
+          "latency_ms": 2,
+          "retrieval_count": 1,
+          "input_evidence_count": 20,
+          "output_evidence_count": 20,
+          "internal_llm_calls": 0,
+          "pattern_results": [
+            {
+              "pattern": "semantic_highlight",
+              "selected_chunk_count": 0,
+              "content_override_count": 10,
+              "confidence": 0.85,
+              "needs_second_retrieval": false,
+              "verification_required": false,
+              "warnings": [],
+              "compressed_chunks": 10,
+              "preserved_structured_chunks": 6
+            }
+          ],
+          "plan": {
+            "selected_patterns": [
+              "semantic_highlight"
+            ],
+            "primary_pattern": "semantic_highlight",
+            "verification_pattern": null,
+            "strategy": "sequential",
+            "complexity": "complex",
+            "domain": "general",
+            "router_confidence": 0.7,
+            "routing_reason": "Complexity: complex; Selected patterns: reveal, semantic_highlight; Strategy: sequential",
+            "needs_query_rewrite": true,
+            "needs_graph": true,
+            "needs_rerank": true,
+            "context_token_budget": 5000,
+            "sla_budget_ms": 30000
+          }
+        }
+      }
+    },
+    {
+      "id": "CTX-PERM",
+      "source": "03_permissions.csv",
+      "input_markers": {
+        "reader_confirmation_denied": true,
+        "admin_confirmation_denied": true,
+        "librarian_confirmation_allowed": true,
+        "reader_own_loans_allowed": true,
+        "reader_other_loans_denied": true
+      },
+      "before": {
+        "source_present": true,
+        "retained": {
+          "reader_confirmation_denied": true,
+          "admin_confirmation_denied": false,
+          "librarian_confirmation_allowed": true,
+          "reader_own_loans_allowed": true,
+          "reader_other_loans_denied": true
+        },
+        "context_characters": 1249,
+        "source_content_sha256": "7b4c2b61a9553959ee145b539abc2d81f49c175ee1a38b6346e0dd85bcdeeab1",
+        "metadata": {
+          "mode": "evidence_first",
+          "mandatory": true,
+          "success": true,
+          "patterns": [
+            "semantic_highlight"
+          ],
+          "strategy": "sequential",
+          "latency_ms": 3,
+          "retrieval_count": 1,
+          "input_evidence_count": 20,
+          "output_evidence_count": 20,
+          "internal_llm_calls": 0,
+          "pattern_results": [
+            {
+              "pattern": "semantic_highlight",
+              "selected_chunk_count": 0,
+              "content_override_count": 14,
+              "confidence": 0.85,
+              "needs_second_retrieval": false,
+              "verification_required": false,
+              "warnings": [],
+              "compressed_chunks": 14
+            }
+          ],
+          "plan": {
+            "selected_patterns": [
+              "semantic_highlight"
+            ],
+            "primary_pattern": "semantic_highlight",
+            "verification_pattern": null,
+            "strategy": "sequential",
+            "complexity": "complex",
+            "domain": "general",
+            "router_confidence": 0.7,
+            "routing_reason": "Complexity: complex; Selected patterns: reveal, semantic_highlight; Strategy: sequential",
+            "needs_query_rewrite": true,
+            "needs_graph": true,
+            "needs_rerank": true,
+            "context_token_budget": 5000,
+            "sla_budget_ms": 30000
+          }
+        }
+      },
+      "current": {
+        "source_present": true,
+        "retained": {
+          "reader_confirmation_denied": true,
+          "admin_confirmation_denied": true,
+          "librarian_confirmation_allowed": true,
+          "reader_own_loans_allowed": true,
+          "reader_other_loans_denied": true
+        },
+        "context_characters": 3489,
+        "source_content_sha256": "5a159dac72aac844bd05992ec18cdda1f61586d9317fbc20ebee3ec3c44550a7",
+        "metadata": {
+          "mode": "evidence_first",
+          "mandatory": true,
+          "success": true,
+          "patterns": [
+            "semantic_highlight"
+          ],
+          "strategy": "sequential",
+          "latency_ms": 3,
+          "retrieval_count": 1,
+          "input_evidence_count": 20,
+          "output_evidence_count": 20,
+          "internal_llm_calls": 0,
+          "pattern_results": [
+            {
+              "pattern": "semantic_highlight",
+              "selected_chunk_count": 0,
+              "content_override_count": 10,
+              "confidence": 0.85,
+              "needs_second_retrieval": false,
+              "verification_required": false,
+              "warnings": [],
+              "compressed_chunks": 10,
+              "preserved_structured_chunks": 7
+            }
+          ],
+          "plan": {
+            "selected_patterns": [
+              "semantic_highlight"
+            ],
+            "primary_pattern": "semantic_highlight",
+            "verification_pattern": null,
+            "strategy": "sequential",
+            "complexity": "complex",
+            "domain": "general",
+            "router_confidence": 0.7,
+            "routing_reason": "Complexity: complex; Selected patterns: reveal, semantic_highlight; Strategy: sequential",
+            "needs_query_rewrite": true,
+            "needs_graph": true,
+            "needs_rerank": true,
+            "context_token_budget": 5000,
+            "sla_budget_ms": 30000
+          }
+        }
+      }
+    },
+    {
+      "id": "CTX-ERD",
+      "source": "07_erd.png",
+      "input_markers": {
+        "loan_copy_relation": true,
+        "reservation_book_relation": true,
+        "not_reservation_copy": true,
+        "design_not_deployed": true
+      },
+      "before": {
+        "source_present": true,
+        "retained": {
+          "loan_copy_relation": true,
+          "reservation_book_relation": true,
+          "not_reservation_copy": true,
+          "design_not_deployed": true
+        },
+        "context_characters": 1389,
+        "source_content_sha256": "f2044bb4373f0b52eb3b9551450a4bc5c4694993a534edbbad8de59fd162f04c",
+        "metadata": {
+          "mode": "evidence_first",
+          "mandatory": true,
+          "success": true,
+          "patterns": [
+            "semantic_highlight"
+          ],
+          "strategy": "sequential",
+          "latency_ms": 6,
+          "retrieval_count": 1,
+          "input_evidence_count": 20,
+          "output_evidence_count": 20,
+          "internal_llm_calls": 0,
+          "pattern_results": [
+            {
+              "pattern": "semantic_highlight",
+              "selected_chunk_count": 0,
+              "content_override_count": 14,
+              "confidence": 0.85,
+              "needs_second_retrieval": false,
+              "verification_required": false,
+              "warnings": [],
+              "compressed_chunks": 14
+            }
+          ],
+          "plan": {
+            "selected_patterns": [
+              "semantic_highlight"
+            ],
+            "primary_pattern": "semantic_highlight",
+            "verification_pattern": null,
+            "strategy": "sequential",
+            "complexity": "complex",
+            "domain": "general",
+            "router_confidence": 0.75,
+            "routing_reason": "Complexity: complex; Selected patterns: reveal, semantic_highlight; Strategy: sequential",
+            "needs_query_rewrite": true,
+            "needs_graph": true,
+            "needs_rerank": true,
+            "context_token_budget": 5000,
+            "sla_budget_ms": 30000
+          }
+        }
+      },
+      "current": {
+        "source_present": true,
+        "retained": {
+          "loan_copy_relation": true,
+          "reservation_book_relation": true,
+          "not_reservation_copy": true,
+          "design_not_deployed": true
+        },
+        "context_characters": 3694,
+        "source_content_sha256": "8817c1f709e14891d765c6fbb1b2d72211efa6f2c44e35c10d9f147865a68a5d",
+        "metadata": {
+          "mode": "evidence_first",
+          "mandatory": true,
+          "success": true,
+          "patterns": [
+            "semantic_highlight"
+          ],
+          "strategy": "sequential",
+          "latency_ms": 4,
+          "retrieval_count": 1,
+          "input_evidence_count": 20,
+          "output_evidence_count": 20,
+          "internal_llm_calls": 0,
+          "pattern_results": [
+            {
+              "pattern": "semantic_highlight",
+              "selected_chunk_count": 0,
+              "content_override_count": 9,
+              "confidence": 0.85,
+              "needs_second_retrieval": false,
+              "verification_required": false,
+              "warnings": [],
+              "compressed_chunks": 9,
+              "preserved_structured_chunks": 6
+            }
+          ],
+          "plan": {
+            "selected_patterns": [
+              "semantic_highlight"
+            ],
+            "primary_pattern": "semantic_highlight",
+            "verification_pattern": null,
+            "strategy": "sequential",
+            "complexity": "complex",
+            "domain": "general",
+            "router_confidence": 0.75,
+            "routing_reason": "Complexity: complex; Selected patterns: reveal, semantic_highlight; Strategy: sequential",
+            "needs_query_rewrite": true,
+            "needs_graph": true,
+            "needs_rerank": true,
+            "context_token_budget": 5000,
+            "sla_budget_ms": 30000
+          }
+        }
+      }
+    }
+  ],
+  "protocol_sha256": "61497d628ae65df5c25d8ae5b3070c6363cd956d73db2cf7b3be8fd1df3814df",
+  "before_implementation_sha256": "30a75b83ef5cd234a8285ec6284f0ebce20b8588ed58d77d0fe0337da713a213",
+  "marker_denominator": 15,
+  "input_markers_found": 15,
+  "retained_markers": {
+    "before": 11,
+    "current": 15
+  },
+  "scope": "Three known-source development queries; same authorized retrieval and top-5 selection, old versus current semantic-highlighting implementation. Measures retained source conditions, not answer accuracy or whole-corpus Recall@5."
+}

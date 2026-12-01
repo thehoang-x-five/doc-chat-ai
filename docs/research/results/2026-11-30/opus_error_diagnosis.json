@@ -1,0 +1,43 @@
+{
+  "network_calls": 0,
+  "account_error_classifications": [
+    {
+      "account_tag": "d33dc0757c",
+      "upstream_status": "RESOURCE_EXHAUSTED",
+      "error_clues": {
+        "individual_quota": false,
+        "exhausted_capacity": false,
+        "reset_mentioned": false,
+        "rate_limit": false,
+        "minute_limit": false,
+        "service_capacity": false,
+        "subscription": false,
+        "model_mentioned": false
+      },
+      "durations_in_error": [],
+      "opus_last_error_code": "429",
+      "opus_last_success_at": "2026-10-21T02:12:12.502772",
+      "opus_current_cooldown_percent": 0,
+      "opus_current_reset_utc": "2026-11-30T12:40:41.405939"
+    },
+    {
+      "account_tag": "56be9c6ad2",
+      "upstream_status": "RESOURCE_EXHAUSTED",
+      "error_clues": {
+        "individual_quota": false,
+        "exhausted_capacity": false,
+        "reset_mentioned": false,
+        "rate_limit": false,
+        "minute_limit": false,
+        "service_capacity": false,
+        "subscription": false,
+        "model_mentioned": false
+      },
+      "durations_in_error": [],
+      "opus_last_error_code": null,
+      "opus_last_success_at": "2026-11-26T23:46:43.346256",
+      "opus_current_cooldown_percent": 98.3973,
+      "opus_current_reset_utc": "2026-12-02T17:51:05+00:00"
+    }
+  ]
+}

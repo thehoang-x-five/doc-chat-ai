@@ -78,15 +78,8 @@ Hình/JSON trong báo cáo cuối kỳ là snapshot, không phải bản chỉnh
 | [final/evidence/submission-team-vision-fix-20261126-v1.xml](final/evidence/submission-team-vision-fix-20261126-v1.xml) | 10464 |
 | [final/evidence/submission-vietnamese-guidance-20261126-v1.xml](final/evidence/submission-vietnamese-guidance-20261126-v1.xml) | 23114 |
 | [final/evidence/submission-vietnamese-guidance-20261126-v2.xml](final/evidence/submission-vietnamese-guidance-20261126-v2.xml) | 23114 |
-| [final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md](final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md) | 515650 |
-| [final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI_CHUYEN_SAU_2026_11_26.docx](final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI_CHUYEN_SAU_2026_11_26.docx) | 360037 |
-| [final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI_CHUYEN_SAU_2026_11_26.pdf](final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI_CHUYEN_SAU_2026_11_26.pdf) | 6703403 |
+| [final/THEDOCAI_HUONG_DAN_HOC_TOAN_BO_DU_AN.html](final/THEDOCAI_HUONG_DAN_HOC_TOAN_BO_DU_AN.html) | 7785680 |
 | [final/README.md](final/README.md) | 1383 |
-| [final/study-guide-sections/19_chat_runtime.md](final/study-guide-sections/19_chat_runtime.md) | 30905 |
-| [final/study-guide-sections/20_actor_team_runtime.md](final/study-guide-sections/20_actor_team_runtime.md) | 37055 |
-| [final/study-guide-sections/21_notebook_learning_runtime.md](final/study-guide-sections/21_notebook_learning_runtime.md) | 36632 |
-| [final/study-guide-sections/22_system_data_runtime.md](final/study-guide-sections/22_system_data_runtime.md) | 31816 |
-| [final/study-guide-sections/23_flow_walkthroughs.md](final/study-guide-sections/23_flow_walkthroughs.md) | 21515 |
 | [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | 7733 |
 | [INSTALLATION.md](INSTALLATION.md) | 4690 |
 | [MANUAL_CHAT_TEST_PLAN.md](MANUAL_CHAT_TEST_PLAN.md) | 86982 |

@@ -1,0 +1,29 @@
+{
+  "schema": "product-account-availability-manifest:v1",
+  "recorded_at_utc": "2026-12-01T02:49:17.276390+00:00",
+  "files": [
+    {
+      "path": "docs/research/PRODUCT_EVALUATION_TASKS_2026_12_01.md",
+      "sha256": "f8d1d0a4d47f22b3ecdf6b304b6e5b8e5f5fead61b9eb39c8bad0bce1c504822"
+    },
+    {
+      "path": "docs/research/README.md",
+      "sha256": "54efa46e9da8a7118e30f0841fb4333eb3dfa57643e561f101819c3ca4da4ee4"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_account_availability_protocol.json",
+      "sha256": "85e5729e30e63c70170827eb2cb1c066d6bfc0f140f0301a8d1b15c34c8d8d2b"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_account_availability_results.json",
+      "sha256": "37df59d4b6aaf329b3268560be96b8eaf3e4872935c1c4719f0e18c466f1635e"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_account_availability_followup.json",
+      "sha256": "c89830ba27d4301522351c86716b5ab3c35d5a05b143311413d072316d9f2d4e"
+    }
+  ],
+  "generation_calls": 9,
+  "campaign_total": 96,
+  "old_scores_changed": false
+}

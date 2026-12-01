@@ -1,0 +1,15 @@
+{
+  "services_restarted": [
+    "backend",
+    "celery-worker-agentic"
+  ],
+  "returncode": 0,
+  "image_build": false,
+  "settings_changed": false,
+  "source_sha256": {
+    "server/app/services/agents/critic_agent.py": "7e436f9466321765dd4a124c0f58cb043775b0192187599172afb84ff770ac78",
+    "server/app/services/agentic/prompts.py": "6d53d84c85ac58081ea55f662ef3a88b9fbcb17839f4c5dfdaddcc34c63f9bca",
+    "server/app/services/search/hybrid_retriever_service.py": "21f1aee89f43cf35a444171dc5abd2f4d61204cafcf93d78a41b4a82c1a2a59d",
+    "server/app/services/search/multimodal_retriever_service.py": "4b8b0c5dc1c44ff7b217351ceca0f4f88566e6b562748cbaa6cfc1070a166eb0"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "product-coordination-functional-tasks:v1",
+  "scope": "Explicit delegation validation, separate from QA quality benchmark",
+  "scoring_labels_in_producer_context": false,
+  "tasks": [
+    {
+      "id": "COORD-01",
+      "kind": "explicit_three_role_delegation",
+      "prompt": "Hay thuc hien mot luot phoi hop that cua nhom tren bo tai lieu thu vien hien hanh. Truong nhom giao ba nhiem vu rieng cho ba thanh vien, khong tu dong vai ho: Requirements - Phan tich yeu cau doi chieu chinh sach muon va phan quyen; DataDesigner - Thiet ke du lieu doi chieu Loan, Copy va Reservation; QA - Kiem thu va phan bien de xuat ba ca kiem thu bien voi ket qua mong doi. Moi thanh vien tu doc nguon duoc cap quyen, tra loi phan viec rieng va dan nguon. Sau khi cac phan viec ket thuc, truong nhom tong hop thanh bang gom quy tac hien hanh, diem can trien khai/kiem thu va nguon. Neu thanh vien khong hoan tat thi noi ro phan do, khong tu bia ket qua, khong khang dinh ung dung thu vien da trien khai hay da PASS.",
+      "required_source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf"
+      ]
+    }
+  ]
+}

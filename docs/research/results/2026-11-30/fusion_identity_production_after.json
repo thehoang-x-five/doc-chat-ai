@@ -1,0 +1,18 @@
+{
+  "schema": "fusion-identity-regression:v1",
+  "tests": 18,
+  "failures": 0,
+  "errors": 0,
+  "failed_cases": [],
+  "source_sha256": {
+    "server/app/services/search/hybrid_retriever_service.py": "21f1aee89f43cf35a444171dc5abd2f4d61204cafcf93d78a41b4a82c1a2a59d",
+    "server/app/services/search/multimodal_retriever_service.py": "4b8b0c5dc1c44ff7b217351ceca0f4f88566e6b562748cbaa6cfc1070a166eb0"
+  },
+  "production_fusion_module_imported": true,
+  "native_metadata_test": "AST extraction; not SQL integration",
+  "provider_calls": 0,
+  "database_calls": 0,
+  "model_quality_measurement": false,
+  "script_sha256": "3ca7a61f58fdfeb69dc4903fe77b5392689a394780321f9106266a2bc2f138a9",
+  "returncode": 0
+}

@@ -1,0 +1,22 @@
+{
+  "schema": "response-size-scaling-fix:v1",
+  "client_date": "2026-12-01",
+  "recorded_at_utc": "2026-12-01T02:09:51.108355+00:00",
+  "files": [
+    {
+      "path": "server/app/services/agentic/actor_execution.py",
+      "sha256_before": "972ce06bb019314739db455b293373a2db69fbe4d4cdba765601cbea47e87350",
+      "sha256_after": "c7ea6577fe43ff9f6bb537be637d0e3c75071d43824a9f9b8302aaf2592710f6"
+    }
+  ],
+  "change": "Character target scales with the current configured token allowance instead of hard-capping larger configured Agent replies at 1100 characters",
+  "unchanged": [
+    "1000-token demo Agent target",
+    "all token limits and model settings",
+    "strict parser and verification"
+  ],
+  "offline_tests_passed": 87,
+  "provider_calls": 0,
+  "runtime_restart": "backend_and_celery_worker_agentic_restarted_after_deployment",
+  "live_confirmation": "not_run_after_HTTP429_stop"
+}

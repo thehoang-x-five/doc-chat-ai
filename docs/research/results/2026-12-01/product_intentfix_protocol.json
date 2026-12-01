@@ -1,0 +1,77 @@
+{
+  "schema": "product-qa-revalidation-protocol:v3",
+  "cohort_id": "product-intent-coverage-20261201-v22",
+  "client_date": "2026-12-01",
+  "status": "locked_before_generation",
+  "scope": "Six unchanged development QA cases after accent-aware source routing and multipart response contract; not the main comparison",
+  "model": "gemini-3.8-flash-tiered",
+  "workspace_id": "08aa4504-b4e0-467a-929b-3984960a3098",
+  "agent_ids": {
+    "lead": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+    "requirements": "c844991d-796d-46ee-8cc9-080c8f97806a",
+    "data": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+    "qa": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01"
+  },
+  "sources": [
+    "01_project_policy.md",
+    "02_requirements.docx",
+    "03_permissions.csv",
+    "04_data_dictionary.xlsx",
+    "05_design_review.pdf",
+    "06_superseded_draft.txt",
+    "07_erd.png",
+    "08_librarian_mockup.png"
+  ],
+  "pilot_order": [
+    [
+      "PV30-04",
+      "rag"
+    ],
+    [
+      "PV30-04",
+      "team"
+    ],
+    [
+      "PV30-04",
+      "agent"
+    ],
+    [
+      "PV30-03",
+      "team"
+    ],
+    [
+      "PV30-03",
+      "agent"
+    ],
+    [
+      "PV30-03",
+      "rag"
+    ]
+  ],
+  "root_budget": {
+    "max_input_tokens": 64000,
+    "max_output_tokens": 10000,
+    "max_tool_calls": 8,
+    "timeout_seconds": 240
+  },
+  "top_k": 5,
+  "max_agent_steps": 20,
+  "max_replans": 1,
+  "physical_send_cap": 300,
+  "physical_sends_before_this_cohort": 184,
+  "pilot_send_cap": 30,
+  "authorized_batch_cap": 116,
+  "authorized_batch_global_start": 184,
+  "authorized_batch_calls_already_used": 0,
+  "stop_on_incomplete_case": true,
+  "automatic_retry": false,
+  "automatic_model_switch": false,
+  "rubric_weights": {
+    "correctness": 30,
+    "request_coverage": 25,
+    "evidence_support": 25,
+    "consistency": 10,
+    "constraints": 10
+  },
+  "authorization": "User explicitly authorized up to the remaining 116 physical product-AI sends within the campaign cap of 300. This development confirmation may spend at most 30 of those sends; no provider retry/model/endpoint switch; stop on quota/auth/provider error. Prior receipts and scores are immutable."
+}

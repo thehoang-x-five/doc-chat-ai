@@ -1,0 +1,12 @@
+@startdot 03_retrieval
+digraph G {
+graph [bgcolor="#15191E", rankdir=LR, splines=ortho, nodesep=0.34, ranksep=0.52, pad=0.1, outputorder=edgesfirst];
+node [shape=box, style=filled, fillcolor="#222A31", color="#697E8E", fontcolor="#F2F5F7", fontname="Arial", fontsize=21, margin="0.16,0.13", penwidth=1.2];
+edge [color="#57D6E9", fontcolor="#B3BEC7", fontname="Arial", fontsize=17, arrowsize=0.8, penwidth=1.4];
+A [label=<<B>Câu hỏi + phạm vi nguồn</B><BR/>Áp quyền và tài liệu đã chọn>];
+B [label=<<B>Chọn kênh phù hợp</B><BR/>Vector + từ khóa<BR/>Ảnh / bảng / quan hệ khi cần>];
+C [label=<<B>Gộp → loại trùng → top-k</B><BR/>RRF / rerank theo đường gọi>];
+D [label=<<B>Evidence có thể truy vết</B><BR/>Nội dung + source ID + version<BR/>Trang / ô / timestamp nếu có>];
+A -> B -> C -> D;
+}
+@enddot

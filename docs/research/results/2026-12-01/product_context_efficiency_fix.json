@@ -1,0 +1,46 @@
+{
+  "schema": "actor-context-review-budget-fix:v1",
+  "client_date": "2026-12-01",
+  "recorded_at_utc": "2026-12-01T01:45:51.775142+00:00",
+  "files": [
+    {
+      "path": "server/app/services/agentic/actor_execution.py",
+      "sha256_before": "e751e4e2ecc07f4ca38892912c8ea15aef67bc09d6d5aaf2b9bf22c104b41aa9",
+      "sha256_after": "4e2894f56538a57d32dc321befe90e9b2df4e5c2d030fa501873af891006c504"
+    },
+    {
+      "path": "server/app/services/agentic/team_budget.py",
+      "sha256_before": "52fec6715707f1aa96720d20bd129d41b08b5fc3766f56600e3c1eef56208520",
+      "sha256_after": "dbff9f1243066a9f40c52bfc9af7aefdcd0403e466b6317ee9713bffc103b75f"
+    },
+    {
+      "path": "server/app/services/agentic/team_scheduler.py",
+      "sha256_before": "ed887edb3f11d23380ef6587dacabb30fb292100e828dc4652557a2a1006c1dc",
+      "sha256_after": "963c03aca2d9e933f7a77a310dcb931ae5c97de87894ae7209d0df5a276e8e93"
+    },
+    {
+      "path": "server/app/services/agents/critic_agent.py",
+      "sha256_before": "7e436f9466321765dd4a124c0f58cb043775b0192187599172afb84ff770ac78",
+      "sha256_after": "7b0858b53a66d17379c3fa8831b532bb3fbd2f9f4a8bd0642b39e86babc77d48"
+    }
+  ],
+  "fixes": [
+    "Preload the only bound Team skill from its already-authorized snapshot",
+    "Remove schema annotations without removing property names or constraints",
+    "Compact redundant Team instructions and give a concise complete finish target",
+    "Critic actor responses reference catalogue claim IDs instead of duplicating claim text/type",
+    "Hide empty/unseen evidence headers without renumbering visible evidence",
+    "Reserve complete worker review input/output and lead synthesis capacity; bound input leases"
+  ],
+  "unchanged": [
+    "strict action parser",
+    "Critic typed parser and full claim coverage",
+    "ACL, source scope, Stop and publication gates",
+    "configured model/grants/skills",
+    "root 20/64k/10k/8/240 confirmation budget; default max_steps remains 8"
+  ],
+  "offline_tests_passed": 80,
+  "provider_calls": 0,
+  "runtime_restart": "backend_and_celery_worker_agentic_restarted_after_deployment",
+  "live_confirmation": "product_context_confirmation_results.json"
+}

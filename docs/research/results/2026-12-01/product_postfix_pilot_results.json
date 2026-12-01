@@ -1,0 +1,167 @@
+{
+  "schema": "product-development-cohort-results:v1",
+  "model": "claude-opus-4-6-thinking",
+  "protocol_sha256": "4afc6d207221fd02a8300942903ee3a828f05cd65486164d62549023a9c787f3",
+  "harness_revision": 3,
+  "source_unchanged": true,
+  "cases": [
+    {
+      "key": "PV30-03:team",
+      "task_id": "PV30-03",
+      "method": "team",
+      "conversation_id": "1efad563-3ca6-45ab-bfef-f7e5677d8972",
+      "status": "execution_incomplete",
+      "http_status": 200,
+      "answer_quality": "not_scored",
+      "wall_ms": 15821,
+      "calls_start": 0,
+      "calls_end": 2,
+      "observed_input_tokens": 9811,
+      "observed_output_tokens": 141,
+      "messages": [],
+      "terminal_errors": [
+        {
+          "type": "failed",
+          "data": {
+            "event_id": "ff5f333e-914b-453a-b5ec-6c20b8ebbac3",
+            "schema_version": "agent-event:v1",
+            "run_id": "83d7e1d3-1185-453c-8b08-548f99f0b9cd",
+            "sequence": 4,
+            "event_type": "failed",
+            "occurred_at": "2026-11-30T23:58:23.609756Z",
+            "payload": {
+              "error_code": "AGENT_ACTION_INVALID",
+              "retryable": true
+            }
+          }
+        },
+        {
+          "type": "error",
+          "data": {
+            "message": "Agent workflow could not complete the response.",
+            "code": "AGENT_ACTION_INVALID"
+          }
+        }
+      ],
+      "run_statuses": [
+        {
+          "id": "d7c2cab8-01e6-4f8f-a146-269e3ab51a67",
+          "status": "failed"
+        },
+        {
+          "id": "83d7e1d3-1185-453c-8b08-548f99f0b9cd",
+          "status": "failed"
+        }
+      ],
+      "team_task_statuses": {},
+      "team_tasks": [],
+      "task_attempts": []
+    }
+  ],
+  "calls": [
+    {
+      "number": 44,
+      "pair": "PV30-03:team",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 4432,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "d38489918f70e8311d42613a9f293287d16797a773f524fd14af4b705e08b47e",
+      "started_at_utc": "2026-11-30T23:58:10.754157+00:00",
+      "http_status": 200,
+      "input_tokens": 4824,
+      "output_tokens": 72,
+      "usage_source": "provider",
+      "wall_ms": 4446
+    },
+    {
+      "number": 45,
+      "pair": "PV30-03:team",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 4589,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "0da5afc079576210bc8898da2bd4f1a14c233e93df81e6e47273a88f51e3cf8f",
+      "started_at_utc": "2026-11-30T23:58:17.043653+00:00",
+      "http_status": 200,
+      "input_tokens": 4987,
+      "output_tokens": 69,
+      "usage_source": "provider",
+      "wall_ms": 4533
+    }
+  ],
+  "action_parse_failures": [
+    {
+      "pair": "PV30-03:team",
+      "type": "JSONDecodeError",
+      "chars": 302,
+      "code": "TYPED_VALIDATION_ERROR",
+      "errors": [],
+      "syntax": {
+        "message": "Expecting value",
+        "line": 1,
+        "column": 1,
+        "position": 0
+      },
+      "shape": {
+        "starts_object": false,
+        "ends_object": true,
+        "starts_fence": false,
+        "ends_fence": false
+      },
+      "json_decodable": false
+    },
+    {
+      "pair": "PV30-03:team",
+      "type": "JSONDecodeError",
+      "chars": 234,
+      "code": "TYPED_VALIDATION_ERROR",
+      "errors": [],
+      "syntax": {
+        "message": "Expecting value",
+        "line": 1,
+        "column": 1,
+        "position": 0
+      },
+      "shape": {
+        "starts_object": false,
+        "ends_object": true,
+        "starts_fence": false,
+        "ends_fence": false
+      },
+      "json_decodable": false
+    }
+  ],
+  "caught_exceptions": [
+    {
+      "logger": "app.services.agentic.actor_execution",
+      "phase": "preflight_pilot",
+      "type": "ValueError",
+      "frames": [
+        {
+          "file": "actor_execution.py",
+          "line": 1506,
+          "function": "drive"
+        },
+        {
+          "file": "actor_execution.py",
+          "line": 1478,
+          "function": "initial_actor"
+        },
+        {
+          "file": "actor_execution.py",
+          "line": 1426,
+          "function": "deliver"
+        },
+        {
+          "file": "actor_execution.py",
+          "line": 762,
+          "function": "run"
+        }
+      ]
+    }
+  ],
+  "routing_errors": []
+}

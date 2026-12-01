@@ -1,0 +1,385 @@
+{
+  "schema": "product-development-cohort-results:v1",
+  "model": "gemini-3.8-flash-tiered",
+  "protocol_sha256": "81018843f8ae2a4cb604a145275366e259ed0003fb97777710936de91fc36a31",
+  "harness_revision": 4,
+  "source_unchanged": true,
+  "cases": [
+    {
+      "key": "CMP-01:team",
+      "task_id": "CMP-01",
+      "method": "team",
+      "conversation_id": "a1f2fa31-beb1-4291-b798-acd9e8d72c12",
+      "status": "execution_incomplete",
+      "http_status": 200,
+      "answer_quality": "not_scored",
+      "wall_ms": 31334,
+      "calls_start": 0,
+      "calls_end": 3,
+      "observed_input_tokens": 13716,
+      "observed_output_tokens": 2586,
+      "messages": [],
+      "terminal_errors": [
+        {
+          "type": "failed",
+          "data": {
+            "event_id": "20cbb66a-6c96-48e8-900a-35c53834dce3",
+            "schema_version": "agent-event:v1",
+            "run_id": "78ecb544-094b-45e1-8a1c-e98eb72ddc70",
+            "sequence": 28,
+            "event_type": "failed",
+            "occurred_at": "2026-12-01T06:44:03.684187Z",
+            "payload": {
+              "error_code": "AGENT_ACTOR_EXECUTION_FAILED",
+              "retryable": true
+            }
+          }
+        },
+        {
+          "type": "error",
+          "data": {
+            "message": "Agent workflow could not complete the response.",
+            "code": "AGENT_ACTOR_EXECUTION_FAILED"
+          }
+        }
+      ],
+      "run_statuses": [
+        {
+          "id": "fd52f08b-d941-4983-9057-b351b69c5105",
+          "status": "failed"
+        },
+        {
+          "id": "c6185879-1a56-465b-a7e7-2a78232abe10",
+          "status": "failed"
+        },
+        {
+          "id": "46385dfc-0af6-4ce8-9a4a-2b484cbc941b",
+          "status": "failed"
+        },
+        {
+          "id": "8af59b67-44b1-4ec0-aff9-b768523ed7ef",
+          "status": "failed"
+        },
+        {
+          "id": "78ecb544-094b-45e1-8a1c-e98eb72ddc70",
+          "status": "failed"
+        }
+      ],
+      "team_task_statuses": {
+        "failed": 3
+      },
+      "team_tasks": [
+        {
+          "id": "2a91198d-4042-4a50-af0d-2324ddeb8871",
+          "task_key": "task_requirements",
+          "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+          "status": "failed",
+          "depends_on": [],
+          "created_at": "2026-12-01 06:43:49.392107+00:00",
+          "completed_at": "2026-12-01 06:43:55.370814+00:00",
+          "result_exchange_id": null
+        },
+        {
+          "id": "2153ea98-e817-4c8a-b862-fc7d40e79324",
+          "task_key": "task_datadesigner",
+          "assignee_id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+          "status": "failed",
+          "depends_on": [],
+          "created_at": "2026-12-01 06:43:49.531923+00:00",
+          "completed_at": "2026-12-01 06:43:56.378494+00:00",
+          "result_exchange_id": null
+        },
+        {
+          "id": "5ff31ddb-102b-44f3-b2a3-b4f773324fd8",
+          "task_key": "task_qa",
+          "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+          "status": "failed",
+          "depends_on": [],
+          "created_at": "2026-12-01 06:43:49.649238+00:00",
+          "completed_at": "2026-12-01 06:44:00.229584+00:00",
+          "result_exchange_id": null
+        }
+      ],
+      "task_attempts": [
+        {
+          "task_id": "2a91198d-4042-4a50-af0d-2324ddeb8871",
+          "actor_run_id": "fd52f08b-d941-4983-9057-b351b69c5105",
+          "attempt": 1,
+          "status": "failed",
+          "started_at": "2026-12-01 06:43:51.356039+00:00",
+          "completed_at": "2026-12-01 06:43:55.370814+00:00",
+          "error_code": "AGENT_RECIPIENT_FAILED"
+        },
+        {
+          "task_id": "2153ea98-e817-4c8a-b862-fc7d40e79324",
+          "actor_run_id": "c6185879-1a56-465b-a7e7-2a78232abe10",
+          "attempt": 1,
+          "status": "failed",
+          "started_at": "2026-12-01 06:43:51.882831+00:00",
+          "completed_at": "2026-12-01 06:43:56.378494+00:00",
+          "error_code": "AGENT_RECIPIENT_FAILED"
+        },
+        {
+          "task_id": "5ff31ddb-102b-44f3-b2a3-b4f773324fd8",
+          "actor_run_id": "46385dfc-0af6-4ce8-9a4a-2b484cbc941b",
+          "attempt": 1,
+          "status": "failed",
+          "started_at": "2026-12-01 06:43:56.796170+00:00",
+          "completed_at": "2026-12-01 06:44:00.229584+00:00",
+          "error_code": "AGENT_RECIPIENT_FAILED"
+        }
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "number": 213,
+      "pair": "CMP-01:team",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 5140,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "ca18776ff69a8ccf6502a21939a37d6a0599e3b4c286b2abc9ecf4bb769d46f2",
+      "started_at_utc": "2026-12-01T06:43:42.641823+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 4462,
+      "output_tokens": 586,
+      "usage_source": "provider",
+      "wall_ms": 6536
+    },
+    {
+      "number": 214,
+      "pair": "CMP-01:team",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 4613,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "dcac8931b8af1515cc8a44141c3dfb40bb3c0704a47954e139abb11db1abe45e",
+      "started_at_utc": "2026-12-01T06:43:54.061388+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 503,
+      "usage_source": "reserved_estimate",
+      "wall_ms": 801
+    },
+    {
+      "number": 215,
+      "pair": "CMP-01:team",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 4641,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "73a3bbd64542a5628051c5337c45eabff791e53a40064db985ae19940f9b4222",
+      "started_at_utc": "2026-12-01T06:43:54.859584+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 503,
+      "usage_source": "reserved_estimate",
+      "wall_ms": 747
+    }
+  ],
+  "action_parse_failures": [],
+  "caught_exceptions": [
+    {
+      "logger": "app.services.agentic.actor_execution",
+      "phase": "preflight_pilot",
+      "type": "ProviderException",
+      "frames": [
+        {
+          "file": "actor_execution.py",
+          "line": 631,
+          "function": "generate"
+        },
+        {
+          "file": "turn_runtime.py",
+          "line": 188,
+          "function": "completion"
+        },
+        {
+          "file": "turn_runtime.py",
+          "line": 170,
+          "function": "_invoke"
+        },
+        {
+          "file": "tasks.py",
+          "line": 445,
+          "function": "wait_for"
+        },
+        {
+          "file": "<stdin>",
+          "line": 498,
+          "function": "completion"
+        },
+        {
+          "file": "manager.py",
+          "line": 685,
+          "function": "generate_completion"
+        },
+        {
+          "file": "manager.py",
+          "line": 640,
+          "function": "generate_completion"
+        },
+        {
+          "file": "cloudcode.py",
+          "line": 134,
+          "function": "chat_completion"
+        }
+      ]
+    }
+  ],
+  "routing_errors": [
+    {
+      "stage": "completion",
+      "type": "ProviderException",
+      "frames": [
+        {
+          "file": "<stdin>",
+          "line": 498
+        },
+        {
+          "file": "manager.py",
+          "line": 685
+        },
+        {
+          "file": "manager.py",
+          "line": 640
+        },
+        {
+          "file": "cloudcode.py",
+          "line": 134
+        }
+      ]
+    },
+    {
+      "stage": "completion",
+      "type": "ProviderException",
+      "frames": [
+        {
+          "file": "<stdin>",
+          "line": 498
+        },
+        {
+          "file": "manager.py",
+          "line": 685
+        },
+        {
+          "file": "manager.py",
+          "line": 640
+        },
+        {
+          "file": "cloudcode.py",
+          "line": 134
+        }
+      ]
+    },
+    {
+      "stage": "completion",
+      "type": "ProviderException",
+      "frames": [
+        {
+          "file": "<stdin>",
+          "line": 498
+        },
+        {
+          "file": "manager.py",
+          "line": 685
+        },
+        {
+          "file": "manager.py",
+          "line": 640
+        },
+        {
+          "file": "cloudcode.py",
+          "line": 134
+        }
+      ]
+    },
+    {
+      "stage": "completion",
+      "type": "ProviderException",
+      "frames": [
+        {
+          "file": "<stdin>",
+          "line": 498
+        },
+        {
+          "file": "manager.py",
+          "line": 685
+        },
+        {
+          "file": "manager.py",
+          "line": 640
+        },
+        {
+          "file": "cloudcode.py",
+          "line": 134
+        }
+      ]
+    }
+  ],
+  "phases": {
+    "preflight_pilot": {
+      "status": "failed",
+      "error_type": "RuntimeError",
+      "error": "PROVIDER_CIRCUIT_OPEN",
+      "stack": "Traceback (most recent call last):\n  File \"<stdin>\", line 708, in run\n  File \"<stdin>\", line 354, in preflight_pilot\n  File \"<stdin>\", line 342, in pilot\nRuntimeError: PROVIDER_CIRCUIT_OPEN\n"
+    }
+  },
+  "circuit_open": "HTTP_503",
+  "ablation_receipts": [],
+  "blocked_ablation_messages": []
+}

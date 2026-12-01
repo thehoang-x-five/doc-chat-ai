@@ -1,0 +1,21 @@
+@startdot 01_overview
+digraph G {
+graph [bgcolor="#15191E", rankdir=TB, splines=ortho, nodesep=0.34, ranksep=0.52, pad=0.1, outputorder=edgesfirst];
+node [shape=box, style=filled, fillcolor="#222A31", color="#697E8E", fontcolor="#F2F5F7", fontname="Arial", fontsize=21, margin="0.16,0.13", penwidth=1.2];
+edge [color="#57D6E9", fontcolor="#B3BEC7", fontname="Arial", fontsize=17, arrowsize=0.8, penwidth=1.4];
+U [label=<<B>Yêu cầu + nguồn được chọn</B><BR/>Câu hỏi / nhiệm vụ / ràng buộc học>];
+R [label=<<B>Kiểm quyền và chọn nhánh</B><BR/>Theo lựa chọn actor, mode và intent>];
+C [label=<<B>CHAT</B><BR/>Fast / RAG / workflow P0–P3<BR/>Hỏi đáp theo luồng hệ thống>];
+A [label=<<B>AGENT ĐỘC LẬP</B><BR/>Vai trò + kỹ năng + công cụ<BR/>Tự chọn hành động từng vòng>];
+T [label=<<B>TEAM</B><BR/>Lead + thành viên + task board<BR/>Phân công và phối hợp theo phụ thuộc>];
+E [label=<<B>D1 · Bằng chứng dùng chung</B><BR/>Nguồn đã xử lý + ID + vị trí + phiên bản<BR/>Mỗi nhánh chỉ lấy nguồn trong quyền>];
+L [label=<<B>D3 · Hồ sơ và chính sách học</B><BR/>Chỉ tham gia khi cần cá nhân hóa<BR/>Đủ dữ kiện: đề xuất; thiếu: chẩn đoán>];
+O [label=<<B>Kiểm theo nhánh → lưu → công bố</B><BR/>Câu trả lời / kết quả từng task / đề xuất khi phù hợp>];
+{rank=same; C; A; T;}
+{rank=same; E; L;}
+U -> R; R -> C; R -> A; R -> T; C -> O; A -> O; T -> O;
+O -> E [style=invis]; O -> L [style=invis]; E -> L [style=invis];
+E -> R [style=dashed,constraint=false,color="#83DBBA"]; L -> R [style=dashed,constraint=false,color="#F1C37C"];
+
+}
+@enddot

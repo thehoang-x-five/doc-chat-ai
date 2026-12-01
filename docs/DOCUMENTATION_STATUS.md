@@ -29,8 +29,8 @@ kết và checksum báo cáo. SVG/PNG phải được sinh từ PUML cùng bộ,
 - Render/syntax và đối chiếu đường dẫn không phải chạy E2E mọi nhánh.
 - Sequence/class là các góc nhìn chọn lọc; full flow và source giữ chi tiết.
 - Nghiệm thu phần mềm khác với chất lượng câu trả lời và hiệu quả sư phạm.
-- Báo cáo cuối kỳ và hướng dẫn Word/PDF được giữ như artifact theo manifest;
-  không chỉnh số liệu hay bytes báo cáo để che khác biệt.
+- Báo cáo cuối kỳ được giữ như artifact theo manifest; hướng dẫn học hiện hành
+  là một file HTML tự chứa trong `final/`, không chỉnh số liệu báo cáo để che khác biệt.
 - Liên kết đến hồ sơ đã đưa ngoài repo được truy qua
   [bản đồ lưu trữ](cleanup/ARCHIVE.md), không giả rằng tệp cũ còn trong source.
 

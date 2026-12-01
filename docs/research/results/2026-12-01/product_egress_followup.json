@@ -1,0 +1,131 @@
+{
+  "schema": "product-egress-followup:v1",
+  "recorded_at_utc": "2026-12-01T03:24:42.898171+00:00",
+  "generation_ledger": {
+    "prior": 96,
+    "new_sends": 0,
+    "used": 96,
+    "remaining": 204,
+    "cap": 300
+  },
+  "model": "claude-opus-4-6-thinking",
+  "source_fix": {
+    "schema": "cloudcode-egress-fix:v1",
+    "recorded_at_utc": "2026-12-01T03:16:43.204291+00:00",
+    "files": [
+      {
+        "path": "server/app/services/infrastructure/ai_providers/cloudcode_provider_service.py",
+        "sha256_before": "5537e8633cc3a20ac1be828f5b827351854608329eab41cba9e0a16a89d6c313",
+        "sha256_after": "7a18eaa9090ce8574c6bc62722483c3f2c348b7491c65fdf54ba811e54db87fe"
+      }
+    ],
+    "changes": [
+      "Matched local upstream Hub version/changelist/platform baseline",
+      "Shared nonstream/stream headers including Claude beta and project billing rules"
+    ],
+    "upstream_reference": {
+      "repository": "Antigravity-Manager",
+      "commit": "148838519e12b2f27aec227a4e789e9bacde2f49",
+      "version": "2.33.0",
+      "changelist": "1023160026",
+      "platform": "windows/amd64"
+    },
+    "diagnosis": "404 is generic NOT_FOUND; cached project matches authoritative discovery. Protocol drift fixed; causal 404 resolution needs a real confirmation.",
+    "offline_checks_passed": 88,
+    "generation_calls": 0,
+    "runtime_restart": "backend_and_celery_worker_agentic_restarted",
+    "unchanged": [
+      "model IDs",
+      "endpoints and fallback/retry policy",
+      "account grants and selection",
+      "all budgets and strict parser/evidence gates",
+      "credential contents and project IDs"
+    ],
+    "live_confirmation": "preflight_stopped_missing_requested_model_before_generation",
+    "live_404_resolution": "not_established_no_generation_after_fix"
+  },
+  "project_check": {
+    "schema": "cloudcode-404-project-check:v1",
+    "account_hash": "db5dd585140f",
+    "cached_equals_authoritative": true,
+    "cached_project_hash": "218f87bcebbc",
+    "authoritative_project_hash": "218f87bcebbc",
+    "metadata_requests": [
+      {
+        "host": "daily-cloudcode-pa.googleapis.com",
+        "method": "project_discovery",
+        "http_status": 200
+      }
+    ],
+    "generation_calls": 0,
+    "project_modified": false
+  },
+  "confirmation": {
+    "status": "preflight_stopped",
+    "attempted_cases": 0,
+    "reason": "No authorized account reports the exact requested Opus model after fresh catalog fetch",
+    "account_preflight": {
+      "observed_at_utc": "2026-12-01T03:19:23.564131+00:00",
+      "model": "claude-opus-4-6-thinking",
+      "eligible_by_metadata": 0,
+      "account_hashes": [],
+      "generation_success_guaranteed": false
+    },
+    "answer_quality_measured": false
+  },
+  "catalog_control": {
+    "account_hash": "29afd55e7497",
+    "http_statuses": [
+      200,
+      200
+    ],
+    "model_sets_equal_for_previous_and_current_user_agent": true,
+    "requested_opus_id_present": false,
+    "interpretation": "Fresh model absence is observed with either header. This is not proof of global retirement, zero quota for other models, or that the egress patch caused the absence."
+  },
+  "account_snapshot": {
+    "accounts_total": 10,
+    "scopes": [
+      {
+        "principal_hash": "d3413f49fb9c",
+        "visible": 10,
+        "opus_eligible_by_metadata": 0
+      }
+    ],
+    "requested_model_reported_count": 0,
+    "missing_model_quota": "unknown_not_100_percent_and_not_proof_of_exhaustion"
+  },
+  "runtime_after": {
+    "active_runs": 0,
+    "active_jobs": [],
+    "strict_parser_and_feedback": "passed",
+    "provider_calls": 0,
+    "source_sha256": "c7ea6577fe43ff9f6bb537be637d0e3c75071d43824a9f9b8302aaf2592710f6"
+  },
+  "healthy_services": {
+    "backend": "healthy",
+    "celery-worker-agentic": "healthy",
+    "celery-worker-enrichment": "healthy",
+    "celery-worker-index": "healthy",
+    "celery-worker-memori": "healthy",
+    "celery-worker-ocr": "healthy",
+    "celery-worker-study": "healthy",
+    "frontend": "healthy",
+    "minio": "healthy",
+    "neo4j": "healthy",
+    "postgres": "healthy",
+    "redis": "healthy",
+    "redis-broker": "healthy"
+  },
+  "current_tasks": {
+    "T03": "incomplete",
+    "T04": "code_patch_deployed_live_confirmation_blocked_by_catalog",
+    "T05": "not_started",
+    "T09": "old_scores_unchanged"
+  },
+  "prior_actual_generation_cohort": "product_account_availability_followup.json",
+  "prior_actual_case_result": "Team incomplete after 8 HTTP200 and 1 HTTP404, retained unchanged",
+  "old_scores_changed": false,
+  "automatic_model_switch": false,
+  "automatic_retry": false
+}

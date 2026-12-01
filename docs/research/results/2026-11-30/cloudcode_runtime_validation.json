@@ -1,0 +1,9 @@
+{
+  "normal_runtime_import": true,
+  "source_sha256": "2b95f4c392416c664e78b25062b93530b091875197f213b94e1fef9706e9574e",
+  "inference_hosts": [
+    "https://daily-cloudcode-pa.googleapis.com/v1internal",
+    "https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal"
+  ],
+  "generation_calls": 0
+}

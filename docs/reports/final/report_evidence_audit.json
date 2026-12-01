@@ -1,0 +1,307 @@
+{
+  "schema": "report-evidence-audit:v1",
+  "qa": [
+    {
+      "configuration": "B0",
+      "statuses": {
+        "answered": 69,
+        "abstained": 48,
+        "transport_error": 23
+      },
+      "answers": 69,
+      "exact": 26,
+      "nonexact_answer": 43,
+      "no_gold_source_in_top5_answered": 12,
+      "metrics": {
+        "configuration": "B0",
+        "operational_em_percent": 18.571428571428573,
+        "operational_f1_percent": 24.871428571428574,
+        "validated_finals": 117,
+        "refused": 48,
+        "budget_errors": 0,
+        "transport_errors": 23,
+        "protocol_errors": 0,
+        "canonical_accuracy_available": false,
+        "known_input_tokens": 45974,
+        "known_output_tokens": 7821,
+        "unknown_provider_usage_calls": 23
+      }
+    },
+    {
+      "configuration": "M02",
+      "statuses": {
+        "answered": 83,
+        "abstained": 38,
+        "transport_error": 19
+      },
+      "answers": 83,
+      "exact": 49,
+      "nonexact_answer": 34,
+      "no_gold_source_in_top5_answered": 6,
+      "metrics": {
+        "configuration": "M02",
+        "operational_em_percent": 35.0,
+        "operational_f1_percent": 42.228571428571435,
+        "validated_finals": 121,
+        "refused": 38,
+        "budget_errors": 0,
+        "transport_errors": 19,
+        "protocol_errors": 0,
+        "canonical_accuracy_available": false,
+        "known_input_tokens": 821234,
+        "known_output_tokens": 7270,
+        "unknown_provider_usage_calls": 19
+      }
+    },
+    {
+      "configuration": "M03",
+      "statuses": {
+        "abstained": 77,
+        "transport_error": 24,
+        "answered": 38,
+        "protocol_error": 1
+      },
+      "answers": 38,
+      "exact": 29,
+      "nonexact_answer": 9,
+      "no_gold_source_in_top5_answered": 1,
+      "metrics": {
+        "configuration": "M03",
+        "operational_em_percent": 20.714285714285715,
+        "operational_f1_percent": 21.4,
+        "validated_finals": 115,
+        "refused": 77,
+        "budget_errors": 0,
+        "transport_errors": 24,
+        "protocol_errors": 1,
+        "canonical_accuracy_available": false,
+        "known_input_tokens": 597568,
+        "known_output_tokens": 8389,
+        "unknown_provider_usage_calls": 108
+      }
+    },
+    {
+      "configuration": "M04",
+      "statuses": {
+        "answered": 73,
+        "abstained": 40,
+        "transport_error": 22,
+        "protocol_error": 5
+      },
+      "answers": 73,
+      "exact": 46,
+      "nonexact_answer": 27,
+      "no_gold_source_in_top5_answered": 4,
+      "metrics": {
+        "configuration": "M04",
+        "operational_em_percent": 32.857142857142854,
+        "operational_f1_percent": 38.892857142857146,
+        "validated_finals": 113,
+        "refused": 40,
+        "budget_errors": 0,
+        "transport_errors": 22,
+        "protocol_errors": 5,
+        "canonical_accuracy_available": false,
+        "known_input_tokens": 968431,
+        "known_output_tokens": 9233,
+        "unknown_provider_usage_calls": 102
+      }
+    },
+    {
+      "configuration": "M05",
+      "statuses": {
+        "answered": 66,
+        "abstained": 28,
+        "protocol_error": 19,
+        "transport_error": 27
+      },
+      "answers": 66,
+      "exact": 38,
+      "nonexact_answer": 28,
+      "no_gold_source_in_top5_answered": 3,
+      "metrics": {
+        "configuration": "M05",
+        "operational_em_percent": 27.142857142857142,
+        "operational_f1_percent": 33.48571428571429,
+        "validated_finals": 94,
+        "refused": 28,
+        "budget_errors": 0,
+        "transport_errors": 27,
+        "protocol_errors": 19,
+        "canonical_accuracy_available": false,
+        "known_input_tokens": 1223721,
+        "known_output_tokens": 34732,
+        "unknown_provider_usage_calls": 27
+      }
+    },
+    {
+      "configuration": "P0",
+      "statuses": {
+        "answered": 54,
+        "abstained": 68,
+        "transport_error": 18
+      },
+      "answers": 54,
+      "exact": 32,
+      "nonexact_answer": 22,
+      "no_gold_source_in_top5_answered": 3,
+      "metrics": {
+        "configuration": "P0",
+        "operational_em_percent": 22.857142857142858,
+        "operational_f1_percent": 27.821428571428577,
+        "validated_finals": 122,
+        "refused": 68,
+        "budget_errors": 0,
+        "transport_errors": 18,
+        "protocol_errors": 0,
+        "canonical_accuracy_available": false,
+        "known_input_tokens": 819594,
+        "known_output_tokens": 14200,
+        "unknown_provider_usage_calls": 18
+      }
+    },
+    {
+      "configuration": "P1",
+      "statuses": {
+        "answered": 64,
+        "abstained": 48,
+        "transport_error": 28
+      },
+      "answers": 64,
+      "exact": 38,
+      "nonexact_answer": 26,
+      "no_gold_source_in_top5_answered": 4,
+      "metrics": {
+        "configuration": "P1",
+        "operational_em_percent": 27.142857142857142,
+        "operational_f1_percent": 31.635714285714283,
+        "validated_finals": 112,
+        "refused": 48,
+        "budget_errors": 0,
+        "transport_errors": 28,
+        "protocol_errors": 0,
+        "canonical_accuracy_available": false,
+        "known_input_tokens": 2463176,
+        "known_output_tokens": 112133,
+        "unknown_provider_usage_calls": 28
+      }
+    }
+  ],
+  "source_sha256": {
+    "controlled_qa_v10_final_results.jsonl": "1aa54ea09a04a8daadca044f2b01ddd3fd5984eeeb525872fa62d4f194285476",
+    "controlled_qa_v10_final_scores.json": "2062fc865f3a193ec0a4033c437fc75dd7e32b476aa8ac5b819ad8eda9b14f38",
+    "controlled_qa_v10_final_summary.json": "eb9252e219b3f27d2082a2d48b52e596e2e4d3d0a4ed6a3291161c7c050a385a"
+  },
+  "note": "Response status, not semantic cause. A non-exact answer may still earn partial F1. No human adjudication or hallucination label inferred.",
+  "product_comparison": {
+    "model": "gemini-3.5-flash-lite",
+    "methods": [
+      {
+        "method": "rag",
+        "attempted": 2,
+        "published": 2,
+        "tasks_created": 0,
+        "tasks_completed": 0,
+        "physical_sends": 9,
+        "http_outcomes": {
+          "200": 8,
+          "503": 1
+        },
+        "total_wall_ms": 128274
+      },
+      {
+        "method": "agent",
+        "attempted": 2,
+        "published": 0,
+        "tasks_created": 0,
+        "tasks_completed": 0,
+        "physical_sends": 2,
+        "http_outcomes": {
+          "503": 2
+        },
+        "total_wall_ms": 11538
+      },
+      {
+        "method": "team",
+        "attempted": 2,
+        "published": 0,
+        "tasks_created": 3,
+        "tasks_completed": 1,
+        "physical_sends": 10,
+        "http_outcomes": {
+          "200": 8,
+          "503": 2
+        },
+        "total_wall_ms": 95098
+      },
+      {
+        "method": "team_nopeer",
+        "attempted": 2,
+        "published": 0,
+        "tasks_created": 6,
+        "tasks_completed": 1,
+        "physical_sends": 11,
+        "http_outcomes": {
+          "200": 7,
+          "503": 4
+        },
+        "total_wall_ms": 68766
+      }
+    ],
+    "same_product_hashes": true,
+    "global_used": 251,
+    "calls": 32,
+    "all_pairs_attempted": true,
+    "independent_quality_rating_complete": false,
+    "case_receipts": [
+      {
+        "key": "CMP-01:rag",
+        "status": "published",
+        "wall_ms": 80515,
+        "calls": 4
+      },
+      {
+        "key": "CMP-02:agent",
+        "status": "execution_incomplete",
+        "wall_ms": 7988,
+        "calls": 1
+      },
+      {
+        "key": "CMP-01:team",
+        "status": "execution_incomplete",
+        "wall_ms": 89402,
+        "calls": 9
+      },
+      {
+        "key": "CMP-02:team_nopeer",
+        "status": "execution_incomplete",
+        "wall_ms": 35496,
+        "calls": 5
+      },
+      {
+        "key": "CMP-02:rag",
+        "status": "published",
+        "wall_ms": 47759,
+        "calls": 5
+      },
+      {
+        "key": "CMP-01:agent",
+        "status": "execution_incomplete",
+        "wall_ms": 3550,
+        "calls": 1
+      },
+      {
+        "key": "CMP-02:team",
+        "status": "execution_incomplete",
+        "wall_ms": 5696,
+        "calls": 1
+      },
+      {
+        "key": "CMP-01:team_nopeer",
+        "status": "execution_incomplete",
+        "wall_ms": 33270,
+        "calls": 6
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "native-search-fusion-service-regression:v1",
+  "tests": 6,
+  "failures": 0,
+  "errors": 0,
+  "failed_cases": [],
+  "source_sha256": {
+    "/app/app/services/search/hybrid_retriever_service.py": "21f1aee89f43cf35a444171dc5abd2f4d61204cafcf93d78a41b4a82c1a2a59d",
+    "/app/app/services/search/multimodal_retriever_service.py": "4b8b0c5dc1c44ff7b217351ceca0f4f88566e6b562748cbaa6cfc1070a166eb0"
+  },
+  "real_production_methods": true,
+  "sql_results": "fake",
+  "network_forbidden": true,
+  "provider_calls": 0,
+  "database_calls": 0,
+  "model_quality_measurement": false,
+  "script_sha256": "410b7464ee5e2d48fc598baa67c9bf852076757ba6df074ad7ae70276b1e110a",
+  "returncode": 0
+}

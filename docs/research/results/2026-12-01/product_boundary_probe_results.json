@@ -1,0 +1,63 @@
+{
+  "schema": "product-boundary-probe:v1",
+  "client_date": "2026-12-01",
+  "protocol_sha256": "ccda1c4643b3972ab168f2839ef7b9474163c65fa2103030676d9b9efd298ce5",
+  "calls": [
+    {
+      "number": 46,
+      "pair": "PV30-03:team",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 4428,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "231226af434793849cc6988b7bda77da20f8aea98927a5eb68c2d10316a20be4",
+      "started_at_utc": "2026-12-01T00:30:12.956932+00:00",
+      "http_status": 429,
+      "usage_source": "reserved_estimate",
+      "wall_ms": 785
+    }
+  ],
+  "cases": [
+    {
+      "key": "PV30-03:team",
+      "task_id": "PV30-03",
+      "method": "team",
+      "conversation_id": "00879077-97b9-4103-a37b-dd166e53babd",
+      "status": "execution_incomplete",
+      "http_status": 200,
+      "wall_ms": 7562,
+      "calls_start": 0,
+      "calls_end": 1,
+      "terminal_errors": [
+        {
+          "type": "failed",
+          "data": {
+            "event_id": "53f9dc83-1c95-4f91-98d2-cbdbcc74ac9d",
+            "schema_version": "agent-event:v1",
+            "run_id": "465df0f2-11a6-4c43-99b0-c362b69e0bc6",
+            "sequence": 5,
+            "event_type": "failed",
+            "occurred_at": "2026-12-01T00:30:14.252281Z",
+            "payload": {
+              "error_code": "AI_QUOTA_EXCEEDED",
+              "retryable": true
+            }
+          }
+        },
+        {
+          "type": "error",
+          "data": {
+            "message": "Agent workflow could not complete the response.",
+            "code": "AI_QUOTA_EXCEEDED"
+          }
+        }
+      ]
+    }
+  ],
+  "result": "provider_429_before_action_no_new_syntax_diagnosis",
+  "stopped_at_one_physical_send": true,
+  "quality_score": null,
+  "all_accounts_exhausted": "not_established",
+  "provider_retry": false
+}

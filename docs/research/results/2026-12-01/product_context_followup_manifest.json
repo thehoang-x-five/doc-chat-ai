@@ -1,0 +1,130 @@
+{
+  "schema": "context-review-followup-manifest:v1",
+  "client_date": "2026-12-01",
+  "generation_used": 87,
+  "generation_remaining": 213,
+  "workbook_sha256": "dcea926fdfcca2c6356e563310af36de9ca957540111e44e69f68e50bf84aa98",
+  "runner_archive": "context-followup-20261201",
+  "files": [
+    {
+      "path": "docs/research/results/2026-12-01/product_context_followup.json",
+      "bytes": 2802,
+      "sha256": "413963a5851dafd614d899a0616d219a135e917d0a1182fd141d869a3b362fe3"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_context_health.json",
+      "bytes": 821,
+      "sha256": "838cce76f416d32d4d23f1512a8da9da61a354fbfa25c58f069c5fd9a4946c56"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_context_runtime.json",
+      "bytes": 196,
+      "sha256": "4cae1fe1d37cdd96d2a83d534a916c1dde0c55a6c0af093e1c62d1a888adb9f8"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_prompt_component_profile.json",
+      "bytes": 5068,
+      "sha256": "70086f421e2af21851e81221dd60dc95ae2801112ad8db58288a7dfd9b30156c"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_context_confirmation_protocol.json",
+      "bytes": 1814,
+      "sha256": "86f7c19a2239824b5d8a481d7f8238a6a04ee4821c9545e591eb90eea9575093"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_context_confirmation_results.json",
+      "bytes": 17512,
+      "sha256": "4b3242643f651b82d600f96291bd137faf7a592a749cdcfdc626b95b90738d18"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_contract_confirmation_protocol.json",
+      "bytes": 1803,
+      "sha256": "48c2e30e39221e0c3442333b843e45c8a5c54a46567136828a6eb503d5cb07e6"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_contract_confirmation_results.json",
+      "bytes": 10811,
+      "sha256": "da31831d77e73c405d533534b37abf5513ce84a1573a459aaf802b48e5ac152b"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_context_efficiency_fix.json",
+      "bytes": 2189,
+      "sha256": "4faabe3e4b8b9bd3e7879f265b0484122799a636a4d4d74381440a67cd586339"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_response_contract_fix.json",
+      "bytes": 1122,
+      "sha256": "2f4795ac445ca87e623e0b5d1b50e2fb80b1872774e3588e546a9886f172b7b6"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_quota_propagation_fix.json",
+      "bytes": 1145,
+      "sha256": "36d734f1ffa9ada2fc6bd6554ddad99f7707fbb582be6efb19c786d80824b966"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_size_scaling_fix.json",
+      "bytes": 896,
+      "sha256": "1a18b8e66390b63be87580151c86dc13939198b11e3e5be1624f3059a5e9b12e"
+    },
+    {
+      "path": "docs/research/PRODUCT_EVALUATION_TASKS_2026_12_01.md",
+      "bytes": 12818,
+      "sha256": "cb4cc622d558b639c65f3b385175ad8fbdb3ede04f0d44ad13fa4fa6e1bc3992"
+    },
+    {
+      "path": "docs/research/README.md",
+      "bytes": 32167,
+      "sha256": "2e7b5a18701b56ca7451e063f0cb8ea53dd0638399e9e2fa5041dddb9b9af062"
+    },
+    {
+      "path": "docs/CODEBASE_INVENTORY.md",
+      "bytes": 141013,
+      "sha256": "2fdfb5fc11501ad655e09bbd766c11dff50b0a6e3e1da00358b428805c557a8e"
+    },
+    {
+      "path": "docs/uml/06_chat_full_flow.puml",
+      "bytes": 84354,
+      "sha256": "d7ef10b0513630a711675f33bf0ac2a58959c6ae26336b52645fc5437057dc5e"
+    },
+    {
+      "path": "docs/uml/surfaces/03_agent_team_architecture.puml",
+      "bytes": 15122,
+      "sha256": "41bdbe25f8218e7758d46d746f0f2ae86f525961097ba91109d17182122b9842"
+    },
+    {
+      "path": "docs/uml/07_agent_full_flow.puml",
+      "bytes": 32198,
+      "sha256": "2091b227bf0ccc0d528565cc2ba46c04d3b831312f50d0698ad29afff17374f9"
+    },
+    {
+      "path": "docs/uml/chat_full_flow.svg",
+      "bytes": 769072,
+      "sha256": "5893b8e07a465b578687f4a3bca6c2997136a92028cb56e58f4feafbb790201d"
+    },
+    {
+      "path": "docs/uml/chat_full_flow.png",
+      "bytes": 429961,
+      "sha256": "a30d648be5e0cb0d4627704d696011ac2510328533a0ee3cfdc0accb0514242f"
+    },
+    {
+      "path": "docs/uml/agent_full_flow.svg",
+      "bytes": 314854,
+      "sha256": "da3bef69199a60965c9ad30a6492a3d9ee79c4f5fc01bcdda5618c3aea2557e8"
+    },
+    {
+      "path": "docs/uml/agent_full_flow.png",
+      "bytes": 548149,
+      "sha256": "d2b8998602891a561d1b544f0e26fb37926e52f0e0e523598922087c0f592741"
+    },
+    {
+      "path": "docs/uml/surfaces/agent_team_architecture.svg",
+      "bytes": 72690,
+      "sha256": "29ce44e48cdd3ef1e767d539fd6936278c95fe445f7b0822139413d8b14bfed5"
+    },
+    {
+      "path": "docs/uml/surfaces/agent_team_architecture.png",
+      "bytes": 592013,
+      "sha256": "24d7bb014235708fd7a5eacb7d3e70b7b2a7fbc3a7e6a3018002e4f69c9792c0"
+    }
+  ]
+}

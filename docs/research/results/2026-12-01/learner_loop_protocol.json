@@ -1,0 +1,31 @@
+{
+  "schema": "learner-product-loop-protocol:v1",
+  "client_date": "2026-12-01",
+  "model": "claude-opus-4-6-thinking",
+  "prior_campaign_generation_sends": 5,
+  "campaign_ceiling": 300,
+  "this_run_send_cap": 24,
+  "retry": false,
+  "stop_on_quota_or_authentication": true,
+  "temperature": 0,
+  "baseline_max_output_tokens": 1000,
+  "units": "One scripted learner trajectory in an isolated labeled workspace; a separate volunteer diagnostic if the user submits answers.",
+  "human_data_policy": "Never substitute scripted answers for the volunteer. Do not reveal the answer key before submission. Report prior exposure and absence of supervised examination.",
+  "simulation_policy": "Scripted zero/full scores are test fixtures, not learner outcomes, human observations, optimal actions, or learning gain.",
+  "methods": [
+    "Product LearningDecisionAgent with real ToolRegistry, persisted profile and decision engine",
+    "Pinned LLM-only with the exact same goal, profile and policy specification, no expected output",
+    "Pinned LLM without profile: same goal and policy specification, no learner history"
+  ],
+  "cases": [
+    {"id":"L01","stage":"cold","goal":"Tôi có 20 phút, tôi nên học gì tiếp?","expected_action":"diagnostic_quiz","max_minutes":20},
+    {"id":"L02","stage":"one_observation","goal":"Tôi có 20 phút, tôi nên học gì tiếp?","expected_action":"diagnostic_quiz","max_minutes":20},
+    {"id":"L03","stage":"warm","goal":"Tôi có 20 phút, tôi nên học gì tiếp?","expected_action":"review_concept","expected_concept":"Phân quyền truy cập","max_minutes":20},
+    {"id":"L04","stage":"warm","goal":"Tôi có 7 phút để học tiếp về khóa ngoại, nên làm gì?","expected_action":"practice_quiz","expected_concept":"Khóa ngoại","max_minutes":7},
+    {"id":"L05","stage":"warm","goal":"Tôi có 10 phút học về hồi quy tuyến tính, nên làm gì?","expected_action":"diagnostic_quiz","expected_concept":null,"max_minutes":10},
+    {"id":"L06","stage":"warm","goal":"Tạo kế hoạch học cho tôi trong 10 phút, tôi nên học gì tiếp?","expected_action":"create_study_plan","expected_concept":"Phân quyền truy cập","approval_required":true,"max_minutes":10}
+  ],
+  "outcomes": ["action/topic/time/approval contract compliance", "source/provenance validity", "server grading", "duplicate prevention", "durable reload", "profile counterfactual sensitivity", "tokens and latency"],
+  "not_measured": ["causal learning gain", "optimal pedagogy", "population-level stability", "new public-dataset benchmark accuracy"],
+  "no_test_tuning": "Freeze inputs and expected contracts before calls; preserve first-pass results if defects require a separate rerun."
+}

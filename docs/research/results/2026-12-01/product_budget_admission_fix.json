@@ -1,0 +1,40 @@
+{
+  "schema": "team-budget-admission-fix:v1",
+  "client_date": "2026-12-01",
+  "recorded_at_utc": "2026-12-01T01:02:45.068185+00:00",
+  "files": [
+    {
+      "path": "server/app/services/agentic/budget.py",
+      "sha256_before": "4c458b03e7a5c9f35fff01304c05692c280cbceea4e36e151a191d233808a2ba",
+      "sha256_after": "d5495d4e354ce2a1ef82be0624e1e4425249401b676db34385f731747072793f"
+    },
+    {
+      "path": "server/app/services/agentic/team_budget.py",
+      "sha256_before": "e596c5caf4d5d9b506a22681e27fedd7588781c37a092bd8a114e6b439b341ce",
+      "sha256_after": "52fec6715707f1aa96720d20bd129d41b08b5fc3766f56600e3c1eef56208520"
+    },
+    {
+      "path": "server/app/services/agentic/team_scheduler.py",
+      "sha256_before": "919333453f1d853f71fab5da3fcd7940ec255960872159e8f1879f83a6ec7df5",
+      "sha256_after": "ed887edb3f11d23380ef6587dacabb30fb292100e828dc4652557a2a1006c1dc"
+    }
+  ],
+  "fixes": [
+    "Reject unsent step/replan/tool admissions before incrementing usage",
+    "Include native search_*_evidence grants in source-work admission",
+    "Reserve at least retrieval/final-action/review steps plus a skill-read step when needed"
+  ],
+  "unchanged": [
+    "default root limits",
+    "token reconciliation after real provider calls",
+    "exclusive task claims",
+    "permissions",
+    "model selection",
+    "retry policy"
+  ],
+  "offline_checks": 14,
+  "provider_calls": 0,
+  "runtime_restart": "pending",
+  "restart_receipt": "product_execution_health.json",
+  "current_source": true
+}

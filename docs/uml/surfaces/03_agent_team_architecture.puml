@@ -91,6 +91,16 @@ DB -[hidden]right-> Redis
 Redis -[hidden]right-> Storage
 Storage -[hidden]right-> Queue
 legend bottom
+  **Bounded actor context and review**
+  One bound Team skill loads from its authorized snapshot; ambiguous skills remain explicit.
+  Compact schema keeps constraints; current JSON/size contract is the final prompt message.
+  Critic returns every catalogue ID/status/source link without duplicated claim text/type.
+  Same-review accepted citations may be aligned by code only when the exact full claim catalog is unchanged.
+  EvidencePolicy still checks source identity, absence, citation membership and unsupported claims.
+  A concise Critic correction gets at most one new review within the same lease; no recursive revision.
+  Unsupported revisions fall back to the original safe partial; quota/auth errors still stop the root.
+  Each factual bullet names its entity/operation; every alternative needs its own source support.
+  Worker leases include review input/output; unused capacity remains available for later work.
   **Cycle admission and lead barriers**
   Source tasks reserve initial action + draft + Critic, not just one prompt.
   Lead synthesis/review has its own reserve; unleased capacity backs bounded top-ups.

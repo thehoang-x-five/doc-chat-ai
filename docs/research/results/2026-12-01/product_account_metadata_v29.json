@@ -1,0 +1,136 @@
+{
+  "schema": "cloudcode-readonly-inspection:v1",
+  "model": "gemini-3.8-flash-tiered",
+  "accounts_total": 10,
+  "scopes": [
+    {
+      "principal_hash": "d3413f49fb9c",
+      "visible": 10,
+      "eligible_for_requested_model": 10
+    }
+  ],
+  "oauth_configured": true,
+  "provider_calls": 0,
+  "accounts": [
+    {
+      "account_hash": "f8cc352de66f",
+      "available": true,
+      "model_present": true,
+      "effective_percentage": 100.0,
+      "eligible_by_metadata": true,
+      "access_blocked": false,
+      "quota_blocked": false,
+      "recent_model_success": false,
+      "last_model_error_code": "503",
+      "model_requests": 4
+    },
+    {
+      "account_hash": "dbcb217cb028",
+      "available": true,
+      "model_present": true,
+      "effective_percentage": 100.0,
+      "eligible_by_metadata": true,
+      "access_blocked": false,
+      "quota_blocked": false,
+      "recent_model_success": false,
+      "last_model_error_code": null,
+      "model_requests": 0
+    },
+    {
+      "account_hash": "faaff0fb52ce",
+      "available": true,
+      "model_present": true,
+      "effective_percentage": 100.0,
+      "eligible_by_metadata": true,
+      "access_blocked": false,
+      "quota_blocked": false,
+      "recent_model_success": false,
+      "last_model_error_code": null,
+      "model_requests": 0
+    },
+    {
+      "account_hash": "d33dc0757cfa",
+      "available": true,
+      "model_present": true,
+      "effective_percentage": 100.0,
+      "eligible_by_metadata": true,
+      "access_blocked": false,
+      "quota_blocked": false,
+      "recent_model_success": false,
+      "last_model_error_code": null,
+      "model_requests": 0
+    },
+    {
+      "account_hash": "56be9c6ad2b2",
+      "available": true,
+      "model_present": true,
+      "effective_percentage": 100.0,
+      "eligible_by_metadata": true,
+      "access_blocked": false,
+      "quota_blocked": false,
+      "recent_model_success": false,
+      "last_model_error_code": null,
+      "model_requests": 0
+    },
+    {
+      "account_hash": "db5dd585140f",
+      "available": true,
+      "model_present": true,
+      "effective_percentage": 100.0,
+      "eligible_by_metadata": true,
+      "access_blocked": false,
+      "quota_blocked": false,
+      "recent_model_success": false,
+      "last_model_error_code": null,
+      "model_requests": 0
+    },
+    {
+      "account_hash": "29afd55e7497",
+      "available": true,
+      "model_present": true,
+      "effective_percentage": 93.19655999999999,
+      "eligible_by_metadata": true,
+      "access_blocked": false,
+      "quota_blocked": false,
+      "recent_model_success": false,
+      "last_model_error_code": "other",
+      "model_requests": 119
+    },
+    {
+      "account_hash": "7864ab53ce6f",
+      "available": true,
+      "model_present": true,
+      "effective_percentage": 100.0,
+      "eligible_by_metadata": true,
+      "access_blocked": false,
+      "quota_blocked": false,
+      "recent_model_success": false,
+      "last_model_error_code": null,
+      "model_requests": 0
+    },
+    {
+      "account_hash": "86ed82bc2390",
+      "available": true,
+      "model_present": true,
+      "effective_percentage": 100.0,
+      "eligible_by_metadata": true,
+      "access_blocked": false,
+      "quota_blocked": false,
+      "recent_model_success": false,
+      "last_model_error_code": null,
+      "model_requests": 0
+    },
+    {
+      "account_hash": "7f6ac7c5ef01",
+      "available": true,
+      "model_present": true,
+      "effective_percentage": 100.0,
+      "eligible_by_metadata": true,
+      "access_blocked": false,
+      "quota_blocked": false,
+      "recent_model_success": false,
+      "last_model_error_code": null,
+      "model_requests": 0
+    }
+  ]
+}

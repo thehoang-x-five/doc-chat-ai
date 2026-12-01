@@ -1,0 +1,12 @@
+{
+  "changed_file": "server/app/services/agentic/prompts.py",
+  "before": "ea9f17aea6b5c368230365ad9d186ed4300309b8e2f12ad8f21b5b46f1d78578",
+  "after": "2bca8344dbbb173931e19c9f82bf99426f7704ff95b794df48001a10c4893903",
+  "backup": "C:\\Users\\THINKPAD\\Documents\\TheDocAI_Experiments_2026_11_27\\backups\\learner-gain-wording-2bb2a0eb",
+  "workflow_change": {
+    "file": "server/app/services/agentic/workflow_engine.py",
+    "before": "17cd7026201ec57234240f585dcbd0c6e877cb9b661c44616e60b982d0ae60c7",
+    "after": "4f908cc9fcc48711897a9341a7ee05a9d4b0608907e43abf0bdd1ee3820fc0b5"
+  },
+  "scope": "Draft and Critic epistemic wording, including goal-local instruction; no threshold, budget, grading or baseline changes."
+}

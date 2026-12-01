@@ -1,0 +1,78 @@
+{
+  "schema": "product-gemini100-manifest:v1",
+  "recorded_at_utc": "2026-12-01T04:29:28.664895+00:00",
+  "campaign_used": 130,
+  "batch_used": 33,
+  "batch_cap": 100,
+  "batch_remaining": 67,
+  "new_pilot_sends": 28,
+  "responses": 6,
+  "coordination_demonstrated": false,
+  "old_scores_changed": false,
+  "files": [
+    {
+      "path": "docs/research/PRODUCT_EVALUATION_TASKS_2026_12_01.md",
+      "sha256": "6f52a1cd0c8347d73c6bdcdbf2484d58ebd677013b20fa51995fe047b5d282bc"
+    },
+    {
+      "path": "docs/research/README.md",
+      "sha256": "02ad0f20d80aa076f35d962412e57e6db9a5e1037c7e5e05d8be0c12dd51c9a9"
+    },
+    {
+      "path": "docs/CODEBASE_INVENTORY.md",
+      "sha256": "0674319727692d18726d683897e7848e7482f2b96398e8cd723ece39fb322c58"
+    },
+    {
+      "path": "docs/uml/03_ai_model_management_full_flow.puml",
+      "sha256": "4fc9ec2e17f3def076838628de8753ba8bb040e42e7f6beabfd1fd8282a70fe6"
+    },
+    {
+      "path": "docs/uml/ai_model_management_full_flow.svg",
+      "sha256": "edcf1f313984a322d8d55f90ad3c95eb0ed7341a3b9a1e3ae802ae3a71045ba8"
+    },
+    {
+      "path": "docs/uml/ai_model_management_full_flow.png",
+      "sha256": "5fb72a34b64677da50e8a56c3421667987a48df8435ac782f0669a3b5703c0fe"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_gemini_team_protocol.json",
+      "sha256": "56501f674ee982dfd9125f7d37b5556860080e300598b1f62a5e0b7b6a7f2a01"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_gemini_team_results.json",
+      "sha256": "750c4971399f56746d3aa4e0853c03e9b8f38ab8431011cc9d8585d93a698bcf"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_gemini_pilot100_protocol.json",
+      "sha256": "f2f18c26e24de71efbc73729cc154ed2bab4072b56f6fba55a41b634f54621da"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_gemini_pilot100_results.json",
+      "sha256": "7ddc244fa2054f81cbe14fdb29a30002e61b3c0aee939c32de89dfe7a5b7aa01"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_gemini_verified95_protocol.json",
+      "sha256": "5e2570c7561a1f883f36f396a9ab3730f2eaa4c9bc386683f1c997a810d84fa3"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_gemini_verified95_results.json",
+      "sha256": "4b0a16335d2bc434e7b3406cdaa2be6294676e2967aff34977c3e4b8a9bf0971"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_gemini_request_type_fix.json",
+      "sha256": "d3610d93d3f625aeb0ba8fe944ce07d2bdc7352756a19fef38455255b908df24"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_gemini_verified_route_fix.json",
+      "sha256": "ae223fbc779f07f141ddaa6334b1bd5458946aed4261f386f6794b53d7dba5b9"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_gemini100_source_audit.json",
+      "sha256": "5ef58a497e74acfe0b3f1c222bac05c70a9ab616a7397347a98e3c4fb0f2d093"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_gemini100_followup.json",
+      "sha256": "7fa00b8966c0643fd46284118e025eca523d79daa296eb5e5b6d6a8a8d8f5e77"
+    }
+  ]
+}

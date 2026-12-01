@@ -1,0 +1,85 @@
+{
+  "schema": "learner-product-loop-deployment-check:v1",
+  "checked_at_utc": "2026-11-30T17:54:19.594015+00:00",
+  "unchanged_workbook_cells_verified": true,
+  "six_sheets_and_eight_experiments_preserved": true,
+  "source_hashes_match": true,
+  "compiled_sources": 2,
+  "runtime_prompts": {
+    "draft": "agentic-draft:v12",
+    "critic": "claim-decision-critic:v14",
+    "generation_calls": 0
+  },
+  "services": [
+    {
+      "service": "backend",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "celery-worker-agentic",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "celery-worker-enrichment",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "celery-worker-index",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "celery-worker-memori",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "celery-worker-ocr",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "celery-worker-study",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "frontend",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "minio",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "neo4j",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "postgres",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "redis",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "redis-broker",
+      "state": "running",
+      "health": "healthy"
+    }
+  ],
+  "http_statuses": {
+    "backend": 200,
+    "frontend": 200
+  },
+  "generation_calls": 0
+}

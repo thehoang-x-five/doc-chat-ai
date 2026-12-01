@@ -621,6 +621,30 @@ if (Addressed Agent or enabled group?) then (yes)
       Proposal mới gắn source USER ID/hash; Edit/delete nguồn làm recall vô hiệu.
       Legacy proposal thiếu lineage không được tự động nạp vào context.
     end note
+    note right
+      Team actor with exactly one bound skill preloads its authorized snapshot.
+      Multiple bound skills still use explicit read_skill selection.
+      Prompt schemas omit annotations, not validation rules or field names.
+      Current JSON/character allowance follows tool history and public work.
+      Empty peer reply context is not repeated; raw private history is unchanged.
+      Actor Critic replies use catalogue IDs with individual status/evidence;
+      the server restores original claim text/type and requires every claim.
+      Actor-only marker repair may reuse this same accepted verification:
+      the complete claim catalog, exact citation-free text/type and sources
+      must remain unchanged. The normal source gate still checks every claim.
+      A Critic correction is not evidence: one optional fresh review may run
+      only inside the remaining lease; publish it only if fully supported.
+      No recursive revision loop, new retrieval grant or budget increase.
+      Factual bullets retain entity/operation names; Critic checks every
+      condition and alternative, not just the supported half of a claim.
+      Optional natural-help calls reserve time for independent review;
+      below five seconds per call, preserve the safe answer without sending.
+      Quota/rate failures remain fatal, not swallowed as missing assistance.
+      Empty hidden Evidence headers are omitted without renumbering sources.
+      Strict parsing, source checks and final citation gate remain mandatory.
+      Quota/rate errors are root-fatal with their stable code; the scheduler
+      cancels siblings rather than allowing more work after a failed-task receipt.
+    end note
     :Mỗi AgentActor gọi TurnRuntime.completion()
     với model/actor ID/context riêng, không chia sẻ mutable history;
     while (Recipient chooses next typed action?) is (tool / skill / task / message)

@@ -1,0 +1,48 @@
+{
+  "schema": "product-coordination-source-audit:v1",
+  "evaluator": "coding_assistant_source_review",
+  "independent_expert_review": false,
+  "functional_coordination_check": "passed_single_case",
+  "member_tasks_completed": 3,
+  "committed_public_member_responses": 3,
+  "public_member_responses_are_nested_collaboration_not_separate_Chat_Message_rows": true,
+  "root_summary_saved": true,
+  "browser_rendering_verified": false,
+  "member_source_policy_states": [
+    {
+      "role": "DataDesigner - Thiết kế dữ liệu",
+      "state": "partial",
+      "gaps": [
+        "unsupported_claims"
+      ]
+    },
+    {
+      "role": "QA - Kiểm thử và phản biện",
+      "state": "partial",
+      "gaps": [
+        "unsupported_claims"
+      ]
+    },
+    {
+      "role": "Requirements - Phân tích yêu cầu",
+      "state": "partial",
+      "gaps": [
+        "verification_not_accepted",
+        "unsupported_claims"
+      ]
+    }
+  ],
+  "root_observations": [
+    "Current three-loan/fourteen-day policy and Reader/Librarian/LibraryAdmin distinction",
+    "Loan references Copy; Reservation references Book, not Copy",
+    "Boundary tests and concurrency proposals are distinguished from implemented or PASS claims"
+  ],
+  "remaining_content_findings": [
+    "Member replies are marked partial by source policy; task completion is not full factual acceptance",
+    "Data member lists foreign keys without retaining clear Loan/Reservation headings in the partial response",
+    "QA member mixes borrowing and reserving the same Copy and an optional queue outcome; the lead summary uses COPY_UNAVAILABLE instead",
+    "No blind expert score, repeated-run stability estimate, main benchmark or ablation follows from this single functional case"
+  ],
+  "numeric_quality_score": null,
+  "statistical_superiority_claim": false
+}

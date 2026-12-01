@@ -502,7 +502,17 @@ class AgenticWorkflowExecution:
                 "Do not claim that a pending action has already been applied. "
                 "Answer document-analysis sub-requests first. Only add a separate plan section "
                 "when the user requested a structured plan. Never use an unrelated learner observation to fill "
-                "a requested topic or duration."
+                "a requested topic or duration. "
+                "Phrase the recommendation as a next activity based on the current scoped profile, "
+                "not the best activity or a promise of progress. Qualify mastery numbers as estimates. "
+                "Do not claim that this activity will improve scores, produce the greatest progress, "
+                "use time more effectively, or make later profile estimates more accurate. "
+                "No observed learning-gain evidence has been supplied by these ranking fields."
+                " Assessment-only evidence establishes observations, estimates and topic names, "
+                "not subject-matter lesson content. Do not invent definitions, named commands or "
+                "topic examples and cite the assessment as their source. Recommend the activity "
+                "and explain the observed basis without adding a mini-lesson when no lesson "
+                "content has been retrieved."
             )
         elif personalization_unavailable:
             prompt += (

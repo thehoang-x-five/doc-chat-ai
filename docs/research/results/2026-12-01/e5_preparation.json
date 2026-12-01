@@ -1,0 +1,280 @@
+{
+  "schema_version": "thedocai-e5-preparation:v1",
+  "study_id": "E5-human-pilot-20261201",
+  "prepared_on": "2026-12-01",
+  "status": "preparation_only_not_approved_for_recruitment_or_execution",
+  "participant_count_new_study": 0,
+  "participant_target": 16,
+  "actual_participants": [],
+  "actual_assessment_answers": [],
+  "learning_gain_measured": false,
+  "scope": {
+    "product_repository_read_only": "C:/Users/THINKPAD/Documents/GitHub/doc-chat-ai",
+    "authorized_artifact_directory": "C:/Users/THINKPAD/Documents/GitHub/HealthCare/.product-eval-20261201/e5",
+    "product_files_edited": false,
+    "database_changes_performed": false,
+    "ai_or_provider_calls_performed": 0,
+    "accounts_or_workspaces_created": 0,
+    "participants_recruited": 0,
+    "assessments_administered": 0,
+    "product_code_imported_or_executed": false,
+    "existing_campaign_scripts_executed": false
+  },
+  "related_artifacts": {
+    "protocol": "e5_protocol.json",
+    "schedule": "e5_schedule.json",
+    "csv_field_definitions": "e5_participant_csv_schema.json",
+    "parent_campaign_protocol_read_only": "../protocol.json",
+    "parent_campaign_task_reference": "T08: learner study and 48-hour retention",
+    "naming_warning": "E5 is this preparation label, not the current research workbook EX05 Team experiment. Do not overwrite EX05 or reinterpret its results."
+  },
+  "inspection": {
+    "instructions_read_first": "AGENTS.md in the product repository; fe/AGENTS.md also read before frontend inspection",
+    "git_head_observed": "07bb693c8044ce90eb04746138286f443a28e382",
+    "worktree_observed_dirty": true,
+    "worktree_policy": "Existing tracked and untracked changes were treated as current evidence and left untouched. HEAD alone does not identify the inspected source bytes.",
+    "safe_checks_performed": [
+      "Read local source and existing research, API, demo and acceptance documentation.",
+      "Read the current workbook using an in-memory ZIP/XML reader without modifying it.",
+      "Read parent campaign protocol without running its scripts.",
+      "Read docker compose ps; frontend, backend and Study worker reported healthy.",
+      "GET http://127.0.0.1:8000/openapi.json and inspect selected paths and schemas only."
+    ],
+    "not_verified": [
+      "Authenticated participant-session behavior or ACL denial tests.",
+      "Human-expert correctness or equivalence of topic materials and test forms.",
+      "Participant recruitment, consent, performance or retention.",
+      "Model availability, provider budget or generation quality.",
+      "Current built frontend parity with every inspected source change."
+    ],
+    "interpretation": "Service health and OpenAPI availability establish infrastructure and contract visibility, not successful study execution or educational effectiveness."
+  },
+  "local_evidence": [
+    {
+      "id": "instructions",
+      "path": "AGENTS.md",
+      "claim": "Study grading, artifact lineage, authorization and approval boundaries must be preserved; assisted practice is not independent mastery evidence."
+    },
+    {
+      "id": "api_contract_docs",
+      "path": "docs/API_REFERENCE.md",
+      "claim": "Current API documentation points to OpenAPI and distinguishes server grading, execution state and answer quality."
+    },
+    {
+      "id": "practice_api",
+      "path": "server/app/api/v1/study.py",
+      "line": 1372,
+      "claim": "PATCH /api/v1/study/quizzes/{quiz_id}/attempt takes the authenticated creator's answers and idempotency key; it does not expose an assistance flag."
+    },
+    {
+      "id": "practice_schema",
+      "path": "server/app/schemas/study.py",
+      "line": 164,
+      "claim": "Answers and idempotency_key are required; legacy score and total are not authoritative grading inputs."
+    },
+    {
+      "id": "answer_key_exposure",
+      "path": "server/app/schemas/study.py",
+      "line": 11,
+      "claim": "QuizQuestion contains correct_index and explanation, and StudyQuizSetResponse returns questions. This is a practice API, not a secure independent assessment API."
+    },
+    {
+      "id": "grading_and_concept",
+      "path": "server/app/services/study/study_practice_service.py",
+      "line": 618,
+      "claim": "Server grades stored questions, saves at most 20 attempt summaries, and records one aggregate observation with concept_title=quiz.title, not one observation per question or skill label. Internal assistance=True suppresses the observation, but the public attempt request does not expose it."
+    },
+    {
+      "id": "quiz_ownership",
+      "path": "server/app/services/study/study_practice_service.py",
+      "line": 588,
+      "claim": "Quiz list/get are constrained by creator and workspace; a facilitator-owned quiz is not automatically each participant's practice quiz."
+    },
+    {
+      "id": "profile_api",
+      "path": "server/app/api/v1/study.py",
+      "line": 465,
+      "claim": "GET /api/v1/study/learner-profile?workspace_id=... returns the authenticated user's workspace-scoped profile."
+    },
+    {
+      "id": "profile_scope_and_suggestion",
+      "path": "server/app/services/learner/profile_service.py",
+      "line": 92,
+      "claim": "Profile reads user/workspace-scoped observations, mastery and legacy signals. At the end of load it obtains suggested_step from LearningDecisionEngine.rank using the generic goal 'Toi nen hoc gi tiep?' in Vietnamese; no provider call is needed."
+    },
+    {
+      "id": "policy_thresholds",
+      "path": "server/app/services/learner/decision_engine.py",
+      "line": 18,
+      "claim": "Ranker v11 / diagnostic v9 require at least two observations, concept and overall confidence >=0.4, and source IDs; otherwise they diagnose. Reliable mastery <0.55 selects concept review, otherwise practice, except for due flashcards. Default available time without a goal is 25 minutes."
+    },
+    {
+      "id": "context_isolation",
+      "path": "server/app/services/learner/context_service.py",
+      "line": 60,
+      "claim": "Context reads the user's conversations across the workspace over 30 days, up to 100 messages, plus recent saved activity. A fresh conversation is not a fresh learner profile."
+    },
+    {
+      "id": "memory_scope",
+      "path": "server/app/services/memori/recall_service.py",
+      "line": 201,
+      "claim": "Memory entity lookup checks configured workspace identity; fresh workspaces and no copied memory reduce condition contamination."
+    },
+    {
+      "id": "source_granularity",
+      "path": "server/app/services/study/study_practice_service.py",
+      "line": 857,
+      "claim": "Practice input selects document IDs, not an exact page/range/chunk allowlist. topic is a retrieval hint. Manual source_text alone returns no source_chunks and is truncated to 18000 characters."
+    },
+    {
+      "id": "run_contract",
+      "path": "server/app/services/study/study_transformation_service.py",
+      "line": 86,
+      "claim": "Missing document_ids and source_text can snapshot all ready workspace documents. Always supply explicit approved nonempty document IDs for this pilot. Active run caps are four per user and twenty per workspace."
+    },
+    {
+      "id": "generation_fallback",
+      "path": "server/app/services/study/study_practice_service.py",
+      "line": 1306,
+      "claim": "Study _call_llm retries with Auto routing on selected-model unavailability or quota errors. A pinned request alone cannot guarantee no retry or no model switch. No generation is executed in this preparation."
+    },
+    {
+      "id": "chat_learning_constraint",
+      "path": "server/app/services/agentic/workflow_engine.py",
+      "line": 1432,
+      "claim": "The P2/P3 learner-decision branch requires source_constraint is None; strict source_only cannot simultaneously be claimed as a learner-decision run. The selected pilot uses the profile GET suggestion instead of Chat."
+    },
+    {
+      "id": "approval_side_effect",
+      "path": "server/app/api/v1/agent_runs.py",
+      "line": 110,
+      "claim": "Approval can stage an idempotent Study job and trigger generation. The job's scope comes from run document evidence; when absent it uses recommendation text as source_text, not an independently verified learning corpus."
+    },
+    {
+      "id": "approval_binding",
+      "path": "server/app/services/agentic/approval_policy.py",
+      "line": 54,
+      "claim": "Approvals bind owner, workspace, room, action, model and evidence/version hashes, with expiry. A standing tool grant is not participant consent or approval for a new action."
+    },
+    {
+      "id": "existing_diagnostic",
+      "path": "docs/research/results/2026-12-01/learner_loop_summary.json",
+      "line": 283,
+      "claim": "Existing evidence explicitly limits the one unsupervised volunteer diagnostic: no pre/post learning gain or population inference; participants=1 and learning_gain_measured=false for that earlier diagnostic only."
+    },
+    {
+      "id": "research_limits",
+      "path": "docs/research/LEARNING_DECISION_PROTOCOL.md",
+      "claim": "Historical replay and synthetic constraint compliance are separate from expert labels and real learning outcomes; archived runners are not assumed present."
+    },
+    {
+      "id": "human_gate_docs",
+      "path": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "line": 2025,
+      "claim": "HUMAN-06 requires consent, equivalent pre/post tests, comparator/assignment, duration, sample-size/power considerations and protection against practicing the test questions."
+    }
+  ],
+  "runtime_decision": {
+    "selected_mode": "single_decision_profile_policy_with_frozen_human_reviewed_activity_bank",
+    "reason": "Use the existing profile GET suggested_step without adding an endpoint, mutating policy, importing product code, or requiring live AI during participant sessions.",
+    "not_a_test_of": [
+      "Full P3 Chat generation or Critic quality.",
+      "Agent Team superiority.",
+      "Continuous closed-loop personalization.",
+      "Within-topic per-skill knowledge tracing.",
+      "Optimal pedagogy or a powered population learning benefit."
+    ],
+    "important_limit": "Each isolated topic has one canonical concept title. This pilot tests review/practice allocation at topic level, not prioritization among multiple weak subskills."
+  },
+  "approval_gates": [
+    {
+      "gate_id": "G01_institutional_and_supervisor",
+      "status": "pending",
+      "owner_role": "supervisor_and_responsible_institution",
+      "required_before": "recruitment",
+      "evidence_required": "Written supervisor approval and the institution's human-participant ethics approval or documented determination of applicable review requirements. Do not self-declare exemption.",
+      "approval_reference": null
+    },
+    {
+      "gate_id": "G02_domain_expert",
+      "status": "pending",
+      "owner_role": "independent_database_and_access_control_educator",
+      "required_before": "freeze_and_enrollment",
+      "evidence_required": "Approve or replace both provisional topics; verify comparable difficulty, minimal cross-topic prerequisites, learning objectives, source accuracy, source rights, activity equivalence and all assessment forms/rubrics. Review every per-user warm-up set for correctness and test-item overlap.",
+      "approval_reference": null
+    },
+    {
+      "gate_id": "G03_privacy_and_consent_materials",
+      "status": "pending",
+      "owner_role": "study_lead_and_data_custodian",
+      "required_before": "recruitment",
+      "evidence_required": "Approve invitation and consent language, voluntary withdrawal, data fields, any compensation, access controls, retention/deletion dates, separate contact key, future provider disclosure, and no effect on grades or employment.",
+      "approval_reference": null
+    },
+    {
+      "gate_id": "G04_runtime_and_preparation_authorization",
+      "status": "not_authorized",
+      "owner_role": "product_owner_and_study_lead",
+      "required_before": "account_creation_source_ingestion_or_quiz_generation",
+      "evidence_required": "Separate explicit permission for test-only accounts/workspaces, ingestion side effects and any bounded provider sends. Existing campaign budget is not permission for E5. Freeze approved model policy, source manifests and actual returned model/provider; disclose Study Auto fallback. Reject mismatched generated materials before participants see them, or choose an explicitly approved heterogeneous-material cohort.",
+      "approval_reference": null
+    },
+    {
+      "gate_id": "G05_independent_assessment_and_blinding",
+      "status": "pending",
+      "owner_role": "assessment_custodian_and_two_human_scorers",
+      "required_before": "first_participant_session",
+      "evidence_required": "Six locked offline forms, marking keys, item-to-objective map, equivalent-form review, blinded response identifiers, scoring calibration, secure collection and agreed adjudication process. No keys or assessment items in the product corpus or model prompts.",
+      "approval_reference": null
+    },
+    {
+      "gate_id": "G06_individual_voluntary_consent",
+      "status": "no_participants_yet",
+      "owner_role": "participant_and_independent_recruiter",
+      "required_before": "each_person_is_assigned_or_measured",
+      "evidence_required": "An actual eligible adult voluntarily opts in and consents, including the delayed visit and collected practice data. Only then issue a study pseudonym and assign a schedule slot. No simulated answers, coerced enrollment or auto-filled consent.",
+      "approval_reference": null
+    },
+    {
+      "gate_id": "G07_protocol_and_analysis_lock",
+      "status": "pending",
+      "owner_role": "study_lead",
+      "required_before": "first_outcome_is_observed",
+      "evidence_required": "Lock approved conditions, topic packets, schedule, form allocation, scoring, missingness and delay rules, exploratory analysis, provenance and stopping rules. Archive hashes of actual dirty-worktree bytes as well as HEAD and serving image IDs.",
+      "approval_reference": null
+    }
+  ],
+  "recruitment_and_privacy": {
+    "target": "16 consenting adult volunteers in the intended introductory learner population; target is not evidence of enrollment or a power calculation.",
+    "invitation_draft_for_human_approval": "Volunteers aged 18 or over are invited to compare two ways of studying two short computing topics. Participation involves about two hours initially and a 30-minute assessment visit around 48 hours later. Participation is optional, is unrelated to grades or employment, and can be stopped without penalty. Contact the independent study organizer to request details; do not send personal information in public replies.",
+    "selection": "Collect only eligibility and broad prior familiarity needed for the approved inclusion criteria. Do not exclude a participant after seeing low or high learning scores.",
+    "coercion_controls": "A person responsible for grading or supervising candidates must not pressure them or receive individual participation decisions or scores. Approve any compensation separately and do not condition it on performance.",
+    "pseudonyms": "Assign E5-P001 through E5-P016 only after actual consent; slot IDs in the schedule are not participant IDs.",
+    "contact_key": "Keep consent signatures and any contact-to-pseudonym mapping in a separate access-controlled institutional location, never in Git, the product corpus, model input, or the analysis CSV.",
+    "privacy_claim": "Data are pseudonymous, not anonymous; product user/workspace IDs and timestamps may remain linkable.",
+    "recording": "No audio, video or full-screen recording by default. Obtain a separate opt-in if later needed; refusal must not prevent ordinary participation.",
+    "retention_proposal_requires_approval": "Delete the contact key after approved follow-up and the withdrawal window. Delete identifiable raw material 90 days after the approved analysis lock unless the institution requires a different documented period. Do not publish raw responses or reusable participant logins.",
+    "withdrawal": "Allow stopping either visit or skipping questions. Explain the approved deadline and procedure for removal of linkable data before de-identification or aggregate release. Do not invent consent or withdrawal dates."
+  },
+  "prior_evidence_exclusion": {
+    "existing_volunteer_diagnostic": "One earlier unsupervised five-question attempt scored 4/5; one observation and 20 percent profile confidence.",
+    "included_in_new_study": false,
+    "imported_into_new_workspaces": false,
+    "counts_toward_target_16": false,
+    "reason": "No independent pretest, matched comparator, supervised posttest or 48-hour assessment. It is workflow evidence, not a learning-gain observation.",
+    "other_exclusions": "Scripted zero/full scores, six related learner-loop scenarios, offline Cognitive Tutor sequences, technical regression passes and the existing Team/QA campaign are not E5 participant outcomes.",
+    "prior_volunteer_future_eligibility": "Do not automatically enroll the prior volunteer. Any later participation requires an explicit protocol amendment, fresh consent and prior-exposure assessment; the old attempt remains excluded."
+  },
+  "artifact_readiness": [
+    {"artifact": "JSON preparation, protocol, schedule and CSV field definitions", "status": "prepared_here_not_human_approved"},
+    {"artifact": "Runtime contract inspection and local source references", "status": "inspected_read_only"},
+    {"artifact": "Provisional source candidates already present in repository", "status": "available_but_not_an_expert_approved_teaching_or_test_pack"},
+    {"artifact": "Approved topics, teaching bank and six independent assessment forms", "status": "blocked_on_human_expert"},
+    {"artifact": "Recruitment and consent wording", "status": "draft_only_blocked_on_institutional_and_privacy_review"},
+    {"artifact": "16 accounts, 32 isolated workspaces and participant-owned warm-up quizzes", "status": "not_created_blocked_on_explicit_operational_authorization_and_review"},
+    {"artifact": "Any future quiz-generation sends", "status": "not_authorized_no_budget_borrowed_from_parent_campaign"},
+    {"artifact": "Consented participants, real answers and paired outcome CSV", "status": "not_available_participant_count_is_zero"},
+    {"artifact": "Independent human scores, adjudication and effect estimates", "status": "blocked_on_real_responses_and_human_scorers"}
+  ],
+  "execution_prohibition_now": "This artifact authorizes no recruitment, DB writes, product edits, ingestion, provider calls, model probes or campaign execution. Only JSON preparation files are written in the authorized HealthCare directory."
+}

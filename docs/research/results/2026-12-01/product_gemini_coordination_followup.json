@@ -1,0 +1,64 @@
+{
+  "schema": "product-gemini-coordination-followup:v1",
+  "recorded_at_utc": "2026-12-01T04:38:34.470554+00:00",
+  "model": "gemini-3.8-flash-tiered",
+  "generation_ledger": {
+    "campaign_cap": 300,
+    "used": 142,
+    "remaining": 158,
+    "batch_cap": 100,
+    "batch_global_start": 97,
+    "batch_used": 45,
+    "batch_remaining": 55,
+    "prior_batch_sends": 33,
+    "new_physical_sends": 12
+  },
+  "case": {
+    "key": "COORD-01:team",
+    "status": "published",
+    "wall_ms": 93707,
+    "team_task_statuses": {
+      "completed": 3
+    },
+    "committed_member_responses": 3,
+    "separate_member_identity_count": 3,
+    "input_tokens": 53370,
+    "output_tokens": 6989,
+    "http_outcomes": {
+      "200": 12
+    },
+    "action_parse_failures": 0,
+    "independent_quality_scores": 0
+  },
+  "scope": "Explicit delegation functional check; separate from the six QA pilot responses",
+  "coordination_observed_in_this_case": true,
+  "general_stability_established": false,
+  "source_audit": "product_gemini_coordination_audit.json",
+  "qa_pilot_receipt": "product_gemini100_followup.json",
+  "old_scores_changed": false,
+  "new_main_benchmark_run": false,
+  "automatic_retry": false,
+  "automatic_model_switch": false,
+  "runtime_after": {
+    "active_runs": 0,
+    "active_jobs": [],
+    "strict_parser_and_feedback": "passed",
+    "provider_calls": 0,
+    "source_sha256": "c7ea6577fe43ff9f6bb537be637d0e3c75071d43824a9f9b8302aaf2592710f6"
+  },
+  "healthy_services": {
+    "backend": "healthy",
+    "celery-worker-agentic": "healthy",
+    "celery-worker-enrichment": "healthy",
+    "celery-worker-index": "healthy",
+    "celery-worker-memori": "healthy",
+    "celery-worker-ocr": "healthy",
+    "celery-worker-study": "healthy",
+    "frontend": "healthy",
+    "minio": "healthy",
+    "neo4j": "healthy",
+    "postgres": "healthy",
+    "redis": "healthy",
+    "redis-broker": "healthy"
+  }
+}

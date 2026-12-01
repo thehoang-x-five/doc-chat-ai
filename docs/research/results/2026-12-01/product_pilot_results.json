@@ -1,0 +1,92 @@
+{
+  "schema": "product-pilot-public-results:v1",
+  "model": "claude-opus-4-6-thinking",
+  "protocol_sha256": "b48399c7aacb2314bf5ce071ade8d56e664d2143df9b2d1f5c18d3e45a2232f4",
+  "source_unchanged": true,
+  "cases": [
+    {
+      "key": "PV30-03:rag",
+      "task_id": "PV30-03",
+      "method": "rag",
+      "conversation_id": "9dc5c677-a17a-430a-b9db-d1f4f66e389e",
+      "status": "execution_incomplete",
+      "http_status": 200,
+      "answer_quality": "not_scored",
+      "wall_ms": 156646,
+      "calls_start": 0,
+      "calls_end": 2,
+      "observed_input_tokens": 13062,
+      "observed_output_tokens": 6576,
+      "messages": [],
+      "terminal_errors": [
+        {
+          "type": "error",
+          "data": {
+            "message": "Đã xảy ra lỗi khi xử lý. Vui lòng thử lại.",
+            "code": "STREAM_ERROR"
+          }
+        }
+      ],
+      "run_statuses": [],
+      "team_task_statuses": {},
+      "team_tasks": [],
+      "task_attempts": []
+    }
+  ],
+  "calls": [
+    {
+      "number": 33,
+      "pair": "PV30-03:rag",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 2432,
+      "requested_output_tokens": 4096,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "e5d450c8f50c06580d139825a0e6ce113ee2e9ec484d666cbb06cd4d27ae77b1",
+      "started_at_utc": "2026-11-30T23:37:44.704579+00:00",
+      "http_status": 200,
+      "input_tokens": 2610,
+      "output_tokens": 3376,
+      "thinking_tokens_separate": null,
+      "usage_source": "provider",
+      "wall_ms": 60138
+    },
+    {
+      "number": 34,
+      "pair": "PV30-03:rag",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 10452,
+      "requested_output_tokens": 3200,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "df9b84307ad10f57340ed6850d7b89c660f40ad872b31581956272499dbcfbf7",
+      "started_at_utc": "2026-11-30T23:38:50.165655+00:00",
+      "transport_error": "CancelledError",
+      "wall_ms": 44426
+    }
+  ],
+  "routing_errors": [
+    {
+      "stage": "completion",
+      "type": "CancelledError",
+      "frames": [
+        {
+          "file": "tls.py",
+          "line": 254
+        },
+        {
+          "file": "tls.py",
+          "line": 194
+        },
+        {
+          "file": "_asyncio.py",
+          "line": 1407
+        },
+        {
+          "file": "locks.py",
+          "line": 214
+        }
+      ]
+    }
+  ]
+}

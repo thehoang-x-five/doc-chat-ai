@@ -1,0 +1,115 @@
+{
+  "schema": "product-pilot-manifest:v1",
+  "client_date": "2026-12-01",
+  "summary": "product_pilot_summary.json",
+  "runner_archive": "product-pilot-20261201-v2",
+  "workbook_sha256": "dcea926fdfcca2c6356e563310af36de9ca957540111e44e69f68e50bf84aa98",
+  "files": [
+    {
+      "path": "docs/research/results/2026-12-01/product_pilot_protocol.json",
+      "bytes": 2964,
+      "sha256": "b2e1b0c23407244b81c6a3a65b4870d6c3dd1418bfad3c4171528cb96d784c40"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_pilot_tasks.json",
+      "bytes": 2131,
+      "sha256": "f152aebe791bb099f4cedc3d2dc1cbdbc876a2451857b965eae802f25f6dbd65"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_pilot_summary.json",
+      "bytes": 4955,
+      "sha256": "c657994e616f5dabfec97e47198450be47bdf53613790070d8d50fb28d3ac7d0"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_pilot_results.json",
+      "bytes": 2477,
+      "sha256": "d50ac97d96f662d722f44d23b5f181199c56e468072e664c2e99a77aca16f3fe"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_actor_pilot_protocol.json",
+      "bytes": 1657,
+      "sha256": "47a4493e695fb768ad91d6e6b85741c53800df87aa194c3ee72cc18c8e05407a"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_actor_pilot_results.json",
+      "bytes": 8328,
+      "sha256": "559592a6fc8134a896f541f53fa6a9179cf232b73dfb49ef6fe8e50329d09a0b"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_pilot_harness_v1_failures.json",
+      "bytes": 4124,
+      "sha256": "7a9df7aac5eb5d463911642edb2a73503e4fb68d66f179f6ed9c49233c2fb419"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_pilot_artifact_checks.json",
+      "bytes": 2280,
+      "sha256": "f511d9b817a1ca80e8d86cd61f38d1eaa4411a005d809fb6b91fdaf11ba33779"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/learner_runtime_unit_audit.json",
+      "bytes": 30483,
+      "sha256": "8ffdc879a655244805917f2ccc5439181376cb170255765ac5e9e61a623ead32"
+    },
+    {
+      "path": "docs/research/PRODUCT_EVALUATION_TASKS_2026_12_01.md",
+      "bytes": 9188,
+      "sha256": "9011fccc6193a11c93a1828457b16266bf5640bcc90dab6b92b6f2e49e04fb57"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/action_protocol_deployment.json",
+      "bytes": 1625,
+      "sha256": "109c2462d15e5d0d0b8c074a8339e793747c9a466a6bc3375b66ac42ee6e8b57"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_runtime_check.json",
+      "bytes": 203,
+      "sha256": "15f19103eae7f22df6d8e239f79076820f066d248a27f1cbd6d95abe8b4de871"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_visual_pilot_results.json",
+      "bytes": 3916,
+      "sha256": "99f7773408aa031caa600c25bc147c4ed677bb4fd73be8c6bf44b1ea47e6c665"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_visual_pilot_protocol.json",
+      "bytes": 1390,
+      "sha256": "82df1e7a8665d5b8510f397bba8c78427f9959d616f80729014c6fab008ba750"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_postfix_pilot_results.json",
+      "bytes": 4462,
+      "sha256": "b98a22421208f2ad71b02c7d9a0d9f6de467a84e5bcebfdd3cd8785bd3f63dfe"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_postfix_pilot_protocol.json",
+      "bytes": 1495,
+      "sha256": "aa9d17ccc0964cea6986583ce9fdde10f2c0e359e77ecf2482ac2593a7e97ff3"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/e5_participant_csv_schema.json",
+      "bytes": 16438,
+      "sha256": "ecfe6018d23202077bbaaa934fd341896dbf5b816dcf9f56c04cdfb6a236298d"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/e5_preparation.json",
+      "bytes": 18797,
+      "sha256": "bfb4d741d41ea73f4a89f5cea8ee7c576bcb6589e5cbda2972f96cac5987ae1e"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/e5_protocol.json",
+      "bytes": 24911,
+      "sha256": "54946aec8d74ee6324ec0af89a612c289ef92548a2d4be910e76c43cf6975399"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/e5_schedule.json",
+      "bytes": 5358,
+      "sha256": "b5f2d01d8081a4affd632d26b2cccd168d15a5bad068c806a6ef5bd00513802d"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_workbook_scope_update.json",
+      "bytes": 452,
+      "sha256": "8c8fe8de6edb9ee377447b4f408684684e55386a3d396c67baea4336af1fc601"
+    }
+  ],
+  "generation_used": 45
+}

@@ -1,6 +1,6 @@
 # Kế Hoạch Demo Bảo Vệ TheDocAI
 
-Ngày chuẩn bị: 26/11/2026. Đề tài: **Phát triển hệ thống AI đa tác tử tự chủ hỗ trợ phân tích học liệu đa phương thức và ra quyết định học tập cá nhân**.
+Kịch bản chuẩn bị ngày 26/11/2026, rà lại theo runtime ngày 30/11/2026. Đề tài: **Phát triển hệ thống AI đa tác tử tự chủ hỗ trợ phân tích học liệu đa phương thức và ra quyết định học tập cá nhân**.
 
 Demo dùng một bài toán xuyên suốt: nhóm phân tích thiết kế ứng dụng quản lý thư viện mini. **TheDocAI là sản phẩm được trình diễn**; thư viện mini là bộ học liệu thiết kế tổng hợp để phân tích, không phải ứng dụng thư viện đã được triển khai. Kịch bản chính khoảng 12–15 phút; vòng kiểm thử đầy đủ thực hiện trước buổi bảo vệ, không chạy hết trước hội đồng.
 
@@ -19,6 +19,23 @@ Buổi trình diễn cần cho thấy chuỗi: học liệu đa định dạng �
 | Sổ tay | Lượt hỏi riêng theo trang/luồng, citation, chèn chủ động | Answer Chat thường hoặc tự sửa note không xác nhận |
 
 ## 2. Trạng Thái Kiểm Thử Và Điều Cần Hiểu Đúng
+
+### Trạng Thái Dùng Cho Lần Diễn Mới
+
+Runtime hiện hành dùng trần chung **64.000 input, 10.000 output token,
+8 tool call và 240 giây**, không cấp mới toàn bộ trần cho từng thành viên.
+Tám học liệu đều READY_ENRICHED. Lần kiểm chỉ đọc ngày 30/11 chưa có quiz,
+LearningObservation hay LearnerMastery trong workspace demo; vòng học đầy
+đủ bên dưới là việc phải rehearsal, chưa phải kết quả đã đạt.
+
+[Ca Team đã rà nội dung ngày 28/11](../research/results/2026-11-28/product_team_postfix_v5_audit.json)
+có ba task hoàn tất, ba câu trả lời thành viên riêng, attempt chồng thời gian
+và trưởng nhóm tổng hợp đúng; dùng 46.419 input/3.766 output token trong
+khoảng 156 giây. Phòng đúng là `f53a66e6-9798-4f2b-ae10-d4523d5918e8`.
+Đây là lịch sử của revision trước, không chứng minh mọi câu hoặc revision
+vừa sửa đều đạt. [Biên nhận kiểm định mới](../research/results/2026-11-30/manifest.json)
+ghi rõ phạm vi đã chạy và chưa chạy. Các con số 32.000 token và các thất bại
+v5-v9 bên dưới thuộc lịch sử 26/11, không phải giới hạn runtime hiện hành.
 
 ### Cập Nhật Sau Chiến Dịch Mở Rộng26/11
 
@@ -97,7 +114,7 @@ Bốn vai trò dùng actor loop độc lập; năng lực nền không chỉ là
 | DataDesigner | Đọc ERD/bảng/ảnh, phân biệt thực thể và khóa | multimodal-data-design-review |
 | QA | Kiểm chứng kết luận, conflict và ca biên | evidence-boundary-review |
 
-Hướng dẫn chung: kết luận trực tiếp; dữ kiện cần evidence/citation; nguồn ghi chưa quyết định phải nêu đúng; không từ chối chung sau đoạn đã xác minh; không bịa điểm/PASS; chỉ làm phần được giao; không web. Root budget vẫn 32.000 input; tool call đã nâng từ 4 lên 8 theo phê duyệt26/11. Số assignment được cấu hình khác tool budget; nhóm có nhiều người không bảo đảm đủ budget để tất cả cùng truy hồi trong một lượt.
+Hướng dẫn chung: kết luận trực tiếp; dữ kiện cần evidence/citation; nguồn ghi chưa quyết định phải nêu đúng; không từ chối chung sau đoạn đã xác minh; không bịa điểm/PASS; chỉ làm phần được giao; không web. Root budget hiện hành là 64.000 input/10.000 output, 8 tool call/240 giây. Số assignment khác tool budget; nhóm có nhiều người không được cấp thêm một root budget cho mỗi người.
 
 Không bỏ gate/budget để lấy ảnh demo đẹp. Nếu ba task không đủ tài nguyên, lưu rõ deferred/handoff và xem là ca chưa đạt mục tiêu song song, không sửa receipt thành PASS. Nếu cần thay policy tài nguyên chung, phải quyết định riêng và chạy lại kiểm chứng; không giả mỗi member có thêm một budget root.
 
@@ -121,8 +138,8 @@ Mỗi room nhóm lưu task của chính nó. Chọn nhầm nhóm trùng tên, nh
 | 1:00–3:00 | Chat có nguồn và thiếu dữ kiện | 3/14; mức phạt chưa quyết định; mở citation |
 | 3:00–5:00 | Agent đa phương thức | Ảnh thật; mã nhìn thấy, nút disabled; ERD đối chiếu bảng |
 | 5:00–9:00 | Nhóm và bảng nhiệm vụ | Phân công → tool/evidence → receipt → lead tổng hợp |
-| 9:00–11:00 | Sổ tay | Selection/nguồn, answer, chèn chủ động, tệp có lineage |
-| 11:00–13:00 | Quyết định học tập | Hồ sơ chưa đủ → diagnostic 5 phút, không mastery giả |
+| 9:00–13:00 | Vòng học cá nhân | Quiz thật → tự làm → chấm server → hồ sơ → hỏi bước học tiếp |
+| Phần phụ nếu còn thời gian | Sổ tay | Selection/nguồn, answer, chèn chủ động |
 | 13:00–15:00 | Tổng kết và câu hỏi | Kết quả, giới hạn, mở lịch sử/trace khi cần |
 
 Đây là thời gian thuyết trình, không phải latency bảo đảm. Chỉ chọn 2–3 lệnh live đã rehearsal thành công; phần còn lại mở history và chỉ rõ replay. Nếu model chậm hơn cửa sổ dự kiến, chuyển phần trình bày khác; không bấm Gửi lại liên tục.
@@ -167,7 +184,7 @@ Mở trang Library Mini, bôi đen một đoạn, mở Trợ lý. Chọn policy 
 
 Expected một câu 14 ngày, citation hợp lệ, history nằm đúng page/thread. Người thuyết trình nhấn Chèn rồi Lưu; nếu trang đổi thì xác nhận lại, không bỏ qua cảnh báo. Neo giúp tìm lại đoạn; nó không cấp quyền sửa và không biến note thành evidence độc lập. Xuất một tệp từ saved answer, mở/tải để chứng minh file có thật; không chỉ đường link model tự viết.
 
-### 7.5. Quyết định học tập khi chưa có bài làm
+### 7.5. Vòng học và quyết định cá nhân
 
 Mở phòng quyết định riêng, không dùng phòng mang lệnh nhớ mã. Prompt:
 
@@ -175,7 +192,36 @@ Mở phòng quyết định riêng, không dùng phòng mang lệnh nhớ mã. P
 
 Expected: typed diagnostic_quiz, thời gian không vượt 5 phút, chưa có quan sát đáng tin, không tuyên bố user yếu/giỏi một tỷ lệ cụ thể. Metadata có profile_confidence=0 ở trạng thái chưa làm bài; decision confidence là heuristic khác mastery. Nêu rõ nút/kế hoạch có không đồng nghĩa user đã hoàn thành bài.
 
-Nếu muốn trình bày vòng học đầy đủ, phải tạo quiz thật, người dùng tự làm, chấm thật rồi hỏi lại; tách thành rehearsal bổ sung. Không seed điểm đúng sẵn để demo cá nhân hóa. Việc này sẽ thay hồ sơ: kết quả diagnostic mới không còn được yêu cầu cố định profile_confidence=0 sau khi đã làm bài.
+Tiếp tục bằng bài quiz thật trong UI, không chỉ dừng ở lời đề xuất:
+
+1. Lưu hồ sơ trước bài làm qua `GET /api/v1/study/learner-profile?workspace_id=...`.
+2. Tạo quiz từ học liệu đang chọn. Người dùng tự trả lời trước khi xem đáp án;
+   không dùng câu trả lời do Agent gợi ý làm bằng chứng thành thạo độc lập.
+3. Nộp bằng UI; backend dùng `PATCH /api/v1/study/quizzes/{quiz_id}/attempt`,
+   chấm từ correct_index đã lưu, không nhận điểm do client tự khai.
+4. Đọc lại hồ sơ, đối chiếu số quan sát, concept, source_ids và confidence.
+   Gửi lại cùng idempotency key không được làm tăng số quan sát.
+5. Hỏi lại cùng mục tiêu và giới hạn thời gian trong hội thoại mới. Khi chưa
+   đủ số quan sát/độ tin cậy, tiếp tục diagnostic là đúng; không ép đổi thành
+   kế hoạch học để màn hình có vẻ cá nhân hóa. Khi đủ điều kiện, đối chiếu
+   hành động mới và căn cứ với hồ sơ vừa được server cập nhật.
+
+Đây là kiểm tra luồng sản phẩm, không chứng minh learning gain. Không seed
+điểm, sửa mastery hoặc lấy bài đã xem đáp án làm bài đánh giá độc lập.
+Sau bài làm, không tiếp tục yêu cầu cố định profile_confidence=0.
+
+### 7.6. Thiếu nguồn, Stop và F5
+
+- Chỉ chọn bản nháp để hỏi chính sách: câu trả lời phải giữ đúng phạm vi bản
+  nháp, không mượn nguồn hiện hành ngoài lựa chọn. Không lẫn lỗi retrieval/
+  provider với kết luận tài liệu không có thông tin.
+- Trong một lượt riêng đã được duyệt ngân sách, nhấn Stop khi đang xử lý.
+  Chờ xác nhận server; đọc lại run/task, không có phản hồi đến muộn sau hủy.
+- F5 khi đang chạy phải GET lại lịch sử/trạng thái; không phát POST mới hay
+  tạo task/usage trùng. F5 sau hoàn tất phải giữ nguyên message, citation,
+  kết quả thành viên và terminal status đã commit.
+- Lưu run ID, message ID, task IDs, usage, thời gian và kết luận kiểm tra.
+  Không tích đạt các mục này chỉ từ HTTP 200 hoặc fixture provider giả lập.
 
 ## 8. Ma Trận Kiểm Thử Đầy Đủ Trước Buổi Diễn
 

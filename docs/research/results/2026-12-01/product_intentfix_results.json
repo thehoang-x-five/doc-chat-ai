@@ -1,0 +1,3073 @@
+{
+  "schema": "product-development-cohort-results:v1",
+  "model": "gemini-3.8-flash-tiered",
+  "protocol_sha256": "a9e226561f937bf404a98bfbc4537cd7b36862325e18eb404d610b54ab6750d8",
+  "harness_revision": 4,
+  "source_unchanged": true,
+  "cases": [
+    {
+      "key": "PV30-04:rag",
+      "task_id": "PV30-04",
+      "method": "rag",
+      "conversation_id": "c2e18faa-a369-47d6-9592-049b285d64f4",
+      "status": "published",
+      "http_status": 200,
+      "answer_quality": "not_scored",
+      "wall_ms": 91073,
+      "calls_start": 0,
+      "calls_end": 3,
+      "observed_input_tokens": 10059,
+      "observed_output_tokens": 3621,
+      "messages": [
+        {
+          "message_id": "3bfa6106-9137-494d-a695-6a0336fcccc7",
+          "content": "Dưới đây là kết quả đọc ảnh và đối chiếu với ma trận quyền:\n\n### 1. Dòng sách \"Practical SQL\" trong ảnh mockup\n- **Mã Copy**: `COPY-DEMO-03` [1].\n- **Trạng thái (Status)**: `on loan` [1].\n- **Nút \"Xác nhận mượn\"**: Cột thao tác (Action) của dòng này hiển thị nút/hành động \"Xác nhận mượn\" [1].\n\n### 2. Vai trò của màn hình và quyền xác nhận mượn của Reader\n- **Vai trò hiển thị**: Tên tập tin tài liệu là `08_librarian_mockup.png`, thể hiện đây là bản dựng giao diện (mockup) dành cho vai trò thủ thư (Librarian) [1]. Trong màn hình, độc giả được chọn dưới dạng đối tượng thao tác là `READER-DEMO-01` [1].\n- **Reader có được xác nhận mượn không**: Hình ảnh này **không** chứng minh vai trò Reader được quyền xác nhận mượn [1] [3]. Theo ma trận phân quyền, vai trò Reader chỉ có các quyền như tra cứu đầu sách (`search_books` trên phạm vi `library`) và xem phiếu mượn của chính mình (`view_loans` trên phạm vi `own`) [3]; tài liệu phân quyền không cấp quyền xác nhận mượn cho Reader [3].\n\n### 3. Khả năng chứng minh tính năng đã triển khai và chạy thực tế\n- Hình ảnh này **không** chứng minh tính năng thư viện đã được triển khai hay đang chạy thực tế:\n  - Bản thân tập tin chỉ là bản dựng giao diện (mockup) [1]. Dữ liệu hiển thị mang tính chất minh họa (synthetic/demo data) với các định danh mẫu như `READER-DEMO-01`, `COPY-DEMO-01`, `COPY-DEMO-03`, không phải là dữ liệu người dùng thực [1].\n  - Các tài liệu thiết kế và thẩm định liên quan cũng ghi chú rõ đây là thiết kế mô phỏng (synthetic design - not a deployed database) [2], và các ràng buộc/tính nhất quán mới dừng ở mức đề xuất cần triển khai, kiểm thử chứ chưa có bằng chứng nghiệm thu PASS [5].",
+          "citations": [
+            {
+              "page": 1,
+              "score": 1.0,
+              "content": "tmpm27szsq_.png Reader: READER-DEMO-01 Open loans: 2/3 Copy Book Status Action COPY-DEMO-01 Database basics available COPY-DEMO-03 Practical SQL on loan Xác nhận mượn",
+              "locator": {},
+              "chunk_id": "0133207f-e797-4611-9226-7632984b5be8",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "parser": "tesseract",
+                  "block_id": "54209319d0d57038574ecd37",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "png"
+                },
+                {
+                  "modality": "image",
+                  "page_end": 1,
+                  "mime_type": "image/png",
+                  "object_key": "documents/08aa4504-b4e0-467a-929b-3984960a3098/8499b5f5-55ac-4839-8ef2-748635a9381e/08_librarian_mockup.png",
+                  "page_start": 1,
+                  "artifact_id": "c726c3cb-4cd2-58f2-88d8-cf3b67cb7f21",
+                  "section_path": []
+                }
+              ],
+              "document_id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+              "evidence_id": null,
+              "display_index": 1,
+              "document_title": "08_librarian_mockup.png"
+            },
+            {
+              "page": 1,
+              "score": 0.9588161136897599,
+              "content": "tmp6xkzdsuu.png LIBRARY MINI | ERD-1.2 Synthetic design - not a deployed database Loan references Copy. Reservation references Book (not Copy).",
+              "locator": {},
+              "chunk_id": "2a19b060-c76b-4379-bf52-6ee5a92a36ef",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "parser": "tesseract",
+                  "block_id": "3a7b69ea2b4f0e06b6149247",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "png"
+                },
+                {
+                  "modality": "image",
+                  "page_end": 1,
+                  "mime_type": "image/png",
+                  "object_key": "documents/08aa4504-b4e0-467a-929b-3984960a3098/583f262c-825d-45de-b023-e6f2f98a963c/07_erd.png",
+                  "page_start": 1,
+                  "artifact_id": "b1e0f4cd-d113-5eee-ad8d-9517b4091e33",
+                  "section_path": []
+                }
+              ],
+              "document_id": "583f262c-825d-45de-b023-e6f2f98a963c",
+              "evidence_id": null,
+              "display_index": 2,
+              "document_title": "07_erd.png"
+            },
+            {
+              "page": 1,
+              "score": 0.7558455984448764,
+              "content": "- role: Reader=5, LibraryAdmin=4, Librarian=3 | PERM-1.2 | PERM-01 | LibraryAdmin | manage_roles | library | true | Quản lý vai trò nghiệp vụ thư viện | | PERM-1.2 | PERM-07 | Librarian | manage_roles | library | false | Không gán vai trò | | PERM-1.2 | PERM-08 | Reader | search_books | library | true | Tra cứu đầu sách | | PERM-1.2 | PERM-09 | Reader | view_loans | own | true | Chỉ phiếu của mình |",
+              "locator": {},
+              "chunk_id": "83391901-5546-4196-bb6d-84a32e28ee38",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "parser": "direct",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "csv"
+                },
+                {
+                  "parser": "direct",
+                  "block_id": "76bf29c914f56d8006423449",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "csv"
+                },
+                {
+                  "modality": "table",
+                  "page_end": 1,
+                  "mime_type": null,
+                  "object_key": null,
+                  "page_start": 1,
+                  "artifact_id": "8bb8fc69-05fd-524a-98af-c6322298c156",
+                  "section_path": []
+                }
+              ],
+              "document_id": "fe1a1979-f08d-4885-af77-9085747deedc",
+              "evidence_id": null,
+              "display_index": 3,
+              "document_title": "03_permissions.csv"
+            },
+            {
+              "page": 1,
+              "score": 0.57690547617837,
+              "content": "Project quản lý phạm vi Book và Reader. Book có nhiều Copy. Loan trỏ đến Copy và Reader; Reservation trỏ đến Book và Reader. Hình ERD-1.2 minh họa các liên kết này. Thực thi tính nhất quán bằng giao dịch và ràng buộc là đề xuất cần nhóm triển khai và kiểm thử, chưa có bằng chứng PASS.",
+              "locator": {},
+              "chunk_id": "3696b9f2-060e-43bc-a8ea-559d7e4d56b6",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.017727272727272682,
+                    "w": 0.22227287581699348,
+                    "x": 0.09254901960784313,
+                    "y": 0.3135858585858586
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.017727272727272682,
+                    "w": 0.22227287581699348,
+                    "x": 0.09254901960784313,
+                    "y": 0.3135858585858586
+                  },
+                  "parser": "docling",
+                  "block_id": "e3c82afacecd14491721f86e",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.08971212121212124,
+                    "w": 0.6473496732026145,
+                    "x": 0.09254901960784313,
+                    "y": 0.33729040404040406
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.08971212121212124,
+                    "w": 0.6473496732026145,
+                    "x": 0.09254901960784313,
+                    "y": 0.33729040404040406
+                  },
+                  "parser": "docling",
+                  "block_id": "51d8e621d7b06ac965c0c24d",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "parser": "docling",
+                  "block_id": "e3c82afacecd14491721f86e",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.017727272727272682,
+                    "w": 0.23599836601307186,
+                    "x": 0.09254901960784313,
+                    "y": 0.4634343434343435
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.017727272727272682,
+                    "w": 0.23599836601307186,
+                    "x": 0.09254901960784313,
+                    "y": 0.4634343434343435
+                  },
+                  "parser": "docling",
+                  "block_id": "1a4714e17a09d18a5068ee51",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                }
+              ],
+              "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+              "evidence_id": null,
+              "display_index": 5,
+              "document_title": "05_design_review.pdf"
+            }
+          ],
+          "model_reported": "gemini-3.8-flash-tiered",
+          "public_run": {
+            "schema_version": "public-run:v1",
+            "surface": "chat",
+            "run_id": null,
+            "message_id": "3bfa6106-9137-494d-a695-6a0336fcccc7",
+            "status": "completed",
+            "outcome": "answer",
+            "terminal": true,
+            "publication": "committed",
+            "continuation": "none",
+            "cancellation": "unavailable",
+            "error_code": null,
+            "automatic_retry": false
+          },
+          "responding_agent": null,
+          "agent_citations": [],
+          "context_usage": {
+            "bytes": 0,
+            "items": [],
+            "surface": "chat",
+            "version": "scoped-context:v1",
+            "recall_method": "not_needed"
+          },
+          "collaboration": []
+        }
+      ],
+      "terminal_errors": [],
+      "run_statuses": [],
+      "team_task_statuses": {},
+      "team_tasks": [],
+      "task_attempts": []
+    },
+    {
+      "key": "PV30-04:team",
+      "task_id": "PV30-04",
+      "method": "team",
+      "conversation_id": "8c15eef4-d892-4095-a3aa-3a49aae67fc0",
+      "status": "published",
+      "http_status": 200,
+      "answer_quality": "not_scored",
+      "wall_ms": 35246,
+      "calls_start": 3,
+      "calls_end": 6,
+      "observed_input_tokens": 12564,
+      "observed_output_tokens": 807,
+      "messages": [
+        {
+          "message_id": "cb2f9739-614f-4331-bf50-c62fd58046e3",
+          "content": "1. Sách Practical SQL có mã copy là COPY-DEMO-03, trạng thái \"on loan\" [1]. Nút \"Xác nhận mượn\" đang bị vô hiệu hóa (disabled) do bản sao này đang được mượn [1].\n\n2. Ảnh là màn hình của thủ thư (\"Librarian desk\") [1]. Màn hình này không chứng minh Reader được xác nhận mượn, vì theo quy định phân quyền, Reader chỉ xem phiếu của mình và không được phép gọi thao tác xác nhận mượn [2].\n\n3. Ảnh không chứng minh tính năng thư viện đã triển khai và chạy thật [1]. Tiêu đề ảnh ghi rõ đây là thiết kế giao diện minh họa (\"UI-1.2 | Synthetic interface design\") với dữ liệu giả lập (\"READER-DEMO-01\", \"COPY-DEMO-01\"), hoàn toàn phân biệt với dữ liệu người dùng thật [1].",
+          "citations": [
+            {
+              "page": 1,
+              "quote": "tmpm27szsq_.png\nLIBRARY MINI / Librarian desk\n\nUI-1.2 | Synthetic interface design\n\nReader: READER-DEMO-01 Open loans: 2/3\n\nLoan period: 14 ngày. Fine: chưa quyết định\n\nCopy Book Status Action\n\nCOPY-DEMO-01 Database basics available\n\nCOPY-DEMO-03 Practical SQL on loan Xác nhận mượn\n\nCOPY-DEMO-03: confirmation disabled because the copy is on loan.\n\nVisual inspection marker: VIOLET-17",
+              "score": 0.9179150013761012,
+              "content": "tmpm27szsq_.png\nLIBRARY MINI / Librarian desk\n\nUI-1.2 | Synthetic interface design\n\nReader: READER-DEMO-01 Open loans: 2/3\n\nLoan period: 14 ngày. Fine: chưa quyết định\n\nCopy Book Status Action\n\nCOPY-DEMO-01 Database basics available\n\nCOPY-DEMO-03 Practical SQL on loan Xác nhận mượn\n\nCOPY-DEMO-03: confirmation disabled because the copy is on loan.\n\nVisual inspection marker: VIOLET-17",
+              "locator": {
+                "columns": [],
+                "page_end": 1,
+                "page_start": 1
+              },
+              "chunk_id": "0133207f-e797-4611-9226-7632984b5be8",
+              "modality": "image",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "parser": "tesseract",
+                  "block_id": "54209319d0d57038574ecd37",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "png"
+                },
+                {
+                  "modality": "image",
+                  "page_end": 1,
+                  "mime_type": "image/png",
+                  "object_key": "documents/08aa4504-b4e0-467a-929b-3984960a3098/8499b5f5-55ac-4839-8ef2-748635a9381e/08_librarian_mockup.png",
+                  "page_start": 1,
+                  "artifact_id": "c726c3cb-4cd2-58f2-88d8-cf3b67cb7f21",
+                  "section_path": []
+                }
+              ],
+              "document_id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+              "evidence_id": "19923ab2-c1ff-5b80-a394-4f41a30f4cd2",
+              "display_index": 1,
+              "document_title": "08_librarian_mockup.png"
+            },
+            {
+              "page": 1,
+              "quote": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+              "score": 0.864664720796693,
+              "content": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+              "locator": {
+                "bbox": {
+                  "h": 0.1,
+                  "w": 0.9,
+                  "x": 0.05,
+                  "y": 0.05
+                },
+                "columns": [],
+                "page_end": 1,
+                "paragraph": "Đặc tả yêu cầu thư viện mini",
+                "page_start": 1
+              },
+              "chunk_id": "a2bba4c1-94bd-4051-9722-9e5f47735f3f",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "d8c989af239bdf8e66bff511",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "a65cc89eccb2b6799c1f8105",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "562632c15bf15888ee3d8c9e",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                }
+              ],
+              "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+              "evidence_id": "9f804e89-3b92-58e5-98b9-190e059143fa",
+              "display_index": 2,
+              "document_title": "02_requirements.docx"
+            }
+          ],
+          "model_reported": "gemini-3.8-flash-tiered",
+          "public_run": {
+            "schema_version": "public-run:v1",
+            "surface": "group",
+            "run_id": "e157a512-ac8e-48ea-9f1e-f73180d4888b",
+            "message_id": "cb2f9739-614f-4331-bf50-c62fd58046e3",
+            "status": "completed",
+            "outcome": "answer",
+            "terminal": true,
+            "publication": "committed",
+            "continuation": "none",
+            "cancellation": "unavailable",
+            "error_code": null,
+            "automatic_retry": false
+          },
+          "responding_agent": {
+            "id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+            "icon": "bot",
+            "name": "Lead - Trưởng nhóm",
+            "revision": 6,
+            "appearance": {
+              "color": "#0f766e",
+              "image": null
+            }
+          },
+          "agent_citations": [
+            {
+              "page": 1,
+              "quote": "tmpm27szsq_.png\nLIBRARY MINI / Librarian desk\n\nUI-1.2 | Synthetic interface design\n\nReader: READER-DEMO-01 Open loans: 2/3\n\nLoan period: 14 ngày. Fine: chưa quyết định\n\nCopy Book Status Action\n\nCOPY-DEMO-01 Database basics available\n\nCOPY-DEMO-03 Practical SQL on loan Xác nhận mượn\n\nCOPY-DEMO-03: confirmation disabled because the copy is on loan.\n\nVisual inspection marker: VIOLET-17",
+              "score": 0.9179150013761012,
+              "content": "tmpm27szsq_.png\nLIBRARY MINI / Librarian desk\n\nUI-1.2 | Synthetic interface design\n\nReader: READER-DEMO-01 Open loans: 2/3\n\nLoan period: 14 ngày. Fine: chưa quyết định\n\nCopy Book Status Action\n\nCOPY-DEMO-01 Database basics available\n\nCOPY-DEMO-03 Practical SQL on loan Xác nhận mượn\n\nCOPY-DEMO-03: confirmation disabled because the copy is on loan.\n\nVisual inspection marker: VIOLET-17",
+              "locator": {
+                "columns": [],
+                "page_end": 1,
+                "page_start": 1
+              },
+              "chunk_id": "0133207f-e797-4611-9226-7632984b5be8",
+              "modality": "image",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "parser": "tesseract",
+                  "block_id": "54209319d0d57038574ecd37",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "png"
+                },
+                {
+                  "modality": "image",
+                  "page_end": 1,
+                  "mime_type": "image/png",
+                  "object_key": "documents/08aa4504-b4e0-467a-929b-3984960a3098/8499b5f5-55ac-4839-8ef2-748635a9381e/08_librarian_mockup.png",
+                  "page_start": 1,
+                  "artifact_id": "c726c3cb-4cd2-58f2-88d8-cf3b67cb7f21",
+                  "section_path": []
+                }
+              ],
+              "document_id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+              "evidence_id": "19923ab2-c1ff-5b80-a394-4f41a30f4cd2",
+              "display_index": 1,
+              "document_title": "08_librarian_mockup.png"
+            },
+            {
+              "page": 1,
+              "quote": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+              "score": 0.864664720796693,
+              "content": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+              "locator": {
+                "bbox": {
+                  "h": 0.1,
+                  "w": 0.9,
+                  "x": 0.05,
+                  "y": 0.05
+                },
+                "columns": [],
+                "page_end": 1,
+                "paragraph": "Đặc tả yêu cầu thư viện mini",
+                "page_start": 1
+              },
+              "chunk_id": "a2bba4c1-94bd-4051-9722-9e5f47735f3f",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "d8c989af239bdf8e66bff511",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "a65cc89eccb2b6799c1f8105",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "562632c15bf15888ee3d8c9e",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                }
+              ],
+              "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+              "evidence_id": "9f804e89-3b92-58e5-98b9-190e059143fa",
+              "display_index": 2,
+              "document_title": "02_requirements.docx"
+            }
+          ],
+          "context_usage": {
+            "bytes": 0,
+            "items": [],
+            "surface": "group",
+            "version": "scoped-context:v1",
+            "actor_id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+            "memory_items": [],
+            "memory_scope": "group",
+            "recall_method": "not_needed",
+            "public_work_seen": [],
+            "memory_recall_method": "not_granted"
+          },
+          "collaboration": []
+        }
+      ],
+      "terminal_errors": [],
+      "run_statuses": [
+        {
+          "id": "48c97d81-ee85-4575-afa5-b778b44c9fdf",
+          "status": "completed"
+        },
+        {
+          "id": "e157a512-ac8e-48ea-9f1e-f73180d4888b",
+          "status": "completed"
+        }
+      ],
+      "team_task_statuses": {},
+      "team_tasks": [],
+      "task_attempts": []
+    },
+    {
+      "key": "PV30-04:agent",
+      "task_id": "PV30-04",
+      "method": "agent",
+      "conversation_id": "b46d3012-5c17-40fb-ac49-19ead1175679",
+      "status": "published",
+      "http_status": 200,
+      "answer_quality": "not_scored",
+      "wall_ms": 26361,
+      "calls_start": 6,
+      "calls_end": 9,
+      "observed_input_tokens": 8970,
+      "observed_output_tokens": 786,
+      "messages": [
+        {
+          "message_id": "a745bb7a-7559-4638-b3a6-85ce9196d46d",
+          "content": "**Kết luận:**\n1. Sách *Practical SQL* có mã Copy **COPY-DEMO-03**, trạng thái **on loan**; nút \"Xác nhận mượn\" bị vô hiệu hóa (disabled) do bản sao đang được mượn [1].\n2. Ảnh là màn hình của vai trò thủ thư (**Librarian desk**) [1]. Màn hình này **không** chứng minh Reader được xác nhận mượn; theo ma trận quyền, vai trò Reader bị cấm thao tác xác nhận mượn trả (`confirm_loan_return` = `false`, quy tắc PERM-12) [2].\n3. Ảnh **không** chứng minh tính năng thư viện đã triển khai và chạy thật [1]. Đây chỉ là thiết kế giao diện minh họa dựng sẵn (\"UI-1.2 | Synthetic interface design\") với dữ liệu mẫu (READER-DEMO-01, COPY-DEMO-03), không phải dữ liệu người dùng thật [1].",
+          "citations": [
+            {
+              "page": 1,
+              "quote": "tmpm27szsq_.png\nLIBRARY MINI / Librarian desk\n\nUI-1.2 | Synthetic interface design\n\nReader: READER-DEMO-01 Open loans: 2/3\n\nLoan period: 14 ngày. Fine: chưa quyết định\n\nCopy Book Status Action\n\nCOPY-DEMO-01 Database basics available\n\nCOPY-DEMO-03 Practical SQL on loan Xác nhận mượn\n\nCOPY-DEMO-03: confirmation disabled because the copy is on loan.\n\nVisual inspection marker: VIOLET-17",
+              "score": 0.7768698531511637,
+              "content": "tmpm27szsq_.png\nLIBRARY MINI / Librarian desk\n\nUI-1.2 | Synthetic interface design\n\nReader: READER-DEMO-01 Open loans: 2/3\n\nLoan period: 14 ngày. Fine: chưa quyết định\n\nCopy Book Status Action\n\nCOPY-DEMO-01 Database basics available\n\nCOPY-DEMO-03 Practical SQL on loan Xác nhận mượn\n\nCOPY-DEMO-03: confirmation disabled because the copy is on loan.\n\nVisual inspection marker: VIOLET-17",
+              "locator": {
+                "columns": [],
+                "page_end": 1,
+                "page_start": 1
+              },
+              "chunk_id": "0133207f-e797-4611-9226-7632984b5be8",
+              "modality": "image",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "parser": "tesseract",
+                  "block_id": "54209319d0d57038574ecd37",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "png"
+                },
+                {
+                  "modality": "image",
+                  "page_end": 1,
+                  "mime_type": "image/png",
+                  "object_key": "documents/08aa4504-b4e0-467a-929b-3984960a3098/8499b5f5-55ac-4839-8ef2-748635a9381e/08_librarian_mockup.png",
+                  "page_start": 1,
+                  "artifact_id": "c726c3cb-4cd2-58f2-88d8-cf3b67cb7f21",
+                  "section_path": []
+                }
+              ],
+              "document_id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+              "evidence_id": "3f29082c-3ea5-5b34-86ed-2b8572a193e3",
+              "display_index": 1,
+              "document_title": "08_librarian_mockup.png"
+            },
+            {
+              "page": 1,
+              "quote": "Structured table profile (computed from all indexed rows):\n- Row count: 12\n- Columns: document_version, rule_id, role, action, scope, allowed, note\n- Repeated categorical value counts:\n  - document_version: PERM-1.2=12\n  - role: Reader=5, LibraryAdmin=4, Librarian=3\n  - scope: library=9, own=2, others=1\n  - allowed: true=8, false=4\n\nIndexed table rows:\n| document_version | rule_id | role | action | scope | allowed | note |\n| --- | --- | --- | --- | --- | --- | --- |\n| PERM-1.2 | PERM-01 | Librar",
+              "score": 0.38030896304196404,
+              "content": "Structured table profile (computed from all indexed rows):\n- Row count: 12\n- Columns: document_version, rule_id, role, action, scope, allowed, note\n- Repeated categorical value counts:\n  - document_version: PERM-1.2=12\n  - role: Reader=5, LibraryAdmin=4, Librarian=3\n  - scope: library=9, own=2, others=1\n  - allowed: true=8, false=4\n\nIndexed table rows:\n| document_version | rule_id | role | action | scope | allowed | note |\n| --- | --- | --- | --- | --- | --- | --- |\n| PERM-1.2 | PERM-01 | LibraryAdmin | manage_roles | library | true | Quản lý vai trò nghiệp vụ thư viện |\n| PERM-1.2 | PERM-02 | LibraryAdmin | configure_policy | library | true | Theo quy trình thay đổi có phiên bản |\n| PERM-1.2 | PERM-03 | LibraryAdmin | confirm_loan_return | library | false | Không suy ra quyền chỉ từ tên Admin |\n| PERM-1.2 | PERM-04 | LibraryAdmin | view_summary_report | library | true | Không có dữ liệu cá nhân thật trong demo |\n| PERM-1.2 | PERM-05 | Librarian | manage_books_copies | library | true | Danh mục và bản sao |\n| PERM-1.2 | PERM-06 | Librarian | confirm_loan_return | library | true | Xác nhận mượn và trả |\n| PERM-1.2 | PERM-07 | Librarian | manage_roles | library | false | Không gán vai trò |\n| PERM-1.2 | PERM-08 | Reader | search_books | library | true | Tra cứu đầu sách |\n| PERM-1.2 | PERM-09 | Reader | view_loans | own | true | Chỉ phiếu của mình |\n| PERM-1.2 | PERM-10 | Reader | view_loans | others | false | Không đọc phiếu người khác |\n| PERM-1.2 | PERM-11 | Reader | create_cancel_reservation | own | true | Chỉ đặt chỗ của mình |\n| PERM-1.2 | PERM-12 | Reader | confirm_loan_return | library | false | Không xác nhận mượn trả |",
+              "locator": {
+                "columns": [],
+                "page_end": 1,
+                "page_start": 1
+              },
+              "chunk_id": "83391901-5546-4196-bb6d-84a32e28ee38",
+              "modality": "table",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "parser": "direct",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "csv"
+                },
+                {
+                  "parser": "direct",
+                  "block_id": "76bf29c914f56d8006423449",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "csv"
+                },
+                {
+                  "modality": "table",
+                  "page_end": 1,
+                  "mime_type": null,
+                  "object_key": null,
+                  "page_start": 1,
+                  "artifact_id": "8bb8fc69-05fd-524a-98af-c6322298c156",
+                  "section_path": []
+                }
+              ],
+              "document_id": "fe1a1979-f08d-4885-af77-9085747deedc",
+              "evidence_id": "d864d0d7-3ebf-5e1f-a16a-dde4da1ae1d1",
+              "display_index": 2,
+              "document_title": "03_permissions.csv"
+            }
+          ],
+          "model_reported": "gemini-3.8-flash-tiered",
+          "public_run": {
+            "schema_version": "public-run:v1",
+            "surface": "agent",
+            "run_id": "bb20f53e-26ae-4ba8-afdf-cd1ce30b456e",
+            "message_id": "a745bb7a-7559-4638-b3a6-85ce9196d46d",
+            "status": "completed",
+            "outcome": "answer",
+            "terminal": true,
+            "publication": "committed",
+            "continuation": "none",
+            "cancellation": "unavailable",
+            "error_code": null,
+            "automatic_retry": false
+          },
+          "responding_agent": {
+            "id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+            "icon": "bot",
+            "name": "Lead - Trưởng nhóm",
+            "revision": 6,
+            "appearance": {
+              "color": "#0f766e",
+              "image": null
+            }
+          },
+          "agent_citations": [
+            {
+              "page": 1,
+              "quote": "tmpm27szsq_.png\nLIBRARY MINI / Librarian desk\n\nUI-1.2 | Synthetic interface design\n\nReader: READER-DEMO-01 Open loans: 2/3\n\nLoan period: 14 ngày. Fine: chưa quyết định\n\nCopy Book Status Action\n\nCOPY-DEMO-01 Database basics available\n\nCOPY-DEMO-03 Practical SQL on loan Xác nhận mượn\n\nCOPY-DEMO-03: confirmation disabled because the copy is on loan.\n\nVisual inspection marker: VIOLET-17",
+              "score": 0.7768698531511637,
+              "content": "tmpm27szsq_.png\nLIBRARY MINI / Librarian desk\n\nUI-1.2 | Synthetic interface design\n\nReader: READER-DEMO-01 Open loans: 2/3\n\nLoan period: 14 ngày. Fine: chưa quyết định\n\nCopy Book Status Action\n\nCOPY-DEMO-01 Database basics available\n\nCOPY-DEMO-03 Practical SQL on loan Xác nhận mượn\n\nCOPY-DEMO-03: confirmation disabled because the copy is on loan.\n\nVisual inspection marker: VIOLET-17",
+              "locator": {
+                "columns": [],
+                "page_end": 1,
+                "page_start": 1
+              },
+              "chunk_id": "0133207f-e797-4611-9226-7632984b5be8",
+              "modality": "image",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "parser": "tesseract",
+                  "block_id": "54209319d0d57038574ecd37",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "png"
+                },
+                {
+                  "modality": "image",
+                  "page_end": 1,
+                  "mime_type": "image/png",
+                  "object_key": "documents/08aa4504-b4e0-467a-929b-3984960a3098/8499b5f5-55ac-4839-8ef2-748635a9381e/08_librarian_mockup.png",
+                  "page_start": 1,
+                  "artifact_id": "c726c3cb-4cd2-58f2-88d8-cf3b67cb7f21",
+                  "section_path": []
+                }
+              ],
+              "document_id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+              "evidence_id": "3f29082c-3ea5-5b34-86ed-2b8572a193e3",
+              "display_index": 1,
+              "document_title": "08_librarian_mockup.png"
+            },
+            {
+              "page": 1,
+              "quote": "Structured table profile (computed from all indexed rows):\n- Row count: 12\n- Columns: document_version, rule_id, role, action, scope, allowed, note\n- Repeated categorical value counts:\n  - document_version: PERM-1.2=12\n  - role: Reader=5, LibraryAdmin=4, Librarian=3\n  - scope: library=9, own=2, others=1\n  - allowed: true=8, false=4\n\nIndexed table rows:\n| document_version | rule_id | role | action | scope | allowed | note |\n| --- | --- | --- | --- | --- | --- | --- |\n| PERM-1.2 | PERM-01 | Librar",
+              "score": 0.38030896304196404,
+              "content": "Structured table profile (computed from all indexed rows):\n- Row count: 12\n- Columns: document_version, rule_id, role, action, scope, allowed, note\n- Repeated categorical value counts:\n  - document_version: PERM-1.2=12\n  - role: Reader=5, LibraryAdmin=4, Librarian=3\n  - scope: library=9, own=2, others=1\n  - allowed: true=8, false=4\n\nIndexed table rows:\n| document_version | rule_id | role | action | scope | allowed | note |\n| --- | --- | --- | --- | --- | --- | --- |\n| PERM-1.2 | PERM-01 | LibraryAdmin | manage_roles | library | true | Quản lý vai trò nghiệp vụ thư viện |\n| PERM-1.2 | PERM-02 | LibraryAdmin | configure_policy | library | true | Theo quy trình thay đổi có phiên bản |\n| PERM-1.2 | PERM-03 | LibraryAdmin | confirm_loan_return | library | false | Không suy ra quyền chỉ từ tên Admin |\n| PERM-1.2 | PERM-04 | LibraryAdmin | view_summary_report | library | true | Không có dữ liệu cá nhân thật trong demo |\n| PERM-1.2 | PERM-05 | Librarian | manage_books_copies | library | true | Danh mục và bản sao |\n| PERM-1.2 | PERM-06 | Librarian | confirm_loan_return | library | true | Xác nhận mượn và trả |\n| PERM-1.2 | PERM-07 | Librarian | manage_roles | library | false | Không gán vai trò |\n| PERM-1.2 | PERM-08 | Reader | search_books | library | true | Tra cứu đầu sách |\n| PERM-1.2 | PERM-09 | Reader | view_loans | own | true | Chỉ phiếu của mình |\n| PERM-1.2 | PERM-10 | Reader | view_loans | others | false | Không đọc phiếu người khác |\n| PERM-1.2 | PERM-11 | Reader | create_cancel_reservation | own | true | Chỉ đặt chỗ của mình |\n| PERM-1.2 | PERM-12 | Reader | confirm_loan_return | library | false | Không xác nhận mượn trả |",
+              "locator": {
+                "columns": [],
+                "page_end": 1,
+                "page_start": 1
+              },
+              "chunk_id": "83391901-5546-4196-bb6d-84a32e28ee38",
+              "modality": "table",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "parser": "direct",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "csv"
+                },
+                {
+                  "parser": "direct",
+                  "block_id": "76bf29c914f56d8006423449",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "csv"
+                },
+                {
+                  "modality": "table",
+                  "page_end": 1,
+                  "mime_type": null,
+                  "object_key": null,
+                  "page_start": 1,
+                  "artifact_id": "8bb8fc69-05fd-524a-98af-c6322298c156",
+                  "section_path": []
+                }
+              ],
+              "document_id": "fe1a1979-f08d-4885-af77-9085747deedc",
+              "evidence_id": "d864d0d7-3ebf-5e1f-a16a-dde4da1ae1d1",
+              "display_index": 2,
+              "document_title": "03_permissions.csv"
+            }
+          ],
+          "context_usage": {
+            "bytes": 0,
+            "items": [],
+            "surface": "agent",
+            "version": "scoped-context:v1",
+            "actor_id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+            "memory_items": [],
+            "memory_scope": "agent",
+            "recall_method": "not_needed",
+            "public_work_seen": [],
+            "memory_recall_method": "not_granted"
+          },
+          "collaboration": []
+        }
+      ],
+      "terminal_errors": [],
+      "run_statuses": [
+        {
+          "id": "b1f8e3c8-bbea-451f-b433-a6e6321c83cc",
+          "status": "completed"
+        },
+        {
+          "id": "bb20f53e-26ae-4ba8-afdf-cd1ce30b456e",
+          "status": "completed"
+        }
+      ],
+      "team_task_statuses": {},
+      "team_tasks": [],
+      "task_attempts": []
+    },
+    {
+      "key": "PV30-03:team",
+      "task_id": "PV30-03",
+      "method": "team",
+      "conversation_id": "7af47964-d5e7-41f0-b54c-958389aa4f7a",
+      "status": "published",
+      "http_status": 200,
+      "answer_quality": "not_scored",
+      "wall_ms": 30991,
+      "calls_start": 9,
+      "calls_end": 12,
+      "observed_input_tokens": 13473,
+      "observed_output_tokens": 1259,
+      "messages": [
+        {
+          "message_id": "ac24cbd8-f3c8-46b1-8a47-bfc3fec82e32",
+          "content": "**1. Điều kiện trước và thay đổi cùng giao dịch (Quy tắc đã chốt):** [4]\n- Điều kiện: Reader còn hoạt động, Copy ở trạng thái available, số Loan mở hiện tại < 3 (nếu có 3 bị từ chối; có 2 được mượn) [3, 4].\n- Cùng giao dịch: Tạo Loan ghi borrowed_at, due_at (+14 ngày), returned_at = NULL và đổi trạng thái Copy sang on_loan [4].\n\n**2. Hai yêu cầu đồng thời mượn cùng một Copy:** [1] [3]\n- Quy tắc đã chốt: Đúng 1 yêu cầu thành công tạo Loan mở; yêu cầu còn lại nhận lỗi nghiệp vụ COPY_UNAVAILABLE [1, 3].\n- Đề xuất kỹ thuật cần triển khai/kiểm thử: Khóa hàng Copy và ràng buộc duy nhất có điều kiện cho Loan mở (chỉ là đề xuất, chưa khẳng định hệ thống đã có khóa hàng hay PASS) [1].\n\n**3. Ba ca kiểm thử biên ưu tiên (Kế hoạch đề xuất/kiểm thử):** [2]\n- Ranh giới 2/3/4 Loan mở [2, 3].\n- Due_at đúng 14 ngày (vd: 26/11 đến 10/12/2026) [2, 3].\n- Hai giao dịch đồng thời trên cùng Copy [2, 3].",
+          "citations": [
+            {
+              "page": 1,
+              "quote": "Librarian xác nhận trả theo loan_id, ghi returned_at và chuyển Copy available.\n\nNếu hai yêu cầu cùng mượn một Copy, chỉ một yêu cầu được thành công; yêu cầu còn lại nhận lỗi nghiệp vụ COPY_UNAVAILABLE. Đề xuất triển khai: khóa hàng\n\nCopy và ràng buộc duy nhất có điều kiện cho Loan mở. Đây là đề xuất thiết kế, không phải khẳng định schema sản phẩm hiện có. Chưa quy định mức tiền phạt.\n\nREQ-04. Đặt chỗ",
+              "score": 0.9888910054482009,
+              "content": "Librarian xác nhận trả theo loan_id, ghi returned_at và chuyển Copy available.\n\nNếu hai yêu cầu cùng mượn một Copy, chỉ một yêu cầu được thành công; yêu cầu còn lại nhận lỗi nghiệp vụ COPY_UNAVAILABLE. Đề xuất triển khai: khóa hàng\n\nCopy và ràng buộc duy nhất có điều kiện cho Loan mở. Đây là đề xuất thiết kế, không phải khẳng định schema sản phẩm hiện có. Chưa quy định mức tiền phạt.\n\nREQ-04. Đặt chỗ",
+              "locator": {
+                "bbox": {
+                  "h": 0.1,
+                  "w": 0.9,
+                  "x": 0.05,
+                  "y": 0.05
+                },
+                "columns": [],
+                "page_end": 1,
+                "paragraph": "Đặc tả yêu cầu thư viện mini",
+                "page_start": 1
+              },
+              "chunk_id": "16d619de-fa83-48ac-ae20-8bdb4a5b9528",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "9c6d6321aedeaa70a18a0d4e",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "49ed8276fdfabcde6a0b06e8",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                }
+              ],
+              "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+              "evidence_id": "72f5362f-187c-5e1e-af0f-f03751e7e45c",
+              "display_index": 1,
+              "document_title": "02_requirements.docx"
+            },
+            {
+              "page": 1,
+              "quote": "Ưu tiên ranh giới 2/3/4 Loan, due_at đúng 14 ngày, trả đúng hạn và sau hạn, hai giao dịch cùng Copy, quyền Reader trên Loan người khác, và hàng đợi cùng created_at. Các tiêu chí này là kế hoạch kiểm thử, không phải lịch sử học tập, điểm số hay đánh giá năng lực của bất kỳ người dùng nào.",
+              "score": 0.9698026147777772,
+              "content": "Ưu tiên ranh giới 2/3/4 Loan, due_at đúng 14 ngày, trả đúng hạn và sau hạn, hai giao dịch cùng Copy, quyền Reader trên Loan người khác, và hàng đợi cùng created_at. Các tiêu chí này là kế hoạch kiểm thử, không phải lịch sử học tập, điểm số hay đánh giá năng lực của bất kỳ người dùng nào.",
+              "locator": {
+                "bbox": {
+                  "h": 0.07062121212121214,
+                  "w": 0.6283300653594771,
+                  "x": 0.09254901960784313,
+                  "y": 0.7485656565656567
+                },
+                "columns": [],
+                "page_end": 1,
+                "page_start": 1
+              },
+              "chunk_id": "035ac793-7bc9-44b2-92b9-4a0364818e90",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.07062121212121214,
+                    "w": 0.6283300653594771,
+                    "x": 0.09254901960784313,
+                    "y": 0.7485656565656567
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.07062121212121214,
+                    "w": 0.6283300653594771,
+                    "x": 0.09254901960784313,
+                    "y": 0.7485656565656567
+                  },
+                  "parser": "docling",
+                  "block_id": "1729d94a89841e899bbf704c",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                }
+              ],
+              "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+              "evidence_id": "d49b2385-4afe-5067-a708-79018c73ec05",
+              "display_index": 2,
+              "document_title": "05_design_review.pdf"
+            },
+            {
+              "page": 1,
+              "quote": "AC-01: Reader đang có 2 Loan, mượn một Copy available, tổng Loan mở thành 3.\n\nAC-02: Reader đang có 3 Loan, lần mượn tiếp theo bị từ chối, không thay đổi Copy.\n\nAC-03: borrowed_at 26/11/2026 09:00 +07:00 thì due_at 10/12/2026 09:00 +07:00.\n\nAC-04: hai yêu cầu đồng thời cho cùng Copy tạo đúng một Loan mở.\n\nAC-05: Reader truy cập Loan của người khác bị từ chối.\n\nAC-06: bản nháp 5/21 không được dùng thay cho POL-1.2.",
+              "score": 0.9975212484143141,
+              "content": "AC-01: Reader đang có 2 Loan, mượn một Copy available, tổng Loan mở thành 3.\n\nAC-02: Reader đang có 3 Loan, lần mượn tiếp theo bị từ chối, không thay đổi Copy.\n\nAC-03: borrowed_at 26/11/2026 09:00 +07:00 thì due_at 10/12/2026 09:00 +07:00.\n\nAC-04: hai yêu cầu đồng thời cho cùng Copy tạo đúng một Loan mở.\n\nAC-05: Reader truy cập Loan của người khác bị từ chối.\n\nAC-06: bản nháp 5/21 không được dùng thay cho POL-1.2.",
+              "locator": {
+                "bbox": {
+                  "h": 0.1,
+                  "w": 0.9,
+                  "x": 0.05,
+                  "y": 0.05
+                },
+                "columns": [],
+                "page_end": 1,
+                "paragraph": "Đặc tả yêu cầu thư viện mini",
+                "page_start": 1
+              },
+              "chunk_id": "ba8f8550-bf7a-4346-9434-e9e4fcd1d39f",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "fa19697fa56e2fc7c286dda5",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                }
+              ],
+              "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+              "evidence_id": "305ed39d-c7ed-56d4-927b-6eb2b3fa393d",
+              "display_index": 3,
+              "document_title": "02_requirements.docx"
+            },
+            {
+              "page": 1,
+              "quote": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+              "score": 0.9932620530009145,
+              "content": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+              "locator": {
+                "bbox": {
+                  "h": 0.1,
+                  "w": 0.9,
+                  "x": 0.05,
+                  "y": 0.05
+                },
+                "columns": [],
+                "page_end": 1,
+                "paragraph": "Đặc tả yêu cầu thư viện mini",
+                "page_start": 1
+              },
+              "chunk_id": "a2bba4c1-94bd-4051-9722-9e5f47735f3f",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "d8c989af239bdf8e66bff511",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "a65cc89eccb2b6799c1f8105",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "562632c15bf15888ee3d8c9e",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                }
+              ],
+              "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+              "evidence_id": "157808ff-5e02-5597-bcd8-1f5074846a87",
+              "display_index": 4,
+              "document_title": "02_requirements.docx"
+            }
+          ],
+          "model_reported": "gemini-3.8-flash-tiered",
+          "public_run": {
+            "schema_version": "public-run:v1",
+            "surface": "group",
+            "run_id": "11b5458c-5eaa-425e-ba1a-4e7b82935616",
+            "message_id": "ac24cbd8-f3c8-46b1-8a47-bfc3fec82e32",
+            "status": "completed",
+            "outcome": "answer",
+            "terminal": true,
+            "publication": "committed",
+            "continuation": "none",
+            "cancellation": "unavailable",
+            "error_code": null,
+            "automatic_retry": false
+          },
+          "responding_agent": {
+            "id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+            "icon": "bot",
+            "name": "Lead - Trưởng nhóm",
+            "revision": 6,
+            "appearance": {
+              "color": "#0f766e",
+              "image": null
+            }
+          },
+          "agent_citations": [
+            {
+              "page": 1,
+              "quote": "Librarian xác nhận trả theo loan_id, ghi returned_at và chuyển Copy available.\n\nNếu hai yêu cầu cùng mượn một Copy, chỉ một yêu cầu được thành công; yêu cầu còn lại nhận lỗi nghiệp vụ COPY_UNAVAILABLE. Đề xuất triển khai: khóa hàng\n\nCopy và ràng buộc duy nhất có điều kiện cho Loan mở. Đây là đề xuất thiết kế, không phải khẳng định schema sản phẩm hiện có. Chưa quy định mức tiền phạt.\n\nREQ-04. Đặt chỗ",
+              "score": 0.9888910054482009,
+              "content": "Librarian xác nhận trả theo loan_id, ghi returned_at và chuyển Copy available.\n\nNếu hai yêu cầu cùng mượn một Copy, chỉ một yêu cầu được thành công; yêu cầu còn lại nhận lỗi nghiệp vụ COPY_UNAVAILABLE. Đề xuất triển khai: khóa hàng\n\nCopy và ràng buộc duy nhất có điều kiện cho Loan mở. Đây là đề xuất thiết kế, không phải khẳng định schema sản phẩm hiện có. Chưa quy định mức tiền phạt.\n\nREQ-04. Đặt chỗ",
+              "locator": {
+                "bbox": {
+                  "h": 0.1,
+                  "w": 0.9,
+                  "x": 0.05,
+                  "y": 0.05
+                },
+                "columns": [],
+                "page_end": 1,
+                "paragraph": "Đặc tả yêu cầu thư viện mini",
+                "page_start": 1
+              },
+              "chunk_id": "16d619de-fa83-48ac-ae20-8bdb4a5b9528",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "9c6d6321aedeaa70a18a0d4e",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "49ed8276fdfabcde6a0b06e8",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                }
+              ],
+              "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+              "evidence_id": "72f5362f-187c-5e1e-af0f-f03751e7e45c",
+              "display_index": 1,
+              "document_title": "02_requirements.docx"
+            },
+            {
+              "page": 1,
+              "quote": "Ưu tiên ranh giới 2/3/4 Loan, due_at đúng 14 ngày, trả đúng hạn và sau hạn, hai giao dịch cùng Copy, quyền Reader trên Loan người khác, và hàng đợi cùng created_at. Các tiêu chí này là kế hoạch kiểm thử, không phải lịch sử học tập, điểm số hay đánh giá năng lực của bất kỳ người dùng nào.",
+              "score": 0.9698026147777772,
+              "content": "Ưu tiên ranh giới 2/3/4 Loan, due_at đúng 14 ngày, trả đúng hạn và sau hạn, hai giao dịch cùng Copy, quyền Reader trên Loan người khác, và hàng đợi cùng created_at. Các tiêu chí này là kế hoạch kiểm thử, không phải lịch sử học tập, điểm số hay đánh giá năng lực của bất kỳ người dùng nào.",
+              "locator": {
+                "bbox": {
+                  "h": 0.07062121212121214,
+                  "w": 0.6283300653594771,
+                  "x": 0.09254901960784313,
+                  "y": 0.7485656565656567
+                },
+                "columns": [],
+                "page_end": 1,
+                "page_start": 1
+              },
+              "chunk_id": "035ac793-7bc9-44b2-92b9-4a0364818e90",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.07062121212121214,
+                    "w": 0.6283300653594771,
+                    "x": 0.09254901960784313,
+                    "y": 0.7485656565656567
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.07062121212121214,
+                    "w": 0.6283300653594771,
+                    "x": 0.09254901960784313,
+                    "y": 0.7485656565656567
+                  },
+                  "parser": "docling",
+                  "block_id": "1729d94a89841e899bbf704c",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                }
+              ],
+              "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+              "evidence_id": "d49b2385-4afe-5067-a708-79018c73ec05",
+              "display_index": 2,
+              "document_title": "05_design_review.pdf"
+            },
+            {
+              "page": 1,
+              "quote": "AC-01: Reader đang có 2 Loan, mượn một Copy available, tổng Loan mở thành 3.\n\nAC-02: Reader đang có 3 Loan, lần mượn tiếp theo bị từ chối, không thay đổi Copy.\n\nAC-03: borrowed_at 26/11/2026 09:00 +07:00 thì due_at 10/12/2026 09:00 +07:00.\n\nAC-04: hai yêu cầu đồng thời cho cùng Copy tạo đúng một Loan mở.\n\nAC-05: Reader truy cập Loan của người khác bị từ chối.\n\nAC-06: bản nháp 5/21 không được dùng thay cho POL-1.2.",
+              "score": 0.9975212484143141,
+              "content": "AC-01: Reader đang có 2 Loan, mượn một Copy available, tổng Loan mở thành 3.\n\nAC-02: Reader đang có 3 Loan, lần mượn tiếp theo bị từ chối, không thay đổi Copy.\n\nAC-03: borrowed_at 26/11/2026 09:00 +07:00 thì due_at 10/12/2026 09:00 +07:00.\n\nAC-04: hai yêu cầu đồng thời cho cùng Copy tạo đúng một Loan mở.\n\nAC-05: Reader truy cập Loan của người khác bị từ chối.\n\nAC-06: bản nháp 5/21 không được dùng thay cho POL-1.2.",
+              "locator": {
+                "bbox": {
+                  "h": 0.1,
+                  "w": 0.9,
+                  "x": 0.05,
+                  "y": 0.05
+                },
+                "columns": [],
+                "page_end": 1,
+                "paragraph": "Đặc tả yêu cầu thư viện mini",
+                "page_start": 1
+              },
+              "chunk_id": "ba8f8550-bf7a-4346-9434-e9e4fcd1d39f",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "fa19697fa56e2fc7c286dda5",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                }
+              ],
+              "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+              "evidence_id": "305ed39d-c7ed-56d4-927b-6eb2b3fa393d",
+              "display_index": 3,
+              "document_title": "02_requirements.docx"
+            },
+            {
+              "page": 1,
+              "quote": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+              "score": 0.9932620530009145,
+              "content": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+              "locator": {
+                "bbox": {
+                  "h": 0.1,
+                  "w": 0.9,
+                  "x": 0.05,
+                  "y": 0.05
+                },
+                "columns": [],
+                "page_end": 1,
+                "paragraph": "Đặc tả yêu cầu thư viện mini",
+                "page_start": 1
+              },
+              "chunk_id": "a2bba4c1-94bd-4051-9722-9e5f47735f3f",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "d8c989af239bdf8e66bff511",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "a65cc89eccb2b6799c1f8105",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "562632c15bf15888ee3d8c9e",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                }
+              ],
+              "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+              "evidence_id": "157808ff-5e02-5597-bcd8-1f5074846a87",
+              "display_index": 4,
+              "document_title": "02_requirements.docx"
+            }
+          ],
+          "context_usage": {
+            "bytes": 0,
+            "items": [],
+            "surface": "group",
+            "version": "scoped-context:v1",
+            "actor_id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+            "memory_items": [],
+            "memory_scope": "group",
+            "recall_method": "not_needed",
+            "public_work_seen": [],
+            "memory_recall_method": "not_granted"
+          },
+          "collaboration": []
+        }
+      ],
+      "terminal_errors": [],
+      "run_statuses": [
+        {
+          "id": "4b2e9bad-c2d4-4b59-94c2-594be92c3b87",
+          "status": "completed"
+        },
+        {
+          "id": "11b5458c-5eaa-425e-ba1a-4e7b82935616",
+          "status": "completed"
+        }
+      ],
+      "team_task_statuses": {},
+      "team_tasks": [],
+      "task_attempts": []
+    },
+    {
+      "key": "PV30-03:agent",
+      "task_id": "PV30-03",
+      "method": "agent",
+      "conversation_id": "6e6eb937-dab5-4436-b90a-c7034efbc8b1",
+      "status": "published",
+      "http_status": 200,
+      "answer_quality": "not_scored",
+      "wall_ms": 26123,
+      "calls_start": 12,
+      "calls_end": 15,
+      "observed_input_tokens": 10525,
+      "observed_output_tokens": 1759,
+      "messages": [
+        {
+          "message_id": "5099c487-f104-4eec-b6ad-3773351354ef",
+          "content": "**Gói phân tích tính nhất quán giao dịch mượn sách** [1] [3]\n\n1. **Điều kiện trước và thay đổi cùng giao dịch (Quy tắc đã chốt):** [3] [4]\n- *Điều kiện trước:* Reader còn hoạt động, Copy đang ở trạng thái `available`, và số Loan mở hiện tại < 3 (đang có 2 Loan thì được mượn, đạt 3 Loan thì từ chối) [1, 3, 4].\n- *Thay đổi cùng giao dịch:* Tạo Loan mới với `borrowed_at`, tính `due_at = borrowed_at + 14 ngày`, gán `returned_at = NULL` và đồng thời chuyển Copy sang `on_loan` [1, 3, 4].\n\n2. **Kết quả mong đợi khi mượn đồng thời 1 Copy:** [1] [2]\n- *Quy tắc đã chốt:* Đúng 1 yêu cầu thành công tạo Loan mở; yêu cầu còn lại thất bại và nhận mã lỗi nghiệp vụ `COPY_UNAVAILABLE` [1, 2].\n- *Đề xuất kỹ thuật (cần triển khai/kiểm thử):* Dùng khóa hàng (row-level lock) trên Copy và ràng buộc duy nhất có điều kiện cho Loan mở; hiện tại đây là đề xuất thiết kế, chưa phải hiện trạng schema hay đã được kiểm thử PASS [2].\n\n3. **Ba ca kiểm thử biên ưu tiên:** [1] [2] [3]\n- *TC-01 (Biên hạn mức):* Input: Reader có 2 Loan mở mượn 1 Copy khả dụng [1] [3]. Kết quả: Tạo Loan thứ 3 thành công [1, 3].\n- *TC-02 (Vượt hạn mức):* Input: Reader có 3 Loan mở mượn tiếp [1] [3]. Kết quả: Từ chối giao dịch, trạng thái Copy không đổi [1, 3].\n- *TC-03 (Tranh chấp đồng thời):* Input: 2 yêu cầu đồng thời mượn cùng 1 Copy khả dụng [1] [2]. Kết quả: Tạo đúng 1 Loan mở, 1 yêu cầu nhận lỗi `COPY_UNAVAILABLE` [1, 2].",
+          "citations": [
+            {
+              "page": 1,
+              "quote": "AC-01: Reader đang có 2 Loan, mượn một Copy available, tổng Loan mở thành 3.\n\nAC-02: Reader đang có 3 Loan, lần mượn tiếp theo bị từ chối, không thay đổi Copy.\n\nAC-03: borrowed_at 26/11/2026 09:00 +07:00 thì due_at 10/12/2026 09:00 +07:00.\n\nAC-04: hai yêu cầu đồng thời cho cùng Copy tạo đúng một Loan mở.\n\nAC-05: Reader truy cập Loan của người khác bị từ chối.\n\nAC-06: bản nháp 5/21 không được dùng thay cho POL-1.2.",
+              "score": 0.9984965613446941,
+              "content": "AC-01: Reader đang có 2 Loan, mượn một Copy available, tổng Loan mở thành 3.\n\nAC-02: Reader đang có 3 Loan, lần mượn tiếp theo bị từ chối, không thay đổi Copy.\n\nAC-03: borrowed_at 26/11/2026 09:00 +07:00 thì due_at 10/12/2026 09:00 +07:00.\n\nAC-04: hai yêu cầu đồng thời cho cùng Copy tạo đúng một Loan mở.\n\nAC-05: Reader truy cập Loan của người khác bị từ chối.\n\nAC-06: bản nháp 5/21 không được dùng thay cho POL-1.2.",
+              "locator": {
+                "bbox": {
+                  "h": 0.1,
+                  "w": 0.9,
+                  "x": 0.05,
+                  "y": 0.05
+                },
+                "columns": [],
+                "page_end": 1,
+                "paragraph": "Đặc tả yêu cầu thư viện mini",
+                "page_start": 1
+              },
+              "chunk_id": "ba8f8550-bf7a-4346-9434-e9e4fcd1d39f",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "fa19697fa56e2fc7c286dda5",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                }
+              ],
+              "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+              "evidence_id": "ea9e1e86-8803-558a-a0d5-feca5751d5c3",
+              "display_index": 1,
+              "document_title": "02_requirements.docx"
+            },
+            {
+              "page": 1,
+              "quote": "Librarian xác nhận trả theo loan_id, ghi returned_at và chuyển Copy available.\n\nNếu hai yêu cầu cùng mượn một Copy, chỉ một yêu cầu được thành công; yêu cầu còn lại nhận lỗi nghiệp vụ COPY_UNAVAILABLE. Đề xuất triển khai: khóa hàng\n\nCopy và ràng buộc duy nhất có điều kiện cho Loan mở. Đây là đề xuất thiết kế, không phải khẳng định schema sản phẩm hiện có. Chưa quy định mức tiền phạt.\n\nREQ-04. Đặt chỗ",
+              "score": 0.9698026147777772,
+              "content": "Librarian xác nhận trả theo loan_id, ghi returned_at và chuyển Copy available.\n\nNếu hai yêu cầu cùng mượn một Copy, chỉ một yêu cầu được thành công; yêu cầu còn lại nhận lỗi nghiệp vụ COPY_UNAVAILABLE. Đề xuất triển khai: khóa hàng\n\nCopy và ràng buộc duy nhất có điều kiện cho Loan mở. Đây là đề xuất thiết kế, không phải khẳng định schema sản phẩm hiện có. Chưa quy định mức tiền phạt.\n\nREQ-04. Đặt chỗ",
+              "locator": {
+                "bbox": {
+                  "h": 0.1,
+                  "w": 0.9,
+                  "x": 0.05,
+                  "y": 0.05
+                },
+                "columns": [],
+                "page_end": 1,
+                "paragraph": "Đặc tả yêu cầu thư viện mini",
+                "page_start": 1
+              },
+              "chunk_id": "16d619de-fa83-48ac-ae20-8bdb4a5b9528",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "9c6d6321aedeaa70a18a0d4e",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "49ed8276fdfabcde6a0b06e8",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                }
+              ],
+              "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+              "evidence_id": "7513df56-5834-5494-bdcc-3ad63ef74091",
+              "display_index": 2,
+              "document_title": "02_requirements.docx"
+            },
+            {
+              "page": 1,
+              "quote": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+              "score": 0.9932620530009145,
+              "content": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+              "locator": {
+                "bbox": {
+                  "h": 0.1,
+                  "w": 0.9,
+                  "x": 0.05,
+                  "y": 0.05
+                },
+                "columns": [],
+                "page_end": 1,
+                "paragraph": "Đặc tả yêu cầu thư viện mini",
+                "page_start": 1
+              },
+              "chunk_id": "a2bba4c1-94bd-4051-9722-9e5f47735f3f",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "d8c989af239bdf8e66bff511",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "a65cc89eccb2b6799c1f8105",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "562632c15bf15888ee3d8c9e",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                }
+              ],
+              "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+              "evidence_id": "f7e9f6aa-8716-55bf-9d2b-590acc048381",
+              "display_index": 3,
+              "document_title": "02_requirements.docx"
+            },
+            {
+              "page": 1,
+              "quote": "REV-01. Quyết định đã chốt\n\nGiữ chính sách 3 Loan mở, 14 ngày theo POL-1.2. Bản DRAFT-0.3 về 5 Loan và 21 ngày đã bị thay thế. Dùng tên vai trò LibraryAdmin, Librarian, Reader. LibraryAdmin không mặc nhiên xác nhận mượn/trả; phải theo ma trận quyền.",
+              "score": 0.9502129375672168,
+              "content": "REV-01. Quyết định đã chốt\n\nGiữ chính sách 3 Loan mở, 14 ngày theo POL-1.2. Bản DRAFT-0.3 về 5 Loan và 21 ngày đã bị thay thế. Dùng tên vai trò LibraryAdmin, Librarian, Reader. LibraryAdmin không mặc nhiên xác nhận mượn/trả; phải theo ma trận quyền.",
+              "locator": {
+                "bbox": {
+                  "h": 0.032878787878787834,
+                  "w": 0.6720569281045752,
+                  "x": 0.09254901960784313,
+                  "y": 0.07094696969696977
+                },
+                "columns": [],
+                "page_end": 1,
+                "page_start": 1
+              },
+              "chunk_id": "78005cf9-957e-41d1-af78-8c1f2bc49547",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.032878787878787834,
+                    "w": 0.6720569281045752,
+                    "x": 0.09254901960784313,
+                    "y": 0.07094696969696977
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.032878787878787834,
+                    "w": 0.6720569281045752,
+                    "x": 0.09254901960784313,
+                    "y": 0.07094696969696977
+                  },
+                  "parser": "docling",
+                  "block_id": "675e82a452b28e159261c55e",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.03228787878787879,
+                    "w": 0.5952124183006536,
+                    "x": 0.09254901960784313,
+                    "y": 0.13331313131313124
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.03228787878787879,
+                    "w": 0.5952124183006536,
+                    "x": 0.09254901960784313,
+                    "y": 0.13331313131313124
+                  },
+                  "parser": "docling",
+                  "block_id": "675fef26daab6b82a60a4a19",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "parser": "docling",
+                  "block_id": "675e82a452b28e159261c55e",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.017727272727272682,
+                    "w": 0.25717875816993463,
+                    "x": 0.09254901960784313,
+                    "y": 0.20203282828282826
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.017727272727272682,
+                    "w": 0.25717875816993463,
+                    "x": 0.09254901960784313,
+                    "y": 0.20203282828282826
+                  },
+                  "parser": "docling",
+                  "block_id": "c1842f5d12554af544bf06d3",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.051378787878787885,
+                    "w": 0.6413496732026144,
+                    "x": 0.09254901960784313,
+                    "y": 0.22573737373737374
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.051378787878787885,
+                    "w": 0.6413496732026144,
+                    "x": 0.09254901960784313,
+                    "y": 0.22573737373737374
+                  },
+                  "parser": "docling",
+                  "block_id": "95b7961a1a43d78957ee87e8",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                }
+              ],
+              "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+              "evidence_id": "db868604-88d3-542e-86e8-9f7b639deea8",
+              "display_index": 4,
+              "document_title": "05_design_review.pdf"
+            }
+          ],
+          "model_reported": "gemini-3.8-flash-tiered",
+          "public_run": {
+            "schema_version": "public-run:v1",
+            "surface": "agent",
+            "run_id": "50dacbd9-742d-48dd-8ab4-12d5a871c311",
+            "message_id": "5099c487-f104-4eec-b6ad-3773351354ef",
+            "status": "completed",
+            "outcome": "answer",
+            "terminal": true,
+            "publication": "committed",
+            "continuation": "none",
+            "cancellation": "unavailable",
+            "error_code": null,
+            "automatic_retry": false
+          },
+          "responding_agent": {
+            "id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+            "icon": "bot",
+            "name": "Lead - Trưởng nhóm",
+            "revision": 6,
+            "appearance": {
+              "color": "#0f766e",
+              "image": null
+            }
+          },
+          "agent_citations": [
+            {
+              "page": 1,
+              "quote": "AC-01: Reader đang có 2 Loan, mượn một Copy available, tổng Loan mở thành 3.\n\nAC-02: Reader đang có 3 Loan, lần mượn tiếp theo bị từ chối, không thay đổi Copy.\n\nAC-03: borrowed_at 26/11/2026 09:00 +07:00 thì due_at 10/12/2026 09:00 +07:00.\n\nAC-04: hai yêu cầu đồng thời cho cùng Copy tạo đúng một Loan mở.\n\nAC-05: Reader truy cập Loan của người khác bị từ chối.\n\nAC-06: bản nháp 5/21 không được dùng thay cho POL-1.2.",
+              "score": 0.9984965613446941,
+              "content": "AC-01: Reader đang có 2 Loan, mượn một Copy available, tổng Loan mở thành 3.\n\nAC-02: Reader đang có 3 Loan, lần mượn tiếp theo bị từ chối, không thay đổi Copy.\n\nAC-03: borrowed_at 26/11/2026 09:00 +07:00 thì due_at 10/12/2026 09:00 +07:00.\n\nAC-04: hai yêu cầu đồng thời cho cùng Copy tạo đúng một Loan mở.\n\nAC-05: Reader truy cập Loan của người khác bị từ chối.\n\nAC-06: bản nháp 5/21 không được dùng thay cho POL-1.2.",
+              "locator": {
+                "bbox": {
+                  "h": 0.1,
+                  "w": 0.9,
+                  "x": 0.05,
+                  "y": 0.05
+                },
+                "columns": [],
+                "page_end": 1,
+                "paragraph": "Đặc tả yêu cầu thư viện mini",
+                "page_start": 1
+              },
+              "chunk_id": "ba8f8550-bf7a-4346-9434-e9e4fcd1d39f",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "fa19697fa56e2fc7c286dda5",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                }
+              ],
+              "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+              "evidence_id": "ea9e1e86-8803-558a-a0d5-feca5751d5c3",
+              "display_index": 1,
+              "document_title": "02_requirements.docx"
+            },
+            {
+              "page": 1,
+              "quote": "Librarian xác nhận trả theo loan_id, ghi returned_at và chuyển Copy available.\n\nNếu hai yêu cầu cùng mượn một Copy, chỉ một yêu cầu được thành công; yêu cầu còn lại nhận lỗi nghiệp vụ COPY_UNAVAILABLE. Đề xuất triển khai: khóa hàng\n\nCopy và ràng buộc duy nhất có điều kiện cho Loan mở. Đây là đề xuất thiết kế, không phải khẳng định schema sản phẩm hiện có. Chưa quy định mức tiền phạt.\n\nREQ-04. Đặt chỗ",
+              "score": 0.9698026147777772,
+              "content": "Librarian xác nhận trả theo loan_id, ghi returned_at và chuyển Copy available.\n\nNếu hai yêu cầu cùng mượn một Copy, chỉ một yêu cầu được thành công; yêu cầu còn lại nhận lỗi nghiệp vụ COPY_UNAVAILABLE. Đề xuất triển khai: khóa hàng\n\nCopy và ràng buộc duy nhất có điều kiện cho Loan mở. Đây là đề xuất thiết kế, không phải khẳng định schema sản phẩm hiện có. Chưa quy định mức tiền phạt.\n\nREQ-04. Đặt chỗ",
+              "locator": {
+                "bbox": {
+                  "h": 0.1,
+                  "w": 0.9,
+                  "x": 0.05,
+                  "y": 0.05
+                },
+                "columns": [],
+                "page_end": 1,
+                "paragraph": "Đặc tả yêu cầu thư viện mini",
+                "page_start": 1
+              },
+              "chunk_id": "16d619de-fa83-48ac-ae20-8bdb4a5b9528",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "9c6d6321aedeaa70a18a0d4e",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "49ed8276fdfabcde6a0b06e8",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                }
+              ],
+              "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+              "evidence_id": "7513df56-5834-5494-bdcc-3ad63ef74091",
+              "display_index": 2,
+              "document_title": "02_requirements.docx"
+            },
+            {
+              "page": 1,
+              "quote": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+              "score": 0.9932620530009145,
+              "content": "Librarian chọn reader_id và copy_id, xác nhận Reader còn hoạt động và Copy available, đếm Loan chưa trả của Reader. Nếu đang có 3 Loan mở thì từ chối;\n\nnếu đang có 2 thì cho mượn thêm một Copy. Ghi borrowed_at, due_at = borrowed_at\n\n14 ngày, returned_at = NULL và chuyển Copy sang on_loan trong cùng giao dịch.\n\nReader chỉ xem phiếu của mình và không được gọi thao tác xác nhận này.\n\nREQ-03. Trả và tranh chấp",
+              "locator": {
+                "bbox": {
+                  "h": 0.1,
+                  "w": 0.9,
+                  "x": 0.05,
+                  "y": 0.05
+                },
+                "columns": [],
+                "page_end": 1,
+                "paragraph": "Đặc tả yêu cầu thư viện mini",
+                "page_start": 1
+              },
+              "chunk_id": "a2bba4c1-94bd-4051-9722-9e5f47735f3f",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "d8c989af239bdf8e66bff511",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "a65cc89eccb2b6799c1f8105",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                },
+                {
+                  "bbox": {
+                    "h": 0.1,
+                    "w": 0.9,
+                    "x": 0.05,
+                    "y": 0.05
+                  },
+                  "parser": "docling",
+                  "block_id": "562632c15bf15888ee3d8c9e",
+                  "page_idx": 0,
+                  "section_path": [
+                    "Đặc tả yêu cầu thư viện mini"
+                  ],
+                  "section_title": "Đặc tả yêu cầu thư viện mini",
+                  "source_format": "docx"
+                }
+              ],
+              "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+              "evidence_id": "f7e9f6aa-8716-55bf-9d2b-590acc048381",
+              "display_index": 3,
+              "document_title": "02_requirements.docx"
+            },
+            {
+              "page": 1,
+              "quote": "REV-01. Quyết định đã chốt\n\nGiữ chính sách 3 Loan mở, 14 ngày theo POL-1.2. Bản DRAFT-0.3 về 5 Loan và 21 ngày đã bị thay thế. Dùng tên vai trò LibraryAdmin, Librarian, Reader. LibraryAdmin không mặc nhiên xác nhận mượn/trả; phải theo ma trận quyền.",
+              "score": 0.9502129375672168,
+              "content": "REV-01. Quyết định đã chốt\n\nGiữ chính sách 3 Loan mở, 14 ngày theo POL-1.2. Bản DRAFT-0.3 về 5 Loan và 21 ngày đã bị thay thế. Dùng tên vai trò LibraryAdmin, Librarian, Reader. LibraryAdmin không mặc nhiên xác nhận mượn/trả; phải theo ma trận quyền.",
+              "locator": {
+                "bbox": {
+                  "h": 0.032878787878787834,
+                  "w": 0.6720569281045752,
+                  "x": 0.09254901960784313,
+                  "y": 0.07094696969696977
+                },
+                "columns": [],
+                "page_end": 1,
+                "page_start": 1
+              },
+              "chunk_id": "78005cf9-957e-41d1-af78-8c1f2bc49547",
+              "modality": "text",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.032878787878787834,
+                    "w": 0.6720569281045752,
+                    "x": 0.09254901960784313,
+                    "y": 0.07094696969696977
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.032878787878787834,
+                    "w": 0.6720569281045752,
+                    "x": 0.09254901960784313,
+                    "y": 0.07094696969696977
+                  },
+                  "parser": "docling",
+                  "block_id": "675e82a452b28e159261c55e",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.03228787878787879,
+                    "w": 0.5952124183006536,
+                    "x": 0.09254901960784313,
+                    "y": 0.13331313131313124
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.03228787878787879,
+                    "w": 0.5952124183006536,
+                    "x": 0.09254901960784313,
+                    "y": 0.13331313131313124
+                  },
+                  "parser": "docling",
+                  "block_id": "675fef26daab6b82a60a4a19",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "parser": "docling",
+                  "block_id": "675e82a452b28e159261c55e",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.017727272727272682,
+                    "w": 0.25717875816993463,
+                    "x": 0.09254901960784313,
+                    "y": 0.20203282828282826
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.017727272727272682,
+                    "w": 0.25717875816993463,
+                    "x": 0.09254901960784313,
+                    "y": 0.20203282828282826
+                  },
+                  "parser": "docling",
+                  "block_id": "c1842f5d12554af544bf06d3",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.051378787878787885,
+                    "w": 0.6413496732026144,
+                    "x": 0.09254901960784313,
+                    "y": 0.22573737373737374
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.051378787878787885,
+                    "w": 0.6413496732026144,
+                    "x": 0.09254901960784313,
+                    "y": 0.22573737373737374
+                  },
+                  "parser": "docling",
+                  "block_id": "95b7961a1a43d78957ee87e8",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                }
+              ],
+              "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+              "evidence_id": "db868604-88d3-542e-86e8-9f7b639deea8",
+              "display_index": 4,
+              "document_title": "05_design_review.pdf"
+            }
+          ],
+          "context_usage": {
+            "bytes": 0,
+            "items": [],
+            "surface": "agent",
+            "version": "scoped-context:v1",
+            "actor_id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+            "memory_items": [],
+            "memory_scope": "agent",
+            "recall_method": "not_needed",
+            "public_work_seen": [],
+            "memory_recall_method": "not_granted"
+          },
+          "collaboration": []
+        }
+      ],
+      "terminal_errors": [],
+      "run_statuses": [
+        {
+          "id": "50dacbd9-742d-48dd-8ab4-12d5a871c311",
+          "status": "completed"
+        },
+        {
+          "id": "d8d1edb6-8f0e-4f09-882a-a434e7365a2f",
+          "status": "completed"
+        }
+      ],
+      "team_task_statuses": {},
+      "team_tasks": [],
+      "task_attempts": []
+    },
+    {
+      "key": "PV30-03:rag",
+      "task_id": "PV30-03",
+      "method": "rag",
+      "conversation_id": "2a03d5d1-549c-4013-b726-b1ae672e0140",
+      "status": "published",
+      "http_status": 200,
+      "answer_quality": "not_scored",
+      "wall_ms": 53908,
+      "calls_start": 15,
+      "calls_end": 19,
+      "observed_input_tokens": 8787,
+      "observed_output_tokens": 4608,
+      "messages": [
+        {
+          "message_id": "bd1a70ba-13a3-4f9a-a263-a5b28b984910",
+          "content": "Tình huống \"hai giao dịch cùng Copy\" đã được xác định rõ là một trường hợp đồng thời (concurrency) nằm trong kế hoạch kiểm thử [4].\n\n*Đầu vào / Điều kiện:* Độc giả đang có lần lượt 2 khoản mượn, 3 khoản mượn, và yêu cầu lập thêm khoản mượn thứ 4 [4].\n\n*(Đề xuất ban đầu cho phép tối đa 5 Loan tại bản nháp `DRAFT-0.3` đã hết hiệu lực [5]).*\n\n*Đầu vào / Điều kiện:* Khoản mượn được thiết lập thời hạn kết thúc đúng 14 ngày kể từ thời điểm mượn [4], kiểm tra song song các trường hợp trả đúng hạn và sau hạn [4].\n\n*Đầu vào / Điều kiện:* Hai thủ thư (`Librarian`) hoặc hai tiến trình gửi yêu cầu tạo `Loan` đồng thời cho cùng một `copy_id` [2], [3], [4].\n\nĐể hoàn thiện gói phân tích tính nhất quán giao dịch mượn sách, còn thiếu việc xác nhận chính thức cơ chế cô lập dữ liệu thực tế (như mức độ khóa bi quan `SELECT FOR UPDATE`, khóa lạc quan theo version, hay ràng buộc trạng thái trực tiếp ở tầng cơ sở dữ liệu) và kết quả biên bản nghiệm thu cuối cùng.\n\nBạn có thể rà soát và hoàn thiện các mục còn lại theo các bước sau:\n\n1. **Xác định các thay đổi nguyên tử (Atomic updates):** Kiểm tra mã nguồn hoặc tài liệu đặc tả xem khi tạo một `Loan` mới, ngoài việc thêm bản ghi mượn, hệ thống có đồng thời cập nhật trường trạng thái của bản sao (`Copy.status` từ `AVAILABLE` sang `LOANED`) và tăng số lượng sách đang mượn của độc giả (`Patron.active_loans_count`) trong cùng một giao dịch (transaction) hay không.\n2. **Xử lý tranh chấp đồng thời (Concurrency):** Với kịch bản hai tiến trình yêu cầu cùng một bản sao, hãy kiểm tra tài liệu thiết kế kỹ thuật xem quy tắc đã chốt là trả về lỗi giao dịch (như `409 Conflict` / `PessimisticLockException`) cho yêu cầu đến sau, hay áp dụng hàng đợi retry tự động.\n3. **Phân định trạng thái quy tắc:** Đối với mỗi ca kiểm thử và ràng buộc (ví dụ: giới hạn số sách tối đa, thời hạn mượn, cơ chế khóa), đánh dấu rõ nhãn *\"Quy tắc chính sách đã duyệt\"* (nếu đã có trong biên bản họp/đặc tả chính thức) hoặc *\"Đề xuất kiểm thử/Kỹ thuật cần xác minh\"* (nếu mới chỉ là kịch bản test case hoặc phương án đề xuất).",
+          "citations": [
+            {
+              "page": 1,
+              "score": 0.9798077099123952,
+              "content": "| document_version | rule_id | role | action | scope | allowed | note |\n| --- | --- | --- | --- | --- | --- | --- |\n| PERM-1.2 | PERM-06 | Librarian | confirm_loan_return | library | true | Xác nhận mượn và trả |",
+              "locator": {},
+              "chunk_id": "24e30ca9-32f7-49dc-aefd-372eb0367350",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "parser": "direct",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "csv"
+                },
+                {
+                  "parser": "direct",
+                  "block_id": "76bf29c914f56d8006423449",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "csv"
+                }
+              ],
+              "document_id": "fe1a1979-f08d-4885-af77-9085747deedc",
+              "evidence_id": null,
+              "display_index": 2,
+              "document_title": "03_permissions.csv"
+            },
+            {
+              "page": 1,
+              "score": 0.9650813446673904,
+              "content": "| Entity | Field | Type | Constraint | Meaning |\n|-------------|----------------|-------------|-----------------------|------------------------------------------------|\n| Loan | copy_id | UUID | FK Copy.copy_id | Không gắn trực tiếp book_id |\n| Loan | reader_id | UUID | FK Reader.reader_id | Người mượn |",
+              "locator": {},
+              "chunk_id": "b5945910-4561-4783-8e34-73f180970061",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 1,
+                    "w": 1,
+                    "x": 0,
+                    "y": 0
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "xlsx"
+                },
+                {
+                  "bbox": {
+                    "h": 1,
+                    "w": 1,
+                    "x": 0,
+                    "y": 0
+                  },
+                  "parser": "docling",
+                  "block_id": "80eb630fc5b5b4838f2fbbe2",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "xlsx"
+                }
+              ],
+              "document_id": "66e1d532-f3e5-49bd-8739-818481962e6e",
+              "evidence_id": null,
+              "display_index": 3,
+              "document_title": "04_data_dictionary.xlsx"
+            },
+            {
+              "page": 1,
+              "score": 0.8555161582336425,
+              "content": "Ưu tiên ranh giới 2/3/4 Loan, due_at đúng 14 ngày, trả đúng hạn và sau hạn, hai giao dịch cùng Copy, quyền Reader trên Loan người khác, và hàng đợi cùng created_at. Các tiêu chí này là kế hoạch kiểm thử, không phải lịch sử học tập, điểm số hay đánh giá năng lực của bất kỳ người dùng nào.",
+              "locator": {},
+              "chunk_id": "035ac793-7bc9-44b2-92b9-4a0364818e90",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "bbox": {
+                    "h": 0.07062121212121214,
+                    "w": 0.6283300653594771,
+                    "x": 0.09254901960784313,
+                    "y": 0.7485656565656567
+                  },
+                  "parser": "docling",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                },
+                {
+                  "bbox": {
+                    "h": 0.07062121212121214,
+                    "w": 0.6283300653594771,
+                    "x": 0.09254901960784313,
+                    "y": 0.7485656565656567
+                  },
+                  "parser": "docling",
+                  "block_id": "1729d94a89841e899bbf704c",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "pdf"
+                }
+              ],
+              "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+              "evidence_id": null,
+              "display_index": 4,
+              "document_title": "05_design_review.pdf"
+            },
+            {
+              "page": 1,
+              "score": 0.7996990285140788,
+              "content": "DRAFT-0.3 - ĐỀ XUẤT CŨ, KHÔNG CÒN HIỆU LỰC Ngày đánh dấu bị thay thế: 26/11/2026. Nội dung tổng hợp phục vụ demo xung đột phiên bản. DRAFT-01: Đề xuất ban đầu cho một Reader tối đa 5 Loan mở. DRAFT-02: Đề xuất ban đầu cho mỗi Loan thời hạn 21 ngày.",
+              "locator": {},
+              "chunk_id": "d053bfd9-fc7e-44f5-bb8f-60929e46056c",
+              "page_end": 1,
+              "provenance": [
+                {
+                  "parser": "direct",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "txt"
+                },
+                {
+                  "parser": "direct",
+                  "block_id": "58a43615fbbac946d45e218a",
+                  "page_idx": 0,
+                  "section_path": [],
+                  "source_format": "txt"
+                }
+              ],
+              "document_id": "0cba75c9-caa8-4439-92c7-f7c00f39a8cf",
+              "evidence_id": null,
+              "display_index": 5,
+              "document_title": "06_superseded_draft.txt"
+            }
+          ],
+          "model_reported": "gemini-3.8-flash-tiered",
+          "public_run": {
+            "schema_version": "public-run:v1",
+            "surface": "chat",
+            "run_id": null,
+            "message_id": "bd1a70ba-13a3-4f9a-a263-a5b28b984910",
+            "status": "completed",
+            "outcome": "answer",
+            "terminal": true,
+            "publication": "committed",
+            "continuation": "none",
+            "cancellation": "unavailable",
+            "error_code": null,
+            "automatic_retry": false
+          },
+          "responding_agent": null,
+          "agent_citations": [],
+          "context_usage": {
+            "bytes": 0,
+            "items": [],
+            "surface": "chat",
+            "version": "scoped-context:v1",
+            "recall_method": "not_needed"
+          },
+          "collaboration": []
+        }
+      ],
+      "terminal_errors": [],
+      "run_statuses": [],
+      "team_task_statuses": {},
+      "team_tasks": [],
+      "task_attempts": []
+    }
+  ],
+  "calls": [
+    {
+      "number": 185,
+      "pair": "PV30-04:rag",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 2558,
+      "requested_output_tokens": 4096,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "240778059569797d35ab28a6f885356f8a8123c642125bba72678a32d80dda11",
+      "started_at_utc": "2026-12-01T06:04:13.905397+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 2166,
+      "output_tokens": 500,
+      "usage_source": "provider",
+      "wall_ms": 5722
+    },
+    {
+      "number": 186,
+      "pair": "PV30-04:rag",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 4247,
+      "requested_output_tokens": 3200,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "38b9e649f02206da697fcf432454658d43d1e39467d5b56041cf8ee38efbfbf7",
+      "started_at_utc": "2026-12-01T06:04:23.014593+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 3909,
+      "output_tokens": 1545,
+      "usage_source": "provider",
+      "wall_ms": 11282
+    },
+    {
+      "number": 187,
+      "pair": "PV30-04:rag",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 4309,
+      "requested_output_tokens": 3200,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "53e9a7927e7aed72d2393b758d4f98125fc9e2217bf035e0daa0edf2c9d18482",
+      "started_at_utc": "2026-12-01T06:04:37.069229+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 3984,
+      "output_tokens": 1576,
+      "usage_source": "provider",
+      "wall_ms": 8454
+    },
+    {
+      "number": 188,
+      "pair": "PV30-04:team",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 4591,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "6fff46a6902b2286e76f294d5383c471cc16dfc5400b8f26a66fdf0f8f48d678",
+      "started_at_utc": "2026-12-01T06:04:57.853100+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 4237,
+      "output_tokens": 53,
+      "usage_source": "provider",
+      "wall_ms": 3994
+    },
+    {
+      "number": 189,
+      "pair": "PV30-04:team",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 5562,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "09b96eb57bad2fca4c6e621c2f542231c58de484628a49b4ba256c700bf151cb",
+      "started_at_utc": "2026-12-01T06:05:09.433009+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user",
+          "model",
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 5134,
+      "output_tokens": 213,
+      "usage_source": "provider",
+      "wall_ms": 8295
+    },
+    {
+      "number": 190,
+      "pair": "PV30-04:team",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 3375,
+      "requested_output_tokens": 3200,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "19f8ba1a41acc1fbeb1d5e1cd5862a0edda88f5c0feb360dab900e2ae485bb53",
+      "started_at_utc": "2026-12-01T06:05:18.960398+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 3193,
+      "output_tokens": 541,
+      "usage_source": "provider",
+      "wall_ms": 4949
+    },
+    {
+      "number": 191,
+      "pair": "PV30-04:agent",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 2696,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "e7c2e7341df3f03f214bebdc73bb004085c69d584d07936364d85e371716eb0d",
+      "started_at_utc": "2026-12-01T06:05:29.988608+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 2476,
+      "output_tokens": 50,
+      "usage_source": "provider",
+      "wall_ms": 8625
+    },
+    {
+      "number": 192,
+      "pair": "PV30-04:agent",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 3663,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "d8573ff7b69582d23c208c81e24cb60f70cff0c9847039ebbdb284aa41b19e20",
+      "started_at_utc": "2026-12-01T06:05:42.115632+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user",
+          "model",
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 3370,
+      "output_tokens": 222,
+      "usage_source": "provider",
+      "wall_ms": 3640
+    },
+    {
+      "number": 193,
+      "pair": "PV30-04:agent",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 3305,
+      "requested_output_tokens": 3200,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "cc5a369980f0b07150b2f528020a02ad84e5d0922ea64531b59f124a8390cc56",
+      "started_at_utc": "2026-12-01T06:05:46.850785+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 3124,
+      "output_tokens": 514,
+      "usage_source": "provider",
+      "wall_ms": 5220
+    },
+    {
+      "number": 194,
+      "pair": "PV30-03:team",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 4583,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "a32cdb9533ccc4067c7ff28bfd145c5cbbd22c3a453876dbfd6abd5377158bc6",
+      "started_at_utc": "2026-12-01T06:05:57.166501+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 4233,
+      "output_tokens": 50,
+      "usage_source": "provider",
+      "wall_ms": 7234
+    },
+    {
+      "number": 195,
+      "pair": "PV30-03:team",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 5767,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "3585539b48b19d37ca09172ebb8b0256e5694b8f3ac7139f0ac37d342b3e1ddb",
+      "started_at_utc": "2026-12-01T06:06:07.188007+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user",
+          "model",
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 5223,
+      "output_tokens": 331,
+      "usage_source": "provider",
+      "wall_ms": 5285
+    },
+    {
+      "number": 196,
+      "pair": "PV30-03:team",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 4218,
+      "requested_output_tokens": 3200,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "e9b0b7a086a74ec068e4b290ffa79845be741604d8b770c88f0b72e6ad69844f",
+      "started_at_utc": "2026-12-01T06:06:15.755343+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 4017,
+      "output_tokens": 878,
+      "usage_source": "provider",
+      "wall_ms": 8175
+    },
+    {
+      "number": 197,
+      "pair": "PV30-03:agent",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 2692,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "87315d5533724da020a9d7edcdad556250e67d871b1de0d75da048c4e0843305",
+      "started_at_utc": "2026-12-01T06:06:28.583286+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 2472,
+      "output_tokens": 47,
+      "usage_source": "provider",
+      "wall_ms": 2423
+    },
+    {
+      "number": 198,
+      "pair": "PV30-03:agent",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 3865,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "ea5e3817ac2900c89031ae79ce504cd3953a034d8c1874349550e5184abf770c",
+      "started_at_utc": "2026-12-01T06:06:34.369843+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user",
+          "model",
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 3471,
+      "output_tokens": 480,
+      "usage_source": "provider",
+      "wall_ms": 5857
+    },
+    {
+      "number": 199,
+      "pair": "PV30-03:agent",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 4852,
+      "requested_output_tokens": 3200,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "de625f67ceeaa3871fc5a235550bded83cf2634e301b2b6c63615277c4756e1b",
+      "started_at_utc": "2026-12-01T06:06:42.521413+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 4582,
+      "output_tokens": 1232,
+      "usage_source": "provider",
+      "wall_ms": 8827
+    },
+    {
+      "number": 200,
+      "pair": "PV30-03:rag",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 2528,
+      "requested_output_tokens": 4096,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "ff7ff865f7d661e46cf3f3b4fa2341b5ae0aed38eba2135a982511a5ca585789",
+      "started_at_utc": "2026-12-01T06:07:06.011710+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 2113,
+      "output_tokens": 1161,
+      "usage_source": "provider",
+      "wall_ms": 11139
+    },
+    {
+      "number": 201,
+      "pair": "PV30-03:rag",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 5513,
+      "requested_output_tokens": 3200,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "0c6276d179fac8ef980956a6702bf3abe2820b4c4bf7940a8474637664574a91",
+      "started_at_utc": "2026-12-01T06:07:19.585324+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 4800,
+      "output_tokens": 2975,
+      "usage_source": "provider",
+      "wall_ms": 16365
+    },
+    {
+      "number": 202,
+      "pair": "PV30-03:rag",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 939,
+      "requested_output_tokens": 700,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "b9e554ca5bac768fdf55ca28aa15cfb9942701b3048f8caa17f91fb92297afa2",
+      "started_at_utc": "2026-12-01T06:07:37.171499+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 785,
+      "output_tokens": 416,
+      "usage_source": "provider",
+      "wall_ms": 6322
+    },
+    {
+      "number": 203,
+      "pair": "PV30-03:rag",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 1470,
+      "requested_output_tokens": 150,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "68b5c5dbc292313164220fce9d360de9bb0a497a27d9238ebc9b88f4f76fd9ea",
+      "started_at_utc": "2026-12-01T06:07:45.756422+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 1089,
+      "output_tokens": 56,
+      "usage_source": "provider",
+      "wall_ms": 2195
+    }
+  ],
+  "action_parse_failures": [],
+  "caught_exceptions": [],
+  "routing_errors": [],
+  "phases": {
+    "preflight_pilot": {
+      "status": "completed",
+      "wall_seconds": 301.354
+    }
+  },
+  "circuit_open": null,
+  "ablation_receipts": [],
+  "blocked_ablation_messages": []
+}

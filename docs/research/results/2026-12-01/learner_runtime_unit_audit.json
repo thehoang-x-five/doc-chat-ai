@@ -1,0 +1,929 @@
+{
+  "ast_provenance": {
+    "expressions": {
+      "canonical_confidence": {
+        "expression": "round(min(1.0, mastery.attempts_count / 5.0), 4)",
+        "file": "server/app/services/study/study_practice_service.py",
+        "line": 212
+      },
+      "initial_confidence": {
+        "expression": "0.2",
+        "file": "server/app/services/study/study_practice_service.py",
+        "line": 192
+      },
+      "initial_mastery": {
+        "expression": "bounded_score",
+        "file": "server/app/services/study/study_practice_service.py",
+        "line": 191
+      },
+      "observation_weight": {
+        "expression": "1.0",
+        "file": "server/app/services/study/study_practice_service.py",
+        "line": 172
+      },
+      "running_mean": {
+        "expression": "round((mastery.mastery * previous_attempts + bounded_score) / (previous_attempts + 1), 4)",
+        "file": "server/app/services/study/study_practice_service.py",
+        "line": 205
+      }
+    },
+    "helper": {
+      "end_line": 90,
+      "file": "server/app/services/learner/profile_service.py",
+      "start_line": 87
+    }
+  },
+  "canonical_rounding_simulation": {
+    "different_prefixes": 874,
+    "example": {
+      "canonical_formula_simulation": 0.7243,
+      "history_count": 27,
+      "prediction_line": 8424,
+      "saved_helper_prediction": 0.7241
+    },
+    "full_runtime_test": false,
+    "maximum_absolute_difference": 0.000200000000000089,
+    "prefixes_checked": 16857,
+    "test_kind": "AST running-mean expression plus helper; one synthetic observation per saved response"
+  },
+  "checks": [
+    {
+      "actual_sha256": "00893b89987a93033b8af87ed8166f9c5166133f6b85e65349d3db2c82d590b2",
+      "expected_bytes": 4594,
+      "expected_sha256": "00893b89987a93033b8af87ed8166f9c5166133f6b85e65349d3db2c82d590b2",
+      "name": "manifest:learner_summary.json",
+      "passed": true
+    },
+    {
+      "actual_sha256": "38c0e1ddac38770c884244ec31fa8968a0f9aa3af3e57a01f036a6d1bc4693a0",
+      "expected_bytes": 17247,
+      "expected_sha256": "38c0e1ddac38770c884244ec31fa8968a0f9aa3af3e57a01f036a6d1bc4693a0",
+      "name": "manifest:learner_protocol_before_inference.json",
+      "passed": true
+    },
+    {
+      "actual_sha256": "b7f5df31b8caf8e6374dab0f87298ad709db788eab6cb3865e73ac392e765430",
+      "expected_bytes": 7568837,
+      "expected_sha256": "b7f5df31b8caf8e6374dab0f87298ad709db788eab6cb3865e73ac392e765430",
+      "name": "manifest:learner_predictions.jsonl",
+      "passed": true
+    },
+    {
+      "actual_sha256": "6669bc716aa2872735084ba94c041500aca18bdd1a8180f2213ca21d26b45b61",
+      "expected_bytes": 1062,
+      "expected_sha256": "6669bc716aa2872735084ba94c041500aca18bdd1a8180f2213ca21d26b45b61",
+      "name": "manifest:learner_trained_parameters.json",
+      "passed": true
+    },
+    {
+      "actual_sha256": "413a4042d795a16f4d9d76f98401146bf604b340f126d9b3dfb43aa557f59e72",
+      "expected_bytes": 1397,
+      "expected_sha256": "413a4042d795a16f4d9d76f98401146bf604b340f126d9b3dfb43aa557f59e72",
+      "name": "manifest:learner_cluster_bootstrap.json",
+      "passed": true
+    },
+    {
+      "actual_sha256": "517e2728490502cf526bc86a74317a35525c24a034e4a7159648a4f66195997c",
+      "expected_bytes": 36169,
+      "expected_sha256": "517e2728490502cf526bc86a74317a35525c24a034e4a7159648a4f66195997c",
+      "name": "manifest:learner_scenario_specification.json",
+      "passed": true
+    },
+    {
+      "actual_sha256": "4b43aa146969d9e798bc6c2889c3853bb59c62517eb8e352ac422492332b1856",
+      "expected_bytes": 45514,
+      "expected_sha256": "4b43aa146969d9e798bc6c2889c3853bb59c62517eb8e352ac422492332b1856",
+      "name": "manifest:learner_decision_predictions.jsonl",
+      "passed": true
+    },
+    {
+      "name": "profile_matches_saved_sakt_source_hash",
+      "passed": true
+    },
+    {
+      "name": "observation_weight_is_one",
+      "passed": true
+    },
+    {
+      "name": "counts_match_summary",
+      "passed": true
+    },
+    {
+      "name": "protocol_counts_match",
+      "passed": true
+    },
+    {
+      "name": "student_splits_disjoint",
+      "passed": true
+    },
+    {
+      "matching_rows": 16857,
+      "name": "hashed_protocol_split_assignments",
+      "passed": true
+    },
+    {
+      "name": "student_hashes_collision_free",
+      "passed": true
+    },
+    {
+      "name": "train_only_global_prior",
+      "passed": true,
+      "reconstructed": 0.6299126637554585,
+      "saved": 0.6299126637554585
+    },
+    {
+      "maximum_absolute_difference": 0.0,
+      "name": "train_only_skill_priors",
+      "passed": true,
+      "skills": 12
+    },
+    {
+      "beta_maximum_absolute_difference": 0.0,
+      "errors": {
+        "beta_prefix": 0,
+        "binary_label": 0,
+        "duplicate_identity": 0,
+        "empirical_prefix": 0,
+        "feature_prefix": 0,
+        "history_count": 0,
+        "invalid_predictions": 0,
+        "last_response_or_prior": 0,
+        "receipt_row_order": 0
+      },
+      "name": "causal_receipt_prefix_reconstruction",
+      "passed": true,
+      "rows_checked": 16857
+    },
+    {
+      "maximum_absolute_difference": 2.220446049250313e-16,
+      "name": "stored_logistic_parameters_reconstruct_predictions",
+      "passed": true,
+      "refit_performed": false,
+      "rows_checked": 16857
+    },
+    {
+      "maximum_absolute_difference": 1.1102230246251565e-16,
+      "name": "metrics:dev:global_prior",
+      "passed": true
+    },
+    {
+      "maximum_absolute_difference": 1.1102230246251565e-16,
+      "name": "metrics:dev:skill_prior",
+      "passed": true
+    },
+    {
+      "maximum_absolute_difference": 5.551115123125783e-17,
+      "name": "metrics:dev:last_response",
+      "passed": true
+    },
+    {
+      "maximum_absolute_difference": 2.220446049250313e-16,
+      "name": "metrics:dev:product_empirical",
+      "passed": true
+    },
+    {
+      "maximum_absolute_difference": 1.1102230246251565e-16,
+      "name": "metrics:dev:beta_smoothed",
+      "passed": true
+    },
+    {
+      "maximum_absolute_difference": 1.1102230246251565e-16,
+      "name": "metrics:dev:logistic_history",
+      "passed": true
+    },
+    {
+      "maximum_absolute_difference": 2.7755575615628914e-17,
+      "name": "metrics:test:global_prior",
+      "passed": true
+    },
+    {
+      "maximum_absolute_difference": 1.1102230246251565e-16,
+      "name": "metrics:test:skill_prior",
+      "passed": true
+    },
+    {
+      "maximum_absolute_difference": 1.1102230246251565e-16,
+      "name": "metrics:test:last_response",
+      "passed": true
+    },
+    {
+      "maximum_absolute_difference": 0,
+      "name": "metrics:test:product_empirical",
+      "passed": true
+    },
+    {
+      "maximum_absolute_difference": 1.1102230246251565e-16,
+      "name": "metrics:test:beta_smoothed",
+      "passed": true
+    },
+    {
+      "maximum_absolute_difference": 1.1102230246251565e-16,
+      "name": "metrics:test:logistic_history",
+      "passed": true
+    },
+    {
+      "computed": 0.011403277678638402,
+      "learners": 118,
+      "name": "equal_learner_brier_delta:skill_prior",
+      "passed": true,
+      "saved": 0.011403277678638402
+    },
+    {
+      "computed": 0.019341272727493964,
+      "learners": 118,
+      "name": "equal_learner_brier_delta:logistic_history",
+      "passed": true,
+      "saved": 0.019341272727493964
+    },
+    {
+      "computed": -0.04548845723484562,
+      "learners": 118,
+      "name": "equal_learner_brier_delta:product_empirical",
+      "passed": true,
+      "saved": -0.04548845723484562
+    },
+    {
+      "name": "quiz_unit_oracle:single_8_of_10",
+      "passed": true
+    },
+    {
+      "name": "quiz_unit_oracle:one_of_one_then_zero_of_nine",
+      "passed": true
+    },
+    {
+      "name": "confidence_oracle:0",
+      "passed": true
+    },
+    {
+      "name": "confidence_oracle:1",
+      "passed": true
+    },
+    {
+      "name": "confidence_oracle:2",
+      "passed": true
+    },
+    {
+      "name": "confidence_oracle:5",
+      "passed": true
+    },
+    {
+      "name": "saved_scenario_counts:weakest_only",
+      "passed": true
+    },
+    {
+      "name": "saved_scenario_counts:due_first",
+      "passed": true
+    },
+    {
+      "name": "saved_scenario_counts:product_agent",
+      "passed": true
+    },
+    {
+      "changed_files": [],
+      "name": "input_files_unchanged_during_run",
+      "passed": true
+    }
+  ],
+  "confidence_semantics": {
+    "canonical": "min(1, observation_count / 5)",
+    "evidence": [
+      "server/app/services/study/study_practice_service.py:212",
+      "server/app/services/learner/profile_service.py:288",
+      "server/app/services/learner/profile_service.py:299",
+      "server/app/services/learner/decision_engine.py:73",
+      "server/app/services/learner/decision_engine.py:147"
+    ],
+    "fallback": "min(1, total_signal_weight / 5)",
+    "meaning": "Coverage heuristic, not calibrated probability or Beta credible level",
+    "profile": "Unweighted mean of concept confidence",
+    "reliability_gate": "At least 2 observations, concept and overall confidence >= 0.4, and source IDs"
+  },
+  "counts": {
+    "dataset_rows": 16857,
+    "protocol_student_counts": {
+      "dev": 117,
+      "test": 118,
+      "train": 352
+    },
+    "row_counts": {
+      "dev": 3449,
+      "test": 3334,
+      "train": 10074
+    },
+    "skills": 12,
+    "student_counts": {
+      "dev": 117,
+      "test": 118,
+      "train": 352
+    },
+    "students": 587
+  },
+  "development_exposure": "Initial replay outputs were inspected before adopting Beta smoothing. This follow-up is a reproducibility/implementation check, not a newly unseen test. No test-selected hyperparameter fit.",
+  "equal_learner_brier_delta_means": [
+    {
+      "baseline": "skill_prior",
+      "ci95_recomputed": false,
+      "computed_mean": 0.011403277678638402,
+      "saved_mean": 0.011403277678638402
+    },
+    {
+      "baseline": "logistic_history",
+      "ci95_recomputed": false,
+      "computed_mean": 0.019341272727493964,
+      "saved_mean": 0.019341272727493964
+    },
+    {
+      "baseline": "product_empirical",
+      "ci95_recomputed": false,
+      "computed_mean": -0.04548845723484562,
+      "saved_mean": -0.04548845723484562
+    }
+  ],
+  "execution": {
+    "application_imported": false,
+    "archived_runner_executed": false,
+    "bootstrap_intervals_recomputed": false,
+    "bytecode_disabled": true,
+    "files_written_by_script": 0,
+    "full_runtime_tests_run": false,
+    "guard": "Python audit hook rejects writable opens, filesystem mutations, sockets, subprocesses and non-stdlib imports",
+    "isolated_mode": true,
+    "provider_calls": 0,
+    "provider_initialized": false,
+    "python": "3.13.2 (tags/v3.13.2:4f8bb39, Feb  4 2025, 15:23:48) [MSC v.1942 64 bit (AMD64)]",
+    "raw_csv_checked": false,
+    "real_db_access": false,
+    "stdlib_only": true
+  },
+  "input_file_count": 17,
+  "input_files": {
+    "AGENTS.md": {
+      "bytes": 15369,
+      "lines": 321,
+      "sha256": "478048ccb718cbba167ea13e126d81ef0a66e1618c52bdb82e7b1ada9cb9bc54"
+    },
+    "docs/research/results/2026-11-27/learner_cluster_bootstrap.json": {
+      "bytes": 1397,
+      "lines": 47,
+      "sha256": "413a4042d795a16f4d9d76f98401146bf604b340f126d9b3dfb43aa557f59e72"
+    },
+    "docs/research/results/2026-11-27/learner_decision_predictions.jsonl": {
+      "bytes": 45514,
+      "lines": 96,
+      "sha256": "4b43aa146969d9e798bc6c2889c3853bb59c62517eb8e352ac422492332b1856"
+    },
+    "docs/research/results/2026-11-27/learner_predictions.jsonl": {
+      "bytes": 7568837,
+      "lines": 16857,
+      "sha256": "b7f5df31b8caf8e6374dab0f87298ad709db788eab6cb3865e73ac392e765430"
+    },
+    "docs/research/results/2026-11-27/learner_protocol_before_inference.json": {
+      "bytes": 17247,
+      "lines": 622,
+      "sha256": "38c0e1ddac38770c884244ec31fa8968a0f9aa3af3e57a01f036a6d1bc4693a0"
+    },
+    "docs/research/results/2026-11-27/learner_scenario_specification.json": {
+      "bytes": 36169,
+      "lines": 1302,
+      "sha256": "517e2728490502cf526bc86a74317a35525c24a034e4a7159648a4f66195997c"
+    },
+    "docs/research/results/2026-11-27/learner_summary.json": {
+      "bytes": 4594,
+      "lines": 157,
+      "sha256": "00893b89987a93033b8af87ed8166f9c5166133f6b85e65349d3db2c82d590b2"
+    },
+    "docs/research/results/2026-11-27/learner_trained_parameters.json": {
+      "bytes": 1062,
+      "lines": 34,
+      "sha256": "6669bc716aa2872735084ba94c041500aca18bdd1a8180f2213ca21d26b45b61"
+    },
+    "docs/research/results/2026-11-27/manifest.json": {
+      "bytes": 29848,
+      "lines": 808,
+      "sha256": "b2683d53cd8ed2dec13a7c6a93cab1608762cb0b070b61c93d79e9b654ec266c"
+    },
+    "docs/research/results/2026-11-27/sakt_final_protocol_before_inference.json": {
+      "bytes": 23797,
+      "lines": 735,
+      "sha256": "db9ff790f004499ee38b8fe5cffd38aa95ef81c0adcf57ddc14e07998290d25a"
+    },
+    "server/app/api/v1/study.py": {
+      "bytes": 64330,
+      "lines": 1517,
+      "sha256": "6baebbab09fa70ee832dfb97b0a4c9e9793ba8f477854ec1c84a172e9808ca76"
+    },
+    "server/app/schemas/study.py": {
+      "bytes": 9727,
+      "lines": 306,
+      "sha256": "1a1d74af4609188345caa7d57cfd2f0cd3b799dca12a784ccf5a53ced851bfab"
+    },
+    "server/app/services/agentic/contracts.py": {
+      "bytes": 18235,
+      "lines": 484,
+      "sha256": "82224bb07c2b92ec5411dfbebb97c51a83cb7890a20eaeb7696bb853be671ccc"
+    },
+    "server/app/services/learner/decision_engine.py": {
+      "bytes": 13668,
+      "lines": 319,
+      "sha256": "9db985e51a4f0e6a3c5880b00a02dbd378936046e114d99f6e56c97b7f6ce2dc"
+    },
+    "server/app/services/learner/journey_service.py": {
+      "bytes": 12951,
+      "lines": 220,
+      "sha256": "dfeb08b1ec39fda065117fa7371d5ab3238762d7ad46475d22d6e27baffe0504"
+    },
+    "server/app/services/learner/profile_service.py": {
+      "bytes": 14429,
+      "lines": 324,
+      "sha256": "d9023f82dab48ad2877fb257bbc6dc9952c85841e3748c3876fe9d20159af99b"
+    },
+    "server/app/services/study/study_practice_service.py": {
+      "bytes": 117253,
+      "lines": 2209,
+      "sha256": "b590530f82c72a9a25b7dd8bc9807b229e847ab43671022a6312216aa6ac3f52"
+    }
+  },
+  "leakage_constraints": [
+    {
+      "constraint": "Reconstruct historical snapshots from strictly prior events; current load() has no as_of cutoff.",
+      "evidence": [
+        "server/app/services/learner/profile_service.py:92",
+        "server/app/services/learner/profile_service.py:107"
+      ]
+    },
+    {
+      "constraint": "For a quiz-level target, exclude every answer in the target quiz, not just the current response."
+    },
+    {
+      "constraint": "Keep learners disjoint; train-only priors/parameters; no test-driven tuning or new-holdout claim.",
+      "evidence": [
+        "docs/research/results/2026-11-27/learner_protocol_before_inference.json:610"
+      ]
+    },
+    {
+      "constraint": "Server grading is not independent assessment: preserve assistance/key-exposure/repeat/provenance distinctions.",
+      "evidence": [
+        "server/app/api/v1/study.py:149",
+        "server/app/schemas/study.py:15",
+        "server/app/services/study/study_practice_service.py:624",
+        "server/app/services/study/study_practice_service.py:680"
+      ]
+    },
+    {
+      "constraint": "Do not treat legacy client summaries or flashcard self-reports as independent correctness labels.",
+      "evidence": [
+        "server/app/services/learner/profile_service.py:190",
+        "server/app/services/study/study_practice_service.py:744"
+      ]
+    }
+  ],
+  "metric_policy": {
+    "agreement_tolerance": 1e-12,
+    "classification_threshold": 0.5,
+    "probability_clip": [
+      1e-06,
+      0.999999
+    ],
+    "source": "docs/research/results/2026-11-27/sakt_final_protocol_before_inference.json:675"
+  },
+  "metrics": {
+    "dev": {
+      "beta_smoothed": {
+        "absolute_differences": {
+          "accuracy": 0.0,
+          "auc": 1.1102230246251565e-16,
+          "brier": 2.7755575615628914e-17,
+          "count": 0,
+          "log_loss": 0.0
+        },
+        "computed": {
+          "accuracy": 0.6219193969266454,
+          "auc": 0.6413554786669199,
+          "brier": 0.2320816244766599,
+          "count": 3449,
+          "log_loss": 0.6540107834467517
+        },
+        "saved": {
+          "accuracy": 0.6219193969266454,
+          "auc": 0.6413554786669198,
+          "brier": 0.23208162447665992,
+          "count": 3449,
+          "log_loss": 0.6540107834467517
+        }
+      },
+      "global_prior": {
+        "absolute_differences": {
+          "accuracy": 0.0,
+          "auc": 0.0,
+          "brier": 2.7755575615628914e-17,
+          "count": 0,
+          "log_loss": 1.1102230246251565e-16
+        },
+        "computed": {
+          "accuracy": 0.6045230501594665,
+          "auc": 0.5,
+          "brier": 0.23971956446391543,
+          "count": 3449,
+          "log_loss": 0.6725054130544371
+        },
+        "saved": {
+          "accuracy": 0.6045230501594665,
+          "auc": 0.5,
+          "brier": 0.2397195644639154,
+          "count": 3449,
+          "log_loss": 0.6725054130544372
+        }
+      },
+      "last_response": {
+        "absolute_differences": {
+          "accuracy": 0.0,
+          "auc": 0.0,
+          "brier": 5.551115123125783e-17,
+          "count": 0,
+          "log_loss": 0.0
+        },
+        "computed": {
+          "accuracy": 0.616120614670919,
+          "auc": 0.6062107498751732,
+          "brier": 0.3565737093919677,
+          "count": 3449,
+          "log_loss": 4.463929877269317
+        },
+        "saved": {
+          "accuracy": 0.616120614670919,
+          "auc": 0.6062107498751732,
+          "brier": 0.35657370939196764,
+          "count": 3449,
+          "log_loss": 4.463929877269317
+        }
+      },
+      "logistic_history": {
+        "absolute_differences": {
+          "accuracy": 0.0,
+          "auc": 0.0,
+          "brier": 0.0,
+          "count": 0,
+          "log_loss": 1.1102230246251565e-16
+        },
+        "computed": {
+          "accuracy": 0.6520730646564221,
+          "auc": 0.6852089003284176,
+          "brier": 0.2158729021459838,
+          "count": 3449,
+          "log_loss": 0.618846908522286
+        },
+        "saved": {
+          "accuracy": 0.6520730646564221,
+          "auc": 0.6852089003284176,
+          "brier": 0.2158729021459838,
+          "count": 3449,
+          "log_loss": 0.6188469085222859
+        }
+      },
+      "product_empirical": {
+        "absolute_differences": {
+          "accuracy": 0.0,
+          "auc": 1.1102230246251565e-16,
+          "brier": 0.0,
+          "count": 0,
+          "log_loss": 2.220446049250313e-16
+        },
+        "computed": {
+          "accuracy": 0.6219193969266454,
+          "auc": 0.6232483807675268,
+          "brier": 0.2743668746233902,
+          "count": 3449,
+          "log_loss": 1.9647271320233137
+        },
+        "saved": {
+          "accuracy": 0.6219193969266454,
+          "auc": 0.6232483807675266,
+          "brier": 0.2743668746233902,
+          "count": 3449,
+          "log_loss": 1.9647271320233135
+        }
+      },
+      "skill_prior": {
+        "absolute_differences": {
+          "accuracy": 0.0,
+          "auc": 1.1102230246251565e-16,
+          "brier": 5.551115123125783e-17,
+          "count": 0,
+          "log_loss": 0.0
+        },
+        "computed": {
+          "accuracy": 0.6326471440997391,
+          "auc": 0.6327501635055592,
+          "brier": 0.2249522024797082,
+          "count": 3449,
+          "log_loss": 0.6405033479384571
+        },
+        "saved": {
+          "accuracy": 0.6326471440997391,
+          "auc": 0.6327501635055591,
+          "brier": 0.22495220247970815,
+          "count": 3449,
+          "log_loss": 0.6405033479384571
+        }
+      }
+    },
+    "test": {
+      "beta_smoothed": {
+        "absolute_differences": {
+          "accuracy": 0.0,
+          "auc": 0.0,
+          "brier": 2.7755575615628914e-17,
+          "count": 0,
+          "log_loss": 1.1102230246251565e-16
+        },
+        "computed": {
+          "accuracy": 0.6487702459508098,
+          "auc": 0.6616160554481135,
+          "brier": 0.22762053565986803,
+          "count": 3334,
+          "log_loss": 0.6460944228022595
+        },
+        "saved": {
+          "accuracy": 0.6487702459508098,
+          "auc": 0.6616160554481135,
+          "brier": 0.22762053565986806,
+          "count": 3334,
+          "log_loss": 0.6460944228022596
+        }
+      },
+      "global_prior": {
+        "absolute_differences": {
+          "accuracy": 0.0,
+          "auc": 0.0,
+          "brier": 2.7755575615628914e-17,
+          "count": 0,
+          "log_loss": 0.0
+        },
+        "computed": {
+          "accuracy": 0.6016796640671865,
+          "auc": 0.5,
+          "brier": 0.24045834818658204,
+          "count": 3334,
+          "log_loss": 0.6740176456529888
+        },
+        "saved": {
+          "accuracy": 0.6016796640671865,
+          "auc": 0.5,
+          "brier": 0.24045834818658207,
+          "count": 3334,
+          "log_loss": 0.6740176456529888
+        }
+      },
+      "last_response": {
+        "absolute_differences": {
+          "accuracy": 0.0,
+          "auc": 1.1102230246251565e-16,
+          "brier": 5.551115123125783e-17,
+          "count": 0,
+          "log_loss": 0.0
+        },
+        "computed": {
+          "accuracy": 0.6310737852429514,
+          "auc": 0.6229340968059677,
+          "brier": 0.3409086232817084,
+          "count": 3334,
+          "log_loss": 4.225925725835414
+        },
+        "saved": {
+          "accuracy": 0.6310737852429514,
+          "auc": 0.6229340968059676,
+          "brier": 0.34090862328170846,
+          "count": 3334,
+          "log_loss": 4.225925725835414
+        }
+      },
+      "logistic_history": {
+        "absolute_differences": {
+          "accuracy": 0.0,
+          "auc": 1.1102230246251565e-16,
+          "brier": 0.0,
+          "count": 0,
+          "log_loss": 0.0
+        },
+        "computed": {
+          "accuracy": 0.6619676064787042,
+          "auc": 0.7084005888959627,
+          "brier": 0.21034814118997372,
+          "count": 3334,
+          "log_loss": 0.6077319113498482
+        },
+        "saved": {
+          "accuracy": 0.6619676064787042,
+          "auc": 0.7084005888959628,
+          "brier": 0.21034814118997372,
+          "count": 3334,
+          "log_loss": 0.6077319113498482
+        }
+      },
+      "product_empirical": {
+        "absolute_differences": {
+          "accuracy": 0.0,
+          "auc": 0.0,
+          "brier": 0.0,
+          "count": 0,
+          "log_loss": 0.0
+        },
+        "computed": {
+          "accuracy": 0.6487702459508098,
+          "auc": 0.6442598034210621,
+          "brier": 0.2676448859890589,
+          "count": 3334,
+          "log_loss": 1.964785147911583
+        },
+        "saved": {
+          "accuracy": 0.6487702459508098,
+          "auc": 0.6442598034210621,
+          "brier": 0.2676448859890589,
+          "count": 3334,
+          "log_loss": 1.964785147911583
+        }
+      },
+      "skill_prior": {
+        "absolute_differences": {
+          "accuracy": 0.0,
+          "auc": 1.1102230246251565e-16,
+          "brier": 2.7755575615628914e-17,
+          "count": 0,
+          "log_loss": 1.1102230246251565e-16
+        },
+        "computed": {
+          "accuracy": 0.641871625674865,
+          "auc": 0.6558836292327835,
+          "brier": 0.22078503042038822,
+          "count": 3334,
+          "log_loss": 0.6321651098941498
+        },
+        "saved": {
+          "accuracy": 0.641871625674865,
+          "auc": 0.6558836292327836,
+          "brier": 0.2207850304203882,
+          "count": 3334,
+          "log_loss": 0.6321651098941499
+        }
+      }
+    }
+  },
+  "observation_unit_mismatch": {
+    "consequence": "Helper metric agreement does not validate runtime quiz-level calibration, latent mastery, or recommendation utility.",
+    "evidence": [
+      "server/app/services/study/study_practice_service.py:172",
+      "server/app/services/study/study_practice_service.py:680",
+      "server/app/services/learner/profile_service.py:87",
+      "server/app/services/learner/profile_service.py:297"
+    ],
+    "offline_formula": "(1 + prior correct responses) / (2 + prior responses)",
+    "offline_unit": "Binary Correct First Attempt response, grouped by student and skill",
+    "runtime_formula": "(1 + sum prior quiz fractions) / (2 + prior quiz attempts), subject to stored-mean rounding",
+    "runtime_unit": "One unit-weight quiz fraction, grouped by normalized quiz title; flashcard self-report is another signal",
+    "status": "CONFIRMED_NOT_RESOLVED"
+  },
+  "recorded_at_utc": "2026-11-30T23:37:23.713228+00:00",
+  "remaining_zero_provider_validation_plan": [
+    "Predeclare separate response-level and quiz-level estimands; do not silently change observation weights or production policy.",
+    "Use fake in-memory sessions to cover canonical-only, legacy-only, mixed and duplicate-source profile construction; no app startup or real DB.",
+    "Cover idempotency, assistance, server-key grading, malformed/future timestamps, 20-attempt cap, and evidence gates beyond 200 observations.",
+    "Test before-whole-quiz prefixes and suffix invariance; separately validate raw CSV identity/parser ordering when authorized data is available.",
+    "Replace inconsistent synthetic profile fixtures only in a new evaluation artifact, preserving frozen receipts; cover confidence 0/1/2/5 and global gates.",
+    "Predeclare rounding tolerance and matching-target metrics; report learner-cluster uncertainty, not learning-gain or calibrated-mastery claims."
+  ],
+  "runtime_formula_oracles": {
+    "confidence": [
+      {
+        "confidence": 0.0,
+        "count_and_confidence_gate_with_sources": false,
+        "expected": 0.0,
+        "note": "No concept exists at zero; 0.0 is empty profile confidence.",
+        "observations": 0
+      },
+      {
+        "confidence": 0.2,
+        "count_and_confidence_gate_with_sources": false,
+        "expected": 0.2,
+        "note": "Single-concept, unit-weight formula; sources assumed present, not independently validated.",
+        "observations": 1
+      },
+      {
+        "confidence": 0.4,
+        "count_and_confidence_gate_with_sources": true,
+        "expected": 0.4,
+        "note": "Single-concept, unit-weight formula; sources assumed present, not independently validated.",
+        "observations": 2
+      },
+      {
+        "confidence": 1.0,
+        "count_and_confidence_gate_with_sources": true,
+        "expected": 1.0,
+        "note": "Single-concept, unit-weight formula; sources assumed present, not independently validated.",
+        "observations": 5
+      }
+    ],
+    "quiz_units": [
+      {
+        "confidence": 0.2,
+        "name": "single_8_of_10",
+        "observation_units_disagree": true,
+        "per_response_beta": 0.75,
+        "quiz_observations": 1,
+        "quizzes": [
+          {
+            "score": 8,
+            "total": 10
+          }
+        ],
+        "response_observations": 10,
+        "runtime_formula_mastery": 0.6
+      },
+      {
+        "confidence": 0.4,
+        "name": "one_of_one_then_zero_of_nine",
+        "observation_units_disagree": true,
+        "per_response_beta": 0.1667,
+        "quiz_observations": 2,
+        "quizzes": [
+          {
+            "score": 1,
+            "total": 1
+          },
+          {
+            "score": 0,
+            "total": 9
+          }
+        ],
+        "response_observations": 10,
+        "runtime_formula_mastery": 0.5
+      }
+    ],
+    "test_kind": "Restricted AST arithmetic plus synthetic in-memory inputs; NOT full runtime"
+  },
+  "saved_scenario_metrics_reconstructed": {
+    "due_first": {
+      "action_compliance": 0.125,
+      "all_constraints_rate": 0.125,
+      "approval_compliance": 0.875,
+      "count": 32,
+      "error_count": 0,
+      "time_compliance": 0.875,
+      "topic_compliance": 0.75
+    },
+    "product_agent": {
+      "action_compliance": 1,
+      "all_constraints_rate": 1,
+      "approval_compliance": 1,
+      "count": 32,
+      "error_count": 0,
+      "time_compliance": 1,
+      "topic_compliance": 1
+    },
+    "weakest_only": {
+      "action_compliance": 0.125,
+      "all_constraints_rate": 0.125,
+      "approval_compliance": 0.875,
+      "count": 32,
+      "error_count": 0,
+      "time_compliance": 0.875,
+      "topic_compliance": 0.75
+    }
+  },
+  "schema": "thedocai-e4-offline-verification-v1",
+  "script": {
+    "bytes": 27775,
+    "lines": 462,
+    "path": "C:/Users/THINKPAD/Documents/GitHub/HealthCare/.product-eval-20261201/e4/verify_e4_offline.py",
+    "sha256": "16820058ed8712f04dbfe7f66734020dbf7b7fbcd9d9db1d54c3a477839dcbf6"
+  },
+  "synthetic_profile_confidence_mismatches": [
+    {
+      "case_id": "one_attempt-calculus",
+      "fixture_profile_confidence": 0.8,
+      "runtime_aggregation_formula": 0.2
+    },
+    {
+      "case_id": "one_attempt-algebra",
+      "fixture_profile_confidence": 0.8,
+      "runtime_aggregation_formula": 0.2
+    },
+    {
+      "case_id": "one_attempt-geometry",
+      "fixture_profile_confidence": 0.8,
+      "runtime_aggregation_formula": 0.2
+    },
+    {
+      "case_id": "one_attempt-probability",
+      "fixture_profile_confidence": 0.8,
+      "runtime_aggregation_formula": 0.2
+    }
+  ],
+  "target_root": "C:/Users/THINKPAD/Documents/GitHub/doc-chat-ai",
+  "verification": {
+    "failed": 0,
+    "passed": 43,
+    "scope": "Receipt reconstructions, restricted AST helper and formula oracles only; NOT full runtime parity",
+    "status": "PASS",
+    "total": 43
+  }
+}

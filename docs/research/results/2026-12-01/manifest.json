@@ -1,0 +1,58 @@
+{
+  "schema": "learner-product-loop-manifest:v1",
+  "client_date": "2026-12-01",
+  "summary": "learner_loop_summary.json",
+  "protocol": "learner_loop_protocol.json",
+  "workbook": {
+    "path": "docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
+    "sha256": "f36489da4acadbe17eb7d9c234dd98f9a04b8a4db3f38f4021de9355bfea2ae5"
+  },
+  "runner_archive": "learner-product-loop-20261201-v1",
+  "files": [
+    {
+      "name": "learner_loop_prompt_fix.json",
+      "bytes": 738,
+      "sha256": "3775112bb5bb38c8717ca0c92ae1de3db400806683a39b87cb3c4f6002304af2"
+    },
+    {
+      "name": "learner_loop_prompt_fix_v1.json",
+      "bytes": 452,
+      "sha256": "e9f991b4f77cd6e5e91d31152231a79e00de902f29c4752be734db3c24a92c1d"
+    },
+    {
+      "name": "learner_loop_prompt_fix_v2.json",
+      "bytes": 738,
+      "sha256": "7c4fed43dc4a3f91c2ccc1e4cd04d5cf418cf9d7c28da059d982025ce69de6f2"
+    },
+    {
+      "name": "learner_loop_protocol.json",
+      "bytes": 2742,
+      "sha256": "1df71181d98c64f1cc772b23b4949340098055d790c9b749200d6483ca5b49f5"
+    },
+    {
+      "name": "learner_loop_regressions.json",
+      "bytes": 484,
+      "sha256": "6671e107fd6370482d08b31217bf21af382aa921fcdd75d4a7caff31a3c5d35f"
+    },
+    {
+      "name": "learner_loop_results.json",
+      "bytes": 429531,
+      "sha256": "d89bca5627f873355e16befbaedd2f9553772dbbffabcda720f94a2f4ce9e5c4"
+    },
+    {
+      "name": "learner_loop_summary.json",
+      "bytes": 12283,
+      "sha256": "c7be584308e63b813a3640ec477514c045d23eaeba50b903c6646d6933b0b9c0"
+    },
+    {
+      "name": "workbook_update.json",
+      "bytes": 886,
+      "sha256": "78abffcb283c7ed0187aa45ae4cf0dd34b829854f23c986be1b0540e4fc1ebd1"
+    },
+    {
+      "name": "deployment_check.json",
+      "bytes": 1800,
+      "sha256": "e75297f22a38ca5f16679fd0afc0af8d1b96a2fecafd98284fdfbeeabc5303a0"
+    }
+  ]
+}

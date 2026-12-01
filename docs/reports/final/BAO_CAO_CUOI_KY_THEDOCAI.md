@@ -1,3 +1,13 @@
+# TÓM TẮT
+
+TheDocAI là hệ thống AI đa tác tử hỗ trợ phân tích học liệu đa phương thức và ra quyết định học tập cá nhân. Hệ thống kết hợp biểu diễn bằng chứng có nguồn, truy hồi, kiểm chứng nhận định và đề xuất hành động học tập trong phạm vi quyền và ngân sách xác định. Bốn bề mặt tương tác gồm Chat, Agent riêng, nhóm Agent và Trợ lý Sổ tay sử dụng chung các dịch vụ nền tảng nhưng giữ ranh giới lịch sử, bộ nhớ và dữ liệu cá nhân.
+
+Agent riêng lựa chọn hành động qua vòng lặp công cụ có giới hạn. Nhóm Agent gồm trưởng nhóm và các thành viên thực hiện độc lập, phối hợp bằng bảng nhiệm vụ, phụ thuộc và trao đổi công khai. Kết quả được lưu cùng nguồn và trạng thái trước khi công bố. Quyết định học tập sử dụng quan sát có xuất xứ, phân biệt hỗ trợ làm bài với đánh giá độc lập và yêu cầu sự đồng ý cho hành động có tác dụng phụ.
+
+Đánh giá sử dụng MultiModalQA, RAGTruth và Cognitive Tutor example cùng các tình huống quyết định và phối hợp tác tử. Trên 140 câu MultiModalQA, RAG đạt F1 vận hành 42,23%, so với 24,87% của trả lời không nguồn và 31,64% của biến thể có Critic. Phép kiểm bảo toàn ngữ cảnh riêng trên ba truy vấn giữ 15/15 chi tiết, so với 11/15 khi nén câu văn. Trên dữ liệu lịch sử người học, SAKT đối chứng đạt AUC 0,748469 và Beta của sản phẩm đạt 0,661616; policy đáp ứng ràng buộc ở 32/32 tình huống phát triển. Team có một tình huống ba task hoàn tất, trong khi đối sánh thăm dò cùng phiên bản còn bị ảnh hưởng bởi khả năng phục vụ model. Kết quả được phân tích theo nhiệm vụ và chi phí; chưa thiết lập ưu thế tổng thể của Team hoặc tác động nhân quả tới kết quả học tập.
+
+Từ khóa: đa tác tử; tự chủ có ràng buộc; học liệu đa phương thức; RAG; bằng chứng; kiểm chứng; quyết định học tập cá nhân; TheDocAI.
+
 # CHƯƠNG 1. TỔNG QUAN ĐỀ TÀI VÀ BÀI TOÁN NGHIÊN CỨU
 
 ## 1.1. Giới thiệu đề tài
@@ -6,7 +16,7 @@
 
 Một câu hỏi học tập phức tạp thường vượt quá khả năng của thao tác tìm đoạn văn gần nghĩa rồi đưa toàn bộ đoạn đó cho mô hình ngôn ngữ. Người học có thể yêu cầu đối chiếu bài giảng, đọc bảng tính, giải thích hình minh họa, phân biệt mâu thuẫn giữa nguồn và lập kế hoạch phù hợp với lịch sử làm bài. Mỗi yêu cầu đặt ra một loại điều kiện đúng khác nhau: dữ kiện phải có nguồn; hình phải được hiểu từ dữ liệu ảnh; bảng phải giữ cấu trúc; đề xuất cá nhân phải dựa trên quan sát của đúng người học. Một câu trả lời trôi chảy chưa đáp ứng đồng thời các điều kiện này.
 
-Báo cáo trình bày bài toán, cơ sở lý thuyết, phân tích yêu cầu, kiến trúc, hiện thực và đánh giá của TheDocAI đến ngày 26/11/2026. Trọng tâm là cơ chế phối hợp tác tử có kiểm soát, bằng chứng đa phương thức và quyết định học tập dựa trên quan sát cá nhân. Các kết quả thành phần và kiểm thử tích hợp được trình bày theo đúng phạm vi đo, không đồng nhất thiết kế kiến trúc với bằng chứng cải thiện chất lượng.
+Báo cáo trình bày bài toán, cơ sở lý thuyết, phân tích yêu cầu, kiến trúc, hiện thực và đánh giá hệ thống TheDocAI. Nội dung tập trung vào ba vấn đề: phối hợp tác tử có kiểm soát, phân tích bằng chứng đa phương thức và lựa chọn hành động học tập dựa trên quan sát cá nhân. Thực nghiệm đánh giá các thành phần trên dữ liệu chuẩn và khảo sát khả năng phối hợp của hệ thống qua các tình huống tích hợp.
 
 ## 1.2. Lý do chọn đề tài
 
@@ -20,13 +30,13 @@ Về cá nhân hóa, lịch sử hội thoại không tự trở thành bằng c
 
 ### 1.3.1. Mục tiêu tổng quát
 
-Xây dựng và đánh giá một kiến trúc Evidence–Critic Multi-Agent RAG có mức tự chủ được ràng buộc bởi bằng chứng, quyền truy cập và ngân sách thực thi; từ đó hỗ trợ phân tích học liệu đa phương thức và đề xuất bước học tiếp có thể giải thích, truy vết và phê duyệt.
+Xây dựng và đánh giá hệ thống AI đa tác tử tự chủ có ràng buộc để phân tích học liệu đa phương thức và hỗ trợ ra quyết định học tập cá nhân. Phương án gồm ba cơ chế liên kết: bảo toàn bằng chứng từ nguồn đến đầu ra; điều phối Agent độc lập và Team theo trạng thái nhiệm vụ trong ngân sách chung; lựa chọn hành động học từ quan sát có xuất xứ và điều kiện phê duyệt. Workflow Evidence–Critic là một nhánh xử lý hỏi đáp, không đại diện cho toàn bộ kiến trúc Team do người dùng cấu hình.
 
 ### 1.3.2. Mục tiêu cụ thể
 
 • Xây dựng biểu diễn bằng chứng thống nhất, giữ nguồn, phiên bản, modality và vị trí như trang, vùng ảnh, sheet/ô hoặc khoảng thời gian.
 
-• Tổ chức bốn vai trò: điều phối; thu thập bằng chứng đa phương thức; kiểm chứng; quyết định học tập có điều kiện.
+• Phân biệt workflow hỏi đáp nội bộ với Agent độc lập và Team do người dùng cấu hình; hiện thực vòng hành động, phân công nhiệm vụ, điều kiện chạy và tổng hợp kết quả trong ngân sách chung.
 
 • Bảo toàn đường Chat đơn giản và RAG một bước; chỉ khởi chạy quy trình đa tác tử khi yêu cầu cần nhiều bước hoặc trạng thái người học.
 
@@ -40,10 +50,10 @@ Bảng 1.1. Câu hỏi nghiên cứu và bằng chứng cần thu thập
 
 | Mã | Câu hỏi | Phép kiểm phù hợp |
 |---|---|---|
-| RQ1 | Bằng chứng ảnh/bảng native có cải thiện truy hồi so với chỉ văn bản không? | Recall@k, Hit@k và phân tích theo nhóm modality trên cùng candidate/corpus |
-| RQ2 | Critic và truy hồi bổ sung có giảm nhận định không được hỗ trợ mà không từ chối quá mức không? | Precision/Recall/F1 phát hiện lỗi, citation support, tỷ lệ từ chối đúng/sai và ablation |
-| RQ3 | Điều phối đa tác tử có hoàn thành yêu cầu nhiều bước tốt hơn Hybrid RAG trong ngân sách so sánh được không? | Task Completion, lỗi tool/plan, latency/token và đối sánh cùng đầu vào |
-| RQ4 | Trạng thái học có nguồn giúp quyết định tuân thủ chủ đề, thời gian và phê duyệt như thế nào? | Dự đoán tương tác tiếp theo; kiểm ràng buộc; nhãn chuyên gia cho chất lượng hành động ở giai đoạn tiếp theo |
+| RQ1 | Ảnh/bảng native có cải thiện truy hồi so với văn bản, và thông tin cần thiết có được giữ tới bước sinh? | D1; mục 6.3: Recall/Hit trên MultiModalQA; phép kiểm bảo toàn ngữ cảnh được báo riêng. |
+| RQ2 | Kiểm chứng có giảm nhận định không được hỗ trợ mà không từ chối quá mức? | D1; mục 6.5 và 6.8: P0/P1, precision/recall, cảnh báo nhầm; không suy chất lượng từ citation hợp lệ. |
+| RQ3 | Điều phối theo nhiệm vụ hoàn tất yêu cầu nhiều bước thế nào trong ngân sách chung? | D2; mục 6.6–6.7: RAG, Agent và Team sản phẩm; trạng thái task, đầu ra, token và thời gian. |
+| RQ4 | Trạng thái người học hỗ trợ quyết định phù hợp và cải thiện học tập so với lộ trình cố định thế nào? | D3; mục 6.9–6.10: dự đoán, ràng buộc và luồng kỹ thuật. Chưa có nghiên cứu đối chứng tác động học tập nên phần hiệu quả chưa được trả lời. |
 
 Các giả thuyết nghiên cứu xem xét đồng thời chất lượng và chi phí xử lý. Việc bổ sung kênh ảnh, bảng hoặc tăng số bước điều phối có thể mở rộng phạm vi bằng chứng nhưng cũng làm tăng nhiễu, lượng token và thời gian phản hồi. Vì vậy, thực nghiệm phân tích cả mức cải thiện lẫn các trường hợp suy giảm chất lượng.
 
@@ -57,19 +67,33 @@ Phạm vi cá nhân hóa là hỗ trợ lựa chọn bước học tiếp, khôn
 
 ## 1.5. Phương pháp thực hiện
 
-Nhóm kết hợp phương pháp phát triển hệ thống với nghiên cứu thực nghiệm. Trước hết, bài toán được phân rã thành hợp đồng đầu vào/đầu ra và điều kiện an toàn; sau đó hiện thực một lát cắt tích hợp từ upload đến truy hồi, kiểm chứng và lưu quyết định. Các thay đổi được kiểm bằng unit test, integration test, phép kiểm HTTP/DB và trình duyệt có phạm vi rõ. Thực nghiệm chất lượng được tách thành các module để tránh lấy một điểm tổng hợp che khuất nguyên nhân lỗi.
+Đề tài kết hợp phát triển hệ thống với đánh giá thực nghiệm theo thành phần và tình huống tích hợp. Các kết quả kiểm thử phần mềm kiểm điều kiện dữ liệu và vòng đời, trong khi benchmark đánh giá chất lượng đầu ra theo nhãn tham chiếu. Các kế hoạch chưa thực hiện, đánh giá bằng fixture và dữ liệu người tham gia được tách loại ngay trong hồ sơ; không suy hiệu quả giáo dục từ số ca kỹ thuật đạt.
 
 Dữ liệu và cấu hình thực nghiệm được quản lý bằng tệp kê khai, seed, mã kiểm tra toàn vẹn và phiên bản phương pháp. Các phép so sánh sử dụng cùng câu hỏi, nguồn và mô hình trong phạm vi ngân sách đã xác định. Kết quả trên tập phát triển, tập kiểm tra và kiểm thử triển khai được thống kê riêng để bảo đảm tính nhất quán khi phân tích.
 
 ## 1.6. Ý nghĩa và đóng góp của đề tài
 
-Về kỹ thuật, đề tài tích hợp thông tin xuất xứ đa phương thức, kế hoạch thực thi có kiểu, kiểm chứng nhận định, lưu trạng thái và cơ chế phê duyệt trong một ứng dụng học tập. Về nghiên cứu, nhóm khảo sát mối quan hệ giữa chất lượng đầu ra và chi phí điều phối, qua đó xác định điều kiện sử dụng phù hợp cho từng thành phần.
+Đề tài giải quyết bài toán chuyển từ khai thác học liệu sang lựa chọn bước học tiếp có căn cứ, trong điều kiện nhiều loại nguồn, nhiều tác tử và dữ liệu người học chưa đầy đủ. TheDocAI liên kết nguồn học liệu, kết quả công việc và hành động học bằng các hợp đồng dữ liệu và điều kiện kiểm tra được. Ba đóng góp kỹ thuật chính được xác định theo vấn đề mà từng cơ chế giải quyết.
 
-Kế thừa hướng truy hồi ảnh và văn bản của MuRAG [2], đề tài mở rộng chuỗi xử lý sang định vị bằng chứng trong học liệu, kiểm chứng nội dung và hỗ trợ lựa chọn hành động học tập cá nhân. Sự kết hợp này được khảo sát trong môi trường học liệu do người dùng quản lý và được đánh giá qua các thí nghiệm thành phần.
+D1. Bảo toàn căn cứ từ học liệu đa phương thức đến câu trả lời và khuyến nghị. Nhóm thiết kế biểu diễn Evidence giữ định danh nguồn, phiên bản, loại nội dung và vị trí như trang, vùng ảnh hoặc ô bảng. Trên các nhánh có kiểm chứng, nhận định được đối chiếu với bằng chứng và cổng công bố kiểm tính hợp lệ của trích dẫn. Khi chuyển kết quả giữa các tác tử, nội dung trao đổi không tự trở thành nguồn mới; nguồn gốc còn phải được kiểm lại theo quyền và phiên bản. Cơ chế này giải quyết việc có câu trả lời nhưng không xác định được căn cứ, hoặc dùng lại kết luận cũ sau khi nguồn đã thay đổi. Thiết kế được trình bày ở Chương 4; truy hồi, hỏi đáp và kiểm chứng được đánh giá riêng tại các mục 6.3, 6.5 và 6.8.
+
+D2. Điều phối nhóm theo trạng thái nhiệm vụ thay vì chỉ nối các lượt đối thoại. Nhóm hiện thực bảng nhiệm vụ có mục tiêu, người nhận và quan hệ phụ thuộc; cơ chế nhận việc độc quyền; các phiên thực thi độc lập và phần ngân sách dự trù không chồng nhau trong ngân sách gốc. Kết quả cùng nguồn được lưu trước khi công bố theo đúng thành viên, sau đó mới được trưởng nhóm sử dụng để tổng hợp. Cơ chế này giải quyết các tình huống làm trùng việc, thất lạc kết quả, tiêu vượt ngân sách do cấp lại cho từng thành viên, hoặc báo hoàn tất khi mới xong một phần yêu cầu. Mục 6.7 ghi nhận một tình huống ba nhiệm vụ thực thi chồng thời gian, có phản hồi thành viên riêng và bản tổng hợp cuối.
+
+D3. Ra quyết định học có điều kiện dữ liệu, không đồng nhất hội thoại với năng lực người học. Nhóm tách quan sát được đánh giá, ước lượng trạng thái và chính sách chọn hành động. Trước khi đề xuất, chính sách kiểm chủ đề, thời lượng, xuất xứ và độ tin cậy; thiếu dữ liệu phù hợp thì ưu tiên chẩn đoán. Hành động thuộc diện phê duyệt chỉ được thực thi khi điều kiện đồng ý còn hợp lệ. Cơ chế này giải quyết việc gán điểm yếu hoặc lập kế hoạch từ thông tin ít tin cậy và việc đề nghị hoạt động không đáp ứng mục tiêu thực tế. Các mục 6.9 và 6.10 đánh giá riêng dự đoán tương tác kế tiếp và mức tuân thủ ràng buộc hành động.
+
+Các nền tảng truy hồi và biểu diễn đa phương thức được kế thừa từ những hướng như RAG và MuRAG [1], [2]; vòng sử dụng công cụ và phối hợp tác tử có cơ sở ở ReAct, MM-ReAct và Magentic-One [6], [13], [14]. SAKT [12] được dùng làm đối chứng dự đoán trạng thái người học. Phần nhóm thiết kế và hiện thực là cách ràng buộc ba lớp bằng chứng, phối hợp công việc và quyết định học trong một sản phẩm thống nhất. Giá trị của phương án được đánh giá bằng khả năng truy vết, thực thi đúng điều kiện và các phép đo theo nhiệm vụ, thay vì suy từ số lượng tác tử hoặc số tính năng.
+
+Bảng 1.2. Liên kết bài toán, đóng góp và đánh giá
+
+| Bài toán | Đóng góp và cơ chế | Câu hỏi / phép đo |
+|---|---|---|
+| Khai thác nhiều loại học liệu mà không mất căn cứ | D1: Evidence có nguồn, truy hồi đa kênh, giữ cấu trúc và kiểm chứng trước công bố | RQ1–RQ2; truy hồi, giữ chi tiết, QA và Critic |
+| Yêu cầu nhiều bước dễ trùng việc, mất kết quả hoặc vượt ngân sách | D2: Agent Loop, task có phụ thuộc, claim độc quyền, budget chung và kết quả lưu trước công bố | RQ3; tích hợp và đối sánh RAG–Agent–Team |
+| Không biết bước học tiếp khi quan sát ít hoặc không đáng tin | D3: learner state từ quan sát có nguồn, policy kiểm điều kiện, chẩn đoán và phê duyệt | RQ4; dự đoán, ràng buộc; hiệu quả học tập cần nghiên cứu riêng |
 
 ## 1.7. Bố cục báo cáo
 
-Chương 1 giới thiệu bài toán và mục tiêu. Chương 2 trình bày cơ sở lý thuyết và nghiên cứu liên quan. Chương 3 phân tích yêu cầu và ca sử dụng. Chương 4 mô tả kiến trúc, thuật toán và dữ liệu. Chương 5 trình bày hiện thực và giao diện lập trình. Chương 6 tổng hợp thực nghiệm cùng giới hạn kết luận. Chương 7 nêu kết quả, hạn chế và hướng phát triển.
+Bảy chương tạo thành mạch bài toán → cơ sở lựa chọn phương pháp → yêu cầu → kiến trúc và thuật toán → minh chứng sản phẩm → thực nghiệm → kết luận theo câu hỏi nghiên cứu. Nội dung tập trung vào các cơ chế cốt lõi và bằng chứng đánh giá; danh sách thuộc tính, endpoint và đặc tả chi tiết được quản lý trong hồ sơ kỹ thuật riêng của hệ thống.
 
 # CHƯƠNG 2. CƠ SỞ LÝ THUYẾT VÀ NGHIÊN CỨU LIÊN QUAN
 
@@ -101,7 +125,7 @@ MultiModalQA cung cấp bài toán hỏi đáp kết hợp văn bản, bảng v�
 
 ## 2.4. Tác tử, công cụ và mức tự chủ có ràng buộc
 
-Một tác tử trong kiến trúc được xác định bởi mục tiêu, trạng thái quan sát, tập hành động hợp lệ và cơ chế lựa chọn bước tiếp theo. Công cụ thực hiện các thao tác chuyên biệt như truy hồi, OCR hoặc chấm quiz theo hợp đồng đầu vào–đầu ra. Trong TheDocAI, bốn tác tử đảm nhiệm bốn vai trò nghiệp vụ; cơ chế ra quyết định của từng vai trò kết hợp luật, thuật toán xếp hạng và mô hình ngôn ngữ.
+Một tác tử được xác định bởi mục tiêu, trạng thái quan sát, tập hành động hợp lệ và cơ chế lựa chọn bước tiếp theo. Công cụ thực hiện thao tác chuyên biệt theo hợp đồng đầu vào–đầu ra. Bốn vai trò của workflow hỏi đáp là một cấu trúc nội bộ; Agent độc lập và thành viên Team có danh tính, cấu hình, phiên và vòng công cụ riêng. Do đó, không mô tả toàn bộ hệ thống như chỉ gồm bốn tác tử cố định.
 
 ReAct là một hướng nghiên cứu kết hợp reasoning và hành động trong tương tác với môi trường [6]. Đề tài tiếp thu nhu cầu quan sát kết quả tool rồi điều chỉnh bước xử lý, nhưng không sao chép công thức huấn luyện hay công bố đã tái lập ReAct. Runtime chỉ lưu kế hoạch, hành động, bằng chứng và tóm tắt lý do có cấu trúc; không lưu hoặc công bố chuỗi suy nghĩ nội bộ.
 
@@ -156,11 +180,43 @@ Bảng 2.2. Phạm vi đối chiếu năm phương pháp nghiên cứu
 
 Các bản triển khai điều chỉnh phục vụ đối sánh cơ chế trong điều kiện nguồn và ngân sách chung, không nhận là tái lập checkpoint hoặc toàn bộ môi trường gốc. Self-RAG, CRAG và MAIN-RAG thuộc nghiên cứu liên quan. Thiết kế, dữ liệu và các kết quả định lượng của năm phương pháp được trình bày ở Chương 6.
 
+### 2.7.2. Biểu diễn native, fusion và mất thông tin sau truy hồi
+
+MuRAG kết nối bằng chứng ảnh và văn bản với mô hình sinh [2], còn MultiModalQA đặt ra các câu hỏi cần phối hợp văn bản, bảng và ảnh [3]. Hai hướng này cho thấy không thể xem OCR của ảnh hoặc chuỗi tên cột là toàn bộ thông tin đa phương thức. Trong TheDocAI, ảnh giữ liên kết tới tài sản ảnh; bảng giữ hàng, cột và locator; bản văn hỗ trợ tìm kiếm nhưng không thay thế tài sản gốc. Biểu diễn native vì vậy là hợp đồng dữ liệu xuyên suốt, không phải chỉ là khả năng tải nhiều định dạng.
+
+BM25 dựa vào tín hiệu từ vựng [16]; vector văn bản hỗ trợ tương đồng ngữ nghĩa; CLIP hỗ trợ đối sánh ảnh–văn bản [7]. Không kênh nào thay thế hoàn toàn kênh khác. Tên mã, số hiệu và phủ định có thể bị mất trong biểu diễn ngữ nghĩa; ảnh gần nghĩa về thị giác có thể không chứa dữ kiện được hỏi; bảng đúng chủ đề có thể không có hàng cần thiết. RRF hợp nhất thứ hạng mà không cần coi các điểm gốc có cùng thang đo [15]. Tuy nhiên, phương pháp không biết một thứ hạng cao có thực sự mang bằng chứng trả lời hay không. Vì vậy, bật thêm kênh có thể gây nhiễu thay vì tăng chất lượng.
+
+Một điểm tách biệt là thông tin bị mất sau khi đã truy hồi đúng. Nén câu văn có thể giữ câu mô tả chung nhưng bỏ trạng thái nút trên giao diện, dòng quyền bị từ chối hoặc điều kiện trong ô bảng. Phương án bảo toàn cấu trúc giữ các đơn vị này nguyên vẹn trong giới hạn ngữ cảnh cho phép. Mục 6.3 đánh giá riêng truy hồi nguồn và bảo toàn chi tiết; cải thiện ở tầng nén không được đổi tên thành cải thiện Recall@5.
+
+### 2.7.3. Phối hợp tác tử và tiêu chí đánh giá điều phối
+
+ReAct liên kết lựa chọn hành động với quan sát từ công cụ [6]. MM-ReAct mở rộng tương tác tới các bộ xử lý thị giác [13]. Magentic-One dùng tác tử điều phối để lập kế hoạch, theo dõi tiến độ và điều chỉnh công việc của các tác tử chuyên biệt [14]. Những hướng này giải quyết các miền nhiệm vụ và môi trường khác nhau; việc dùng tên vai trò tương tự không tạo thành tái lập tương đương bài gốc.
+
+TheDocAI lựa chọn task làm đơn vị phối hợp: mỗi task có mục tiêu, người nhận, phụ thuộc, trạng thái và kết quả đã lưu. Một worker chỉ nhận việc đủ điều kiện và nhận việc độc quyền. Các worker có phiên riêng nhưng cùng chịu một ngân sách gốc. Mức tự chủ nằm ở lựa chọn hành động hợp lệ và tổ chức phần việc, không ở tự cấp quyền hoặc sinh công cụ tùy ý. Nhận định từ đồng đội phải giữ nguồn ban đầu và được kiểm lại; không biến lời trao đổi thành bằng chứng mới.
+
+Phân tích MAST của Cemri và cộng sự phân biệt lỗi thiết kế hệ thống, lệch phối hợp giữa tác tử và lỗi kiểm tra nhiệm vụ [19]. Từ góc nhìn đánh giá của đề tài, cần ghi cả mục tiêu đạt được và nguyên nhân không hoàn tất: đầu ra hợp lệ về giao thức, đúng nội dung, đủ yêu cầu, có căn cứ và trong ngân sách là các điều kiện riêng. Ablation bỏ ngữ cảnh đồng đội chỉ đo ảnh hưởng của kênh phối hợp bị can thiệp; không đồng thời được dùng để kết luận về toàn bộ scheduler, Critic hoặc cơ chế song song.
+
+### 2.7.4. Mô hình người học và đánh đổi của Beta
+
+Trong adaptive hypermedia, mô hình mục tiêu, sở thích và kiến thức là đầu vào của quyết định thích ứng [18]. Do đó cá nhân hóa không chỉ là gọi người dùng bằng tên hoặc nhắc lại lịch sử chat. TheDocAI tách ba tầng: quan sát có xuất xứ; ước lượng trạng thái theo khái niệm; chính sách chọn hành động theo mục tiêu, thời gian và điều kiện thực thi.
+
+BKT mô hình hóa trạng thái kiến thức tiềm ẩn, xác suất học và các sai lệch quan sát như đoán hoặc trượt [17]. Logistic học quan hệ giữa đặc trưng lịch sử và kết quả. SAKT dùng attention để chọn các tương tác quá khứ liên quan tới kỹ năng đang dự đoán [12]. Các phương pháp này cần đặc tả kỹ năng, chuỗi quan sát và quy trình ước lượng tham số hoặc huấn luyện phù hợp; chuyển sang sản phẩm cần đánh giá độ lệch miền và khả năng vận hành, không chỉ sao chép một điểm AUC.
+
+Beta(1,1) được chọn làm cơ chế tổng hợp ban đầu vì cập nhật được từ ít quan sát, không cần huấn luyện mô hình chuỗi tại thời điểm sử dụng và giải thích được đóng góp của từng quan sát. Với điểm s_i trong [0,1] và trọng số w_i, công thức tổng hợp là m = (1 + Σ w_i s_i)/(2 + Σ w_i). Trong triển khai, confidence được lưu riêng; chỉ số này không phải xác suất học thành công đã hiệu chuẩn. Khi điểm có thể phân số và trọng số là heuristic, không đồng nhất công thức với một mô hình sinh dữ liệu Bernoulli đã được xác nhận.
+
+Lựa chọn này là đánh đổi triển khai, không phải bằng chứng Beta dự đoán tốt hơn BKT, logistic hoặc SAKT. Brier và log loss ở mục 6.9 còn bất lợi so với một số đối chứng. Nghiên cứu về calibration cũng phân biệt xác suất đáng tin với việc xếp hạng tốt [21]. Vì vậy, cần kiểm riêng nhóm ít quan sát, độ lệch xác suất và trọng số nguồn trước khi dùng ước lượng như xác suất mastery. Báo cáo không công bố đã triển khai BKT hoặc SAKT trong runtime.
+
+### 2.7.5. Từ dự đoán đến bằng chứng hiệu quả giáo dục
+
+Dự đoán đúng một tương tác lịch sử chưa cho biết hành động đề xuất giúp người học tiến bộ. Tương tự, một đề xuất hợp lệ về chủ đề và thời gian chưa được chuyên gia xác nhận là tối ưu sư phạm. Đánh giá cần phân biệt kiểm dữ liệu/luồng, chất lượng khuyến nghị và tác động của can thiệp. Các hướng dẫn của What Works Clearinghouse nhấn mạnh tiêu chuẩn thiết kế và báo cáo bằng chứng can thiệp giáo dục [20].
+
+Với TheDocAI, phép đo tác động phù hợp cần người tham gia tự nguyện, bài trước–sau tương đương, thời lượng học kiểm soát, đối chứng và cách chấm độc lập; đánh giá ghi nhớ cần thêm phép đo sau một khoảng trễ. Đây là yêu cầu cho nghiên cứu tiếp theo, không phải kết quả đã thực hiện. Câu trả lời do trợ lý tự tạo, học có gợi ý hoặc tự chấm chỉ có giá trị kiểm luồng khi được gắn đúng loại dữ liệu.
+
 ## 2.8. Khoảng trống và định hướng tiếp cận
 
-Khoảng trống nhóm lựa chọn là sự phối hợp giữa bằng chứng có định vị, kiểm chứng nhận định và quyết định học tập có ràng buộc trong cùng một workflow. Bài toán chưa được giải quyết chỉ bằng một tập prompt: còn cần hợp đồng dữ liệu, quản lý phiên bản, điều kiện phát hành và kiểm soát side effect. Tuy nhiên, tính đầy đủ kỹ thuật cũng chưa đủ chứng minh hiệu quả của kiến trúc.
+Vấn đề nhóm lựa chọn là quản lý sự chuyển tiếp giữa ba lớp: căn cứ trong học liệu, kết quả của các tác tử và trạng thái người học. Khi một thành viên đưa ra kết luận, hệ thống còn phải xác định kết luận dựa vào nguồn nào, nguồn còn hợp lệ không và phần việc đã thực sự hoàn tất chưa. Khi chuyển sang khuyến nghị học tập, hệ thống phải phân biệt thông tin đối thoại với quan sát được đánh giá, đồng thời xét dữ liệu có đủ để cá nhân hóa hay cần chẩn đoán trước. Đây là phạm vi bài toán mà phương án TheDocAI tập trung giải quyết, không phải tuyên bố rằng mọi nghiên cứu liên quan đều thiếu các cơ chế kiểm soát.
 
-Định hướng đánh giá gồm đối sánh với Direct LLM, truy hồi đơn kênh và Hybrid RAG, đồng thời khảo sát riêng vai trò của đồ thị, bằng chứng đa phương thức và Critic. Phân tích loại bỏ thành phần giúp xác định mức đóng góp về chất lượng, độ trễ và chi phí của từng cơ chế.
+Định hướng tiếp cận là gắn mỗi chuyển tiếp với điều kiện kiểm tra: nguồn có định danh và phiên bản; nhiệm vụ có người nhận, trạng thái và ngân sách; hành động học có căn cứ và điều kiện thực thi. Chương 6 đánh giá truy hồi và loại bỏ kênh, hỏi đáp có kiểm soát, vai trò của Critic, dự đoán trạng thái và tuân thủ ràng buộc; các tình huống Agent và Team kiểm riêng khả năng vận hành tích hợp. Việc tách các phép đo giúp xác định cơ chế nào đã được hiện thực, lợi ích nào có số liệu hỗ trợ và kết luận nào cần nghiên cứu tiếp.
 
 ## 2.9. Phân biệt vòng lặp tác tử, tác tử phụ và nhóm tác tử
 
@@ -298,1209 +354,20 @@ Các tiêu chí chức năng tập trung vào tính nhất quán từ yêu cầu
 
 Đánh giá chất lượng AI được tách khỏi các điều kiện kỹ thuật trên. Một giao dịch lưu thành công không chứng minh câu trả lời đúng; nhiều kiểm thử tự động đạt không thay thế đối sánh, loại bỏ thành phần hoặc đánh giá độc lập. Phạm vi thực nghiệm và mức kết luận tương ứng được trình bày trong Chương 6.
 
-## 3.8. Đặc tả chi tiết các ca sử dụng
-
-Các ca sử dụng được tổ chức theo nhóm nghiệp vụ. Mỗi đặc tả xác định tác nhân, tiền điều kiện, sự kiện kích hoạt, luồng chính, ngoại lệ, hậu điều kiện và quy tắc xử lý. Nhóm tương thích cuối chương mô tả các giao diện cũ còn được duy trì trong mã nguồn.
-
-Bảng 3.5. Danh mục các ca sử dụng
-
-| Mã | Tên Use Case | Tác nhân |
-|---|---|---|
-| UC-001 | Đăng ký tài khoản | Khách |
-| UC-002 | Đăng nhập bằng mật khẩu | Khách |
-| UC-003 | Xác minh email bằng OTP | Khách / người dùng |
-| UC-004 | Khôi phục hoặc thay đổi mật khẩu | Người dùng / khách quên mật khẩu |
-| UC-005 | Đăng nhập ứng dụng bằng Google | Khách; Google OAuth |
-| UC-006 | Làm mới và kết thúc phiên | Người dùng đã đăng nhập |
-| UC-007 | Xem hồ sơ và hoạt động tài khoản | Người dùng đã đăng nhập |
-| UC-008 | Tạo, chọn và xem tổng quan workspace | Người dùng đã đăng nhập |
-| UC-009 | Quản lý cấu hình và vòng đời workspace | OWNER; thành viên rời workspace |
-| UC-010 | Quản lý thành viên và vai trò workspace | OWNER |
-| UC-011 | Tải tệp và xác nhận presigned upload | OWNER / EDITOR trong workspace |
-| UC-012 | Nhập học liệu từ URL | OWNER / EDITOR |
-| UC-013 | Duyệt kho, đọc và tải học liệu | Thành viên workspace |
-| UC-014 | Lưu trữ, khôi phục và xóa học liệu | Người có quyền ghi học liệu |
-| UC-015 | Lập chỉ mục lại và làm giàu đa phương thức | Người có quyền ghi; worker xử lý |
-| UC-016 | Tổ chức danh mục học liệu | Thành viên có quyền tương ứng |
-| UC-017 | Quản lý hội thoại và ghi chú | Thành viên workspace |
-| UC-018 | Hỏi đáp và theo dõi câu trả lời Chat | Thành viên workspace; provider AI |
-| UC-019 | Sửa câu hỏi và thay thế nhánh hội thoại | Người dùng có quyền sửa tin nhắn USER |
-| UC-020 | Kiểm tra trích dẫn và tìm lịch sử trò chuyện | Thành viên workspace |
-| UC-021 | Theo dõi tiến trình và kiểm chứng đa tác tử | Chủ Agent Run còn membership |
-| UC-022 | Phê duyệt hành động học tập do Agent đề xuất | Chủ yêu cầu phê duyệt |
-| UC-023 | Khám phá model và chọn Auto hoặc thủ công | Người dùng đã đăng nhập |
-| UC-024 | Cấu hình và kiểm tra API key cá nhân | Người dùng đã đăng nhập |
-| UC-025 | Liên kết tài khoản CloudCode qua OAuth | Người dùng; Google OAuth |
-| UC-026 | Quản lý tài khoản và quyền chia sẻ CloudCode | Người dùng có quyền trên account |
-| UC-027 | Quản lý trạng thái provider và sinh nội dung trực tiếp | Người dùng có quyền tương ứng |
-| UC-028 | Tạo tác vụ chuyển đổi học liệu bằng AI | Thành viên có quyền tạo Study |
-| UC-029 | Theo dõi, hủy, thử lại và xóa tác vụ | Chủ tác vụ / người có quyền theo service |
-| UC-030 | Quản lý thư viện sản phẩm học tập | Thành viên có quyền tương ứng |
-| UC-031 | Tạo, làm và chấm Quiz | Người học có quyền bộ câu hỏi |
-| UC-032 | Học và ôn thẻ ghi nhớ | Người học có quyền bộ thẻ |
-| UC-033 | Chỉnh sửa AI, theo dõi tiến độ và lưu sổ tay | Người dùng có quyền sản phẩm |
-| UC-034 | Xuất, tải sản phẩm và theo dõi bản xuất | Người dùng có quyền sản phẩm |
-| UC-035 | Tạo và xem hình minh họa, cảnh video học tập | Người dùng có quyền artifact; provider ảnh/TTS |
-| UC-036 | Duyệt ứng viên bộ nhớ trước khi sử dụng | Người dùng sở hữu bộ nhớ |
-| UC-037 | Thêm, sửa và dọn dữ kiện bộ nhớ | Chủ bộ nhớ |
-| UC-038 | Gợi nhớ và xem đồ thị tri thức cá nhân | Chủ bộ nhớ |
-| UC-039 | Quản lý tùy chọn và thuộc tính cá nhân | Người dùng sở hữu hồ sơ |
-| UC-040 | Xem thống kê và sức khỏe bộ nhớ | Chủ bộ nhớ |
-| UC-041 | Tìm kiếm hợp nhất và xem dòng thời gian | Thành viên workspace |
-| UC-042 | Tra cứu metadata học liệu bằng công cụ nội bộ | Thành viên workspace |
-| UC-043 | Xem thống kê sử dụng và chi phí AI | Người dùng có quyền thống kê |
-| UC-044 | Đánh giá hoặc báo cáo câu trả lời | Thành viên có quyền đọc câu trả lời |
-| UC-045 | Nhận thông báo và lời nhắc ôn tập | Người dùng đã đăng nhập |
-| UC-046 | Tạo thông báo quản trị | ADMIN |
-| UC-047 | Giám sát pattern, hệ thống và xuất dashboard | Người dùng / ADMIN theo dependency từng API |
-| UC-048 | Kiểm tra sức khỏe và khả năng phục vụ | Client giám sát; người gọi theo quyền từng probe |
-| UC-049 | Nhập câu hỏi bằng giọng nói | Người dùng đã đăng nhập |
-| UC-050 | Tạo ảnh bằng công cụ ảnh | Người dùng có cấu hình provider phù hợp |
-| UC-051 | Quản trị người dùng và bảo vệ tài khoản quản trị cuối | ADMIN đang hoạt động |
-| UC-052 | Quản trị workspace và chuyển chủ sở hữu | ADMIN |
-| UC-053 | Kiểm kê OAuth CloudCode legacy | Người gọi route legacy; Google |
-| UC-054 | Kiểm kê RAG compatibility chưa hoàn thiện | Người gọi compatibility API |
-
-### 3.8.1. Nhóm danh tính
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/05e24b15087f9d5f.png)
-
-Hình 3.2. Ca sử dụng nhóm danh tính
-
-UC-001. Đăng ký tài khoản
-
-Bảng 3.6. UC-001 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Khách |
-| Tiền điều kiện | Chưa có tài khoản phù hợp; dịch vụ xác thực và Redis hoạt động. |
-| Kích hoạt | Khách gửi biểu mẫu đăng ký. |
-| Luồng chính | 1. Nhập email, mật khẩu và thông tin được schema chấp nhận.<br>2. Máy chủ chuẩn hóa email, kiểm tra dữ liệu và giới hạn tần suất.<br>3. Kiểm tra tài khoản đã tồn tại, băm mật khẩu và tạo người dùng theo service.<br>4. Trả kết quả đăng ký; giao diện chuyển sang bước xác thực hoặc đăng nhập theo kết quả. |
-| Thay thế / ngoại lệ | Email trùng hoặc dữ liệu sai: từ chối, không tạo thêm tài khoản.<br>Redis không khả dụng: trả 503 trước khi xử lý credential; vượt giới hạn: 429. |
-| Hậu điều kiện | Tài khoản hợp lệ được lưu hoặc không có tài khoản mới khi yêu cầu thất bại. |
-| Quy tắc / giới hạn | Mật khẩu mới 8..64 ký tự; không lưu mật khẩu thô.<br>Đăng ký không tự cấp ADMIN hoặc quyền workspace của người khác. |
-
-UC-002. Đăng nhập bằng mật khẩu
-
-Bảng 3.7. UC-002 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Khách |
-| Tiền điều kiện | Có tài khoản đang hoạt động; biết email và mật khẩu. |
-| Kích hoạt | Người dùng bấm đăng nhập. |
-| Luồng chính | 1. Nhập email và mật khẩu.<br>2. Máy chủ áp dụng rate limit, chuẩn hóa email và xác minh hash mật khẩu.<br>3. Kiểm tra trạng thái tài khoản và tạo phiên refresh gắn với người dùng.<br>4. Cấp access JWT gắn sid và thông tin phiên cho client. |
-| Thay thế / ngoại lệ | Sai thông tin: trả lỗi xác thực chung; email không tồn tại vẫn thực hiện dummy hash verification.<br>Tài khoản bị vô hiệu hóa hoặc quá tần suất: từ chối; không cấp phiên. |
-| Hậu điều kiện | Có phiên hợp lệ để truy cập API được bảo vệ. |
-| Quy tắc / giới hạn | Token hợp lệ chưa đủ: request còn kiểm tra sid và trạng thái user.<br>Không ghi credential vào URL hoặc log. |
-
-UC-003. Xác minh email bằng OTP
-
-Bảng 3.8. UC-003 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Khách / người dùng |
-| Tiền điều kiện | SMTP và Redis được cấu hình; mục đích OTP thuộc tập schema cho phép. |
-| Kích hoạt | Yêu cầu gửi hoặc xác minh OTP. |
-| Luồng chính | 1. Nhập email và mục đích xác minh.<br>2. Máy chủ lấy lease theo mailbox và gửi mã qua SMTP ngoài event loop.<br>3. Người dùng nhập sáu chữ số ASCII còn hạn.<br>4. Redis kiểm tra email, mục đích, hash mã và số lần thử bằng thao tác nguyên tử. |
-| Thay thế / ngoại lệ | Yêu cầu đồng thời hoặc vượt tần suất: 429; không nói rằng mã đã gửi nếu SMTP chưa nhận.<br>SMTP/Redis lỗi: trả lỗi phù hợp; mã sai, hết hạn hoặc đã consume không được dùng. |
-| Hậu điều kiện | Có kết quả xác minh gắn đúng mã/email/intent; thao tác nhạy cảm vẫn phải consume mã đúng. |
-| Quy tắc / giới hạn | SMTP chấp nhận không chứng minh thư đã vào inbox.<br>Không dùng một cờ verified chung cho mọi intent; mã chỉ consume một lần. |
-
-UC-004. Khôi phục hoặc thay đổi mật khẩu
-
-Bảng 3.9. UC-004 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng / khách quên mật khẩu |
-| Tiền điều kiện | Có tài khoản và điều kiện xác minh của từng flow. |
-| Kích hoạt | Gửi yêu cầu đặt lại hoặc đổi mật khẩu. |
-| Luồng chính | 1. Chọn password_reset bằng email OTP hoặc password_change theo luồng có mật khẩu hiện tại.<br>2. Cung cấp dữ liệu xác minh và mật khẩu mới.<br>3. Máy chủ kiểm tra intent, consume OTP khi được yêu cầu và cập nhật hash mật khẩu.<br>4. Thu hồi toàn bộ refresh session; người dùng đăng nhập lại bằng mật khẩu mới. |
-| Thay thế / ngoại lệ | Mật khẩu hiện tại hoặc OTP sai: không thay đổi tài khoản.<br>Mã đã dùng/hết hạn hoặc backend xác minh lỗi: từ chối; không báo thành công giả. |
-| Hậu điều kiện | Mật khẩu được cập nhật khi xác minh thành công; phiên cũ không còn hợp lệ. |
-| Quy tắc / giới hạn | Áp dụng được flow khôi phục cho tài khoản tạo bằng Google chưa biết mật khẩu nội bộ.<br>Không đưa mã OTP vào log; không bỏ qua intent-bound verification. |
-
-UC-005. Đăng nhập ứng dụng bằng Google
-
-Bảng 3.10. UC-005 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Khách; Google OAuth |
-| Tiền điều kiện | Cấu hình Google OAuth hợp lệ; frontend origin thuộc allowlist. |
-| Kích hoạt | Chọn đăng nhập Google. |
-| Luồng chính | 1. Frontend tạo browser verifier theo tab và gửi hash cùng origin khi bắt đầu.<br>2. Backend lưu state có hạn vào Redis rồi chuyển tới Google.<br>3. Callback consume state, kiểm Google ID/email đã xác minh và tạo exchange code dùng một lần.<br>4. Frontend gửi exchange code cùng verifier để nhận phiên; xóa query OAuth khỏi URL. |
-| Thay thế / ngoại lệ | Thiếu cấu hình: trả về lỗi cấu hình, không tạo state giả.<br>State/code hết hạn, đã dùng, verifier không khớp hoặc email gắn Google ID khác: từ chối ghép tài khoản. |
-| Hậu điều kiện | Có phiên ứng dụng cho danh tính được xác minh; có thể liên kết CloudCode nếu Google cấp credential phù hợp. |
-| Quy tắc / giới hạn | Application token không nằm trong redirect URL.<br>Không chiếm legacy CloudCode account chỉ vì trùng email; Google consent thật phụ thuộc môi trường. |
-
-UC-006. Làm mới và kết thúc phiên
-
-Bảng 3.11. UC-006 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng đã đăng nhập |
-| Tiền điều kiện | Có refresh token hoặc phiên access còn hiệu lực tương ứng. |
-| Kích hoạt | Access hết hạn hoặc người dùng đăng xuất. |
-| Luồng chính | 1. Client dùng refresh token để yêu cầu cặp token mới khi cần.<br>2. Backend tra hash và khóa hàng phiên để xoay token an toàn.<br>3. Các request frontend dùng chung một lượt refresh, retry với token mới.<br>4. Khi đăng xuất, thu hồi phiên đã xác thực và xóa credential cục bộ. |
-| Thay thế / ngoại lệ | Refresh đã bị thu hồi/hết hạn: yêu cầu đăng nhập lại.<br>Logout mạng lỗi: client vẫn xóa local credential nhưng cảnh báo chưa xác nhận thu hồi phía server. |
-| Hậu điều kiện | Phiên được xoay hoặc kết thúc; không sử dụng lại refresh token đã consume. |
-| Quy tắc / giới hạn | sid của access JWT phải thuộc user và chưa bị thu hồi.<br>Không đồng nhất xóa token trình duyệt với thu hồi thành công trên server. |
-
-UC-007. Xem hồ sơ và hoạt động tài khoản
-
-Bảng 3.12. UC-007 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng đã đăng nhập |
-| Tiền điều kiện | Có phiên hợp lệ. |
-| Kích hoạt | Mở hồ sơ hoặc hoạt động gần đây. |
-| Luồng chính | 1. Gọi API hồ sơ hiện tại.<br>2. Máy chủ xác định user từ phiên thay vì ID tùy ý.<br>3. Truy vấn các bản ghi hoạt động còn tồn tại của chính user, giới hạn và sắp theo thời gian.<br>4. Hiển thị hồ sơ và dòng thời gian trả về. |
-| Thay thế / ngoại lệ | Phiên không còn hợp lệ: 401.<br>Bản ghi đã xóa hoặc workspace đã mất quyền không xuất hiện đầy đủ trong dòng thời gian. |
-| Hậu điều kiện | Người dùng đọc thông tin thuộc phạm vi tài khoản. |
-| Quy tắc / giới hạn | Đây không phải audit log bất biến hoặc lịch sử mọi lần đăng nhập.<br>Không dùng recent activity để khẳng định đã truy vết mọi thao tác đã xóa. |
-
-### 3.8.2. Nhóm workspace
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/245aebd963403c13.png)
-
-Hình 3.3. Ca sử dụng nhóm workspace
-
-UC-008. Tạo, chọn và xem tổng quan workspace
-
-Bảng 3.13. UC-008 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng đã đăng nhập |
-| Tiền điều kiện | Có phiên hợp lệ. |
-| Kích hoạt | Mở danh sách hoặc tạo workspace. |
-| Luồng chính | 1. Xem các workspace được phép tham gia.<br>2. Gửi tên và thuộc tính khi tạo mới.<br>3. Máy chủ tạo workspace và membership phù hợp trong giao dịch.<br>4. Chọn workspace để đọc chi tiết, tổng quan và học liệu trong phạm vi membership. |
-| Thay thế / ngoại lệ | Dữ liệu không hợp lệ: 422; workspace không tồn tại hoặc không có quyền: từ chối.<br>Thống kê chưa có dữ liệu phải hiển thị tình trạng rỗng, không suy thành lỗi provider. |
-| Hậu điều kiện | Có workspace mới hoặc workspace hiện có được chọn. |
-| Quy tắc / giới hạn | Không suy quyền truy cập từ việc biết UUID.<br>Tổng quan chịu scope workspace của request. |
-
-UC-009. Quản lý cấu hình và vòng đời workspace
-
-Bảng 3.14. UC-009 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | OWNER; thành viên rời workspace |
-| Tiền điều kiện | Membership còn hiệu lực; người đổi cấu hình/xóa là OWNER. |
-| Kích hoạt | Sửa, xóa hoặc rời workspace. |
-| Luồng chính | 1. Đọc workspace và quyền hiện tại.<br>2. Gửi yêu cầu đổi cấu hình, xóa hoặc rời workspace.<br>3. Backend khóa hàng workspace và kiểm tra lại quyền sau khi chờ khóa.<br>4. Áp dụng thay đổi rồi cập nhật danh sách workspace trên client. |
-| Thay thế / ngoại lệ | EDITOR/VIEWER không được đổi cấu hình hoặc xóa workspace.<br>OWNER không được tự rời bằng API này; cần chuyển quyền theo flow quản trị. |
-| Hậu điều kiện | Thay đổi được lưu khi quyền hợp lệ; tài nguyên ngoài scope không bị thay đổi. |
-| Quy tắc / giới hạn | Global ADMIN và OWNER workspace là hai loại quyền khác nhau.<br>Không tuyên bố signed URL cũ mất hiệu lực ngay sau khi xóa membership. |
-
-UC-010. Quản lý thành viên và vai trò workspace
-
-Bảng 3.15. UC-010 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | OWNER |
-| Tiền điều kiện | Đang là OWNER của workspace. |
-| Kích hoạt | Mở danh sách thành viên và thêm/sửa/xóa membership. |
-| Luồng chính | 1. Đọc danh sách thành viên.<br>2. Nhập email chuẩn hóa hoặc chọn membership cần thay đổi.<br>3. Máy chủ khóa workspace và kiểm tra lại OWNER trước khi ghi.<br>4. Thêm thành viên, đổi vai trò hoặc gỡ membership, rồi trả danh sách cập nhật. |
-| Thay thế / ngoại lệ | Thêm đồng thời cùng thành viên: một thành công, yêu cầu trùng trả 409 có kiểm soát.<br>Không có membership: 404; không tự hạ quyền hoặc xóa OWNER qua flow thông thường. |
-| Hậu điều kiện | Membership phản ánh thao tác hợp lệ. |
-| Quy tắc / giới hạn | Khóa workspace dùng chung với chuyển ownership quản trị.<br>Không khẳng định mọi job đang chạy dừng tức thì sau thu hồi membership. |
-
-### 3.8.3. Nhóm học liệu
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/c99dd9c7da769a5f.png)
-
-Hình 3.4. Ca sử dụng nhóm học liệu
-
-UC-011. Tải tệp và xác nhận presigned upload
-
-Bảng 3.16. UC-011 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | OWNER / EDITOR trong workspace |
-| Tiền điều kiện | Có quyền ghi học liệu; loại và kích thước tệp được admission chấp nhận. |
-| Kích hoạt | Chọn tệp tải trực tiếp hoặc tải qua presigned URL. |
-| Luồng chính | 1. Gửi multipart hoặc xin URL ký rồi tải object lên kho.<br>2. Máy chủ kiểm tra workspace, loại tệp, dung lượng và điều kiện chống trùng.<br>3. Với presigned upload, gửi confirm để xác nhận object và tạo version/job theo pipeline chuẩn.<br>4. Worker trích xuất, chia chunk và lập chỉ mục; UI theo dõi trạng thái thay vì coi HTTP upload là READY. |
-| Thay thế / ngoại lệ | File trùng được trả lỗi nghiệp vụ dễ đọc; không xuất thô JSON lỗi ra thông báo.<br>Object thiếu/sai metadata hoặc tệp không hỗ trợ: từ chối; job lỗi không được đánh READY giả. |
-| Hậu điều kiện | Tệp/version/job hợp lệ được lưu hoặc không tạo kết quả thành công giả. |
-| Quy tắc / giới hạn | Video upload trực tiếp bị giới hạn theo admission hiện hành; không suy hỗ trợ từ phần mở rộng.<br>Không công bố đầy đủ embedding/index khi mới nhận upload; số embedding phải khớp chunk. |
-
-UC-012. Nhập học liệu từ URL
-
-Bảng 3.17. UC-012 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | OWNER / EDITOR |
-| Tiền điều kiện | Có quyền ghi workspace; URL hợp lệ theo policy. |
-| Kích hoạt | Dán URL vào chức năng nhập học liệu. |
-| Luồng chính | 1. Gửi URL cùng workspace và thông tin nguồn.<br>2. Máy chủ kiểm tra scheme/host/IP và điều kiện SSRF, kể cả redirect.<br>3. Tải hoặc trích nội dung qua đường xử lý được hỗ trợ.<br>4. Tạo học liệu và job lập chỉ mục, trả trạng thái để theo dõi. |
-| Thay thế / ngoại lệ | URL mạng nội bộ, đích không an toàn hoặc redirect không hợp lệ: từ chối.<br>Nguồn không tải được, transcript không có hoặc định dạng không hỗ trợ: báo lỗi có kiểm soát. |
-| Hậu điều kiện | Học liệu từ URL được đưa vào pipeline được phép. |
-| Quy tắc / giới hạn | Nguồn YouTube dựa vào transcript không đồng nghĩa đã xử lý toàn bộ khung hình video.<br>Không coi URL nhập được là bằng chứng đã có mọi modality. |
-
-UC-013. Duyệt kho, đọc và tải học liệu
-
-Bảng 3.18. UC-013 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Thành viên workspace |
-| Tiền điều kiện | Còn membership và quyền đọc tài liệu. |
-| Kích hoạt | Mở kho hoặc chọn một tài liệu. |
-| Luồng chính | 1. Liệt kê và lọc học liệu trong workspace.<br>2. Chọn tài liệu để lấy metadata, phiên bản và khả năng chỉ mục.<br>3. Đọc nội dung/chunk hoặc mở tệp theo kiểu dữ liệu; bảng tính giữ cấu trúc hàng/cột ở UI.<br>4. Tải tệp gốc nếu người dùng yêu cầu và còn quyền. |
-| Thay thế / ngoại lệ | Tài liệu chưa sẵn sàng: hiển thị trạng thái, không giả có nội dung.<br>Tài liệu mất quyền, đã xóa hoặc object không tồn tại: trả lỗi thay vì lộ nội dung ngoài workspace. |
-| Hậu điều kiện | Người dùng đọc hoặc tải nguồn được phép; không sửa học liệu. |
-| Quy tắc / giới hạn | Chunk metadata/capabilities phản ánh dữ liệu thực đã xử lý.<br>GET nội dung không tự chứng minh native visual retrieval đã thành công. |
-
-UC-014. Lưu trữ, khôi phục và xóa học liệu
-
-Bảng 3.19. UC-014 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người có quyền ghi học liệu |
-| Tiền điều kiện | Học liệu thuộc workspace được phép quản lý. |
-| Kích hoạt | Chọn archive, restore hoặc delete. |
-| Luồng chính | 1. Xác định học liệu và trạng thái hiện tại.<br>2. Gửi thao tác vòng đời phù hợp.<br>3. Backend kiểm tra quyền và thực hiện thay đổi cùng xử lý dữ liệu liên quan theo service.<br>4. Client làm mới danh sách, bộ lọc và lựa chọn nguồn Chat/Study. |
-| Thay thế / ngoại lệ | Không có quyền hoặc học liệu không tồn tại: từ chối.<br>Dữ liệu index/kho object phụ thuộc tác vụ dọn của hệ thống; lỗi phải được báo, không tự kết luận đã xóa mọi bản sao. |
-| Hậu điều kiện | Trạng thái học liệu thay đổi theo kết quả giao dịch. |
-| Quy tắc / giới hạn | Archive khác xóa vĩnh viễn.<br>Không dùng tài liệu đã bị loại khỏi scope để tạo citation mới. |
-
-UC-015. Lập chỉ mục lại và làm giàu đa phương thức
-
-Bảng 3.20. UC-015 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người có quyền ghi; worker xử lý |
-| Tiền điều kiện | Tệp/version hợp lệ và tồn tại; dịch vụ xử lý cần thiết hoạt động. |
-| Kích hoạt | Yêu cầu reindex hoặc retry enrichment. |
-| Luồng chính | 1. Người dùng gửi yêu cầu theo document/version hiện hành.<br>2. Service kiểm tra quyền, trạng thái và chống xử lý trùng rồi xếp job.<br>3. Worker tạo chunk/embedding và dữ liệu bảng/ảnh/provenance theo loại nguồn.<br>4. Chỉ công bố index/enrichment khi qua điều kiện nhất quán; lưu lỗi khi không đạt. |
-| Thay thế / ngoại lệ | Thiếu embedding, parser lỗi hoặc dữ liệu rỗng: fail-closed thay vì READY sai.<br>Graph/model phụ trợ không khả dụng: thể hiện degraded/pending/failed theo capability, không coi là đủ mọi modality. |
-| Hậu điều kiện | Index/capability mới được công bố khi hợp lệ; job lỗi có thông tin để thử lại. |
-| Quy tắc / giới hạn | OCR, embedding, rerank là tool/service, không phải bốn Agent độc lập.<br>Native modality và text extraction là các đường khác nhau; không bảo đảm mọi câu hỏi đều chọn đúng modality. |
-
-UC-016. Tổ chức danh mục học liệu
-
-Bảng 3.21. UC-016 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Thành viên có quyền tương ứng |
-| Tiền điều kiện | Có workspace và quyền đọc/ghi theo thao tác. |
-| Kích hoạt | Mở hoặc chỉnh danh mục. |
-| Luồng chính | 1. Liệt kê các danh mục.<br>2. Tạo/sửa/xóa danh mục hoặc gán tài liệu vào danh mục.<br>3. Nếu chọn phân loại/tóm tắt AI, máy chủ dùng nguồn và provider theo cấu hình.<br>4. Lưu kết quả và làm mới danh mục/tài liệu liên quan. |
-| Thay thế / ngoại lệ | Danh mục/tài liệu khác workspace hoặc không có quyền: từ chối.<br>AI thất bại: báo lỗi của thao tác, không nhận là đã phân loại/tóm tắt thành công. |
-| Hậu điều kiện | Cấu trúc phân loại được cập nhật trong scope. |
-| Quy tắc / giới hạn | Danh mục không thay thế ACL của tài liệu.<br>Lỗi provider không được biến thành số liệu thống kê giả. |
-
-### 3.8.4. Nhóm chat
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/cc87cb545bcdb794.png)
-
-Hình 3.5. Ca sử dụng nhóm chat
-
-UC-017. Quản lý hội thoại và ghi chú
-
-Bảng 3.22. UC-017 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Thành viên workspace |
-| Tiền điều kiện | Có membership workspace. |
-| Kích hoạt | Mở danh sách hoặc thực hiện thao tác hội thoại. |
-| Luồng chính | 1. Tạo hội thoại hoặc đọc danh sách phân trang.<br>2. Mở chi tiết, lịch sử, thống kê hoặc ảnh workspace.<br>3. Đổi tiêu đề, ghi chú, ghim/lưu trữ theo nhu cầu.<br>4. Xóa một/nhiều hội thoại rồi revalidate danh sách đang hoạt động và lưu trữ. |
-| Thay thế / ngoại lệ | Bulk delete chỉ nhận tối đa số lượng schema cho phép; kiểm ACL toàn bộ yêu cầu.<br>Hội thoại không tồn tại hoặc mất quyền: từ chối; danh sách không được cộng trùng qua các trang. |
-| Hậu điều kiện | Metadata và danh sách hội thoại đồng bộ với server. |
-| Quy tắc / giới hạn | Server trả total thực; UI không coi trang đầu là toàn bộ dữ liệu.<br>Xóa nhiều hội thoại không được bỏ kiểm workspace của từng ID. |
-
-UC-018. Hỏi đáp và theo dõi câu trả lời Chat
-
-Ở Chat hiện hành, execution_mode, capability route và workflow P0–P3 là ba lớp phân tuyến khác nhau. document_ids=[] được chuẩn hóa về None tại entry Chat; muốn giới hạn nguồn phải truyền các ID cụ thể. Agent/nhóm còn chốt nguồn và quyền theo snapshot cấu hình, không được suy [] luôn vô hiệu hóa truy hồi.
-
-Bảng 3.23. UC-018 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Thành viên workspace; provider AI |
-| Tiền điều kiện | Có hội thoại, nguồn và model hợp lệ; còn quyền workspace. |
-| Kích hoạt | Gửi câu hỏi bằng giao diện streaming hoặc buffered. |
-| Luồng chính | 1. Client gửi câu hỏi, conversation, nguồn chọn và model; một luồng Chat kết hợp.<br>2. Backend kiểm quyền, rate limit, lock hội thoại/dedup, guardrails và PII.<br>3. Router chọn đường trả lời phù hợp: xã giao/công cụ, RAG, AI trực tiếp, ảnh hoặc Agent.<br>4. Stream token/citation/metadata và các thay thế hợp lệ; lưu message rồi phát SAVED/DONE.<br>5. Client đồng bộ lại message theo ID đã lưu và trạng thái terminal thực. |
-| Thay thế / ngoại lệ | Guardrail bị chặn hoặc checker lỗi fail-closed: không gọi downstream AI bằng query gốc.<br>Provider lỗi trước token có thể fallback theo policy; sau token không âm thầm đổi model.<br>SSE lỗi sau HTTP 200 phải đọc event lỗi; DONE không tự có nghĩa Agent accepted. |
-| Hậu điều kiện | Có câu trả lời được lưu đúng hoặc lỗi có kiểm soát; không thêm hai USER bubble cho một request trùng. |
-| Quy tắc / giới hạn | Chat thống nhất giữ source scope, claim về học liệu cần nguồn; không giả citation khi thiếu bằng chứng.<br>Không còn selector mode nguồn; recent history/summary và approved memory giữ ngữ cảnh, tạo ảnh cần bật cờ.<br>Hybrid được phối hợp AI và nguồn; không bịa citation hoặc gán thiếu bằng chứng thành kết luận chắc chắn. |
-
-UC-019. Sửa câu hỏi và thay thế nhánh hội thoại
-
-Bảng 3.24. UC-019 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng có quyền sửa tin nhắn USER |
-| Tiền điều kiện | Có tin nhắn USER đích và nhánh hội thoại còn nguyên tại lúc bắt đầu. |
-| Kích hoạt | Sửa hoặc xử lý lại câu hỏi trước đó. |
-| Luồng chính | 1. Server kiểm quyền, lấy lock hội thoại dùng chung với Send và ghi nhận nhánh hiện hành.<br>2. Sinh câu trả lời với lịch sử trước tin nhắn đích, không lấy summary/memory từ tương lai cũ.<br>3. Stage kết quả và các side effect học tập; giữ SAVED cho tới trạng thái terminal thành công.<br>4. Trong giao dịch cuối, kiểm tra nhánh, cập nhật USER, thay nhánh cũ và commit kết quả; sau commit mới dispatch Study đã stage. |
-| Thay thế / ngoại lệ | ERROR, FAILED, disconnect hoặc branch conflict: rollback, giữ nhánh cũ; không publish Study job đã stage.<br>Edit/Send đồng thời phải chịu cơ chế serialization/conflict; không ghép assistant của hai nhánh. |
-| Hậu điều kiện | Nhánh thay thế nguyên tử khi thành công; khi lỗi nội dung và nhánh cũ còn nguyên. |
-| Quy tắc / giới hạn | Không coi mọi DONE là thành công; kiểm terminal Agent.<br>Không commit assistant riêng ở cache/guardrail/sanitizer trong edit; không có artifact chạy mồ côi từ edit lỗi. |
-
-UC-020. Kiểm tra trích dẫn và tìm lịch sử trò chuyện
-
-Bảng 3.25. UC-020 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Thành viên workspace |
-| Tiền điều kiện | Có quyền đọc tin nhắn/nguồn tương ứng. |
-| Kích hoạt | Bấm citation hoặc tìm tin nhắn. |
-| Luồng chính | 1. Tìm từ khóa trong phạm vi workspace hoặc chọn marker nguồn.<br>2. Lấy danh sách citation thật của message.<br>3. UI ánh xạ marker theo định danh chunk và thứ tự hiển thị; mở nguồn/provenance tương ứng.<br>4. Người dùng đối chiếu nội dung đã trả lời với đoạn trích. |
-| Thay thế / ngoại lệ | Chunk không tồn tại hoặc không được phép: không tạo source giả.<br>Nguồn không được final answer trích có thể bị gỡ sau correction; UI phải cập nhật chứ không giữ nguồn cũ thừa. |
-| Hậu điều kiện | Truy xuất được nguồn thật trong scope hoặc thông báo giới hạn. |
-| Quy tắc / giới hạn | DB provenance của metadata tool không giả thành numbered Chunk citation.<br>Có citation không tự chứng minh mọi claim semantic đều đúng. |
-
-### 3.8.5. Nhóm agent
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/f367ead5355f14d9.png)
-
-Hình 3.6. Ca sử dụng nhóm agent
-
-UC-021. Theo dõi tiến trình và kiểm chứng đa tác tử
-
-Đặc tả này bao quát trace của workflow có kiểm chứng. Agent riêng và Agent Team độc lập có actor loop, task/attempt và cơ chế chờ riêng tại UC-055–UC-064; bốn vai trò workflow không phải bốn thành viên nhóm cố định.
-
-Bảng 3.26. UC-021 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Chủ Agent Run còn membership |
-| Tiền điều kiện | Có Agent Run thuộc người dùng và workspace còn truy cập được. |
-| Kích hoạt | Mở trace hoặc tải lại tiến trình. |
-| Luồng chính | 1. Lấy trạng thái run cùng plan, budget và provenance.<br>2. Đọc steps và events sau sequence đã nhận để dựng tiến trình không trùng.<br>3. Đọc verification/decision và recommendation đã được phép công bố.<br>4. UI hiển thị từng bước có ý nghĩa, phân biệt completed/refused/failed và kết quả đã lưu. |
-| Thay thế / ngoại lệ | User khác cùng workspace biết run ID vẫn không được đọc dữ liệu học tập cá nhân.<br>Chưa đủ bằng chứng: trả phần có căn cứ cùng giới hạn theo policy; lỗi thực thi không được giả là controlled refusal. |
-| Hậu điều kiện | Trace được dựng từ dữ liệu persisted trong scope. |
-| Quy tắc / giới hạn | Coordinator, Evidence, Learning Decision có điều kiện và Critic chạy theo budget, không lưu chain-of-thought.<br>Durable recovery dùng lease/checkpoint và ngân sách; không tự suy exactly-once mọi API bên ngoài.<br>Điểm quyết định là heuristic, không phải xác suất thành công đã hiệu chuẩn. |
-
-UC-022. Phê duyệt hành động học tập do Agent đề xuất
-
-HumanApproval của quyết định học sau khi workflow hoàn tất khác với yêu cầu chờ duyệt trong actor loop. Đường chờ, ràng buộc payload và tiếp tục actor được đặc tả ở UC-063–UC-064.
-
-Bảng 3.27. UC-022 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Chủ yêu cầu phê duyệt |
-| Tiền điều kiện | Có approval pending hợp lệ, recommendation đã qua gate và membership còn hiệu lực. |
-| Kích hoạt | Chấp thuận hoặc từ chối đề xuất. |
-| Luồng chính | 1. Người dùng đọc action, lý do, nguồn và lựa chọn thay thế.<br>2. Gửi quyết định với ID approval.<br>3. Backend khóa/kiểm owner, membership và trạng thái; chống resolve lặp.<br>4. Ghi quyết định và thực hiện/xếp tác vụ được cho phép nếu được chấp thuận. |
-| Thay thế / ngoại lệ | Approval đã resolve: xử lý idempotent/conflict theo hợp đồng; không tạo nhiều tác vụ.<br>Từ chối hoặc mất membership: không chạy hành động; chưa đủ bằng chứng không được publish approval như accepted. |
-| Hậu điều kiện | Approval có quyết định terminal và side effect được giới hạn. |
-| Quy tắc / giới hạn | Không lưu kế hoạch dài hạn trước phê duyệt khi policy/manual yêu cầu.<br>ADMIN không mặc định bỏ owner ACL của dữ liệu học tập cá nhân. |
-
-### 3.8.6. Nhóm ai và kết nối
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/a82b87feb1d9dcb5.png)
-
-Hình 3.7. Ca sử dụng nhóm ai và kết nối
-
-UC-023. Khám phá model và chọn Auto hoặc thủ công
-
-Bảng 3.28. UC-023 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng đã đăng nhập |
-| Tiền điều kiện | Có cấu hình nguồn AI hoặc muốn xem catalog. |
-| Kích hoạt | Mở bộ chọn model hoặc chọn Auto. |
-| Luồng chính | 1. Lấy catalog và lọc theo provider/tính năng/trạng thái.<br>2. Đọc model ID thực, source và trạng thái xác minh/quota được biết.<br>3. Khi Auto, hệ thống phân tích task/độ khó, lọc điều kiện và chọn ứng viên theo routing hiện hành.<br>4. Khi thủ công, gọi đúng model đã ánh xạ theo policy của workflow. |
-| Thay thế / ngoại lệ | Key hợp lệ hoặc quota còn không tự bảo đảm quyền gọi từng model.<br>Chưa xác minh không được ghi Sẵn sàng như một lượt gọi đã thành công; model hết quota/không hỗ trợ bị loại theo policy. |
-| Hậu điều kiện | Người dùng có lựa chọn model rõ nguồn và trạng thái; Auto có lý do routing. |
-| Quy tắc / giới hạn | Không hiển thị heuristic Fit như benchmark chất lượng đã kiểm chứng.<br>Scoring CloudCode không đồng nghĩa đã xếp hạng động toàn bộ provider.<br>Không đổi model sau khi đã stream nội dung; Chat thủ công không tự chuyển model khác. |
-
-UC-024. Cấu hình và kiểm tra API key cá nhân
-
-Bảng 3.29. UC-024 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng đã đăng nhập |
-| Tiền điều kiện | Có credential provider phù hợp. |
-| Kích hoạt | Thêm, cập nhật, kiểm tra hoặc xóa API key. |
-| Luồng chính | 1. Đọc danh sách nguồn đã cấu hình với bí mật được che.<br>2. Gửi credential mới hoặc yêu cầu xóa theo provider.<br>3. Service lưu credential theo user, làm mất hiệu lực cache cấu hình liên quan.<br>4. Kiểm tra provider rồi client revalidate key/model/status và thống kê liên quan. |
-| Thay thế / ngoại lệ | Sai key/thiếu cấu hình: báo trạng thái không dùng được.<br>403, 429, billing hoặc model không hỗ trợ phải phân loại đúng; không biến mọi lỗi thành invalid key. |
-| Hậu điều kiện | Nguồn cấu hình được cập nhật và UI phản ánh dữ liệu server. |
-| Quy tắc / giới hạn | Không đưa full key vào response/log/docs.<br>Kiểm tra key/catalog không thay thế live inference của từng model; không suy quota 100% khi không có dữ liệu. |
-
-UC-025. Liên kết tài khoản CloudCode qua OAuth
-
-Bảng 3.30. UC-025 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng; Google OAuth |
-| Tiền điều kiện | Có phiên ứng dụng và cấu hình OAuth hợp lệ. |
-| Kích hoạt | Chọn thêm tài khoản CloudCode qua Google. |
-| Luồng chính | 1. Khởi tạo phiên OAuth hoặc lấy URL có state theo flow được hỗ trợ.<br>2. Người dùng đăng nhập/đồng ý trên Google; callback được xử lý bởi backend.<br>3. Backend xác minh danh tính và liên kết credential với quyền truy cập đúng chủ thể.<br>4. Client poll trạng thái, hoàn tất liên kết rồi làm mới danh sách account/model/quota; cho phép hủy phiên chờ. |
-| Thay thế / ngoại lệ | Người dùng hủy, state hết hạn hoặc thiếu cấu hình: không tạo account thành công giả.<br>Trùng email không đủ quyền chiếm credential; quyền chia sẻ phải theo danh tính/grant hợp lệ. |
-| Hậu điều kiện | Tài khoản được liên kết đúng chủ thể khi OAuth hoàn tất. |
-| Quy tắc / giới hạn | Đây là /cloudcode/oauth/*, khác legacy /oauth/*.<br>Đăng nhập bằng Google chủ account có thể nhận quyền theo danh tính đã xác minh, không chỉ theo địa chỉ email tự khai. |
-
-UC-026. Quản lý tài khoản và quyền chia sẻ CloudCode
-
-Bảng 3.31. UC-026 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng có quyền trên account |
-| Tiền điều kiện | Có tài khoản CloudCode hoặc credential được phép nạp. |
-| Kích hoạt | Thêm, làm mới, đặt mặc định, gỡ hoặc thu hồi chia sẻ. |
-| Luồng chính | 1. Xem các tài khoản và chi tiết thuộc phạm vi được phép.<br>2. Thêm cấu hình/refresh token qua flow hỗ trợ hoặc cập nhật account hiện có.<br>3. Làm mới một/nhiều account, nạp lại manager và đọc model/quota/statistics.<br>4. Đặt mặc định, gỡ liên kết hoặc thu hồi chia sẻ rồi revalidate UI và routing cache. |
-| Thay thế / ngoại lệ | Credential hỏng/không có quyền/nguồn từ chối: ghi trạng thái đúng, không cho user khác ghi đè.<br>Hết quota tạm thời khác account bị cấm; không tự xóa account vì một lỗi transient. |
-| Hậu điều kiện | Danh sách account, grants và cấu hình routing phản ánh thao tác hợp lệ. |
-| Quy tắc / giới hạn | Quota là hạn mức nguồn cung cấp, không phải điểm chất lượng model.<br>Không lộ refresh/access token cho người không có quyền. |
-
-UC-027. Quản lý trạng thái provider và sinh nội dung trực tiếp
-
-Bảng 3.32. UC-027 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng có quyền tương ứng |
-| Tiền điều kiện | Có credential/account phù hợp; API được bảo vệ theo dependency. |
-| Kích hoạt | Xem provider hoặc gửi yêu cầu sinh nội dung trực tiếp. |
-| Luồng chính | 1. Đọc thống kê provider và danh sách account trong scope.<br>2. Bật/tắt account được phép quản lý hoặc xem catalog CloudCode.<br>3. Gửi generate request với model và tham số hợp lệ nếu cần kiểm tra/gọi trực tiếp.<br>4. Manager áp dụng chọn account, deadline, cooldown/fallback và ghi telemetry theo policy. |
-| Thay thế / ngoại lệ | 403 subscription: loại cặp account/model không có quyền; 429: backoff theo quota/cooldown.<br>Không có provider đủ điều kiện: trả lỗi, không gắn kết quả của model khác như model đã chọn. |
-| Hậu điều kiện | Có phản hồi hoặc lỗi được phân loại; trạng thái account cập nhật theo thao tác. |
-| Quy tắc / giới hạn | Gọi trực tiếp generate không đồng nghĩa đã chạy Chat RAG/Agent hoặc lưu conversation.<br>Lọc quyền/quota trước gọi; retry phải bị chặn bởi ngân sách. |
-
-### 3.8.7. Nhóm study
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/a996b34a22622bfa.png)
-
-Hình 3.8. Ca sử dụng nhóm study
-
-UC-028. Tạo tác vụ chuyển đổi học liệu bằng AI
-
-Bảng 3.33. UC-028 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Thành viên có quyền tạo Study |
-| Tiền điều kiện | Có nguồn được phép đọc hoặc đầu vào hợp lệ cho loại tác vụ; provider sẵn sàng. |
-| Kích hoạt | Chọn loại chuyển đổi và bấm tạo. |
-| Luồng chính | 1. Chọn tài liệu/đầu vào, ngôn ngữ, model và tùy chọn theo loại tác vụ.<br>2. Service kiểm tra scope, nội dung đọc được, quota/capacity và idempotency.<br>3. Snapshot nguồn và cấu hình rồi tạo durable run/job và dispatch worker theo ranh giới giao dịch.<br>4. Worker sinh nội dung, review source/output và lưu kết quả; UI theo dõi run tới terminal. |
-| Thay thế / ngoại lệ | So sánh cần đủ nguồn đọc được theo policy; không tự thay chọn nguồn rỗng thành toàn bộ kho ngoài ý muốn.<br>Provider lỗi, schema sai hoặc source review không đạt: run lỗi có thể retry; không lưu sản phẩm thành công giả. |
-| Hậu điều kiện | Có tác vụ bền vững và kết quả khi worker hoàn tất, không phải khi HTTP vừa chấp nhận. |
-| Quy tắc / giới hạn | Hỗ trợ các action đã khai báo trong Study schema; không suy mọi action đều là call LLM độc lập.<br>Auto được truyền theo workflow; fallback model thủ công Study chỉ trong những trường hợp policy cho phép. |
-
-UC-029. Theo dõi, hủy, thử lại và xóa tác vụ
-
-Bảng 3.34. UC-029 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Chủ tác vụ / người có quyền theo service |
-| Tiền điều kiện | Tác vụ thuộc phạm vi truy cập. |
-| Kích hoạt | Mở danh sách tác vụ hoặc chọn thao tác. |
-| Luồng chính | 1. Liệt kê và đọc run để theo dõi tiến độ/kết quả.<br>2. Nếu chưa terminal, gửi yêu cầu hủy theo trạng thái cho phép.<br>3. Nếu thất bại và có thể retry, tạo lượt xử lý lại qua cơ chế chống trùng.<br>4. Xóa tác vụ theo policy và làm mới danh sách. |
-| Thay thế / ngoại lệ | Không có quyền/không tồn tại: từ chối.<br>Hủy không được giả là đã dừng tức thì mọi HTTP provider đã gửi; worker kiểm cancel theo điểm kiểm. |
-| Hậu điều kiện | Run có trạng thái nhất quán; retry không nhân đôi tác vụ ngoài ý muốn. |
-| Quy tắc / giới hạn | Terminal failed/cancelled khác completed.<br>Danh sách UI poll/revalidate theo trạng thái, không giữ forever spinner khi terminal. |
-
-UC-030. Quản lý thư viện sản phẩm học tập
-
-Bảng 3.35. UC-030 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Thành viên có quyền tương ứng |
-| Tiền điều kiện | Có quyền workspace/sản phẩm. |
-| Kích hoạt | Mở, tạo thủ công hoặc xóa sản phẩm học tập. |
-| Luồng chính | 1. Đọc danh sách và tóm tắt artifact.<br>2. Chọn artifact để đọc nội dung hoặc nhập nội dung thủ công hợp lệ.<br>3. Máy chủ kiểm schema, quyền và lưu artifact.<br>4. Xóa một hoặc nhiều kết quả rồi làm mới thư viện. |
-| Thay thế / ngoại lệ | Schema sai/ID ngoài scope: từ chối, không sửa artifact người khác.<br>Bulk delete có mục không được phép phải tuân thủ kiểm quyền của service, không bỏ qua ACL. |
-| Hậu điều kiện | Thư viện hiển thị các sản phẩm được phép và thay đổi đã lưu. |
-| Quy tắc / giới hạn | Tạo thủ công không được gắn là đã qua AI source verification nếu chưa chạy review.<br>Nội dung lịch sử không tự bị viết lại theo prompt mới. |
-
-UC-031. Tạo, làm và chấm Quiz
-
-Bảng 3.36. UC-031 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người học có quyền bộ câu hỏi |
-| Tiền điều kiện | Có bộ quiz hợp lệ hoặc dữ liệu tạo quiz thủ công. |
-| Kích hoạt | Mở quiz và nộp câu trả lời. |
-| Luồng chính | 1. Tạo/liệt kê/chọn bộ câu hỏi trong scope.<br>2. Người học trả lời theo thứ tự câu hỏi.<br>3. Gửi ordered answers và khóa idempotency theo contract.<br>4. Server chấm từ đáp án thật, lưu lượt làm và observation có nguồn, trả kết quả.<br>5. Người có quyền có thể xóa bộ quiz theo policy. |
-| Thay thế / ngoại lệ | Câu bỏ trống/null nhận điểm theo quy tắc server, không tin điểm client.<br>Cùng idempotency key nhưng câu trả lời thay đổi: 422; request lặp đúng không tạo nhiều lượt. |
-| Hậu điều kiện | Kết quả được chấm phía server và lưu đúng một lượt hợp lệ. |
-| Quy tắc / giới hạn | Không phải hệ thống coi thi chống gian lận.<br>Learner decision dùng observation có nguồn và ngưỡng tin cậy; một quiz không đủ kết luận mọi điểm yếu. |
-
-UC-032. Học và ôn thẻ ghi nhớ
-
-Bảng 3.37. UC-032 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người học có quyền bộ thẻ |
-| Tiền điều kiện | Có flashcard hợp lệ trong scope. |
-| Kích hoạt | Mở bộ thẻ hoặc cập nhật mức nhớ. |
-| Luồng chính | 1. Tạo/liệt kê/đọc bộ thẻ.<br>2. Người học xem câu hỏi/đáp án và tự đánh giá theo lựa chọn hỗ trợ.<br>3. Gửi trạng thái ôn tập; server cập nhật tiến độ và lịch theo logic hiện hành.<br>4. Có thể reset tiến độ hoặc xóa bộ thẻ theo quyền. |
-| Thay thế / ngoại lệ | ID thẻ/bộ không hợp lệ hoặc không có quyền: từ chối.<br>Request cập nhật lặp không được biến thành nhiều observation ngoài policy idempotency. |
-| Hậu điều kiện | Tiến độ ôn tập được lưu cho đúng phạm vi người học. |
-| Quy tắc / giới hạn | Tự đánh giá flashcard không tương đương kiểm tra kiến thức khách quan.<br>Reset khác xóa dữ liệu bộ thẻ. |
-
-UC-033. Chỉnh sửa AI, theo dõi tiến độ và lưu sổ tay
-
-Bảng 3.38. UC-033 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng có quyền sản phẩm |
-| Tiền điều kiện | Có nội dung/sản phẩm học tập trong scope. |
-| Kích hoạt | Yêu cầu sửa nội dung, cập nhật học hoặc lưu sổ tay. |
-| Luồng chính | 1. Chọn đoạn nội dung và yêu cầu chỉnh sửa hoặc cập nhật tiến độ.<br>2. Backend kiểm quyền, kiểu sản phẩm và tham số.<br>3. Với AI edit, gọi provider theo cấu hình và kiểm tra kết quả trước khi trả.<br>4. Lưu tiến độ hoặc đầu ra vào notebook theo API riêng và phản ánh trạng thái. |
-| Thay thế / ngoại lệ | AI lỗi: không báo đã lưu nội dung chỉnh sửa.<br>Notebook/nguồn không thuộc workspace: từ chối; không dùng thao tác save để vượt ACL. |
-| Hậu điều kiện | Thay đổi tiến độ/sổ tay được lưu hoặc kết quả chỉnh sửa được trả rõ. |
-| Quy tắc / giới hạn | Kết quả AI chỉnh sửa không tự trở thành sự thật đã kiểm chứng.<br>Người dùng vẫn cần xem lại nội dung trước sử dụng. |
-
-UC-034. Xuất, tải sản phẩm và theo dõi bản xuất
-
-Bảng 3.39. UC-034 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng có quyền sản phẩm |
-| Tiền điều kiện | Sản phẩm tồn tại, đủ điều kiện xuất định dạng yêu cầu. |
-| Kích hoạt | Chọn tải xuống hoặc chuẩn bị export. |
-| Luồng chính | 1. Gửi yêu cầu download trực tiếp hoặc prepare export.<br>2. Backend kiểm quyền, định dạng và phiên bản nội dung.<br>3. Tạo bản xuất hoặc xếp job; client hỏi trạng thái khi chưa sẵn sàng.<br>4. Khi thành công, tải tệp thực và trình bày tên/định dạng đúng. |
-| Thay thế / ngoại lệ | Nội dung chưa hợp lệ, job lỗi hoặc tệp chưa sẵn sàng: không trả đường tải giả.<br>Preview không được coi là MP4 hoàn chỉnh; file hỏng phải báo lỗi. |
-| Hậu điều kiện | Người dùng nhận tệp được phép hoặc trạng thái lỗi rõ ràng. |
-| Quy tắc / giới hạn | Thời lượng video phải đo từ MP4 thực, không suy từ tổng duration đề xuất.<br>Không tuyên bố nghiệm thu chất lượng hình/âm chỉ từ trạng thái export completed. |
-
-UC-035. Tạo và xem hình minh họa, cảnh video học tập
-
-Bảng 3.40. UC-035 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng có quyền artifact; provider ảnh/TTS |
-| Tiền điều kiện | Có artifact và nội dung nguồn hợp lệ cho media. |
-| Kích hoạt | Yêu cầu tạo visual hoặc shot. |
-| Luồng chính | 1. Lấy nội dung và cấu hình cảnh từ artifact được phép.<br>2. Tạo prompt/storyboard phù hợp nội dung và gọi model ảnh theo policy.<br>3. Kiểm tra ảnh/nội dung, ghép chữ/công thức có kiểm soát theo pipeline visual.<br>4. Lưu media/provenance rồi trả trạng thái hoặc media cho client xem. |
-| Thay thế / ngoại lệ | Ảnh AI sai chữ/công thức, OCR gate không đạt: sửa/thử lại có giới hạn hoặc báo lỗi, không bỏ gate để coi thành công.<br>Provider hết quota hoặc thiếu ffmpeg/TTS ở môi trường chạy: báo lỗi đúng thành phần. |
-| Hậu điều kiện | Có media được tạo và kiểm tra theo gate hiện hành hoặc lỗi có thể truy vết. |
-| Quy tắc / giới hạn | Ảnh minh họa không phải nguồn factual mới.<br>Không bảo đảm đẹp hoặc semantic đúng hoàn toàn chỉ vì đã qua kiểm cấu trúc/OCR.<br>Kết quả ảnh/cảnh khác bản video xuất cuối. |
-
-### 3.8.8. Nhóm bộ nhớ
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/0c93cb749e454cc3.png)
-
-Hình 3.9. Ca sử dụng nhóm bộ nhớ
-
-UC-036. Duyệt ứng viên bộ nhớ trước khi sử dụng
-
-Bảng 3.41. UC-036 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng sở hữu bộ nhớ |
-| Tiền điều kiện | Có ứng viên được extraction tạo ở trạng thái pending. |
-| Kích hoạt | Mở màn hình duyệt bộ nhớ. |
-| Luồng chính | 1. Liệt kê pending facts thuộc user/workspace.<br>2. Người dùng đọc dữ kiện và nguồn/ngữ cảnh có sẵn.<br>3. Chấp thuận hoặc từ chối từng ứng viên.<br>4. Khi chấp thuận, lưu fact được dùng và xếp enrichment thích hợp; làm mất hiệu lực cache liên quan. |
-| Thay thế / ngoại lệ | Ứng viên của user khác hoặc đã xử lý không được duyệt lại để nhân đôi dữ liệu.<br>Extraction lỗi không được tự bỏ qua bước duyệt. |
-| Hậu điều kiện | Chỉ dữ kiện được chấp thuận mới đi vào đường recall/graph sử dụng. |
-| Quy tắc / giới hạn | Pending facts không phải memory đã được xác nhận.<br>Cá nhân trong conversation dùng chung vẫn tách theo sender, không theo người tạo conversation. |
-
-UC-037. Thêm, sửa và dọn dữ kiện bộ nhớ
-
-Bảng 3.42. UC-037 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Chủ bộ nhớ |
-| Tiền điều kiện | Còn quyền workspace và sở hữu dữ kiện. |
-| Kích hoạt | Tạo/sửa/xóa hoặc điều chỉnh dữ kiện. |
-| Luồng chính | 1. Liệt kê các fact trong scope.<br>2. Thêm chủ động hoặc sửa nội dung/importance, ghim dữ kiện.<br>3. Service kiểm owner, cập nhật DB và phần enrichment/cache tương ứng.<br>4. Xóa một/nhiều fact hoặc dọn theo điều kiện rồi revalidate danh sách. |
-| Thay thế / ngoại lệ | ID ngoài owner/workspace: từ chối.<br>Enrichment lỗi phải thể hiện đúng trạng thái; dữ kiện xóa không được hồi sinh từ cache stale. |
-| Hậu điều kiện | Dữ kiện và cache trong scope được cập nhật theo thao tác. |
-| Quy tắc / giới hạn | Memory cá nhân không chia sẻ mặc định cho mọi thành viên workspace.<br>Không chỉ invalidate conversation do user tạo mà bỏ conversation dùng chung user đã chat. |
-
-UC-038. Gợi nhớ và xem đồ thị tri thức cá nhân
-
-Bảng 3.43. UC-038 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Chủ bộ nhớ |
-| Tiền điều kiện | Có workspace còn quyền; dữ kiện đã được dùng theo policy. |
-| Kích hoạt | Tìm dữ kiện hoặc mở knowledge graph. |
-| Luồng chính | 1. Gửi query recall hoặc yêu cầu graph trong scope.<br>2. Service lấy fact/quan hệ được phép và áp dụng bộ lọc.<br>3. Trả dữ kiện kèm metadata/provenance sẵn có.<br>4. Người dùng xem hoặc thêm triples chủ động theo schema hỗ trợ. |
-| Thay thế / ngoại lệ | Không có dữ kiện phù hợp: trả rỗng, không suy ra một sự kiện cá nhân.<br>Graph lỗi không được đổi sang dữ liệu workspace của user khác. |
-| Hậu điều kiện | Có context/đồ thị được phép, không tạo kết luận cá nhân từ dữ liệu ngoài scope. |
-| Quy tắc / giới hạn | Memory không được giả làm citation học liệu; giữ provenance và scope người gửi.<br>Chat thống nhất recall Memori đã duyệt theo scope user/workspace. |
-
-UC-039. Quản lý tùy chọn và thuộc tính cá nhân
-
-Bảng 3.44. UC-039 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng sở hữu hồ sơ |
-| Tiền điều kiện | Có phiên và workspace scope theo API. |
-| Kích hoạt | Thêm, đọc, sửa hoặc xóa hồ sơ cá nhân. |
-| Luồng chính | 1. Đọc preferences/attributes của chính người dùng.<br>2. Gửi giá trị mới hoặc chọn mục cần sửa/xóa.<br>3. Backend xác thực scope và ghi dữ liệu theo loại.<br>4. UI cập nhật hồ sơ để các lần sử dụng tiếp theo đọc dữ liệu hiện hành. |
-| Thay thế / ngoại lệ | Dữ liệu schema sai hoặc mục không thuộc user: từ chối.<br>Không tự biến suy đoán từ Chat thành thuộc tính đã xác nhận. |
-| Hậu điều kiện | Preferences/attributes cá nhân được quản lý đúng scope. |
-| Quy tắc / giới hạn | Không đồng nhất tùy chọn cá nhân với bằng chứng năng lực học tập.<br>Không lộ thuộc tính cho người cùng workspace chỉ vì cùng hội thoại. |
-
-UC-040. Xem thống kê và sức khỏe bộ nhớ
-
-Bảng 3.45. UC-040 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Chủ bộ nhớ |
-| Tiền điều kiện | Có phiên và quyền scope. |
-| Kích hoạt | Mở thống kê bộ nhớ. |
-| Luồng chính | 1. Yêu cầu stats, health score, usage analytics hoặc top facts.<br>2. Backend tổng hợp dữ liệu trong scope.<br>3. Trả số liệu và giới hạn của chỉ số.<br>4. UI hiển thị trạng thái có dữ liệu/rỗng/lỗi riêng biệt. |
-| Thay thế / ngoại lệ | Chưa có dữ kiện: hiển thị rỗng hợp lệ.<br>Lỗi truy vấn không được giả số 0 để trông như thành công. |
-| Hậu điều kiện | Người dùng thấy mức sử dụng bộ nhớ hiện có. |
-| Quy tắc / giới hạn | Health score là chỉ số hệ thống, không phải đánh giá sức khỏe con người.<br>Không suy độ đúng semantic của mọi fact từ tần suất sử dụng. |
-
-### 3.8.9. Nhóm tra cứu
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/c9b32e855427b198.png)
-
-Hình 3.10. Ca sử dụng nhóm tra cứu
-
-UC-041. Tìm kiếm hợp nhất và xem dòng thời gian
-
-Bảng 3.46. UC-041 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Thành viên workspace |
-| Tiền điều kiện | Có quyền trên workspace tìm kiếm. |
-| Kích hoạt | Nhập từ khóa hoặc mở chi tiết kết quả. |
-| Luồng chính | 1. Gửi query cùng bộ lọc trong phạm vi workspace.<br>2. Service tìm các loại đối tượng được hỗ trợ với ACL tương ứng.<br>3. Người dùng mở timeline hoặc details của kết quả.<br>4. Backend kiểm lại quyền đối tượng trước khi trả chi tiết. |
-| Thay thế / ngoại lệ | Không có kết quả: trả rỗng hợp lệ.<br>Biết ID kết quả ngoài scope không được truy cập details. |
-| Hậu điều kiện | Có kết quả và chi tiết được phép. |
-| Quy tắc / giới hạn | Không xem search index như một đường bypass quyền.<br>Kết quả tìm không tự là citation được câu trả lời kiểm chứng. |
-
-UC-042. Tra cứu metadata học liệu bằng công cụ nội bộ
-
-Bảng 3.47. UC-042 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Thành viên workspace |
-| Tiền điều kiện | Có quyền workspace và nguồn được chọn hợp lệ. |
-| Kích hoạt | Gửi lệnh thống kê hoặc mở API tools. |
-| Luồng chính | 1. Xác định công cụ đếm/liệt kê/tìm theo tên, loại, ngày hoặc dung lượng.<br>2. Backend kiểm membership và scope tài liệu.<br>3. Thực hiện query DB và trả kết quả có cấu trúc.<br>4. Trình bày tự nhiên cùng database provenance khi dùng trong Chat. |
-| Thay thế / ngoại lệ | Tool timeout/lỗi phải báo đúng, không rơi tiếp vào RAG để bịa số liệu.<br>Tài liệu chọn ngoài workspace bị từ chối. |
-| Hậu điều kiện | Có kết quả metadata đúng phạm vi và thời điểm truy vấn. |
-| Quy tắc / giới hạn | Đường deterministic metadata không cần gọi LLM chỉ để đếm dữ liệu.<br>Database provenance không giả thành citation Chunk; không hỗ trợ web/calculator tùy ý trong Chat policy. |
-
-### 3.8.10. Nhóm quan sát và phản hồi
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/5bcf47e8d1576a84.png)
-
-Hình 3.11. Ca sử dụng nhóm quan sát và phản hồi
-
-UC-043. Xem thống kê sử dụng và chi phí AI
-
-Bảng 3.48. UC-043 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng có quyền thống kê |
-| Tiền điều kiện | Có dữ liệu usage thuộc phạm vi được endpoint cho phép. |
-| Kích hoạt | Mở analytics. |
-| Luồng chính | 1. Chọn thời gian/provider/model theo tham số schema.<br>2. Service tổng hợp summary, daily, provider/model và cost.<br>3. Đọc dashboard stats hoặc recent activity khi cần.<br>4. UI hiển thị đơn vị, dữ liệu rỗng hoặc lỗi rõ ràng. |
-| Thay thế / ngoại lệ | Không có dữ liệu giá tin cậy: không gán chi phí thực đo giả.<br>API lỗi không được biến thành toàn bộ số 0. |
-| Hậu điều kiện | Có số liệu theo scope và khoảng thời gian được yêu cầu. |
-| Quy tắc / giới hạn | Estimated cost khác hóa đơn provider; quota khác chi phí.<br>Lượt gọi thành công/latency không chứng minh chất lượng câu trả lời. |
-
-UC-044. Đánh giá hoặc báo cáo câu trả lời
-
-Bảng 3.49. UC-044 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Thành viên có quyền đọc câu trả lời |
-| Tiền điều kiện | Có message hợp lệ và còn quyền conversation. |
-| Kích hoạt | Bấm thích, không thích hoặc báo cáo. |
-| Luồng chính | 1. Xác định message được phản hồi.<br>2. Gửi loại phản hồi và chi tiết được schema chấp nhận.<br>3. Service kiểm scope và ghi nhận theo cơ chế feedback hiện hành.<br>4. Đọc summary để xem số liệu đang có. |
-| Thay thế / ngoại lệ | Message ngoài scope/không tồn tại: từ chối.<br>Tiến trình khởi động lại có thể mất summary đang ở RAM; không coi như durable audit. |
-| Hậu điều kiện | Phản hồi được ghi nhận trong cơ chế hiện hành. |
-| Quy tắc / giới hạn | Các bảng pattern_feedback/pattern_metrics/routing_adjustments/meta_pattern_usage chưa có flow runtime DB tương ứng.<br>Không mô tả feedback hiện tại như hệ thống tự học chất lượng bền vững đã triển khai. |
-
-UC-045. Nhận thông báo và lời nhắc ôn tập
-
-Bảng 3.50. UC-045 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng đã đăng nhập |
-| Tiền điều kiện | Có phiên; client cho phép cơ chế nhắc theo cấu hình. |
-| Kích hoạt | Mở hộp thư hoặc tới thời điểm client kiểm lời nhắc. |
-| Luồng chính | 1. Lấy hộp thư thông báo của chính người dùng.<br>2. Gọi kiểm tra review reminder theo điều kiện UI.<br>3. Mở thông báo và đánh dấu đã đọc một hoặc toàn bộ.<br>4. Client revalidate số chưa đọc và danh sách. |
-| Thay thế / ngoại lệ | Không có nội dung đến hạn: hiển thị rỗng.<br>Thông báo không thuộc người nhận: không cho sửa trạng thái đọc. |
-| Hậu điều kiện | Inbox và trạng thái đã đọc đúng người nhận. |
-| Quy tắc / giới hạn | Client kiểm reminder không đồng nghĩa đã có server push/background notification khi trình duyệt đóng.<br>Không dùng global unread count của user khác. |
-
-UC-047. Giám sát pattern, hệ thống và xuất dashboard
-
-Bảng 3.51. UC-047 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng / ADMIN theo dependency từng API |
-| Tiền điều kiện | Có quyền phù hợp từng dashboard; nguồn monitoring hoạt động. |
-| Kích hoạt | Mở dashboard hoặc xuất báo cáo monitoring. |
-| Luồng chính | 1. Lấy pattern/system/comparison dashboard hoặc danh sách pattern.<br>2. Backend tổng hợp các chỉ số đang được monitor hỗ trợ.<br>3. Chọn xuất JSON/HTML nếu cần.<br>4. UI hiển thị health summary và trạng thái thiếu dữ liệu. |
-| Thay thế / ngoại lệ | API yêu cầu ADMIN phải từ chối user thường.<br>Dữ liệu RAM reset hoặc chưa có sample không được trình bày như lịch sử bền vững đầy đủ. |
-| Hậu điều kiện | Có dashboard/export theo quyền và dữ liệu thực. |
-| Quy tắc / giới hạn | Pattern metrics hiện không tự đồng nghĩa đã ghi vào bảng ORM dormant.<br>Monitoring latency không phải thực nghiệm chất lượng khoa học. |
-
-UC-048. Kiểm tra sức khỏe và khả năng phục vụ
-
-Bảng 3.52. UC-048 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Client giám sát; người gọi theo quyền từng probe |
-| Tiền điều kiện | API có thể tiếp nhận request. |
-| Kích hoạt | Load balancer hoặc người quản trị gọi health/probe. |
-| Luồng chính | 1. Gọi liveness/readiness hoặc health API tương ứng.<br>2. Service kiểm thành phần theo độ sâu probe.<br>3. Đọc provider health/history khi có quyền.<br>4. Dùng trạng thái để vận hành, không thay live inference test. |
-| Thay thế / ngoại lệ | Readiness có thể không đạt dù process vẫn sống.<br>Provider health tốt không chứng minh account/model cụ thể còn quota hoặc được subscription cho phép. |
-| Hậu điều kiện | Có kết quả probe đúng loại kiểm tra. |
-| Quy tắc / giới hạn | /api/health là liveness public theo source.<br>Một probe thành công không phải chứng nhận toàn hệ thống production. |
-
-### 3.8.11. Nhóm quản trị
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/f4d1c4da207403d2.png)
-
-Hình 3.12. Ca sử dụng nhóm quản trị
-
-UC-046. Tạo thông báo quản trị
-
-Bảng 3.53. UC-046 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | ADMIN |
-| Tiền điều kiện | ADMIN đang hoạt động và còn phiên hợp lệ. |
-| Kích hoạt | Gửi thông báo từ chức năng quản trị. |
-| Luồng chính | 1. Nhập nội dung và người nhận theo schema.<br>2. Backend kiểm quyền ADMIN và validate dữ liệu.<br>3. Tạo thông báo trong phạm vi yêu cầu hợp lệ.<br>4. Người nhận thấy thông báo khi hộp thư được tải lại. |
-| Thay thế / ngoại lệ | Không phải ADMIN: 403.<br>Nội dung/người nhận không hợp lệ: từ chối thay vì gửi thành công giả. |
-| Hậu điều kiện | Thông báo được lưu cho đúng người nhận. |
-| Quy tắc / giới hạn | Không tự suy có email/push ngoài cơ chế đã triển khai.<br>Quyền tạo thông báo không thay quyền đọc bộ nhớ riêng của người nhận. |
-
-UC-051. Quản trị người dùng và bảo vệ tài khoản quản trị cuối
-
-Bảng 3.54. UC-051 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | ADMIN đang hoạt động |
-| Tiền điều kiện | Có phiên ADMIN; thao tác đúng phạm vi quản trị. |
-| Kích hoạt | Mở danh sách người dùng hoặc thay đổi tài khoản. |
-| Luồng chính | 1. Liệt kê/tìm người dùng, tạo tài khoản hoặc cập nhật hồ sơ/avatar.<br>2. Với đổi role/activation, lấy khóa giao dịch và kiểm lại ADMIN của người gọi.<br>3. Bảo vệ invariant còn ít nhất một ADMIN đang hoạt động.<br>4. Đặt lại mật khẩu hoặc thu hồi session khi cần; trả kết quả quản trị. |
-| Thay thế / ngoại lệ | Hai ADMIN đồng thời hạ/vô hiệu hóa nhau phải bị serialize và kiểm lại quyền.<br>Không được vô hiệu hóa/hạ quyền ADMIN hoạt động cuối; dữ liệu/avatar không hợp lệ bị từ chối. |
-| Hậu điều kiện | Tài khoản và session phản ánh thao tác hợp lệ; invariant quản trị được giữ. |
-| Quy tắc / giới hạn | Hệ thống duy trì ít nhất một tài khoản quản trị đang hoạt động.<br>Quyền ADMIN toàn cục không mặc định bỏ private ACL của Agent/Memori.<br>Riêng GET avatar là public có chủ đích để thẻ img trình duyệt đọc được; upload/xóa avatar và quản trị hồ sơ vẫn kiểm ADMIN. Không suy toàn bộ /admin đều public từ ngoại lệ ảnh này. |
-
-UC-052. Quản trị workspace và chuyển chủ sở hữu
-
-Bảng 3.55. UC-052 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | ADMIN |
-| Tiền điều kiện | Có phiên ADMIN và workspace/người dùng hợp lệ. |
-| Kích hoạt | Quản trị workspace của người dùng. |
-| Luồng chính | 1. Đọc workspace của user hoặc tạo workspace theo yêu cầu quản trị.<br>2. Chọn cập nhật/xóa workspace, sửa/gỡ membership hoặc chuyển OWNER.<br>3. Khóa workspace dùng chung với flow membership thông thường và kiểm lại dữ liệu hiện hành.<br>4. Commit thay đổi và trả danh sách/quyền mới. |
-| Thay thế / ngoại lệ | Mục tiêu không hợp lệ hoặc không đáp ứng invariant ownership: từ chối.<br>Chuyển đồng thời không được để hai OWNER hoặc để OWNER cũ ghi tiếp sau khi đã mất quyền. |
-| Hậu điều kiện | Workspace và membership nhất quán với ownership cuối. |
-| Quy tắc / giới hạn | Chuyển OWNER là flow quản trị riêng, không giả thành member role update thông thường.<br>Khóa và refresh membership sau khi chờ để tránh quyền stale. |
-
-### 3.8.12. Nhóm tiện ích media
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/e2f52afcfbc4ec7b.png)
-
-Hình 3.13. Ca sử dụng nhóm tiện ích media
-
-UC-049. Nhập câu hỏi bằng giọng nói
-
-Bảng 3.56. UC-049 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng đã đăng nhập |
-| Tiền điều kiện | Có audio hợp lệ; dịch vụ ASR và môi trường xử lý khả dụng. |
-| Kích hoạt | Ghi âm hoặc tải audio để chuyển văn bản. |
-| Luồng chính | 1. Đọc trạng thái hỗ trợ voice nếu cần.<br>2. Gửi audio theo định dạng/giới hạn API.<br>3. Backend kiểm dữ liệu và thực hiện phiên âm.<br>4. Trả văn bản để người dùng kiểm tra trước khi gửi Chat. |
-| Thay thế / ngoại lệ | Audio rỗng/sai định dạng/quá giới hạn: từ chối.<br>ASR/môi trường lỗi: thông báo lỗi xử lý, không tự gửi transcript giả. |
-| Hậu điều kiện | Có transcript hoặc lỗi rõ ràng. |
-| Quy tắc / giới hạn | Phiên âm là tool, không tự là câu trả lời LLM.<br>Không gắn độ đúng tuyệt đối cho transcript. |
-
-UC-050. Tạo ảnh bằng công cụ ảnh
-
-Bảng 3.57. UC-050 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Tác nhân | Người dùng có cấu hình provider phù hợp |
-| Tiền điều kiện | Có quyền gọi API và model ảnh đủ điều kiện. |
-| Kích hoạt | Chọn model ảnh và gửi prompt. |
-| Luồng chính | 1. Lấy danh sách model hỗ trợ tạo ảnh.<br>2. Nhập prompt và tùy chọn được schema cho phép.<br>3. Service gọi model/account theo policy ảnh.<br>4. Trả ảnh hoặc dữ liệu đầu ra đúng contract. |
-| Thay thế / ngoại lệ | Model không hỗ trợ ảnh, không có quyền, hết quota hoặc trả ảnh lỗi: báo lỗi tương ứng.<br>Không dùng model tạo ảnh để giả đọc hình upload; vision là đường khác. |
-| Hậu điều kiện | Có ảnh đầu ra khi provider thành công. |
-| Quy tắc / giới hạn | Endpoint tiện ích không tự bảo đảm đã lưu artifact Study hoặc message Chat.<br>Ảnh AI có thể sai chữ/công thức; không dùng làm bằng chứng factual. |
-
-### 3.8.13. Nhóm tương thích legacy
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/93c3a30f28378001.png)
-
-Hình 3.14. Ca sử dụng nhóm tương thích legacy
-
-UC-053. Kiểm kê OAuth CloudCode legacy
-
-Bảng 3.58. UC-053 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Phạm vi | Legacy / hạn chế; không thuộc đường liên kết CloudCode khuyến nghị. |
-| Tác nhân | Người gọi route legacy; Google |
-| Tiền điều kiện | Route legacy vẫn được mount trong source hiện hành. |
-| Kích hoạt | Gọi /api/v1/oauth/* trực tiếp. |
-| Luồng chính | 1. Route login tạo URL Google theo cấu hình legacy.<br>2. Callback nhận code/state và xử lý credential theo implementation legacy.<br>3. Trang accounts trả HTML danh sách theo handler hiện hành. |
-| Thay thế / ngoại lệ | Thiếu cấu hình hoặc callback lỗi: trả phản hồi legacy tương ứng.<br>Không có dependency JWT và state cố định ở flow này: không mô tả là liên kết account cá nhân đã harden. |
-| Hậu điều kiện | Ghi nhận contract legacy đang tồn tại, không khuyến nghị dùng làm flow sản phẩm. |
-| Quy tắc / giới hạn | Ưu tiên /api/v1/cloudcode/oauth/*; cần đánh giá/retire legacy riêng.<br>Đặc tả này không sửa lỗ hổng hoặc chứng nhận an toàn của legacy. |
-
-UC-054. Kiểm kê RAG compatibility chưa hoàn thiện
-
-Bảng 3.59. UC-054 – đặc tả chi tiết
-
-| Mục | Nội dung |
-|---|---|
-| Phạm vi | Compatibility / placeholder; không phải Use Case RAG hoàn chỉnh đã triển khai. |
-| Tác nhân | Người gọi compatibility API |
-| Tiền điều kiện | /api/rag được mount; hành vi tùy cờ cấu hình. |
-| Kích hoạt | Gọi status, ingest hoặc query compatibility. |
-| Luồng chính | 1. Đọc status để biết trạng thái cấu hình.<br>2. Nếu gọi ingest, handler kiểm cờ nhưng hiện còn placeholder.<br>3. Nếu gọi query, handler gọi provider trực tiếp và trả contexts rỗng theo source. |
-| Thay thế / ngoại lệ | RAG bị tắt: handler có thể trả 501 theo nhánh.<br>Không có JWT dependency tại router; không dùng đường này thay Chat có ACL. |
-| Hậu điều kiện | Phản ánh đúng hành vi compatibility, không có bằng chứng đã ingest/retrieve thật. |
-| Quy tắc / giới hạn | Không mô tả /api/rag/query như hybrid multimodal RAG.<br>API upload và /api/v1/chat/stream mới là đường sản phẩm tương ứng. |
-
-### 3.8.14. Biến thể theo 16 loại tác vụ học tập
-
-Bảng 3.60. Điều kiện riêng của từng loại sản phẩm
-
-| Loại | Xử lý / đầu ra | Điều kiện |
-|---|---|---|
-| summary | Rút ý chính, giữ dữ kiện theo mức short/standard/detailed.<br>Artifact Markdown. | Nguồn và summary_level.<br>Không bỏ gate nguồn/ngôn ngữ. |
-| study_guide | Tổ chức mục tiêu, kiến thức nền, ví dụ, tự kiểm tra và checklist.<br>Artifact sổ tay. | Nguồn và mục tiêu học.<br>Không chỉ lặp bản tóm tắt. |
-| key_concepts | Trích định nghĩa, quy tắc/công thức, điều kiện áp dụng và lỗi dễ nhầm.<br>Bảng khái niệm. | Nguồn chứa thuật ngữ.<br>Không bịa công thức khi nguồn không có. |
-| faq | Sinh câu hỏi, gợi ý, đáp án, giải thích và ví dụ để tự đối chiếu.<br>Artifact hỏi đáp. | Nguồn và yêu cầu luyện tập.<br>Khác Quiz chấm điểm server; không tự ghi điểm khách quan. |
-| quiz | Sinh câu hỏi, lựa chọn, đáp án và giải thích; lưu bộ quiz.<br>StudyQuizSet. | Nguồn và count theo schema.<br>Làm/chấm bài theo UC-031; không tin điểm client. |
-| flashcards | Sinh mặt trước/mặt sau; mỗi thẻ một đơn vị kiến thức.<br>StudyFlashcardDeck. | Nguồn và count theo schema.<br>Ôn tập theo UC-032; tự đánh giá khác mastery được kiểm chứng. |
-| mock_exam | Sinh trắc nghiệm/tự luận, thang điểm, hướng dẫn chấm tách phần đề.<br>Artifact đề thi. | Nguồn và cấu trúc đề.<br>Không phải phòng thi chống gian lận hoặc tự chấm mọi câu tự luận. |
-| case_study | Tạo bối cảnh, dữ kiện, nhiệm vụ, gợi ý và tiêu chí đánh giá.<br>Artifact tình huống. | Nguồn có kiến thức áp dụng.<br>Không thêm dữ kiện giả thành nguồn thật. |
-| mind_map | Tạo chủ đề trung tâm, nhánh chính và ý con để UI dựng cây.<br>Artifact phân cấp. | Nguồn và chủ đề.<br>Node ngắn; sơ đồ không phải nguồn factual mới. |
-| canvas_board | Tạo cột/thẻ theo thứ tự học hoặc quy trình.<br>Artifact bảng luồng. | Nguồn và quy trình/chủ đề.<br>Không tự suy quan hệ nhân quả ngoài nguồn. |
-| compare_sources | Giữ từng nguồn; lập ma trận tiêu chí, đồng thuận và khác biệt.<br>Artifact so sánh. | Ít nhất hai tài liệu phân biệt, đọc được, được phép.<br>Không bịa mâu thuẫn hoặc gộp nguồn thành một. |
-| annotated_reading | Chọn đoạn, nhãn, diễn giải, tầm quan trọng và câu hỏi bên lề.<br>Artifact đọc sâu. | Nguồn có trích đoạn.<br>Phân biệt nguyên văn và diễn giải; không vượt nguồn. |
-| study_plan | Phân bổ mục tiêu, nội dung, thực hành, tự kiểm tra và checklist.<br>Artifact kế hoạch. | Nguồn và mục tiêu/thời gian.<br>Đề xuất không phải cam kết; approval Agent vẫn theo UC-022. |
-| audio_script | Tạo hội thoại hai vai theo phân đoạn; xuất âm thanh qua UC-034.<br>Artifact kịch bản, MP3 khi export đạt. | Nguồn/ngôn ngữ; TTS khả dụng khi xuất âm thanh.<br>Kịch bản completed không tự có MP3; đo duration tệp thực. |
-| exam_outline | Tạo chủ đề, ưu tiên/trọng số, dạng câu hỏi và checklist làm chủ.<br>Artifact đề cương. | Nguồn và phạm vi ôn.<br>Trọng số gợi ý không phải dự đoán đề thi chính thức. |
-| five_min_lesson | Tạo lời dẫn/cảnh, storyboard, kiểm media; xuất MP4 qua UC-034.<br>Artifact bài giảng, MP4 khi export đạt. | Nguồn/ngôn ngữ hợp lệ; ảnh/TTS và môi trường media khi xuất.<br>Preview khác MP4; kiểm ảnh/chữ/công thức và duration thực. |
-
-### 3.8.15. Agent riêng
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/cee5c6358cc9a8a8.png)
-
-Hình 3.15. Ca sử dụng agent riêng
-
-UC-055. Quản lý Agent và phiên bản cấu hình
-
-Bảng 3.61. Đặc tả UC-055
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Người dùng được quản lý Agent trong workspace; model và nguồn hợp lệ. |
-| Kích hoạt | Mở danh sách Agent hoặc cấu hình trong hội thoại. |
-| Luồng chính | 1. Mở danh sách Agent hoặc cấu hình trong hội thoại.<br>2. Tạo hoặc sửa tên, vai trò, chỉ dẫn, model, nguồn và trạng thái.<br>3. Dịch vụ kiểm quyền, schema và phiên bản rồi lưu revision; có thể nhân bản hoặc xóa theo quyền. |
-| Luồng thay thế / lỗi | Revision cũ hoặc đối tượng không còn quyền: từ chối cập nhật.<br>Cấu hình không hợp lệ không được trở thành snapshot của lượt mới. |
-| Hậu điều kiện | Agent và lịch sử phiên bản được lưu; lượt thực thi giữ đúng snapshot đã chốt. |
-| Ràng buộc | Đổi cấu hình không được âm thầm đổi quyền của lượt đang chạy. |
-| Giao diện lập trình liên quan | DELETE /api/v1/agents/{agent_id}<br>GET /api/v1/agents<br>GET /api/v1/agents/{agent_id}<br>GET /api/v1/agents/{agent_id}/revisions<br>POST /api/v1/agents<br>POST /api/v1/agents/{agent_id}/clone<br>PUT /api/v1/agents/{agent_id} |
-
-UC-056. Gắn kỹ năng và giới hạn công cụ
-
-Bảng 3.62. Đặc tả UC-056
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Agent và kỹ năng thuộc phạm vi người dùng được phép sử dụng. |
-| Kích hoạt | Chọn kỹ năng trong cấu hình Agent. |
-| Luồng chính | 1. Chọn kỹ năng trong cấu hình Agent.<br>2. Xem hoặc quản lý nội dung kỹ năng; gắn các kỹ năng và nguồn được phép.<br>3. Lượt chạy nạp chỉ dẫn kỹ năng theo snapshot; registry vẫn kiểm schema, grant, rủi ro và ngân sách cho từng tool. |
-| Luồng thay thế / lỗi | Kỹ năng bị xóa hoặc phiên bản sai: từ chối hoặc yêu cầu nạp lại.<br>Lệnh trong prompt không thể tự cấp công cụ. |
-| Hậu điều kiện | Kỹ năng hỗ trợ phương pháp thực hiện, không mở rộng ACL. |
-| Ràng buộc | Chỉ dẫn kỹ năng không phải một tác tử con và không phải giấy phép gọi tool. |
-| Giao diện lập trình liên quan | DELETE /api/v1/agents/skills/{skill_id}<br>GET /api/v1/agents/skills<br>GET /api/v1/agents/skills/{skill_id}<br>POST /api/v1/agents/skills<br>PUT /api/v1/agents/skills/{skill_id}<br>PUT /api/v1/agents/{agent_id} |
-
-UC-057. Trao đổi với Agent có vòng lặp độc lập
-
-Bảng 3.63. Đặc tả UC-057
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Agent đang hoạt động và người dùng có quyền mở hội thoại của Agent. |
-| Kích hoạt | Bấm trò chuyện với Agent và gửi mục tiêu. |
-| Luồng chính | 1. Bấm trò chuyện với Agent và gửi mục tiêu.<br>2. Máy chủ chốt cấu hình, ngữ cảnh riêng, nguồn và ngân sách gốc.<br>3. Agent chọn hành động; gọi tool hợp lệ, nhận observation và tiếp tục trong giới hạn.<br>4. Đáp án được kiểm bằng chứng và quyền trước khi lưu cùng run và citations. |
-| Luồng thay thế / lỗi | Thiếu dữ kiện: hỏi lại hoặc nêu giới hạn.<br>Lỗi provider, hủy hoặc hết ngân sách không được giả thành tool thành công. |
-| Hậu điều kiện | Có đáp án đã lưu hoặc trạng thái chờ/lỗi đúng hợp đồng. |
-| Ràng buộc | Agent riêng không mặc nhiên là subagent được spawn bởi một agent cha.<br>Lịch sử riêng và bộ nhớ riêng không tự nhập vào nhóm. |
-| Giao diện lập trình liên quan | GET /api/v1/agents/{agent_id}/conversations<br>POST /api/v1/agents/{agent_id}/conversations<br>POST /api/v1/chat/stream |
-
-UC-058. Quản lý bộ nhớ theo phạm vi Agent hoặc nhóm
-
-Bảng 3.64. Đặc tả UC-058
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Người dùng có quyền với scope bộ nhớ và nội dung có xuất xứ hợp lệ. |
-| Kích hoạt | Mở bộ nhớ trong cấu hình Agent hoặc hồ sơ nhóm. |
-| Luồng chính | 1. Mở bộ nhớ trong cấu hình Agent hoặc hồ sơ nhóm.<br>2. Đọc, tạo, chỉnh sửa hoặc duyệt ứng viên; có thể xem lịch sử, gộp và khôi phục theo phiên bản.<br>3. Lượt chạy chỉ recall các mục đủ điều kiện trong đúng scope và kiểm lại lineage trước công bố. |
-| Luồng thay thế / lỗi | Mục chưa duyệt, bị thu hồi hoặc lineage không còn hợp lệ không được dùng như fact đã xác nhận. |
-| Hậu điều kiện | Bộ nhớ giữ chủ sở hữu, phiên bản và xuất xứ; thay đổi không lẫn Memori cá nhân. |
-| Ràng buộc | Bộ nhớ Agent/nhóm và Memori cá nhân là các phạm vi khác nhau. |
-| Giao diện lập trình liên quan | GET /api/v1/agents/memory/{scope_kind}/{scope_id}<br>GET /api/v1/agents/memory/{scope_kind}/{scope_id}/{entry_id}/history<br>POST /api/v1/agents/memory/{scope_kind}/{scope_id}<br>POST /api/v1/agents/memory/{scope_kind}/{scope_id}/merge<br>POST /api/v1/agents/memory/{scope_kind}/{scope_id}/recall<br>POST /api/v1/agents/memory/{scope_kind}/{scope_id}/{entry_id}/restore<br>POST /api/v1/agents/memory/{scope_kind}/{scope_id}/{entry_id}/review<br>POST /api/v1/agents/memory/{scope_kind}/{scope_id}/{entry_id}/undo-merge<br>PUT /api/v1/agents/memory/{scope_kind}/{scope_id}/{entry_id} |
-
-### 3.8.16. Nhóm Agent
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/b9fbc766a0ba1668.png)
-
-Hình 3.16. Ca sử dụng nhóm agent
-
-UC-059. Tạo nhóm và cấu hình trưởng nhóm, thành viên
-
-Bảng 3.65. Đặc tả UC-059
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Có các Agent được phép sử dụng trong workspace. |
-| Kích hoạt | Tạo nhóm từ danh sách Agent. |
-| Luồng chính | 1. Tạo nhóm từ danh sách Agent.<br>2. Chọn trưởng nhóm, thành viên, vai trò, chỉ dẫn, học liệu và giới hạn cộng tác.<br>3. Dịch vụ kiểm cấu hình rồi lưu; nút cấu hình mở hồ sơ trong trang hội thoại nhóm. |
-| Luồng thay thế / lỗi | Thiếu trưởng nhóm, thành viên trùng hoặc nguồn sai quyền: không lưu cấu hình. |
-| Hậu điều kiện | Nhóm có cấu hình hợp lệ gắn với hội thoại. |
-| Ràng buộc | Nhóm gồm 2..8 thành viên kể cả trưởng nhóm; không mặc định hai worker.<br>Cấu hình nhóm không hợp tất cả quyền riêng của các Agent. |
-| Giao diện lập trình liên quan | GET /api/v1/agents/conversations/{conversation_id}/group<br>GET /api/v1/agents/conversations/{conversation_id}/members<br>GET /api/v1/agents/groups<br>POST /api/v1/agents/conversations/{conversation_id}/members<br>POST /api/v1/agents/groups<br>PUT /api/v1/agents/conversations/{conversation_id}/group<br>PUT /api/v1/agents/conversations/{conversation_id}/members/{agent_id} |
-
-UC-060. Phân công và thực thi nhiệm vụ phụ thuộc
-
-Bảng 3.66. Đặc tả UC-060
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Hội thoại nhóm hợp lệ; công việc nằm trong ngân sách gốc và quyền nguồn. |
-| Kích hoạt | Người dùng gửi yêu cầu cho trưởng nhóm. |
-| Luồng chính | 1. Người dùng gửi yêu cầu cho trưởng nhóm.<br>2. Trưởng nhóm chọn tự xử lý hoặc tạo task có mục tiêu, người nhận và phụ thuộc.<br>3. Task store kiểm đồ thị; scheduler claim công việc sẵn sàng cho thành viên rảnh.<br>4. Mỗi thành viên tự chạy actor loop; commit kết quả trước khi mở phụ thuộc; trưởng nhóm tổng hợp kết quả thật. |
-| Luồng thay thế / lỗi | Chu trình, task trùng hoặc vượt giới hạn bị từ chối.<br>Thành viên lỗi hoặc bận được thể hiện trên task; không được coi câu trả lời lead là mọi task đều đạt. |
-| Hậu điều kiện | Task, attempt, kết quả và sự kiện có liên kết tới run gốc. |
-| Ràng buộc | Concurrency phụ thuộc ready tasks, thành viên rảnh và ngân sách; không cố định hai.<br>Một thành viên chỉ có một claim đang hoạt động; kết quả cần qua fence trước commit. |
-| Giao diện lập trình liên quan | GET /api/v1/agent-runs/{run_id}/tasks<br>POST /api/v1/chat/stream |
-
-UC-061. Trao đổi giữa các thành viên và tổng hợp kết quả
-
-Bảng 3.67. Đặc tả UC-061
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Người gửi/người nhận thuộc nhóm hiện hành và nội dung có thể công bố trong hội thoại. |
-| Kích hoạt | Trưởng nhóm hoặc thành viên gửi thông điệp cho thành viên liên quan. |
-| Luồng chính | 1. Trưởng nhóm hoặc thành viên gửi thông điệp cho thành viên liên quan.<br>2. Runtime kiểm người nhận và ghi thông điệp có danh tính, task và phạm vi.<br>3. Thành viên xử lý nhiệm vụ riêng; báo kết quả có nguồn; trưởng nhóm nhận kết quả và nói chuyện bằng @tên thành viên. |
-| Luồng thay thế / lỗi | Không có người nhận hợp lệ hoặc scope thay đổi: từ chối.<br>Không tự công khai private prompt, private tool history hay bộ nhớ cá nhân. |
-| Hậu điều kiện | Thông điệp công khai được quan sát, không thay thế hợp đồng kết quả task. |
-| Ràng buộc | Trao đổi peer không phải spawn subagent tùy ý; @tên là cách thể hiện người nhận, không cấp quyền. |
-| Giao diện lập trình liên quan | GET /api/v1/agent-runs/{run_id}/events<br>GET /api/v1/agent-runs/{run_id}/tasks<br>POST /api/v1/chat/stream |
-
-UC-062. Theo dõi nhiệm vụ và kết quả thành viên
-
-Bảng 3.68. Đặc tả UC-062
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Người dùng có quyền đọc run của hội thoại nhóm. |
-| Kích hoạt | Mở tab Nhiệm vụ trong hồ sơ nhóm. |
-| Luồng chính | 1. Mở tab Nhiệm vụ trong hồ sơ nhóm.<br>2. Chọn lượt; xem yêu cầu, điều phối, mục tiêu, người giao/nhận, phụ thuộc và tiến trình.<br>3. Đọc kết quả từng task và trạng thái terminal, phân biệt với đáp án tổng hợp. |
-| Luồng thay thế / lỗi | Task còn chờ, thất bại hoặc bị hủy phải giữ trạng thái thật.<br>Không đọc run của người khác chỉ bằng ID. |
-| Hậu điều kiện | Người dùng truy được cách phân công và kết quả, không cần xem chuỗi suy luận nội bộ. |
-| Ràng buộc | completed của root không được diễn giải thành mọi task thành công hoặc đáp án đúng về học thuật. |
-| Giao diện lập trình liên quan | GET /api/v1/agent-runs/{run_id}/contract<br>GET /api/v1/agent-runs/{run_id}/events<br>GET /api/v1/agent-runs/{run_id}/tasks |
-
-### 3.8.17. Điều khiển lượt
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/98e44ccde9cb7dfd.png)
-
-Hình 3.17. Ca sử dụng điều khiển lượt
-
-UC-063. Trả lời câu hỏi bổ sung hoặc duyệt hành động đang chờ
-
-Bảng 3.69. Đặc tả UC-063
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Run thuộc người dùng và có yêu cầu chờ hợp lệ còn hạn. |
-| Kích hoạt | Mở câu hỏi hoặc yêu cầu duyệt trên lượt Agent. |
-| Luồng chính | 1. Mở câu hỏi hoặc yêu cầu duyệt trên lượt Agent.<br>2. Gửi câu trả lời hoặc chấp thuận/từ chối đúng wait ID, revision và nonce.<br>3. Máy chủ kiểm payload binding, nguồn, quyền và thời hạn rồi xếp tiếp tục đủ điều kiện. |
-| Luồng thay thế / lỗi | Token dùng lại, scope đổi, hết hạn hoặc revision sai: không thực thi.<br>Từ chối không tạo tác dụng phụ; hành động không hỗ trợ không được tự động replay. |
-| Hậu điều kiện | Chỉ hành động đã ràng buộc được tiếp tục; kết quả được ghi trong cùng hợp đồng run. |
-| Ràng buộc | Actor wait approval khác HumanApproval của quyết định học sau khi workflow hoàn tất.<br>Không khẳng định mọi tool ghi đều có cơ chế duyệt chung. |
-| Giao diện lập trình liên quan | GET /api/v1/agent-runs/{run_id}/wait/{wait_id}<br>POST /api/v1/agent-runs/{run_id}/wait/{wait_id}/decision<br>POST /api/v1/agent-runs/{run_id}/wait/{wait_id}/reply |
-
-UC-064. Dừng và tiếp tục lượt đủ điều kiện
-
-Bảng 3.70. Đặc tả UC-064
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Run thuộc người dùng; thao tác tiếp tục chỉ hiện khi hợp đồng cho phép. |
-| Kích hoạt | Người dùng dừng lượt đang chạy hoặc mở lượt bị gián đoạn đủ điều kiện. |
-| Luồng chính | 1. Người dùng dừng lượt đang chạy hoặc mở lượt bị gián đoạn đủ điều kiện.<br>2. Runtime ghi hủy hoặc trạng thái chờ và checkpoint, đóng claim theo fence.<br>3. Chỉ khi đủ điều kiện và có xác nhận của chủ lượt mới khôi phục actor; workflow P3 có cơ chế worker phục hồi riêng. |
-| Luồng thay thế / lỗi | Không replay hành động ghi chưa biết kết quả.<br>Hết ngân sách, scope/revision đổi hoặc đã terminal không hợp lệ: từ chối tiếp tục. |
-| Hậu điều kiện | Không tạo hai owner cùng xử lý hoặc thêm một đáp án thành công giả. |
-| Ràng buộc | Actor recovery có điều kiện không phải durable execution vô hạn.<br>P3 non-edit auto recovery không phải cơ chế tự khởi động lại mọi Agent Team. |
-| Giao diện lập trình liên quan | GET /api/v1/agent-runs/{run_id}/contract<br>POST /api/v1/agent-runs/{run_id}/stop<br>POST /api/v1/agent-runs/{run_id}/wait/{wait_id}/decision<br>POST /api/v1/agent-runs/{run_id}/wait/{wait_id}/reply |
-
-### 3.8.18. Trợ lý Sổ tay
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/100f763e6cc40365.png)
-
-Hình 3.18. Ca sử dụng trợ lý sổ tay
-
-UC-065. Quản lý trang Sổ tay và phạm vi hội thoại
-
-Bảng 3.71. Đặc tả UC-065
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Trang hoặc bản nháp thuộc workspace và người dùng hiện hành. |
-| Kích hoạt | Mở trang Sổ tay hoặc lưu nội dung học vào Sổ tay. |
-| Luồng chính | 1. Mở trang Sổ tay hoặc lưu nội dung học vào Sổ tay.<br>2. Trợ lý xác định page key, trạng thái trang và thread; bản nháp có thể được chuyển sang trang đã lưu.<br>3. Lịch sử được nạp đúng chủ thể và trang, không dùng lịch sử Conversation Chat thay thế. |
-| Luồng thay thế / lỗi | Trang bị xóa, sai workspace hoặc bận thao tác ghi: từ chối an toàn, có thể nạp lại. |
-| Hậu điều kiện | Trang và lịch sử trợ lý giữ đúng phạm vi. |
-| Ràng buộc | Sổ tay không tự biến thành fact bộ nhớ cá nhân đã duyệt. |
-| Giao diện lập trình liên quan | GET /api/v1/study/notebook-assistant/{page_key}<br>POST /api/v1/study/notebook-assistant/{page_key}/promote<br>POST /api/v1/study/outputs/notebook |
-
-UC-066. Hỏi theo trang và quản lý luồng trao đổi
-
-Bảng 3.72. Đặc tả UC-066
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Nguồn, trang, thread và model hợp lệ. |
-| Kích hoạt | Chọn luồng hoặc tạo luồng trao đổi mới; nhập câu hỏi theo trang. |
-| Luồng chính | 1. Chọn luồng hoặc tạo luồng trao đổi mới; nhập câu hỏi theo trang.<br>2. Adapter khóa writer, kiểm revision và idempotency rồi dựng ngữ cảnh qua TurnRuntime.<br>3. Trợ lý đọc nguồn theo quyền, kiểm câu trả lời và lưu cặp hỏi/đáp cùng receipt trước khi công bố. |
-| Luồng thay thế / lỗi | Yêu cầu trùng trả kết quả phù hợp; thao tác cạnh tranh không tạo hai lượt ghi.<br>Đổi trang hoặc thread không được đưa đáp án vào trang mới. |
-| Hậu điều kiện | Lịch sử đúng page/thread và có đáp án đã lưu hoặc lỗi thật. |
-| Ràng buộc | Không dùng delegation loop tự do hoặc tự sửa trang. |
-| Giao diện lập trình liên quan | DELETE /api/v1/study/notebook-assistant/{page_key}<br>GET /api/v1/study/notebook-assistant/{page_key}<br>GET /api/v1/study/notebook-assistant/{page_key}/threads<br>POST /api/v1/study/notebook-assistant/{page_key}/stream<br>POST /api/v1/study/notebook-assistant/{page_key}/threads |
-
-UC-067. Hỏi về vùng chọn và neo đoạn văn
-
-Bảng 3.73. Đặc tả UC-067
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Vùng chọn nằm trong phiên bản nội dung hiện hành của trang. |
-| Kích hoạt | Bôi đen đoạn cần hỏi và gửi câu hỏi cho trợ lý. |
-| Luồng chính | 1. Bôi đen đoạn cần hỏi và gửi câu hỏi cho trợ lý.<br>2. Lưu/đọc neo theo trang; đối chiếu nội dung và hash để tìm vị trí.<br>3. Trợ lý nhận đúng đoạn được chọn làm ngữ cảnh, không coi neo là nguồn tài liệu đã kiểm chứng. |
-| Luồng thay thế / lỗi | Đoạn thay đổi hoặc không còn định vị được: báo neo không còn phù hợp, không gán nhầm đoạn. |
-| Hậu điều kiện | Câu hỏi gắn với đoạn văn đã chọn trong đúng trang. |
-| Ràng buộc | Neo là định vị ngữ cảnh, không phải cơ chế cho phép AI tự ghi nội dung. |
-| Giao diện lập trình liên quan | GET /api/v1/study/notebook-assistant/{page_key}/anchors<br>PUT /api/v1/study/notebook-assistant/{page_key}/anchors |
-
-UC-068. Chèn, sao chép hoặc xuất câu trả lời
-
-Bảng 3.74. Đặc tả UC-068
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Có đáp án trợ lý và trang đích hợp lệ khi chèn. |
-| Kích hoạt | Chọn biểu tượng Chèn, Sao chép hoặc Tải trên câu trả lời. |
-| Luồng chính | 1. Chọn biểu tượng Chèn, Sao chép hoặc Tải trên câu trả lời.<br>2. Sao chép/xuất là thao tác rõ ràng của người dùng; chèn kiểm lại trang hiện hành và xung đột phiên bản.<br>3. Chỉ lưu thay đổi khi người dùng yêu cầu, không mở quy trình đề xuất sửa tự động. |
-| Luồng thay thế / lỗi | Trang đã thay đổi: yêu cầu xác nhận/nạp lại thay vì ghi đè âm thầm.<br>Không dùng API proposal tương thích như một chức năng UI đang mở. |
-| Hậu điều kiện | Nội dung chỉ được chèn khi có hành động của người dùng. |
-| Ràng buộc | Các nút thao tác là icon có nhãn trợ năng; đề xuất sửa không thuộc UI hiện hành. |
-| Giao diện lập trình liên quan | GET /api/v1/study/notebook-assistant/{page_key} |
-
-### 3.8.19. Hành trình học
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/8b738bf91bea2dc7.png)
-
-Hình 3.19. Ca sử dụng hành trình học
-
-UC-069. Xem lộ trình và tiến độ học đã lưu
-
-Bảng 3.75. Đặc tả UC-069
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Có hồ sơ và nội dung hành trình học được lưu theo quyền. |
-| Kích hoạt | Mở Hành trình học từ giao diện học tập. |
-| Luồng chính | 1. Mở Hành trình học từ giao diện học tập.<br>2. Đọc đề cương, mục tiêu, trạng thái và tiến độ đã lưu; mở nội dung học liên quan khi có.<br>3. Không yêu cầu thiết lập mới hoặc chạy nghiên cứu nội bộ trên màn hình này. |
-| Luồng thay thế / lỗi | Chưa có dữ liệu: hiển thị trạng thái rỗng, không bịa lộ trình.<br>API ghi cũ còn được kiểm quyền nhưng không có nghĩa UI có biểu mẫu tương ứng. |
-| Hậu điều kiện | Người dùng xem được hành trình hiện có; không có tác vụ sinh ngoài ý muốn. |
-| Ràng buộc | Hành trình học là giao diện chỉ xem; không đồng nhất với ranker ra quyết định. |
-| Giao diện lập trình liên quan | GET /api/v1/learning/journeys/{key} |
-
-### 3.8.20. Tệp đã tạo
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/e35c6bad9c3fb355.png)
-
-Hình 3.20. Ca sử dụng tệp đã tạo
-
-UC-070. Tìm nguồn gốc và tải tệp do tác tử tạo
-
-Bảng 3.76. Đặc tả UC-070
-
-| Mục | Đặc tả |
-|---|---|
-| Tác nhân | Người dùng có quyền trong workspace |
-| Tiền điều kiện | Người dùng có quyền với tệp và hội thoại tạo ra tệp. |
-| Kích hoạt | Mở danh sách tệp đúng Chat, Agent hoặc nhóm. |
-| Luồng chính | 1. Mở danh sách tệp đúng Chat, Agent hoặc nhóm.<br>2. Lọc theo hội thoại/tác tử khi phù hợp; xem tên tệp, nguồn gốc, kiểu và thời gian.<br>3. Mở hoặc tải qua endpoint kiểm quyền; Agent/nhóm đặt danh sách trong cấu hình/hồ sơ thay vì trộn mọi tệp workspace. |
-| Luồng thay thế / lỗi | Tệp bị xóa hoặc namespace sai: không tải.<br>Không đoán nguồn gốc chỉ từ phần mở rộng hoặc tên tệp trùng nhau. |
-| Hậu điều kiện | Tệp được truy xuất trong đúng scope, phân biệt với học liệu gốc được gắn. |
-| Ràng buộc | Trợ lý Sổ tay dùng thao tác xuất câu trả lời; không bắt buộc có kho tạo tệp riêng. |
-| Giao diện lập trình liên quan | GET /api/v1/agents/conversations/{conversation_id}/files |
+## 3.8. Chuỗi ca sử dụng trọng tâm
+
+Báo cáo chính tập trung vào chuỗi nghiệp vụ kiểm tra được: học liệu → bằng chứng → kết quả tác tử → quan sát học tập → hành động có điều kiện. Phần này tập trung vào các ca sử dụng gắn trực tiếp với đóng góp; đặc tả thao tác hỗ trợ được quản lý trong hồ sơ kỹ thuật riêng.
+
+| Giai đoạn | Đầu vào và thao tác | Đầu ra cần kiểm | Đóng góp |
+|---|---|---|---|
+| Tiếp nhận học liệu | Tệp/URL và quyền workspace; chuẩn hóa, trích cấu trúc, lập chỉ mục | Nguồn có phiên bản, trạng thái capability và locator; không coi upload thành công là index đã sẵn sàng | D1 |
+| Hỏi đáp có nguồn | Câu hỏi, nguồn được chọn và cấu hình model; phân tuyến và truy hồi | Câu trả lời có trích dẫn mở được nguồn; phân biệt dữ kiện, thiếu căn cứ và lỗi thực thi | D1 |
+| Agent độc lập | Mục tiêu, vai trò, skill và tool được cấp; vòng quan sát–hành động | Kết quả cùng nguồn và trạng thái trong ngân sách; không suy quyền từ prompt | D1, D2 |
+| Team | Yêu cầu nhiều phần; trưởng nhóm tạo task, worker nhận việc và đọc nguồn | Kết quả riêng đã lưu, trạng thái phụ thuộc và tổng hợp đúng phần việc thực có | D2 |
+| Làm và chấm bài | Bài làm của người dùng; đáp án chuẩn và chấm tại máy chủ | Quan sát gắn đúng người, kỹ năng, bài và mức hỗ trợ; không nhận điểm client tự khai | D3 |
+| Chọn bước học tiếp | Quan sát có nguồn, mục tiêu và thời gian | Hành động hợp lệ; thiếu dữ liệu thì chẩn đoán; hành động cần đồng ý phải qua duyệt | D3 |
+
+Các chức năng danh tính, CRUD, quản trị và thông báo bảo đảm điều kiện vận hành của chuỗi trên. Chúng bảo đảm vận hành nhưng không được tính thành các đóng góp nghiên cứu độc lập.
 
 # CHƯƠNG 4. KIẾN TRÚC VÀ PHƯƠNG PHÁP ĐỀ XUẤT
 
@@ -1516,6 +383,16 @@ Ba trọng tâm của đề tài được liên kết bằng thông tin có xu�
 
 Hình 4.1. Kiến trúc tổng thể và các bộ thực thi của TheDocAI
 
+Bảng 4.1. Hợp đồng phương pháp theo ba đóng góp
+
+| Thành phần | Input → xử lý → output | Điều kiện / phép đánh giá |
+|---|---|---|
+| D1: học liệu và bằng chứng | Tệp/URL được cấp quyền → chuẩn hóa, index, truy hồi và giữ locator → Evidence có định danh/phiên bản | Không bỏ cấu trúc cần thiết; Recall/Hit và kiểm giữ chi tiết ở mục 6.3 |
+| D1: kiểm chứng | Câu hỏi, draft và Evidence → đánh giá claim, sửa có giới hạn và citation gate → trả lời đủ/từng phần hoặc từ chối | Citation không thay semantic support; QA và RAGTruth ở mục 6.5, 6.8 |
+| D2: Agent | Mục tiêu, cấu hình và tool → chọn hành động, quan sát, kiểm budget → kết quả riêng có nguồn | Chỉ dùng hành động hợp lệ; quan sát tích hợp ở mục 6.6 |
+| D2: Team | Mục tiêu nhiều phần → task, phụ thuộc, claim, worker và lead → kết quả thành viên cùng tổng hợp | Một ngân sách root; không coi task completed là toàn bộ yêu cầu đã đúng; mục 6.7 |
+| D3: quyết định học | Quan sát và mục tiêu → ước lượng, kiểm độ tin cậy, xếp hành động → đề xuất/chẩn đoán và phê duyệt khi cần | Dự đoán khác tác động giáo dục; mục 6.9–6.10 |
+
 ## 4.2. Tiền xử lý và công bố chỉ mục đa phương thức
 
 ### 4.2.1. Tiếp nhận và chuẩn hóa nguồn
@@ -1524,7 +401,7 @@ Nguồn được đưa vào bằng multipart, presigned upload hoặc URL đư�
 
 Docling xử lý cấu trúc PDF số, DOCX, PPTX và XLSX. Ảnh hoặc trang scan dùng Tesseract Best theo ngôn ngữ, có PP-OCRv5 mobile fallback; PPStructureV3 là chế độ tùy chọn cho cấu trúc scan. Audio ưu tiên đường ASR cấu hình của user, sau đó local faster-whisper theo policy. Không dùng LLM để tự viết lại dữ kiện trong bước làm sạch.
 
-Bảng 4.1. Phạm vi nguồn đầu vào và biểu diễn bằng chứng
+Bảng 4.2. Phạm vi nguồn đầu vào và biểu diễn bằng chứng
 
 | Nhóm nguồn | Định dạng tiếp nhận | Biểu diễn và định vị | Giới hạn |
 |---|---|---|---|
@@ -1535,7 +412,7 @@ Bảng 4.1. Phạm vi nguồn đầu vào và biểu diễn bằng chứng
 | Nguồn trực tuyến | URL nội dung và YouTube transcript | Văn bản, URL và thông tin xuất xứ | Transcript phụ thuộc khả năng cung cấp; không tải video đầu vào |
 | Video mới | Không thuộc nhóm tiếp nhận hiện hành | Chỉ giữ đường tương thích cho dữ liệu cũ | Upload mới bị vô hiệu hóa |
 
-Cấu hình tiếp nhận gồm 28 phần mở rộng, với giới hạn mặc định 50 MiB mỗi tệp. Kiểm định dạng và cấu trúc diễn ra trước công bố chỉ mục; khả năng nhận một phần mở rộng được phân biệt với độ chính xác trích xuất trên nội dung cụ thể. Quét tệp độc hại có các chế độ disabled, optional và required; tại đợt kiểm tra môi trường ngày 25/10, chế độ được ghi nhận là disabled. Khi áp dụng required, lỗi kết nối bộ quét dẫn đến từ chối tiếp nhận.
+Cấu hình tiếp nhận gồm 28 phần mở rộng, với giới hạn mặc định 50 MiB mỗi tệp. Kiểm định dạng và cấu trúc diễn ra trước công bố chỉ mục; khả năng nhận một phần mở rộng được phân biệt với độ chính xác trích xuất trên nội dung cụ thể. Quét tệp độc hại có ba chế độ disabled, optional và required, được lựa chọn theo cấu hình môi trường. Khi áp dụng required, lỗi kết nối bộ quét dẫn đến từ chối tiếp nhận; khả năng quét chỉ có hiệu lực khi dịch vụ được cấu hình và hoạt động.
 
 ![Sơ đồ hoặc giao diện minh họa](assets/report_media/3ede8b37e5088108.png)
 
@@ -1567,7 +444,7 @@ Hình 4.4. Chuẩn bị, kiểm tra và công bố chỉ mục đồ thị
 
 Ba đường tiếp nhận cùng tạo tài liệu, phiên bản nguồn và tác vụ xử lý, nhưng khác vị trí truyền dữ liệu. Upload multipart đi qua API; presigned upload truyền tệp từ trình duyệt trực tiếp tới kho đối tượng; URL tạo tác vụ để worker lấy nội dung. Trạng thái tiếp nhận chưa đồng nghĩa nguồn đã có thể được truy hồi. Chỉ sau khi trích xuất, chia đoạn và công bố chỉ mục hợp lệ, nguồn mới tham gia kênh tìm kiếm tương ứng.
 
-Bảng 4.2. Cơ chế tiếp nhận và xác nhận học liệu
+Bảng 4.3. Cơ chế tiếp nhận và xác nhận học liệu
 
 | Đường nạp | Trình tự xử lý | Kiểm soát chính |
 |---|---|---|
@@ -1591,7 +468,7 @@ Tầng OCR hiện dùng Tesseract Best theo ngôn ngữ làm đường ưu tiên
 
 Âm thanh được chuyển thành các đoạn phiên âm theo thời gian. Đường phiên âm được chọn theo cấu hình người dùng và chính sách dự phòng local faster-whisper. Transcript, timestamp và thông tin nguồn đi vào canonical blocks, rồi tham gia tìm kiếm văn bản và bằng chứng thời gian. Hệ thống chưa tạo chỉ mục waveform; do đó, tìm được một câu nói trong transcript khác với phân tích trực tiếp ngữ điệu hoặc âm thanh nền.
 
-Bảng 4.3. Đầu ra chuẩn hóa và ví dụ định vị nguồn
+Bảng 4.4. Đầu ra chuẩn hóa và ví dụ định vị nguồn
 
 | Loại khối | Nội dung giữ lại | Định vị khi có |
 |---|---|---|
@@ -1618,7 +495,7 @@ Evidence Agent nhận scope tường minh: tài liệu được chọn, toàn b�
 
 Kết quả được hợp nhất, khử trùng và xếp hạng trong ngân sách. Ảnh phù hợp có thể được đưa trực tiếp vào bước soạn câu trả lời bằng mô hình thị giác. Dấu vết thực thi lưu mã kiểm tra toàn vẹn, MIME và mô tả thay cho dữ liệu base64. Với bảng, thống kê hàng, cột và tần suất giá trị được tính từ nội dung nguồn để hỗ trợ đóng gói ngữ cảnh.
 
-Bảng 4.4. Hợp đồng Evidence và ý nghĩa kiểm chứng
+Bảng 4.5. Hợp đồng Evidence và ý nghĩa kiểm chứng
 
 | Thành phần | Dữ liệu | Mục đích |
 |---|---|---|
@@ -1646,7 +523,7 @@ Scope được xác định trước khi tìm kiếm. Workspace và tài liệu 
 
 ### 4.3.2. Các kênh truy hồi và ý nghĩa điểm ban đầu
 
-Bảng 4.5. Kênh truy hồi và loại tín hiệu xếp hạng
+Bảng 4.6. Kênh truy hồi và loại tín hiệu xếp hạng
 
 | Kênh | Cách tìm ứng viên | Ý nghĩa và giới hạn |
 |---|---|---|
@@ -1709,7 +586,7 @@ QueryAnalyzer phân tích miền câu hỏi, độ phức tạp và yêu cầu v
 
 Kế hoạch RAGExecutionPlan bất biến được lập trước truy hồi. Khi có EvidenceBundle, PatternOrchestrator thực hiện các processor theo chiến lược được chọn; đầu ra là PatternResult chứa danh sách chunk, nội dung rút gọn, cờ và metadata. Không processor nào của đường evidence-first được tự truy hồi, gọi LLM hoặc trả lời người dùng. Số truy hồi và thời gian của toàn bước được lưu để phân biệt tối ưu bằng chứng với một pipeline sinh đáp án mới.
 
-Bảng 4.6. Chín pattern và hành vi thực thi trong chế độ evidence-first
+Bảng 4.7. Chín pattern và hành vi thực thi trong chế độ evidence-first
 
 | Pattern | Vai trò | Hành vi trong source hiện hành |
 |---|---|---|
@@ -1733,7 +610,7 @@ Hình 4.7. Kế hoạch pattern và xử lý chung một tập bằng chứng �
 
 ### 4.3.7. Phân biệt điểm nguồn, kiểm chứng và độ tin cậy
 
-Bảng 4.7. Các loại điểm trong vòng đời câu trả lời
+Bảng 4.8. Các loại điểm trong vòng đời câu trả lời
 
 | Loại điểm | Thời điểm sử dụng | Không được suy ra |
 |---|---|---|
@@ -1755,7 +632,7 @@ Chat là điểm tương tác thống nhất, tiếp nhận câu hỏi, lựa ch
 
 Phân tuyến thực thi và lựa chọn mô hình là hai quyết định khác nhau. Bộ phân tuyến xác định yêu cầu cần hội thoại thông thường, truy hồi một bước hay quy trình nhiều bước. Bộ quản lý mô hình xác định nhà cung cấp, tài khoản và mô hình được phép gọi. Người dùng chọn một Agent hoặc một nhóm thì yêu cầu được chuyển đến bộ thực thi tác tử độc lập, thay vì ép đi qua đồ thị quy trình cố định của Chat.
 
-Bảng 4.8. Các đường thực thi và trách nhiệm chính
+Bảng 4.9. Các đường thực thi và trách nhiệm chính
 
 | Đường xử lý | Điều kiện sử dụng | Cơ chế chính | Điều kiện công bố |
 |---|---|---|---|
@@ -1772,27 +649,27 @@ Nội dung truyền theo luồng được phân biệt với kết quả đã l�
 
 Hình 4.8. Luồng tiếp nhận, phân tuyến và công bố kết quả Chat
 
-## 4.5. Bốn vai trò xử lý trong quy trình hỏi đáp
+### 4.4.1. Bốn vai trò xử lý trong quy trình hỏi đáp
 
-Bốn vai trò dưới đây là các trách nhiệm logic của workflow nhiều bước trong Chat. Chúng không phải danh sách cố định các thành viên trong nhóm do người dùng tạo. Agent riêng và Agent Team sử dụng bộ thực thi độc lập mô tả ở Mục 4.14; các dịch vụ bằng chứng và kiểm chứng được tái sử dụng theo quyền của từng tác tử.
+Bốn vai trò dưới đây là các trách nhiệm logic của workflow nhiều bước trong Chat. Chúng không phải danh sách cố định các thành viên trong nhóm do người dùng tạo. Agent riêng và Agent Team sử dụng bộ thực thi độc lập mô tả ở Mục 4.5–4.6; các dịch vụ bằng chứng và kiểm chứng được tái sử dụng theo quyền của từng tác tử.
 
-### 4.5.1. CoordinatorAgent
+#### 4.4.1.1. CoordinatorAgent
 
 Tác tử điều phối tạo kế hoạch gồm loại tác vụ, quan hệ phụ thuộc, công cụ và giới hạn thực thi. Kế hoạch được xây dựng bằng logic có cấu trúc trên tập hành động cho phép. Sau khi thu thập đủ kết quả, tác tử sử dụng mô hình ngôn ngữ để soạn câu trả lời từ bằng chứng đã đánh số và quyết định học tập có cấu trúc.
 
-### 4.5.2. MultimodalEvidenceAgent
+#### 4.4.1.2. MultimodalEvidenceAgent
 
 Tác tử bằng chứng chọn bộ chuyển đổi và công cụ theo mục tiêu, thu thập kết quả rồi chuẩn hóa thông tin xuất xứ. Khi có yêu cầu truy hồi bổ sung, truy vấn tập trung vào những nhận định còn thiếu căn cứ. Mỗi lời gọi công cụ tiếp tục chịu kiểm soát quyền tại bộ chuyển đổi tương ứng.
 
-### 4.5.3. LearningDecisionAgent
+#### 4.4.1.3. LearningDecisionAgent
 
 Tác tử quyết định học tập đọc hồ sơ, nhận diện nhu cầu cá nhân hóa và lựa chọn chẩn đoán hoặc xếp hạng hành động. Nhánh này được kích hoạt có điều kiện trong P2/P3 khi yêu cầu cần trạng thái người học. Đối với yêu cầu kết hợp học liệu và hồ sơ, lỗi thời gian ở nhánh cá nhân được ghi nhận riêng để giữ phần phân tích tài liệu hợp lệ. Với yêu cầu chỉ dựa vào hồ sơ, lỗi dữ liệu dẫn đến kết quả chưa đủ căn cứ.
 
-### 4.5.4. CriticVerificationAgent
+#### 4.4.1.4. CriticVerificationAgent
 
 Critic kiểm các atomic item, hợp đồng citation và learning decision policy. Kết quả phải parse theo typed VerificationResult; một verdict supported không có Evidence ID hợp lệ vẫn không đủ để phát hành. Nội dung khuyến nghị được gắn nhãn không thay cho một factual claim cần bằng chứng.
 
-Bảng 4.9. Vai trò quyết định và giới hạn của các thành phần
+Bảng 4.10. Vai trò quyết định và giới hạn của các thành phần
 
 | Thành phần | Quyết định trong quy trình | Phạm vi thực hiện |
 |---|---|---|
@@ -1806,7 +683,7 @@ Bảng 4.9. Vai trò quyết định và giới hạn của các thành phần
 
 Hình 4.9. Các lớp chọn lọc và hợp đồng dữ liệu của workflow P0–P3
 
-## 4.6. Typed DAG, scheduler và ngân sách
+### 4.4.2. Typed DAG, scheduler và ngân sách
 
 P0 kết hợp tác tử điều phối và bằng chứng với kiểm tra trích dẫn; P1 bổ sung Critic; P2 bổ sung quyết định học tập khi cần. P3 là bộ thực thi mặc định của nhánh đa tác tử, gồm đăng ký năng lực, kế hoạch có kiểu, lập lịch theo phụ thuộc và phục hồi có giới hạn. Bốn cấu hình này phục vụ khảo sát tác động của từng cơ chế trong kiến trúc đề xuất.
 
@@ -1820,6 +697,119 @@ Ngân sách được tổng hợp từ cấu hình hệ thống và tham số y�
 
 Mỗi lần draft, verify hoặc tool cần trừ vào ngân sách chung. Có tool timeout, deadline toàn run và giới hạn retry. Tối ưu chạy song song chỉ áp dụng ở bước độc lập; không chạy Critic song song với một draft chưa hoàn tất rồi dùng verdict cũ cho nội dung mới.
 
+## 4.5. Vòng thực thi Agent độc lập
+
+### 4.5.1. Danh tính, cấu hình và phiên thực thi
+
+Agent riêng là trợ lý có định danh, chỉ dẫn, mô hình, kỹ năng, quyền công cụ và bộ nhớ theo phạm vi. Cấu hình được quản lý theo phiên bản. Khi nhận yêu cầu, máy chủ xác định phiên bản áp dụng cùng danh sách nguồn có quyền, thay vì cho phép mô hình tự khai báo quyền từ nội dung hội thoại. Thay đổi cấu hình hoặc tư cách thành viên trong lúc chạy được phát hiện trước các hành động tiếp theo và trước khi công bố.
+
+Một lượt yêu cầu có bản ghi thực thi gốc. Mỗi tác tử tham gia có bản ghi hoạt động riêng, gắn với lượt gốc nhưng không dùng chung đối tượng lịch sử có thể bị ghi đồng thời. Đối với Agent riêng, chính tác tử nhận yêu cầu quyết định công cụ nào cần gọi; không có trưởng nhóm đứng trước quyết định từng thao tác. Khi hoạt động trong nhóm, tác tử giữ danh tính và quyền của mình, đồng thời nhận mục tiêu công việc được giao.
+
+Kỹ năng là nội dung hướng dẫn phương pháp: cách phân tích, khuôn đầu ra và tiêu chí tự kiểm. Kỹ năng không cấp thêm quyền công cụ. Một hướng dẫn yêu cầu đọc tệp không thể làm tác tử đọc được tệp ngoài phạm vi; tên công cụ xuất hiện trong lời nhắc cũng không tạo quyền thực thi. Ranh giới này cho phép tái sử dụng kỹ năng mà không đồng nhất chỉ dẫn với cơ chế bảo mật.
+
+![Sơ đồ hoặc giao diện minh họa](assets/report_media/1cd3c8b61818d0ea.png)
+
+Hình 4.11. Vòng lặp độc lập của Agent riêng
+
+### 4.5.2. Một chu kỳ lựa chọn hành động
+
+Ở đầu chu kỳ, tác tử nhận nhiệm vụ, mục tiêu gốc, ngữ cảnh hợp lệ, kết quả công cụ trước đó và hạn mức còn lại. Mô hình trả về một hành động có cấu trúc. Bộ thực thi kiểm tra loại hành động, tham số và quyền; chỉ hành động hợp lệ mới được chuyển đến công cụ. Kết quả công cụ được chuẩn hóa và bổ sung vào lịch sử riêng, sau đó tác tử quyết định bước tiếp theo.
+
+Một chu kỳ điển hình gồm đọc yêu cầu, tìm nguồn, đọc đoạn trích hoặc ảnh cần thiết, kiểm tra thông tin còn thiếu và soạn kết quả. Mô hình có thể kết thúc sớm khi đủ dữ liệu hoặc hỏi làm rõ khi đầu vào chưa xác định. Hệ thống không yêu cầu mọi tác tử phải gọi mọi công cụ hay phải dùng hết số bước cho phép. Lựa chọn hành động là động, nhưng tập hành động và điều kiện phát hành do máy chủ kiểm soát.
+
+Các công cụ đọc nguồn trả về bằng chứng có xuất xứ. Công cụ tạo sản phẩm có quy trình chuẩn bị, kiểm tra và lưu riêng. Kết quả công cụ lỗi được giữ như trạng thái cần xử lý, không tự biến thành bằng chứng cho câu trả lời. Khi hết thời gian, token hoặc quyền bị thu hồi, vòng lặp dừng theo trạng thái tương ứng.
+
+### 4.5.3. Thuật toán thực thi và điều kiện dừng
+
+Đầu vào của một lượt gồm định danh chủ yêu cầu, workspace/room, Agent, mục tiêu, nguồn được cấp, skill/tool và budget. Đầu ra là kết quả có nguồn kèm trạng thái, hoặc trạng thái chờ/từ chối/lỗi có phạm vi; không chỉ là một chuỗi văn bản do model sinh. Vòng điều khiển dưới đây mô tả trách nhiệm của runtime, không phải chuỗi suy nghĩ nội bộ của model.
+
+| Bước | Điều kiện và xử lý | Trạng thái/đầu ra |
+|---|---|---|
+| 1. Tiếp nhận | Xác thực, kiểm room/actor/nguồn, giữ khóa lượt và nạp phiên đúng tác nhân | Tạo lượt với phạm vi và ngân sách gốc |
+| 2. Quan sát | Chọn ngữ cảnh nhiệm vụ, lịch sử đúng phiên, skill đã cấp và kết quả tool hiện có | Prompt có giới hạn; trao đổi/bộ nhớ không tự thành Evidence |
+| 3. Chọn hành động | Gọi model trong phần budget còn lại; phân tích action theo schema | Chỉ chấp nhận hành động đăng ký và hợp lệ với quyền hiện hành |
+| 4. Thi hành | Đọc skill, tìm/đọc nguồn hoặc tool được cấp; kiểm deadline/idempotency khi cần | Kết quả tool được lưu và trở lại ngữ cảnh cho vòng sau |
+| 5. Hoàn tất | Với finish, kiểm đúng cấu trúc, bằng chứng và điều kiện công bố | Lưu kết quả/nguồn/trạng thái trước khi phát sự kiện công khai |
+| 6. Không thể tiếp tục | Hết budget, bị Stop, nguồn không đủ hoặc cần người dùng quyết định | Không nhận là hoàn thành toàn bộ; lưu trạng thái phù hợp, không tự cấp lượt mới |
+
+Mỗi bước tiêu ngân sách tích lũy; đọc lại tool hoặc đổi hành động không cấp lại trần ban đầu. Vòng có thể kết thúc sớm khi đáp ứng điều kiện, hoặc chuyển trạng thái chờ khi cần làm rõ/phê duyệt. Phần nhóm thiết kế là ràng buộc hành động với quyền, trạng thái, ngân sách và điều kiện công bố; chất lượng lựa chọn hành động vẫn phụ thuộc model và Evidence. Quan sát và đối sánh tương ứng nằm ở mục 6.6–6.7.
+
+## 4.6. Điều phối nhóm tác tử theo trạng thái nhiệm vụ
+
+### 4.6.1. Trưởng nhóm nhận yêu cầu và lập công việc
+
+Trong hội thoại nhóm thông thường, trưởng nhóm nhận yêu cầu trước. Nó xác định mục tiêu, các phần việc cần thực hiện và đầu ra mong đợi. Trưởng nhóm có thể tự đọc nguồn để làm rõ nhiệm vụ, trả lời trực tiếp nếu không cần chia việc hoặc tạo nhiều công việc. Nếu người dùng chỉ đích danh thành viên hợp lệ, thành viên đó có thể nhận yêu cầu trực tiếp; không phải mọi tin nhắn đều bắt buộc mở đầu bằng một kế hoạch phân công của trưởng nhóm.
+
+Một công việc chứa khóa nhận diện, tiêu đề, mô tả nhiệm vụ, đầu ra mong đợi, người nhận và các công việc phụ thuộc. Khi nhận kế hoạch, máy chủ kiểm tra khóa trùng, người nhận không hợp lệ, phụ thuộc không tồn tại, chu trình và giới hạn giao việc. Kế hoạch không hợp lệ bị từ chối trước khi khởi động thành viên. Các yêu cầu mô tả chung trong văn bản không thay thế bản ghi công việc có cấu trúc.
+
+Ví dụ, yêu cầu phân tích đặc tả thư viện có thể được tách thành ba việc: chuyên viên yêu cầu xác định quy tắc mượn; chuyên viên dữ liệu đối chiếu quan hệ bản sao và phiếu mượn; người kiểm tra đánh giá các trường hợp biên sau khi nhận hai kết quả trước. Ví dụ này mô tả cấu trúc phân công, không hàm ý ba việc luôn hoàn thành trong mọi ngân sách.
+
+### 4.6.2. Bảng nhiệm vụ chung và cơ chế lập lịch
+
+Bảng nhiệm vụ là trạng thái nghiệp vụ dùng chung. Một công việc có thể chờ, đang thực hiện, hoàn tất, lỗi hoặc được hoãn theo vòng đời lượt chạy. Mỗi lần nhận việc tạo một lần thực hiện, gắn tác tử, thời hạn và quyền giữ xử lý. Cơ sở dữ liệu bảo vệ điều kiện một công việc chỉ có tối đa một lần thực hiện đang hoạt động.
+
+Bộ lập lịch chỉ giao công việc khi các phụ thuộc đã hoàn tất, thành viên phù hợp đang rảnh và ngân sách đủ. Một thành viên không đồng thời nhận hai công việc. Việc chỉ định người nhận khiến công việc phải chờ đúng thành viên; việc không chỉ định cho phép bộ lập lịch chọn thành viên rảnh phù hợp. Số nhánh đồng thời không cố định là hai và cũng không mặc nhiên bằng toàn bộ số thành viên.
+
+Khi một công việc hoàn tất, các phụ thuộc đủ điều kiện có thể được mở ngay, không phải đợi mọi công việc cùng đợt kết thúc. Cách lập lịch theo kết quả đến trước làm giảm hàng rào chờ không cần thiết. Nó vẫn chịu giới hạn số lần giao việc và ngân sách chung; không tạo một chuỗi tác tử nền không có điểm dừng.
+
+Bảng 4.11. Minh họa thứ tự công việc có phụ thuộc
+
+| Thời điểm logic | Trưởng nhóm | Thành viên phân tích | Thành viên dữ liệu | Bộ lập lịch |
+|---|---|---|---|---|
+| Bắt đầu | Xác định mục tiêu và tạo công việc | Chưa nhận | Chưa nhận | Kiểm kế hoạch và hạn mức |
+| Hai việc độc lập sẵn sàng | Theo dõi hoặc đọc nguồn cần thiết | Phân tích quy tắc | Đối chiếu mô hình dữ liệu | Nhận quyền thực hiện riêng |
+| Việc phân tích hoàn tất | Nhận kết quả công khai | Có thể nhận việc tiếp | Tiếp tục công việc đang giữ | Mở phụ thuộc đã đủ điều kiện |
+| Các kết quả cần thiết đã có | Kiểm thiếu sót và tổng hợp | Trả kết quả được giao | Trả kết quả được giao | Không còn công việc bắt buộc đang chạy |
+| Kết thúc | Công bố đáp án hoặc giới hạn rõ ràng | Không tự phát sinh lượt mới | Không tự phát sinh lượt mới | Đóng trạng thái theo kết quả thực |
+
+### 4.6.3. Thành viên tự thực hiện và trả kết quả
+
+Mỗi thành viên chạy vòng lặp công cụ của chính mình. Nó đọc nhiệm vụ, kết quả phụ thuộc đã công bố, các nguồn được phép và thông điệp liên quan, rồi tự chọn cách thực hiện. Trưởng nhóm không cần duyệt từng truy vấn hoặc từng đoạn đọc của thành viên. Mức độc lập này khác việc trưởng nhóm gọi một công cụ và tự soạn mọi vai trò trong cùng câu trả lời.
+
+Kết quả được gắn đúng công việc và danh tính người thực hiện. Bằng chứng và trích dẫn tiếp tục qua chính sách kiểm tra; phản hồi không được xem là kết quả của công việc khác chỉ vì nội dung gần giống. Bản ghi kết quả, trạng thái hoàn tất và sự kiện công khai được lưu theo ranh giới giao dịch. Phụ thuộc không được mở từ một thông báo tiến trình đơn thuần.
+
+Thành viên chỉ trả phần việc được giao, các căn cứ và giới hạn liên quan. Nó không tự tạo nhóm con hoặc phân việc tiếp cho một cây tác tử mới. Các tác tử có thể hỏi hoặc cung cấp thông tin cho nhau qua hộp thư công khai; mỗi thông điệp có người gửi và người nhận xác định. Cú pháp nhắc tên giúp người dùng theo dõi giao tiếp, không cấp quyền truy cập dữ liệu của người được nhắc.
+
+### 4.6.4. Phạm vi chia sẻ và bộ nhớ
+
+Ngữ cảnh nhóm gồm yêu cầu công khai, phân công, kết quả đã công bố và trao đổi cùng hội thoại. Lịch sử hành động riêng, tham số công cụ riêng và bộ nhớ cá nhân của thành viên không tự động được hợp nhất. Quyền đọc học liệu tiếp tục được kiểm theo người dùng và tác tử đang thực thi; nhóm không tạo phép hợp mọi quyền của các thành viên.
+
+Bộ nhớ nhóm lưu các nội dung được xác nhận trong phạm vi nhóm; bộ nhớ Agent riêng thuộc phạm vi tác tử tương ứng. Các thao tác thêm hoặc hợp nhất ký ức cần điều kiện xác nhận và có lịch sử thay đổi. Tóm tắt hội thoại, ký ức và kết quả công khai hỗ trợ tiếp nối, nhưng dữ kiện factual vẫn phải được đối chiếu bằng chứng còn hiệu lực khi yêu cầu đòi hỏi nguồn.
+
+### 4.6.5. Ngân sách chung và tổng hợp của trưởng nhóm
+
+Lượt gốc có ngân sách chung, mặc định 64.000 token đầu vào, 10.000 token đầu ra, tám bước, tám lần gọi công cụ và thời hạn 240 giây. Các giới hạn có thể được ràng buộc thêm theo yêu cầu và cấu hình hợp lệ. Từng thành viên nhận phần dự trù riêng; phần đã dành cho thành viên khác không được cấp lại. Chi phí đọc nguồn, chọn hành động và kiểm chứng đều được tính, không chỉ chi phí sinh đáp án cuối.
+
+Trước khi khởi động thành viên, bộ lập lịch dự trù kích thước ngữ cảnh và giữ phần ngân sách cho trưởng nhóm tổng hợp. Khi công việc kết thúc, phần chưa sử dụng được đối chiếu và hoàn lại trong lượt chung. Tuy vậy, số liệu sử dụng thực tế của nhà cung cấp có thể khác ước lượng; cơ chế dự trù không bảo đảm mọi kế hoạch dài đều hoàn thành.
+
+Trưởng nhóm nhận kết quả đã được kiểm tra, xem phần còn thiếu và tổng hợp theo mục tiêu ban đầu. Nó không cần làm lại từng công việc của thành viên, nhưng vẫn chịu trách nhiệm về tính nhất quán của bản tổng hợp và việc nêu giới hạn. Không được công bố một đáp án hoàn tất trong khi các công việc bắt buộc còn chờ hoặc đang chạy. Nếu ngân sách không đủ, hệ thống phân biệt bàn giao phần đã có với hoàn tất toàn bộ yêu cầu.
+
+![Sơ đồ hoặc giao diện minh họa](assets/report_media/0469317fe22816f2.png)
+
+Hình 4.12. Phân công, thực thi độc lập và tổng hợp của nhóm Agent
+
+### 4.6.6. Cách quan sát nhiệm vụ trên giao diện
+
+Tab Nhiệm vụ nằm trong hồ sơ nhóm. Người dùng chọn lượt yêu cầu để xem mục tiêu, người điều phối, các phân công, người nhận, phụ thuộc, tiến trình và kết quả. Dữ liệu được dựng từ trạng thái cùng các thông điệp công khai đã lưu, không phải bản mô tả riêng do giao diện suy đoán.
+
+Trạng thái lịch sử phải phản ánh kết thúc thực tế: công việc đã hoàn tất không tiếp tục hiển thị như đang chạy; yêu cầu hết ngân sách được đánh dấu cần tiếp tục thay vì đã trả lời. Kết quả từng công việc và đáp án chung là hai cấp quan sát khác nhau. Việc một tác tử trả được nội dung không đủ để xem toàn bộ lượt nhóm đã thành công.
+
+### 4.6.7. Thuật toán lập lịch và tổng hợp đầu-cuối
+
+Đầu vào của Team là một yêu cầu gốc cùng trưởng nhóm, tập thành viên và quyền/nguồn/tool của từng người. Nhóm trả về kết quả từng thành viên và bản tổng hợp; một task thành công không đồng nghĩa yêu cầu gốc đã được trả lời đủ. Scheduler quản lý trạng thái công việc, còn nội dung task và các hành động trong phạm vi hợp lệ do các tác tử lựa chọn.
+
+| Bước | Điều kiện chạy | Hành vi và đầu ra |
+|---|---|---|
+| 1. Lập việc | Người gọi đúng trưởng nhóm; đề nghị task hợp lệ | Tạo task có key, mục tiêu, đầu ra kỳ vọng, thành viên và depends_on; kiểm cấu trúc phụ thuộc |
+| 2. Chọn task sẵn sàng | Phụ thuộc đã hoàn tất; người nhận không bận; còn thời gian và tài nguyên | Chỉ chọn phần việc đủ điều kiện; phụ thuộc thất bại không được coi là hoàn tất |
+| 3. Dự trù và claim | Ngân sách root đủ cho worker và phần tổng hợp/kiểm chứng sau đó | Cấp lease không chồng nhau, claim độc quyền và tạo phiên riêng; thiếu tài nguyên thì deferred |
+| 4. Thực thi worker | Claim còn hợp lệ; tool/nguồn đúng phạm vi | Worker đọc skill và nguồn của nhiệm vụ, trả lời qua kiểm chứng; lỗi một worker có trạng thái riêng |
+| 5. Nhận kết quả | Có worker hoặc sự kiện hoàn tất trước | Chờ theo FIRST_COMPLETED; lưu kết quả/task và phát phản hồi đúng thành viên; giải phóng phần lease chưa dùng |
+| 6. Đánh thức/lập lịch tiếp | Có thông tin mới hoặc task mới đủ phụ thuộc; còn budget | Đánh thức thành viên có địa chỉ và công việc cụ thể; không phát sinh toàn bộ Team sau mọi tin nhắn |
+| 7. Tổng hợp | Lead đã nhận kết quả hoặc nhận biết phần chưa xong | Tổng hợp từ kết quả đã lưu, kiểm lại nguồn/citation; nêu phần thiếu, không suy kết quả từ task chỉ mới xếp hàng |
+
+Tính đồng thời được quyết định bởi công việc đủ phụ thuộc, thành viên sẵn sàng và ngân sách; không ấn định mọi lượt phải có đúng ba worker cùng chạy. Điều kiện này khác việc cộng ba ngân sách độc lập. Thuật toán giữ một ngân sách gốc, dành tài nguyên cho lead và không gia hạn deadline qua mỗi worker. Bằng chứng vận hành và giới hạn chất lượng được đối chiếu riêng ở mục 6.7.
+
 ## 4.7. Kiểm chứng và phát hành câu trả lời từng phần
 
 Quy trình đánh số bằng chứng trước khi sinh bản nháp. Critic phân loại nhận định, kiểm nguồn và lựa chọn hành động tiếp theo. Với retrieve_more, tác tử thu thập bổ sung nguồn tập trung; với revise, tác tử điều phối sửa nội dung bằng bằng chứng hiện có. Bản nháp sau sửa được kiểm lại trong ngân sách còn lại. Khi hết ngân sách, hệ thống chuyển sang phát hành phần hợp lệ hoặc từ chối có phạm vi.
@@ -1830,7 +820,7 @@ Nếu lần verification đầu tiên lỗi provider/parser, hệ thống fail-c
 
 ![Sơ đồ hoặc giao diện minh họa](assets/report_media/8eefe038d6acb221.png)
 
-Hình 4.11. Kiểm chứng claim, sửa có giới hạn và phát hành full/partial/refusal
+Hình 4.13. Kiểm chứng claim, sửa có giới hạn và phát hành full/partial/refusal
 
 ## 4.8. Thuật toán quyết định học tập cá nhân
 
@@ -1860,11 +850,24 @@ Thời lượng được chọn theo giới hạn nhỏ nhất giữa yêu cầu
 
 ![Sơ đồ hoặc giao diện minh họa](assets/report_media/e995d63e962fd93d.png)
 
-Hình 4.12. Vòng lặp từ quan sát học tập đến chẩn đoán hoặc quyết định được kiểm chứng
+Hình 4.14. Vòng lặp từ quan sát học tập đến chẩn đoán hoặc quyết định được kiểm chứng
 
 Định danh quiz và observation được giữ trong thông tin xuất xứ; danh sách evidence_ids của hành động tham chiếu các bằng chứng thuộc lượt chạy. Khi hợp nhất hoặc truy hồi bổ sung, bằng chứng cho quyết định được duy trì cùng bằng chứng học liệu. Critic kiểm tra các liên kết trước khi công bố đề xuất.
 
 Sau khi kết quả vượt qua kiểm chứng, hệ thống lưu đồng bộ quyết định, đề xuất và yêu cầu phê duyệt. Chủ lượt chạy chấp thuận để tạo Study Job bằng khóa chống lặp; từ chối giữ nguyên trạng thái không tạo tác vụ. Trạng thái phê duyệt và tiến độ thực hiện kế hoạch được quản lý tách biệt.
+
+### 4.8.4. Luồng từ bài làm đến đề xuất
+
+| Bước | Input / điều kiện | Output |
+|---|---|---|
+| 1. Ghi nhận | Người học gửi bài; máy chủ chấm với đáp án/nguồn, xác định mức hỗ trợ | Observation đúng chủ sở hữu, khái niệm và xuất xứ; không nhận điểm client tự khai |
+| 2. Tổng hợp | Đọc quan sát phù hợp và tránh đếm trùng nguồn | Ước lượng khái niệm, số quan sát và confidence tách biệt |
+| 3. Kiểm điều kiện | Mục tiêu liên quan, dữ liệu đủ tin cậy, thời lượng và nguồn hành động hợp lệ | Chọn nhánh cá nhân hóa hoặc chẩn đoán; không ghép một khái niệm yếu không liên quan |
+| 4. Xếp hạng | Khoảng trống, bất định và nhu cầu ôn trong giới hạn yêu cầu | Hành động chính, lựa chọn khác, lý do và thời lượng; điểm priority không phải hiệu quả giáo dục đã đo |
+| 5. Kiểm chứng và duyệt | Căn cứ quyết định được kiểm; hành động cần đồng ý có approval còn hiệu lực | Đề xuất hợp lệ hoặc yêu cầu duyệt; chưa được phép thì không tạo tác dụng phụ |
+| 6. Vòng tiếp theo | Người học thực hiện một hoạt động và có bài làm mới | Quan sát mới để cập nhật hồ sơ; không tự ghi tiến bộ chỉ vì đã sinh đề xuất |
+
+SAKT không nằm trong chuỗi runtime trên: nó là đối chứng dự đoán offline ở mục 6.9. Chấm được một bài và tạo được đề xuất kiểm được luồng hệ thống; muốn kết luận hành động giúp học tốt hơn cần một nghiên cứu can thiệp độc lập.
 
 ## 4.9. Bộ nhớ được xác nhận và phân biệt với learner state
 
@@ -1874,11 +877,11 @@ Learner state được tạo từ quan sát đánh giá có nguồn; Memori có 
 
 ![Sơ đồ hoặc giao diện minh họa](assets/report_media/3ea3171c81635bc3.png)
 
-Hình 4.13. Bộ nhớ cá nhân: duyệt ứng viên, recall và đồng bộ graph
+Hình 4.15. Bộ nhớ cá nhân: duyệt ứng viên, recall và đồng bộ graph
 
 ### 4.9.1. Các lớp ngữ cảnh và loại bộ nhớ
 
-Bảng 4.10. Phân biệt các lớp ngữ cảnh của người sử dụng
+Bảng 4.12. Phân biệt các lớp ngữ cảnh của người sử dụng
 
 | Lớp | Dữ liệu | Vai trò |
 |---|---|---|
@@ -1903,7 +906,7 @@ Enrichment chỉ cập nhật vector khi số embedding khớp số fact yêu c�
 
 ![Sơ đồ hoặc giao diện minh họa](assets/report_media/84ed58d2489cc93c.png)
 
-Hình 4.14. Trích xuất, duyệt và làm giàu fact cá nhân từ hội thoại
+Hình 4.16. Trích xuất, duyệt và làm giàu fact cá nhân từ hội thoại
 
 ### 4.9.3. Truy hồi và xếp hạng fact cá nhân
 
@@ -1931,7 +934,7 @@ Cache ngữ cảnh dùng định danh người dùng, hội thoại và hash tru
 
 Đường invalidation tìm hội thoại trong workspace mà người dùng tạo hoặc đã gửi message, cộng cuộc hội thoại liên quan trực tiếp. Vì vậy, bộ nhớ cá nhân dùng trong conversation do người khác tạo cũng thuộc phạm vi làm mới. Recall cache miss có thể chạy các nhánh độc lập bằng session ngắn hạn; quá hạn hoặc hủy phải thu hồi tác vụ và kết nối. Nếu cache lỗi, đường đọc giảm cấp theo chính sách thay vì coi nội dung cache là nguồn dữ liệu gốc.
 
-Bảng 4.11. Vai trò bộ nhớ trong Chat thống nhất
+Bảng 4.13. Vai trò bộ nhớ trong Chat thống nhất
 
 | Thành phần | Ngữ cảnh được sử dụng | Ranh giới bằng chứng |
 |---|---|---|
@@ -1944,7 +947,33 @@ Ví dụ, người dùng cho biết muốn học mỗi tối 30 phút và ưu ti
 
 ![Sơ đồ hoặc giao diện minh họa](assets/report_media/85e3cc88ccfa0ed2.png)
 
-Hình 4.15. Recall bộ nhớ cá nhân, xếp hạng và quản lý cache trong Chat thống nhất
+Hình 4.17. Recall bộ nhớ cá nhân, xếp hạng và quản lý cache trong Chat thống nhất
+
+### 4.9.6. Trợ lý Sổ tay theo trang và theo đoạn
+
+#### 4.9.6.1. Đơn vị ngữ cảnh của Sổ tay
+
+Trợ lý Sổ tay hỗ trợ đọc, giải thích và tổng hợp trong lúc người dùng biên soạn ghi chú. Đơn vị tương tác là trang và luồng trao đổi thuộc trang. Máy chủ kiểm người sở hữu, không gian làm việc, định danh trang, phiên bản và mã nội dung. Lịch sử trợ lý không được nhập chung với hội thoại Chat hoặc với một trang khác chỉ vì cùng chủ đề.
+
+Một trang có thể có nhiều luồng trao đổi. Luồng mặc định và các luồng bổ sung giúp tách các mục tiêu như giải thích khái niệm, đối chiếu nguồn hoặc biên soạn. Khi đổi trang hay luồng, giao diện tải đúng lịch sử đã lưu. Đọc lịch sử không phải yêu cầu sinh mới và không được tạo thêm chi phí mô hình chỉ để mở lại một câu trả lời.
+
+#### 4.9.6.2. Nguồn, vùng chọn và neo nội dung
+
+Người dùng có thể hỏi về nội dung trang, đoạn đang chọn hoặc các học liệu đã gắn. Đoạn bôi đen được gửi cùng thông tin neo để xác định chính xác phần đang bàn luận. Neo gồm ngữ cảnh đủ để kiểm trang và vị trí, thay vì chỉ giữ một chuỗi trích rời không biết xuất phát từ đâu. Khi nội dung đổi, hệ thống xác minh lại neo trước thao tác phụ thuộc vị trí.
+
+Nội dung trang giúp hiểu câu hỏi nhưng không mặc nhiên trở thành nguồn học thuật độc lập. Với câu hỏi cần học liệu, trợ lý dùng dịch vụ truy hồi và kiểm bằng chứng chung. Các trích dẫn được lưu theo lượt trao đổi và giữ khả năng mở nguồn. Chế độ chỉ hỏi trang không được tự ý mở rộng sang toàn bộ kho hoặc ký ức riêng của người dùng.
+
+#### 4.9.6.3. Sinh, lưu và thao tác với câu trả lời
+
+Trợ lý tạo câu trả lời trong phạm vi trang, nguồn và mô hình được chọn. Cặp câu hỏi–đáp án được lưu với phiên bản luồng và thông tin bằng chứng. Khóa chống trùng bảo vệ thao tác gửi lại; cập nhật phiên bản có điều kiện ngăn hai thao tác ghi ghi đè nhau. Một yêu cầu thất bại không được lưu như cặp trao đổi đã hoàn tất.
+
+Người dùng có thể sao chép, xuất hoặc chèn câu trả lời vào trang. Chèn là thao tác do người dùng chủ động, không phải quyền chỉnh sửa nền của trợ lý. Nếu trang đã thay đổi từ khi tạo đáp án, giao diện yêu cầu xác nhận theo nội dung hiện tại. Sản phẩm không cung cấp bảng đề xuất sửa nhiều bước như một điều kiện sử dụng bắt buộc.
+
+Khả năng tạo tệp phục vụ xuất nội dung là thao tác theo yêu cầu. Kho tệp không thay thế cấu trúc trang hoặc nguồn học liệu. Quyền xem và tải tệp được kiểm theo người tạo, trang và nguồn liên quan; không cho phép truy cập chéo lịch sử của người khác.
+
+![Sơ đồ hoặc giao diện minh họa](assets/report_media/bc157a55d4b22f9b.png)
+
+Hình 4.18. Phạm vi trang, bằng chứng và lịch sử của Trợ lý Sổ tay
 
 ## 4.10. Tính nguyên tử, outbox và recovery
 
@@ -1954,23 +983,23 @@ Send streaming, buffered Send và Edit dùng chung advisory lock theo conversati
 
 ![Sơ đồ hoặc giao diện minh họa](assets/report_media/99386c01c8a05949.png)
 
-Hình 4.16. Trình tự Chat P3 và ranh giới commit kết quả
+Hình 4.19. Trình tự Chat P3 và ranh giới commit kết quả
 
 Lượt P3 không phải Edit bị gián đoạn được đưa về resume_queued. Worker giành quyền xử lý bằng phép cập nhật có điều kiện và token sở hữu. Điểm khôi phục result_ready cho phép hoàn tất kết quả đã chuẩn bị; các giai đoạn sớm hơn được chạy lại với định danh chống lặp. Lượt Edit bị gián đoạn giữ nhánh hội thoại cũ. Lần thực thi ban đầu nằm trong vòng đời yêu cầu; worker phục hồi tiếp tục theo bước thay vì giữa dòng token.
 
 ![Sơ đồ hoặc giao diện minh họa](assets/report_media/40d24c7803d60f67.png)
 
-Hình 4.17. Thay thế nhánh hội thoại khi chỉnh sửa câu hỏi
+Hình 4.20. Thay thế nhánh hội thoại khi chỉnh sửa câu hỏi
 
 ![Sơ đồ hoặc giao diện minh họa](assets/report_media/a74680fd749ae12f.png)
 
-Hình 4.18. Phục hồi lượt chạy P3 bằng quyền giữ xử lý và điểm khôi phục
+Hình 4.21. Phục hồi lượt chạy P3 bằng quyền giữ xử lý và điểm khôi phục
 
 ![Sơ đồ hoặc giao diện minh họa](assets/report_media/1576ef90e1f6cb53.png)
 
-Hình 4.19. Vòng đời workflow P0–P3 và HumanApproval
+Hình 4.22. Vòng đời workflow P0–P3 và HumanApproval
 
-## 4.11. Phân tuyến thực thi và lựa chọn mô hình tự động
+### 4.10.1. Phân tuyến thực thi và lựa chọn mô hình tự động
 
 Hệ thống có hai tầng lựa chọn tự động. Tầng phân tuyến thực thi chọn Fast, RAG hoặc Multi-Agent theo yêu cầu xử lý. Tầng lựa chọn mô hình xác định nguồn cung cấp và mô hình sinh nội dung. Bộ quản lý thử các nhà cung cấp theo thứ tự khả dụng; riêng CloudCode xếp hạng ứng viên theo loại tác vụ, nhóm năng lực, độ trễ và độ tin cậy.
 
@@ -1982,2148 +1011,23 @@ Trước khi gọi, bộ chọn lọc ứng viên theo quyền, hạn mức, c�
 
 ![Sơ đồ hoặc giao diện minh họa](assets/report_media/a72655466d40d331.png)
 
-Hình 4.20. Lựa chọn mô hình thủ công, tự động và dự phòng
+Hình 4.23. Lựa chọn mô hình thủ công, tự động và dự phòng
 
-## 4.12. Đặc điểm phương pháp và giới hạn nội tại
+### 4.10.2. Hủy, chờ duyệt và phục hồi có giới hạn
 
-Phương pháp đề xuất kết hợp evidence contract, selective orchestration, kiểm chứng và decision policy trong cùng một đường kiểm soát. Điểm mạnh kỹ thuật là truy vết và giới hạn hành động. Giới hạn nội tại là dependency vào chất lượng retrieval, verdict của model kiểm chứng và chất lượng quan sát learner. Một vòng kiểm tra thứ hai không thể tự tạo bằng chứng mà corpus không có.
-
-Kiến trúc cung cấp cơ sở tích hợp và quan sát các thành phần. Chương 6 đánh giá những nhiệm vụ đã có dữ liệu, đồng thời phân biệt kết quả thực nghiệm với chức năng mới chỉ được kiểm ở mức hợp đồng phần mềm.
-
-## 4.13. Thiết kế cơ sở dữ liệu
-
-### 4.13.1. Tổ chức lược đồ và quy ước quan hệ
-
-Lược đồ quan hệ của hệ thống gồm 78 bảng, 871 thuộc tính và 139 ràng buộc khóa ngoại trong 14 miền. Khóa ngoại SQL được phân biệt với tham chiếu trong JSON; không suy ra ràng buộc cơ sở dữ liệu chỉ từ tên thuộc tính. Các bảng phục vụ tương thích dữ liệu được giữ trong lược đồ nhưng không đồng nghĩa mọi thao tác cũ còn xuất hiện trên giao diện.
-
-### 4.13.2. Các chuỗi quan hệ nghiệp vụ chủ đạo
-
-Workspace liên kết người dùng và nguồn học liệu. Tài liệu có phiên bản, đoạn trích và tài sản ảnh/bảng; trích dẫn liên kết đáp án với nguồn. Lượt thực thi liên kết thông điệp yêu cầu, tác tử, bước, công việc và kết quả. Nhiệm vụ nhóm có nhiều lần thực hiện theo thời gian nhưng chỉ một lần đang giữ quyền xử lý. Hồ sơ học tập liên kết quan sát với đúng người học, khái niệm và nguồn kết quả. Lịch sử Sổ tay được tách theo trang và luồng trao đổi.
-
-### 4.13.3. Danh tính và quyền workspace
-
-Bảng 4.12. Các bảng thuộc miền danh tính và quyền workspace
-
-| Bảng | Khóa chính | Khóa ngoại từ bảng này |
-|---|---|---|
-| users | id | created_by → users.id |
-| refresh_tokens | id | user_id → users.id |
-| notifications | id | recipient_user_id → users.id; sender_user_id → users.id |
-| workspaces | id | owner_id → users.id |
-| workspace_users | workspace_id, user_id | user_id → users.id; workspace_id → workspaces.id |
-| user_preferences | user_id | user_id → users.id |
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/8758e7cb1758f4d8.png)
-
-Hình 4.21. Mô hình dữ liệu miền danh tính và quyền workspace: users, refresh_tokens, notifications
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/9d9b97350e86dba5.png)
-
-Hình 4.22. Mô hình dữ liệu miền danh tính và quyền workspace: workspaces, workspace_users, user_preferences
-
-users
-
-Bảng 4.13. Thuộc tính bảng users
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| email | VARCHAR(255) | Không | UNIQUE |
-| password_hash | VARCHAR(255) | Không | Không khai báo khóa riêng |
-| full_name | VARCHAR(255) | Có | Không khai báo khóa riêng |
-| google_id | VARCHAR(255) | Có | UNIQUE |
-| avatar_url | VARCHAR(500) | Có | Không khai báo khóa riêng |
-| role_global | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| is_active | BOOLEAN | Không | Không khai báo khóa riêng |
-| email_verified_at | DATETIME | Có | Không khai báo khóa riêng |
-| created_by | UUID | Có | FK → users.id |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-| last_login_at | DATETIME | Có | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (email); (google_id).
-
-refresh_tokens
-
-Bảng 4.14. Thuộc tính bảng refresh_tokens
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| user_id | UUID | Không | FK → users.id |
-| token_hash | VARCHAR(255) | Không | Không khai báo khóa riêng |
-| expires_at | DATETIME | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| revoked_at | DATETIME | Có | Không khai báo khóa riêng |
-| ip_address | VARCHAR(45) | Có | Không khai báo khóa riêng |
-
-notifications
-
-Bảng 4.15. Thuộc tính bảng notifications
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| recipient_user_id | UUID | Không | FK → users.id |
-| sender_user_id | UUID | Có | FK → users.id |
-| title | VARCHAR(255) | Không | Không khai báo khóa riêng |
-| message | TEXT | Không | Không khai báo khóa riêng |
-| type | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| severity | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| action_url | VARCHAR(500) | Có | Không khai báo khóa riêng |
-| is_read | BOOLEAN | Không | Không khai báo khóa riêng |
-| read_at | DATETIME | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-workspaces
-
-Bảng 4.16. Thuộc tính bảng workspaces
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| name | VARCHAR(255) | Không | Không khai báo khóa riêng |
-| owner_id | UUID | Không | FK → users.id |
-| plan | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| answer_policy | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| evidence_threshold | FLOAT | Không | Không khai báo khóa riêng |
-| allow_function_calling | BOOLEAN | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-workspace_users
-
-Bảng 4.17. Thuộc tính bảng workspace_users
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| workspace_id | UUID | Không | PK; FK → workspaces.id |
-| user_id | UUID | Không | PK; FK → users.id |
-| role | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| joined_at | DATETIME | Không | Không khai báo khóa riêng |
-
-user_preferences
-
-Bảng 4.18. Thuộc tính bảng user_preferences
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| user_id | UUID | Không | PK; FK → users.id |
-| settings_json | JSONB | Không | Không khai báo khóa riêng |
-| revision | INTEGER | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Bảng 4.19. Quan hệ tham chiếu miền danh tính và quyền workspace
-
-| Quan hệ | Bội số | Khi xóa cha |
-|---|---|---|
-| notifications.recipient_user_id → users.id | 1 cha / 0..N con | CASCADE |
-| notifications.sender_user_id → users.id | 0..1 cha / 0..N con | SET NULL |
-| refresh_tokens.user_id → users.id | 1 cha / 0..N con | CASCADE |
-| user_preferences.user_id → users.id | 1 cha / 0..1 con | CASCADE |
-| users.created_by → users.id | 0..1 cha / 0..N con | SET NULL |
-| workspace_users.user_id → users.id | 1 cha / 0..N con | CASCADE |
-| workspace_users.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| workspaces.owner_id → users.id | 1 cha / 0..N con | Theo kiểm soát tham chiếu mặc định |
-
-### 4.13.4. Học liệu, phiên bản và neo trích dẫn
-
-Bảng 4.20. Các bảng thuộc miền học liệu, phiên bản và neo trích dẫn
-
-| Bảng | Khóa chính | Khóa ngoại từ bảng này |
-|---|---|---|
-| document_categories | id | workspace_id → workspaces.id |
-| documents | id | category_id → document_categories.id; created_by → users.id; workspace_id → workspaces.id |
-| document_versions | id | document_id → documents.id |
-| chunks | id | document_version_id → document_versions.id |
-| graph_chunk_mappings | id | chunk_id → chunks.id; document_id → documents.id; document_version_id → document_versions.id; workspace_id → workspaces.id |
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/db6eae61ef66c2b1.png)
-
-Hình 4.23. Mô hình dữ liệu miền học liệu, phiên bản và neo trích dẫn: document_categories, documents
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/622e264930ba9b7e.png)
-
-Hình 4.24. Mô hình dữ liệu miền học liệu, phiên bản và neo trích dẫn: document_versions, chunks
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/c77e03a15d87b9f4.png)
-
-Hình 4.25. Mô hình dữ liệu miền học liệu, phiên bản và neo trích dẫn: graph_chunk_mappings
-
-document_categories
-
-Bảng 4.21. Thuộc tính bảng document_categories
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| name | VARCHAR(255) | Không | Không khai báo khóa riêng |
-| slug | VARCHAR(255) | Không | Không khai báo khóa riêng |
-| description | TEXT | Có | Không khai báo khóa riêng |
-| content_summary | TEXT | Có | Không khai báo khóa riêng |
-| keywords | ARRAY | Có | Không khai báo khóa riêng |
-| icon | VARCHAR(50) | Có | Không khai báo khóa riêng |
-| color | VARCHAR(20) | Có | Không khai báo khóa riêng |
-| display_order | INTEGER | Không | Không khai báo khóa riêng |
-| is_auto_generated | BOOLEAN | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (slug, workspace_id).
-
-documents
-
-Bảng 4.22. Thuộc tính bảng documents
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| category_id | UUID | Có | FK → document_categories.id |
-| title | VARCHAR(500) | Không | Không khai báo khóa riêng |
-| doc_type | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| source | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| status | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| content_checksum_sha256 | VARCHAR(64) | Có | Không khai báo khóa riêng |
-| processing_progress | INTEGER | Không | Không khai báo khóa riêng |
-| processing_step | VARCHAR(500) | Có | Không khai báo khóa riêng |
-| content_summary | TEXT | Có | Không khai báo khóa riêng |
-| main_headings | ARRAY | Có | Không khai báo khóa riêng |
-| created_by | UUID | Có | FK → users.id |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-document_versions
-
-Bảng 4.23. Thuộc tính bảng document_versions
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| document_id | UUID | Không | FK → documents.id |
-| version | INTEGER | Không | Không khai báo khóa riêng |
-| original_file_key | VARCHAR(500) | Không | Không khai báo khóa riêng |
-| mime_type | VARCHAR(100) | Có | Không khai báo khóa riêng |
-| size_bytes | BIGINT | Có | Không khai báo khóa riêng |
-| checksum_sha256 | VARCHAR(64) | Có | Không khai báo khóa riêng |
-| parser | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| parse_method | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| language_detected | VARCHAR(10) | Có | Không khai báo khóa riêng |
-| page_count | INTEGER | Có | Không khai báo khóa riêng |
-| extracted_text_key | VARCHAR(500) | Có | Không khai báo khóa riêng |
-| extracted_md_key | VARCHAR(500) | Có | Không khai báo khóa riêng |
-| structured_json_key | VARCHAR(500) | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (document_id, version).
-
-chunks
-
-Bảng 4.24. Thuộc tính bảng chunks
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| document_version_id | UUID | Không | FK → document_versions.id |
-| chunk_index | INTEGER | Không | Không khai báo khóa riêng |
-| content | TEXT | Có | Không khai báo khóa riêng |
-| token_count | INTEGER | Có | Không khai báo khóa riêng |
-| page_start | INTEGER | Có | Không khai báo khóa riêng |
-| page_end | INTEGER | Có | Không khai báo khóa riêng |
-| bbox_json | JSONB | Có | Không khai báo khóa riêng |
-| section_title | VARCHAR(500) | Có | Không khai báo khóa riêng |
-| section_path | JSONB | Có | Không khai báo khóa riêng |
-| timestamp_start | FLOAT | Có | Không khai báo khóa riêng |
-| timestamp_end | FLOAT | Có | Không khai báo khóa riêng |
-| parser | VARCHAR(100) | Có | Không khai báo khóa riêng |
-| source_metadata | JSONB | Có | Không khai báo khóa riêng |
-| hash | VARCHAR(64) | Có | Không khai báo khóa riêng |
-| chunk_type | VARCHAR(50) | Có | Không khai báo khóa riêng |
-| entities | ARRAY | Có | Không khai báo khóa riêng |
-| topics | ARRAY | Có | Không khai báo khóa riêng |
-| summary | VARCHAR(500) | Có | Không khai báo khóa riêng |
-| importance_score | FLOAT | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| embedding | VECTOR(768) | Có | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (chunk_index, document_version_id).
-
-graph_chunk_mappings
-
-Bảng 4.25. Thuộc tính bảng graph_chunk_mappings
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| document_id | UUID | Không | FK → documents.id |
-| document_version_id | UUID | Không | FK → document_versions.id |
-| chunk_id | UUID | Không | FK → chunks.id |
-| lightrag_chunk_id | VARCHAR(255) | Không | Không khai báo khóa riêng |
-| source_path | VARCHAR(500) | Có | Không khai báo khóa riêng |
-| match_score | FLOAT | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (lightrag_chunk_id, workspace_id).
-
-Bảng 4.26. Quan hệ tham chiếu miền học liệu, phiên bản và neo trích dẫn
-
-| Quan hệ | Bội số | Khi xóa cha |
-|---|---|---|
-| chunks.document_version_id → document_versions.id | 1 cha / 0..N con | CASCADE |
-| document_categories.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| document_versions.document_id → documents.id | 1 cha / 0..N con | CASCADE |
-| documents.category_id → document_categories.id | 0..1 cha / 0..N con | SET NULL |
-| documents.created_by → users.id | 0..1 cha / 0..N con | Theo kiểm soát tham chiếu mặc định |
-| documents.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| graph_chunk_mappings.chunk_id → chunks.id | 1 cha / 0..N con | CASCADE |
-| graph_chunk_mappings.document_id → documents.id | 1 cha / 0..N con | CASCADE |
-| graph_chunk_mappings.document_version_id → document_versions.id | 1 cha / 0..N con | CASCADE |
-| graph_chunk_mappings.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-
-### 4.13.5. Chỉ mục đa phương thức và xuất bản Graph
-
-Bảng 4.27. Các bảng thuộc miền chỉ mục đa phương thức và xuất bản graph
-
-| Bảng | Khóa chính | Khóa ngoại từ bảng này |
-|---|---|---|
-| multimodal_assets | id | document_version_id → document_versions.id; parent_chunk_id → chunks.id |
-| multimodal_asset_embeddings | id | asset_id → multimodal_assets.id |
-| document_index_capabilities | id | document_version_id → document_versions.id |
-| embedding_models | id | Không khai báo |
-| chunk_embeddings | id | chunk_id → chunks.id; embedding_model_id → embedding_models.id |
-| workspace_graph_publications | workspace_id | publishing_job_id → jobs.id; workspace_id → workspaces.id |
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/77b1297803ad56a4.png)
-
-Hình 4.26. Mô hình dữ liệu miền chỉ mục đa phương thức và xuất bản graph: multimodal_assets, multimodal_asset_embeddings, document_index_capabilities
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/df03ff0fbf8c0157.png)
-
-Hình 4.27. Mô hình dữ liệu miền chỉ mục đa phương thức và xuất bản graph: embedding_models, chunk_embeddings, workspace_graph_publications
-
-multimodal_assets
-
-Bảng 4.28. Thuộc tính bảng multimodal_assets
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| document_version_id | UUID | Không | FK → document_versions.id |
-| parent_chunk_id | UUID | Không | FK → chunks.id |
-| asset_key | VARCHAR(160) | Không | Không khai báo khóa riêng |
-| modality | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| object_key | VARCHAR(500) | Có | Không khai báo khóa riêng |
-| mime_type | VARCHAR(100) | Có | Không khai báo khóa riêng |
-| search_text | TEXT | Không | Không khai báo khóa riêng |
-| locator_json | JSONB | Không | Không khai báo khóa riêng |
-| source_metadata | JSONB | Không | Không khai báo khóa riêng |
-| content_hash | VARCHAR(64) | Không | Không khai báo khóa riêng |
-| status | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (asset_key, document_version_id).
-
-multimodal_asset_embeddings
-
-Bảng 4.29. Thuộc tính bảng multimodal_asset_embeddings
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| asset_id | UUID | Không | FK → multimodal_assets.id |
-| model_name | VARCHAR(255) | Không | Không khai báo khóa riêng |
-| native_dimension | INTEGER | Không | Không khai báo khóa riêng |
-| storage_dimension | INTEGER | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| embedding | VECTOR(768) | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (asset_id, model_name).
-
-document_index_capabilities
-
-Bảng 4.30. Thuộc tính bảng document_index_capabilities
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| document_version_id | UUID | Không | FK → document_versions.id |
-| capability | VARCHAR(30) | Không | Không khai báo khóa riêng |
-| status | VARCHAR(30) | Không | Không khai báo khóa riêng |
-| model_name | VARCHAR(255) | Có | Không khai báo khóa riêng |
-| item_count | INTEGER | Không | Không khai báo khóa riêng |
-| error_code | VARCHAR(100) | Có | Không khai báo khóa riêng |
-| details_json | JSONB | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (capability, document_version_id).
-
-embedding_models
-
-Bảng 4.31. Thuộc tính bảng embedding_models
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| name | VARCHAR(255) | Không | UNIQUE |
-| provider | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| dimension | INTEGER | Không | Không khai báo khóa riêng |
-| is_active | BOOLEAN | Không | Không khai báo khóa riêng |
-| is_default | BOOLEAN | Không | Không khai báo khóa riêng |
-| config_json | JSONB | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (name).
-
-chunk_embeddings
-
-Bảng 4.32. Thuộc tính bảng chunk_embeddings
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| chunk_id | UUID | Không | FK → chunks.id |
-| embedding_model_id | UUID | Không | FK → embedding_models.id |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| embedding | VECTOR(768) | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (chunk_id, embedding_model_id).
-
-workspace_graph_publications
-
-Bảng 4.33. Thuộc tính bảng workspace_graph_publications
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| workspace_id | UUID | Không | PK; FK → workspaces.id |
-| status | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| publishing_job_id | UUID | Có | FK → jobs.id |
-| last_error | TEXT | Có | Không khai báo khóa riêng |
-| started_at | DATETIME | Có | Không khai báo khóa riêng |
-| updated_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Bảng 4.34. Quan hệ tham chiếu miền chỉ mục đa phương thức và xuất bản graph
-
-| Quan hệ | Bội số | Khi xóa cha |
-|---|---|---|
-| chunk_embeddings.chunk_id → chunks.id | 1 cha / 0..N con | CASCADE |
-| chunk_embeddings.embedding_model_id → embedding_models.id | 1 cha / 0..N con | Theo kiểm soát tham chiếu mặc định |
-| document_index_capabilities.document_version_id → document_versions.id | 1 cha / 0..N con | CASCADE |
-| multimodal_asset_embeddings.asset_id → multimodal_assets.id | 1 cha / 0..N con | CASCADE |
-| multimodal_assets.document_version_id → document_versions.id | 1 cha / 0..N con | CASCADE |
-| multimodal_assets.parent_chunk_id → chunks.id | 1 cha / 0..N con | CASCADE |
-| workspace_graph_publications.publishing_job_id → jobs.id | 0..1 cha / 0..N con | SET NULL |
-| workspace_graph_publications.workspace_id → workspaces.id | 1 cha / 0..1 con | CASCADE |
-
-### 4.13.6. Hội thoại, thông điệp và trích dẫn
-
-Bảng 4.35. Các bảng thuộc miền hội thoại, thông điệp và trích dẫn
-
-| Bảng | Khóa chính | Khóa ngoại từ bảng này |
-|---|---|---|
-| conversations | id | created_by → users.id; workspace_id → workspaces.id |
-| messages | id | conversation_id → conversations.id; created_by → users.id |
-| citations | id | chunk_id → chunks.id; message_id → messages.id |
-| conversation_summaries | id | conversation_id → conversations.id |
-| summaries | id | created_by → users.id; workspace_id → workspaces.id |
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/5f566b2cb3b941a2.png)
-
-Hình 4.28. Mô hình dữ liệu miền hội thoại, thông điệp và trích dẫn: conversations, messages
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/c087e40b5a7aa698.png)
-
-Hình 4.29. Mô hình dữ liệu miền hội thoại, thông điệp và trích dẫn: citations, conversation_summaries, summaries
-
-conversations
-
-Bảng 4.36. Thuộc tính bảng conversations
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| title | VARCHAR(500) | Có | Không khai báo khóa riêng |
-| created_by | UUID | Có | FK → users.id |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-| deleted_at | DATETIME | Có | Không khai báo khóa riêng |
-| is_pinned | BOOLEAN | Không | Không khai báo khóa riêng |
-| is_archived | BOOLEAN | Không | Không khai báo khóa riêng |
-| note | TEXT | Có | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (id, workspace_id).
-
-messages
-
-Bảng 4.37. Thuộc tính bảng messages
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| conversation_id | UUID | Không | FK → conversations.id |
-| role | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| content | TEXT | Không | Không khai báo khóa riêng |
-| provider | VARCHAR(50) | Có | Không khai báo khóa riêng |
-| model | VARCHAR(100) | Có | Không khai báo khóa riêng |
-| prompt_tokens | INTEGER | Có | Không khai báo khóa riêng |
-| completion_tokens | INTEGER | Có | Không khai báo khóa riêng |
-| latency_ms | INTEGER | Có | Không khai báo khóa riêng |
-| policy_mode | VARCHAR(20) | Có | Không khai báo khóa riêng |
-| best_retrieval_score | FLOAT | Có | Không khai báo khóa riêng |
-| fallback_used | BOOLEAN | Không | Không khai báo khóa riêng |
-| attached_image | TEXT | Có | Không khai báo khóa riêng |
-| metadata | JSONB | Có | Không khai báo khóa riêng |
-| created_by | UUID | Có | FK → users.id |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-citations
-
-Bảng 4.38. Thuộc tính bảng citations
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| message_id | UUID | Không | FK → messages.id |
-| chunk_id | UUID | Không | FK → chunks.id |
-| score | FLOAT | Không | Không khai báo khóa riêng |
-| position | INTEGER | Không | Không khai báo khóa riêng |
-| quote | TEXT | Có | Không khai báo khóa riêng |
-| page | INTEGER | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-conversation_summaries
-
-Bảng 4.39. Thuộc tính bảng conversation_summaries
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| conversation_id | UUID | Không | FK → conversations.id |
-| summary_text | TEXT | Không | Không khai báo khóa riêng |
-| messages_summarized | INTEGER | Không | Không khai báo khóa riêng |
-| version | INTEGER | Không | Không khai báo khóa riêng |
-| parent_version | INTEGER | Có | Không khai báo khóa riêng |
-| is_latest | BOOLEAN | Không | Không khai báo khóa riêng |
-| summary_type | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| token_count | INTEGER | Có | Không khai báo khóa riêng |
-| meta_json | JSONB | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (conversation_id, version).
-
-summaries
-
-Bảng 4.40. Thuộc tính bảng summaries
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| document_ids | ARRAY | Không | Không khai báo khóa riêng |
-| audience | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| format | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| language | VARCHAR(10) | Không | Không khai báo khóa riêng |
-| content | TEXT | Không | Không khai báo khóa riêng |
-| citations_json | JSONB | Có | Không khai báo khóa riêng |
-| word_count | INTEGER | Không | Không khai báo khóa riêng |
-| focus_topics | ARRAY | Có | Không khai báo khóa riêng |
-| created_by | UUID | Có | FK → users.id |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Bảng 4.41. Quan hệ tham chiếu miền hội thoại, thông điệp và trích dẫn
-
-| Quan hệ | Bội số | Khi xóa cha |
-|---|---|---|
-| citations.chunk_id → chunks.id | 1 cha / 0..N con | CASCADE |
-| citations.message_id → messages.id | 1 cha / 0..N con | CASCADE |
-| conversation_summaries.conversation_id → conversations.id | 1 cha / 0..N con | CASCADE |
-| conversations.created_by → users.id | 0..1 cha / 0..N con | Theo kiểm soát tham chiếu mặc định |
-| conversations.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| messages.conversation_id → conversations.id | 1 cha / 0..N con | CASCADE |
-| messages.created_by → users.id | 0..1 cha / 0..N con | SET NULL |
-| summaries.created_by → users.id | 0..1 cha / 0..N con | Theo kiểm soát tham chiếu mặc định |
-| summaries.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-
-### 4.13.7. Agent, trạng thái và dấu vết bền vững
-
-Bảng 4.42. Các bảng thuộc miền agent, trạng thái và dấu vết bền vững
-
-| Bảng | Khóa chính | Khóa ngoại từ bảng này |
-|---|---|---|
-| agent_runs | id | conversation_id → conversations.id; request_message_id → messages.id; response_message_id → messages.id; user_id → users.id; workspace_id → workspaces.id |
-| agent_steps | id | run_id → agent_runs.id |
-| agent_tool_calls | id | run_id → agent_runs.id; step_id → agent_steps.id |
-| agent_evidence | id | chunk_id → chunks.id; document_id → documents.id; run_id → agent_runs.id |
-| agent_decisions | id | run_id → agent_runs.id; step_id → agent_steps.id |
-| human_approvals | id | decision_id → agent_decisions.id; execution_job_id → jobs.id; resolved_by → users.id; run_id → agent_runs.id |
-| workflow_outbox | event_id | run_id → agent_runs.id; step_id → agent_steps.id |
-| agent_team_tasks | id | root_run_id → agent_runs.id |
-| agent_team_task_attempts | id | actor_run_id → agent_runs.id; task_id → agent_team_tasks.id |
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/5e58b207ad35270c.png)
-
-Hình 4.30. Mô hình dữ liệu miền agent, trạng thái và dấu vết bền vững: agent_runs, agent_steps
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/d3064cf74f1fbb4a.png)
-
-Hình 4.31. Mô hình dữ liệu miền agent, trạng thái và dấu vết bền vững: agent_tool_calls, agent_evidence, agent_decisions
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/29f68b6024c63ff4.png)
-
-Hình 4.32. Mô hình dữ liệu miền agent, trạng thái và dấu vết bền vững: human_approvals, workflow_outbox, agent_team_tasks
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/920298f34b43bb24.png)
-
-Hình 4.33. Mô hình dữ liệu miền agent, trạng thái và dấu vết bền vững: agent_team_task_attempts
-
-agent_runs
-
-Bảng 4.43. Thuộc tính bảng agent_runs
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| user_id | UUID | Không | FK → users.id |
-| conversation_id | UUID | Có | FK → conversations.id |
-| request_message_id | UUID | Có | FK → messages.id |
-| response_message_id | UUID | Có | FK → messages.id |
-| goal | TEXT | Không | Không khai báo khóa riêng |
-| route | VARCHAR(30) | Không | Không khai báo khóa riêng |
-| variant | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| status | VARCHAR(30) | Không | Không khai báo khóa riêng |
-| workflow_version | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| state_version | INTEGER | Không | Không khai báo khóa riêng |
-| event_sequence | INTEGER | Không | Không khai báo khóa riêng |
-| state_json | JSONB | Không | Không khai báo khóa riêng |
-| plan_json | JSONB | Không | Không khai báo khóa riêng |
-| budget_json | JSONB | Không | Không khai báo khóa riêng |
-| provenance_json | JSONB | Không | Không khai báo khóa riêng |
-| trace_id | VARCHAR(100) | Có | Không khai báo khóa riêng |
-| error_code | VARCHAR(100) | Có | Không khai báo khóa riêng |
-| recovery_lease_owner | VARCHAR(160) | Có | Không khai báo khóa riêng |
-| recovery_lease_token | UUID | Có | Không khai báo khóa riêng |
-| recovery_lease_expires_at | DATETIME | Có | Không khai báo khóa riêng |
-| recovery_heartbeat_at | DATETIME | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Không | Không khai báo khóa riêng |
-| completed_at | DATETIME | Có | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (response_message_id).
-
-agent_steps
-
-Bảng 4.44. Thuộc tính bảng agent_steps
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| run_id | UUID | Không | FK → agent_runs.id |
-| step_key | VARCHAR(160) | Không | Không khai báo khóa riêng |
-| sequence | INTEGER | Không | Không khai báo khóa riêng |
-| agent | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| objective | TEXT | Không | Không khai báo khóa riêng |
-| status | VARCHAR(30) | Không | Không khai báo khóa riêng |
-| attempt | INTEGER | Không | Không khai báo khóa riêng |
-| input_summary | TEXT | Có | Không khai báo khóa riêng |
-| output_summary | TEXT | Có | Không khai báo khóa riêng |
-| confidence | FLOAT | Có | Không khai báo khóa riêng |
-| provider_used | VARCHAR(50) | Có | Không khai báo khóa riêng |
-| model_used | VARCHAR(160) | Có | Không khai báo khóa riêng |
-| input_tokens | INTEGER | Không | Không khai báo khóa riêng |
-| output_tokens | INTEGER | Không | Không khai báo khóa riêng |
-| cost_usd | NUMERIC(12, 6) | Không | Không khai báo khóa riêng |
-| retry_count | INTEGER | Không | Không khai báo khóa riêng |
-| lease_owner | VARCHAR(160) | Có | Không khai báo khóa riêng |
-| lease_token | UUID | Có | Không khai báo khóa riêng |
-| lease_expires_at | DATETIME | Có | Không khai báo khóa riêng |
-| heartbeat_at | DATETIME | Có | Không khai báo khóa riêng |
-| error_code | VARCHAR(100) | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| started_at | DATETIME | Có | Không khai báo khóa riêng |
-| completed_at | DATETIME | Có | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (attempt, run_id, step_key).
-
-agent_tool_calls
-
-Bảng 4.45. Thuộc tính bảng agent_tool_calls
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| run_id | UUID | Không | FK → agent_runs.id |
-| step_id | UUID | Không | FK → agent_steps.id |
-| tool_name | VARCHAR(120) | Không | Không khai báo khóa riêng |
-| tool_version | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| risk | VARCHAR(30) | Không | Không khai báo khóa riêng |
-| normalized_input_hash | VARCHAR(64) | Không | Không khai báo khóa riêng |
-| input_json | JSONB | Không | Không khai báo khóa riêng |
-| output_summary | TEXT | Có | Không khai báo khóa riêng |
-| status | VARCHAR(30) | Không | Không khai báo khóa riêng |
-| latency_ms | INTEGER | Không | Không khai báo khóa riêng |
-| input_tokens | INTEGER | Không | Không khai báo khóa riêng |
-| output_tokens | INTEGER | Không | Không khai báo khóa riêng |
-| cost_usd | NUMERIC(12, 6) | Không | Không khai báo khóa riêng |
-| idempotency_key | VARCHAR(64) | Không | UNIQUE |
-| error_code | VARCHAR(100) | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| completed_at | DATETIME | Có | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (idempotency_key).
-
-agent_evidence
-
-Bảng 4.46. Thuộc tính bảng agent_evidence
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| run_id | UUID | Không | FK → agent_runs.id |
-| source_type | VARCHAR(30) | Không | Không khai báo khóa riêng |
-| modality | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| document_id | UUID | Có | FK → documents.id |
-| chunk_id | UUID | Có | FK → chunks.id |
-| artifact_id | UUID | Có | Không khai báo khóa riêng |
-| title | VARCHAR(500) | Không | Không khai báo khóa riêng |
-| excerpt | TEXT | Không | Không khai báo khóa riêng |
-| locator_json | JSONB | Không | Không khai báo khóa riêng |
-| retrieval_score | FLOAT | Không | Không khai báo khóa riêng |
-| rerank_score | FLOAT | Có | Không khai báo khóa riêng |
-| provenance_json | JSONB | Không | Không khai báo khóa riêng |
-| content_hash | VARCHAR(64) | Không | Không khai báo khóa riêng |
-| access_scope | VARCHAR(160) | Không | Không khai báo khóa riêng |
-| tool_name | VARCHAR(120) | Không | Không khai báo khóa riêng |
-| tool_version | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-agent_decisions
-
-Bảng 4.47. Thuộc tính bảng agent_decisions
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| run_id | UUID | Không | FK → agent_runs.id |
-| step_id | UUID | Có | FK → agent_steps.id |
-| decision_type | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| options_json | JSONB | Không | Không khai báo khóa riêng |
-| selected_option | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| rationale_summary | TEXT | Không | Không khai báo khóa riêng |
-| confidence | FLOAT | Không | Không khai báo khóa riêng |
-| evidence_ids | ARRAY | Không | Không khai báo khóa riêng |
-| approval_required | BOOLEAN | Không | Không khai báo khóa riêng |
-| status | VARCHAR(30) | Không | Không khai báo khóa riêng |
-| idempotency_key | VARCHAR(64) | Có | UNIQUE |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (idempotency_key).
-
-human_approvals
-
-Bảng 4.48. Thuộc tính bảng human_approvals
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| run_id | UUID | Không | FK → agent_runs.id |
-| decision_id | UUID | Không | FK → agent_decisions.id |
-| requested_action | TEXT | Không | Không khai báo khóa riêng |
-| status | VARCHAR(30) | Không | Không khai báo khóa riêng |
-| resolved_by | UUID | Có | FK → users.id |
-| execution_job_id | UUID | Có | FK → jobs.id |
-| comment | TEXT | Có | Không khai báo khóa riêng |
-| requested_at | DATETIME | Không | Không khai báo khóa riêng |
-| resolved_at | DATETIME | Có | Không khai báo khóa riêng |
-
-workflow_outbox
-
-Bảng 4.49. Thuộc tính bảng workflow_outbox
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| event_id | UUID | Không | PK |
-| aggregate_type | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| aggregate_id | UUID | Không | Không khai báo khóa riêng |
-| run_id | UUID | Không | FK → agent_runs.id |
-| step_id | UUID | Có | FK → agent_steps.id |
-| event_type | VARCHAR(60) | Không | Không khai báo khóa riêng |
-| schema_version | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| sequence | INTEGER | Không | Không khai báo khóa riêng |
-| payload_json | JSONB | Không | Không khai báo khóa riêng |
-| status | VARCHAR(30) | Không | Không khai báo khóa riêng |
-| attempts | INTEGER | Không | Không khai báo khóa riêng |
-| available_at | DATETIME | Không | Không khai báo khóa riêng |
-| published_at | DATETIME | Có | Không khai báo khóa riêng |
-| last_error | TEXT | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (run_id, sequence).
-
-agent_team_tasks
-
-Bảng 4.50. Thuộc tính bảng agent_team_tasks
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| root_run_id | UUID | Không | FK → agent_runs.id |
-| task_key | VARCHAR(40) | Có | Không khai báo khóa riêng |
-| requester_id | UUID | Không | Không khai báo khóa riêng |
-| requested_assignee_id | UUID | Có | Không khai báo khóa riêng |
-| assignee_id | UUID | Có | Không khai báo khóa riêng |
-| title | VARCHAR(160) | Không | Không khai báo khóa riêng |
-| goal | TEXT | Không | Không khai báo khóa riêng |
-| expected_output | VARCHAR(1000) | Không | Không khai báo khóa riêng |
-| depends_on | ARRAY | Không | Không khai báo khóa riêng |
-| status | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| phase | VARCHAR(24) | Không | Không khai báo khóa riêng |
-| reason | VARCHAR(64) | Có | Không khai báo khóa riêng |
-| result_exchange_id | UUID | Có | Không khai báo khóa riêng |
-| result_event_id | UUID | Có | Không khai báo khóa riêng |
-| revision | INTEGER | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Không | Không khai báo khóa riêng |
-| completed_at | DATETIME | Có | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (root_run_id, task_key).
-
-agent_team_task_attempts
-
-Bảng 4.51. Thuộc tính bảng agent_team_task_attempts
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| task_id | UUID | Không | FK → agent_team_tasks.id |
-| actor_run_id | UUID | Không | FK → agent_runs.id |
-| attempt | INTEGER | Không | Không khai báo khóa riêng |
-| lease_token | UUID | Không | UNIQUE |
-| lease_expires_at | DATETIME | Không | Không khai báo khóa riêng |
-| heartbeat_at | DATETIME | Không | Không khai báo khóa riêng |
-| status | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| started_at | DATETIME | Không | Không khai báo khóa riêng |
-| completed_at | DATETIME | Có | Không khai báo khóa riêng |
-| error_code | VARCHAR(64) | Có | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (actor_run_id); (attempt, task_id); (lease_token).
-
-Bảng 4.52. Quan hệ tham chiếu miền agent, trạng thái và dấu vết bền vững
-
-| Quan hệ | Bội số | Khi xóa cha |
-|---|---|---|
-| agent_decisions.run_id → agent_runs.id | 1 cha / 0..N con | CASCADE |
-| agent_decisions.step_id → agent_steps.id | 0..1 cha / 0..N con | SET NULL |
-| agent_evidence.chunk_id → chunks.id | 0..1 cha / 0..N con | SET NULL |
-| agent_evidence.document_id → documents.id | 0..1 cha / 0..N con | SET NULL |
-| agent_evidence.run_id → agent_runs.id | 1 cha / 0..N con | CASCADE |
-| agent_runs.conversation_id → conversations.id | 0..1 cha / 0..N con | SET NULL |
-| agent_runs.request_message_id → messages.id | 0..1 cha / 0..N con | SET NULL |
-| agent_runs.response_message_id → messages.id | 0..1 cha / 0..1 con | SET NULL |
-| agent_runs.user_id → users.id | 1 cha / 0..N con | CASCADE |
-| agent_runs.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| agent_steps.run_id → agent_runs.id | 1 cha / 0..N con | CASCADE |
-| agent_team_task_attempts.actor_run_id → agent_runs.id | 1 cha / 0..1 con | CASCADE |
-| agent_team_task_attempts.task_id → agent_team_tasks.id | 1 cha / 0..N con | CASCADE |
-| agent_team_tasks.root_run_id → agent_runs.id | 1 cha / 0..N con | CASCADE |
-| agent_tool_calls.run_id → agent_runs.id | 1 cha / 0..N con | CASCADE |
-| agent_tool_calls.step_id → agent_steps.id | 1 cha / 0..N con | CASCADE |
-| human_approvals.decision_id → agent_decisions.id | 1 cha / 0..N con | CASCADE |
-| human_approvals.execution_job_id → jobs.id | 0..1 cha / 0..N con | SET NULL |
-| human_approvals.resolved_by → users.id | 0..1 cha / 0..N con | SET NULL |
-| human_approvals.run_id → agent_runs.id | 1 cha / 0..N con | CASCADE |
-| workflow_outbox.run_id → agent_runs.id | 1 cha / 0..N con | CASCADE |
-| workflow_outbox.step_id → agent_steps.id | 0..1 cha / 0..N con | SET NULL |
-
-### 4.13.8. Hồ sơ người học và quyết định
-
-Bảng 4.53. Các bảng thuộc miền hồ sơ người học và quyết định
-
-| Bảng | Khóa chính | Khóa ngoại từ bảng này |
-|---|---|---|
-| learning_concepts | id | workspace_id → workspaces.id |
-| learner_mastery | id | concept_id → learning_concepts.id; user_id → users.id; workspace_id → workspaces.id |
-| learning_observations | id | concept_id → learning_concepts.id; user_id → users.id; workspace_id → workspaces.id |
-| learning_goals | id | user_id → users.id; workspace_id → workspaces.id |
-| study_recommendations | id | decision_id → agent_decisions.id; run_id → agent_runs.id; user_id → users.id; workspace_id → workspaces.id |
-| learning_tasks | id | user_id → users.id; workspace_id → workspaces.id |
-| learning_calendar_events | id | parent_id → learning_calendar_events.id; task_id → learning_tasks.id; user_id → users.id; workspace_id → workspaces.id |
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/51f74551cf031629.png)
-
-Hình 4.34. Mô hình dữ liệu miền hồ sơ người học và quyết định: learning_concepts, learner_mastery, learning_observations
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/de4acc655a4f4574.png)
-
-Hình 4.35. Mô hình dữ liệu miền hồ sơ người học và quyết định: learning_goals, study_recommendations, learning_tasks
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/d128bc0c10b70622.png)
-
-Hình 4.36. Mô hình dữ liệu miền hồ sơ người học và quyết định: learning_calendar_events
-
-learning_concepts
-
-Bảng 4.54. Thuộc tính bảng learning_concepts
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| concept_key | VARCHAR(160) | Không | Không khai báo khóa riêng |
-| title | VARCHAR(500) | Không | Không khai báo khóa riêng |
-| description | TEXT | Có | Không khai báo khóa riêng |
-| metadata_json | JSONB | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (concept_key, workspace_id).
-
-learner_mastery
-
-Bảng 4.55. Thuộc tính bảng learner_mastery
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| user_id | UUID | Không | FK → users.id |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| concept_id | UUID | Không | FK → learning_concepts.id |
-| mastery | FLOAT | Không | Không khai báo khóa riêng |
-| confidence | FLOAT | Không | Không khai báo khóa riêng |
-| attempts_count | INTEGER | Không | Không khai báo khóa riêng |
-| correct_count | INTEGER | Không | Không khai báo khóa riêng |
-| last_observed_at | DATETIME | Có | Không khai báo khóa riêng |
-| next_review_at | DATETIME | Có | Không khai báo khóa riêng |
-| algorithm_version | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| source_summary_json | JSONB | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (concept_id, user_id, workspace_id).
-
-learning_observations
-
-Bảng 4.56. Thuộc tính bảng learning_observations
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| user_id | UUID | Không | FK → users.id |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| concept_id | UUID | Có | FK → learning_concepts.id |
-| source_type | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| source_id | UUID | Có | Không khai báo khóa riêng |
-| idempotency_key | VARCHAR(180) | Có | Không khai báo khóa riêng |
-| score | FLOAT | Không | Không khai báo khóa riêng |
-| weight | FLOAT | Không | Không khai báo khóa riêng |
-| evidence_json | JSONB | Không | Không khai báo khóa riêng |
-| metadata_json | JSONB | Không | Không khai báo khóa riêng |
-| observed_at | DATETIME | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-learning_goals
-
-Bảng 4.57. Thuộc tính bảng learning_goals
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| user_id | UUID | Không | FK → users.id |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| title | VARCHAR(500) | Không | Không khai báo khóa riêng |
-| target_at | DATETIME | Có | Không khai báo khóa riêng |
-| available_minutes_per_day | INTEGER | Có | Không khai báo khóa riêng |
-| status | VARCHAR(30) | Không | Không khai báo khóa riêng |
-| constraints_json | JSONB | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-study_recommendations
-
-Bảng 4.58. Thuộc tính bảng study_recommendations
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| run_id | UUID | Có | FK → agent_runs.id |
-| decision_id | UUID | Có | FK → agent_decisions.id |
-| user_id | UUID | Không | FK → users.id |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| action_type | VARCHAR(60) | Không | Không khai báo khóa riêng |
-| title | VARCHAR(500) | Không | Không khai báo khóa riêng |
-| rationale_summary | TEXT | Không | Không khai báo khóa riêng |
-| confidence | FLOAT | Không | Không khai báo khóa riêng |
-| priority_score | FLOAT | Không | Không khai báo khóa riêng |
-| expected_benefit | FLOAT | Không | Không khai báo khóa riêng |
-| estimated_minutes | INTEGER | Không | Không khai báo khóa riêng |
-| difficulty | VARCHAR(30) | Không | Không khai báo khóa riêng |
-| evidence_ids | ARRAY | Không | Không khai báo khóa riêng |
-| alternatives_json | JSONB | Không | Không khai báo khóa riêng |
-| approval_required | BOOLEAN | Không | Không khai báo khóa riêng |
-| status | VARCHAR(30) | Không | Không khai báo khóa riêng |
-| algorithm_version | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-learning_tasks
-
-Bảng 4.59. Thuộc tính bảng learning_tasks
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| user_id | UUID | Không | FK → users.id |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| title | VARCHAR(300) | Không | Không khai báo khóa riêng |
-| notes | TEXT | Không | Không khai báo khóa riêng |
-| status | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| due_date | DATE | Có | Không khai báo khóa riêng |
-| archived | BOOLEAN | Không | Không khai báo khóa riêng |
-| link_kind | VARCHAR(30) | Có | Không khai báo khóa riêng |
-| link_id | UUID | Có | Không khai báo khóa riêng |
-| version | INTEGER | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Không | Không khai báo khóa riêng |
-
-learning_calendar_events
-
-Bảng 4.60. Thuộc tính bảng learning_calendar_events
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| user_id | UUID | Không | FK → users.id |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| title | VARCHAR(300) | Không | Không khai báo khóa riêng |
-| notes | TEXT | Không | Không khai báo khóa riêng |
-| start | VARCHAR(40) | Không | Không khai báo khóa riêng |
-| end | VARCHAR(40) | Không | Không khai báo khóa riêng |
-| tzid | VARCHAR(80) | Không | Không khai báo khóa riêng |
-| all_day | BOOLEAN | Không | Không khai báo khóa riêng |
-| rrule | VARCHAR(500) | Có | Không khai báo khóa riêng |
-| excluded_keys | JSONB | Không | Không khai báo khóa riêng |
-| reminders | JSONB | Không | Không khai báo khóa riêng |
-| task_id | UUID | Có | FK → learning_tasks.id |
-| parent_id | UUID | Có | FK → learning_calendar_events.id |
-| occurrence_key | VARCHAR(40) | Có | Không khai báo khóa riêng |
-| version | INTEGER | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (occurrence_key, parent_id).
-
-Bảng 4.61. Quan hệ tham chiếu miền hồ sơ người học và quyết định
-
-| Quan hệ | Bội số | Khi xóa cha |
-|---|---|---|
-| learner_mastery.concept_id → learning_concepts.id | 1 cha / 0..N con | CASCADE |
-| learner_mastery.user_id → users.id | 1 cha / 0..N con | CASCADE |
-| learner_mastery.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| learning_calendar_events.parent_id → learning_calendar_events.id | 0..1 cha / 0..N con | CASCADE |
-| learning_calendar_events.task_id → learning_tasks.id | 0..1 cha / 0..N con | SET NULL |
-| learning_calendar_events.user_id → users.id | 1 cha / 0..N con | CASCADE |
-| learning_calendar_events.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| learning_concepts.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| learning_goals.user_id → users.id | 1 cha / 0..N con | CASCADE |
-| learning_goals.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| learning_observations.concept_id → learning_concepts.id | 0..1 cha / 0..N con | SET NULL |
-| learning_observations.user_id → users.id | 1 cha / 0..N con | CASCADE |
-| learning_observations.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| learning_tasks.user_id → users.id | 1 cha / 0..N con | CASCADE |
-| learning_tasks.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| study_recommendations.decision_id → agent_decisions.id | 0..1 cha / 0..N con | SET NULL |
-| study_recommendations.run_id → agent_runs.id | 0..1 cha / 0..N con | SET NULL |
-| study_recommendations.user_id → users.id | 1 cha / 0..N con | CASCADE |
-| study_recommendations.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-
-### 4.13.9. Tác vụ học tập và sử dụng AI
-
-Bảng 4.62. Các bảng thuộc miền tác vụ học tập và sử dụng ai
-
-| Bảng | Khóa chính | Khóa ngoại từ bảng này |
-|---|---|---|
-| jobs | id | created_by → users.id; document_version_id → document_versions.id; workspace_id → workspaces.id |
-| study_quiz_sets | id | created_by → users.id; workspace_id → workspaces.id |
-| study_flashcard_decks | id | created_by → users.id; workspace_id → workspaces.id |
-| study_artifacts | id | created_by → users.id; workspace_id → workspaces.id |
-| ai_usage | id | job_id → jobs.id; message_id → messages.id; workspace_id → workspaces.id |
-| function_calls | id | message_id → messages.id; workspace_id → workspaces.id |
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/781a82ae5bacc759.png)
-
-Hình 4.37. Mô hình dữ liệu miền tác vụ học tập và sử dụng ai: jobs, study_quiz_sets, study_flashcard_decks
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/84f084a75418753d.png)
-
-Hình 4.38. Mô hình dữ liệu miền tác vụ học tập và sử dụng ai: study_artifacts, ai_usage, function_calls
-
-jobs
-
-Bảng 4.63. Thuộc tính bảng jobs
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| created_by | UUID | Có | FK → users.id |
-| document_version_id | UUID | Có | FK → document_versions.id |
-| type | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| status | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| progress | INTEGER | Không | Không khai báo khóa riêng |
-| step | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| error_message | TEXT | Có | Không khai báo khóa riêng |
-| config_json | JSONB | Có | Không khai báo khóa riêng |
-| result_json | JSONB | Có | Không khai báo khóa riêng |
-| runtime_metadata_json | JSONB | Có | Không khai báo khóa riêng |
-| idempotency_key | VARCHAR(100) | Có | Không khai báo khóa riêng |
-| celery_task_id | VARCHAR(100) | Có | Không khai báo khóa riêng |
-| attempt | INTEGER | Không | Không khai báo khóa riêng |
-| max_attempts | INTEGER | Không | Không khai báo khóa riêng |
-| started_at | DATETIME | Có | Không khai báo khóa riêng |
-| finished_at | DATETIME | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (created_by, idempotency_key, workspace_id).
-
-study_quiz_sets
-
-Bảng 4.64. Thuộc tính bảng study_quiz_sets
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| created_by | UUID | Có | FK → users.id |
-| title | VARCHAR(500) | Không | Không khai báo khóa riêng |
-| source_mode | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| document_ids | ARRAY | Có | Không khai báo khóa riêng |
-| questions_json | JSONB | Không | Không khai báo khóa riêng |
-| source_chunks_json | JSONB | Có | Không khai báo khóa riêng |
-| best_score | INTEGER | Có | Không khai báo khóa riêng |
-| last_score | INTEGER | Có | Không khai báo khóa riêng |
-| last_total | INTEGER | Có | Không khai báo khóa riêng |
-| meta_json | JSONB | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-study_flashcard_decks
-
-Bảng 4.65. Thuộc tính bảng study_flashcard_decks
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| created_by | UUID | Có | FK → users.id |
-| title | VARCHAR(500) | Không | Không khai báo khóa riêng |
-| source_mode | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| document_ids | ARRAY | Có | Không khai báo khóa riêng |
-| cards_json | JSONB | Không | Không khai báo khóa riêng |
-| source_chunks_json | JSONB | Có | Không khai báo khóa riêng |
-| meta_json | JSONB | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-study_artifacts
-
-Bảng 4.66. Thuộc tính bảng study_artifacts
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| created_by | UUID | Có | FK → users.id |
-| artifact_type | VARCHAR(80) | Không | Không khai báo khóa riêng |
-| title | VARCHAR(500) | Không | Không khai báo khóa riêng |
-| content_markdown | TEXT | Không | Không khai báo khóa riêng |
-| source_mode | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| document_ids | ARRAY | Có | Không khai báo khóa riêng |
-| source_chunks_json | JSONB | Có | Không khai báo khóa riêng |
-| meta_json | JSONB | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-ai_usage
-
-Bảng 4.67. Thuộc tính bảng ai_usage
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| job_id | UUID | Có | FK → jobs.id |
-| message_id | UUID | Có | FK → messages.id |
-| provider | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| model | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| tokens_in | INTEGER | Không | Không khai báo khóa riêng |
-| tokens_out | INTEGER | Không | Không khai báo khóa riêng |
-| cost_usd | NUMERIC(12, 6) | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-function_calls
-
-Bảng 4.68. Thuộc tính bảng function_calls
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| message_id | UUID | Có | FK → messages.id |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| function_name | VARCHAR(255) | Không | Không khai báo khóa riêng |
-| arguments | JSONB | Không | Không khai báo khóa riêng |
-| result | JSONB | Có | Không khai báo khóa riêng |
-| status | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| error_message | TEXT | Có | Không khai báo khóa riêng |
-| execution_time_ms | INTEGER | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Bảng 4.69. Quan hệ tham chiếu miền tác vụ học tập và sử dụng ai
-
-| Quan hệ | Bội số | Khi xóa cha |
-|---|---|---|
-| ai_usage.job_id → jobs.id | 0..1 cha / 0..N con | SET NULL |
-| ai_usage.message_id → messages.id | 0..1 cha / 0..N con | SET NULL |
-| ai_usage.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| function_calls.message_id → messages.id | 0..1 cha / 0..N con | SET NULL |
-| function_calls.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| jobs.created_by → users.id | 0..1 cha / 0..N con | SET NULL |
-| jobs.document_version_id → document_versions.id | 0..1 cha / 0..N con | SET NULL |
-| jobs.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| study_artifacts.created_by → users.id | 0..1 cha / 0..N con | SET NULL |
-| study_artifacts.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| study_flashcard_decks.created_by → users.id | 0..1 cha / 0..N con | SET NULL |
-| study_flashcard_decks.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| study_quiz_sets.created_by → users.id | 0..1 cha / 0..N con | SET NULL |
-| study_quiz_sets.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-
-### 4.13.10. Bộ nhớ cá nhân và bằng chứng đồ thị
-
-Bảng 4.70. Các bảng thuộc miền bộ nhớ cá nhân và bằng chứng đồ thị
-
-| Bảng | Khóa chính | Khóa ngoại từ bảng này |
-|---|---|---|
-| memori_entities | id | workspace_id → workspaces.id |
-| memori_entity_facts | id | conversation_id → conversations.id; entity_id → memori_entities.id |
-| memori_pending_facts | id | conversation_id → conversations.id; entity_id → memori_entities.id |
-| memori_entity_preferences | id | entity_id → memori_entities.id |
-| memori_entity_attributes | id | entity_id → memori_entities.id |
-| memori_knowledge_graph | id | conversation_id → conversations.id; entity_id → memori_entities.id |
-| memori_fact_graph_links | fact_id, graph_id | fact_id → memori_entity_facts.id; graph_id → memori_knowledge_graph.id |
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/6a59a32a4113e289.png)
-
-Hình 4.39. Mô hình dữ liệu miền bộ nhớ cá nhân và bằng chứng đồ thị: memori_entities, memori_entity_facts, memori_pending_facts
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/ea8eee64f9b07452.png)
-
-Hình 4.40. Mô hình dữ liệu miền bộ nhớ cá nhân và bằng chứng đồ thị: memori_entity_preferences, memori_entity_attributes, memori_knowledge_graph
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/75548ee1be9d4d2d.png)
-
-Hình 4.41. Mô hình dữ liệu miền bộ nhớ cá nhân và bằng chứng đồ thị: memori_fact_graph_links
-
-memori_entities
-
-Bảng 4.71. Thuộc tính bảng memori_entities
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | INTEGER | Không | PK |
-| external_id | VARCHAR(255) | Không | Không khai báo khóa riêng |
-| workspace_id | UUID | Có | FK → workspaces.id |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (external_id, workspace_id).
-
-memori_entity_facts
-
-Bảng 4.72. Thuộc tính bảng memori_entity_facts
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | INTEGER | Không | PK |
-| entity_id | INTEGER | Không | FK → memori_entities.id |
-| content | TEXT | Không | Không khai báo khóa riêng |
-| content_vi | TEXT | Có | Không khai báo khóa riêng |
-| content_en | TEXT | Có | Không khai báo khóa riêng |
-| source_language | VARCHAR(10) | Có | Không khai báo khóa riêng |
-| content_embedding | BLOB | Có | Không khai báo khóa riêng |
-| conversation_id | UUID | Có | FK → conversations.id |
-| memory_type | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| source_type | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| importance_score | FLOAT | Không | Không khai báo khóa riêng |
-| is_pinned | BOOLEAN | Không | Không khai báo khóa riêng |
-| importance_before_pin | FLOAT | Có | Không khai báo khóa riêng |
-| last_accessed_at | DATETIME | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-memori_pending_facts
-
-Bảng 4.73. Thuộc tính bảng memori_pending_facts
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | INTEGER | Không | PK |
-| entity_id | INTEGER | Không | FK → memori_entities.id |
-| conversation_id | UUID | Có | FK → conversations.id |
-| content | TEXT | Không | Không khai báo khóa riêng |
-| content_vi | TEXT | Có | Không khai báo khóa riêng |
-| content_en | TEXT | Có | Không khai báo khóa riêng |
-| source_language | VARCHAR(10) | Có | Không khai báo khóa riêng |
-| content_hash | VARCHAR(64) | Không | Không khai báo khóa riêng |
-| importance_score | FLOAT | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (content_hash, entity_id).
-
-memori_entity_preferences
-
-Bảng 4.74. Thuộc tính bảng memori_entity_preferences
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | INTEGER | Không | PK |
-| entity_id | INTEGER | Không | FK → memori_entities.id |
-| category | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| preference_key | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| preference_value | TEXT | Không | Không khai báo khóa riêng |
-| importance_score | FLOAT | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-memori_entity_attributes
-
-Bảng 4.75. Thuộc tính bảng memori_entity_attributes
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | INTEGER | Không | PK |
-| entity_id | INTEGER | Không | FK → memori_entities.id |
-| category | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| attribute_key | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| attribute_value | TEXT | Không | Không khai báo khóa riêng |
-| importance_score | FLOAT | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-memori_knowledge_graph
-
-Bảng 4.76. Thuộc tính bảng memori_knowledge_graph
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | INTEGER | Không | PK |
-| entity_id | INTEGER | Không | FK → memori_entities.id |
-| subject_name | VARCHAR(255) | Không | Không khai báo khóa riêng |
-| subject_type | VARCHAR(100) | Có | Không khai báo khóa riêng |
-| predicate | VARCHAR(255) | Không | Không khai báo khóa riêng |
-| object_name | VARCHAR(255) | Không | Không khai báo khóa riêng |
-| object_type | VARCHAR(100) | Có | Không khai báo khóa riêng |
-| conversation_id | UUID | Có | FK → conversations.id |
-| memory_type | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| source_type | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| confidence | FLOAT | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| valid_at | DATETIME | Có | Không khai báo khóa riêng |
-| invalid_at | DATETIME | Có | Không khai báo khóa riêng |
-| expired_at | DATETIME | Có | Không khai báo khóa riêng |
-
-memori_fact_graph_links
-
-Bảng 4.77. Thuộc tính bảng memori_fact_graph_links
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| fact_id | INTEGER | Không | PK; FK → memori_entity_facts.id |
-| graph_id | INTEGER | Không | PK; FK → memori_knowledge_graph.id |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Bảng 4.78. Quan hệ tham chiếu miền bộ nhớ cá nhân và bằng chứng đồ thị
-
-| Quan hệ | Bội số | Khi xóa cha |
-|---|---|---|
-| memori_entities.workspace_id → workspaces.id | 0..1 cha / 0..N con | CASCADE |
-| memori_entity_attributes.entity_id → memori_entities.id | 1 cha / 0..N con | CASCADE |
-| memori_entity_facts.conversation_id → conversations.id | 0..1 cha / 0..N con | SET NULL |
-| memori_entity_facts.entity_id → memori_entities.id | 1 cha / 0..N con | CASCADE |
-| memori_entity_preferences.entity_id → memori_entities.id | 1 cha / 0..N con | CASCADE |
-| memori_fact_graph_links.fact_id → memori_entity_facts.id | 1 cha / 0..N con | CASCADE |
-| memori_fact_graph_links.graph_id → memori_knowledge_graph.id | 1 cha / 0..N con | CASCADE |
-| memori_knowledge_graph.conversation_id → conversations.id | 0..1 cha / 0..N con | SET NULL |
-| memori_knowledge_graph.entity_id → memori_entities.id | 1 cha / 0..N con | CASCADE |
-| memori_pending_facts.conversation_id → conversations.id | 0..1 cha / 0..N con | CASCADE |
-| memori_pending_facts.entity_id → memori_entities.id | 1 cha / 0..N con | CASCADE |
-
-### 4.13.11. Phiên và bản ghi xử lý bộ nhớ
-
-Bảng 4.79. Các bảng thuộc miền phiên và bản ghi xử lý bộ nhớ
-
-| Bảng | Khóa chính | Khóa ngoại từ bảng này |
-|---|---|---|
-| memori_processes | id | workspace_id → workspaces.id |
-| memori_process_attributes | id | process_id → memori_processes.id |
-| memori_sessions | id | entity_id → memori_entities.id; process_id → memori_processes.id; workspace_id → workspaces.id |
-| memori_conversations | id | conversation_id → conversations.id; session_id → memori_sessions.id |
-| memori_conversation_messages | id | conversation_id → memori_conversations.id |
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/9e0e41ad4bd3e948.png)
-
-Hình 4.42. Mô hình dữ liệu miền phiên và bản ghi xử lý bộ nhớ: memori_processes, memori_process_attributes, memori_sessions
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/8829bfdad37ac1a1.png)
-
-Hình 4.43. Mô hình dữ liệu miền phiên và bản ghi xử lý bộ nhớ: memori_conversations, memori_conversation_messages
-
-memori_processes
-
-Bảng 4.80. Thuộc tính bảng memori_processes
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | INTEGER | Không | PK |
-| external_id | VARCHAR(255) | Không | UNIQUE |
-| workspace_id | UUID | Có | FK → workspaces.id |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (external_id).
-
-memori_process_attributes
-
-Bảng 4.81. Thuộc tính bảng memori_process_attributes
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | INTEGER | Không | PK |
-| process_id | INTEGER | Không | FK → memori_processes.id |
-| content | TEXT | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-memori_sessions
-
-Bảng 4.82. Thuộc tính bảng memori_sessions
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | INTEGER | Không | PK |
-| uuid | VARCHAR(255) | Không | UNIQUE |
-| entity_id | INTEGER | Có | FK → memori_entities.id |
-| process_id | INTEGER | Có | FK → memori_processes.id |
-| workspace_id | UUID | Có | FK → workspaces.id |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| last_activity_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (uuid).
-
-memori_conversations
-
-Bảng 4.83. Thuộc tính bảng memori_conversations
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | INTEGER | Không | PK |
-| session_id | INTEGER | Không | FK → memori_sessions.id |
-| conversation_id | UUID | Có | FK → conversations.id |
-| summary | TEXT | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-memori_conversation_messages
-
-Bảng 4.84. Thuộc tính bảng memori_conversation_messages
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | INTEGER | Không | PK |
-| conversation_id | INTEGER | Không | FK → memori_conversations.id |
-| role | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| message_type | VARCHAR(50) | Có | Không khai báo khóa riêng |
-| content | TEXT | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Bảng 4.85. Quan hệ tham chiếu miền phiên và bản ghi xử lý bộ nhớ
-
-| Quan hệ | Bội số | Khi xóa cha |
-|---|---|---|
-| memori_conversation_messages.conversation_id → memori_conversations.id | 1 cha / 0..N con | CASCADE |
-| memori_conversations.conversation_id → conversations.id | 0..1 cha / 0..N con | SET NULL |
-| memori_conversations.session_id → memori_sessions.id | 1 cha / 0..N con | CASCADE |
-| memori_process_attributes.process_id → memori_processes.id | 1 cha / 0..N con | CASCADE |
-| memori_processes.workspace_id → workspaces.id | 0..1 cha / 0..N con | CASCADE |
-| memori_sessions.entity_id → memori_entities.id | 0..1 cha / 0..N con | SET NULL |
-| memori_sessions.process_id → memori_processes.id | 0..1 cha / 0..N con | SET NULL |
-| memori_sessions.workspace_id → workspaces.id | 0..1 cha / 0..N con | CASCADE |
-
-### 4.13.12. Trích xuất và thống kê pattern
-
-Bảng 4.86. Các bảng thuộc miền trích xuất và thống kê pattern
-
-| Bảng | Khóa chính | Khóa ngoại từ bảng này |
-|---|---|---|
-| extraction_templates | id | created_by → users.id; workspace_id → workspaces.id |
-| extraction_results | id | created_by → users.id; document_id → documents.id; template_id → extraction_templates.id; workspace_id → workspaces.id |
-| pattern_feedback | id | Không khai báo |
-| pattern_metrics | id | Không khai báo |
-| routing_adjustments | id | Không khai báo |
-| meta_pattern_usage | id | Không khai báo |
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/794935e2fdd3e038.png)
-
-Hình 4.44. Mô hình dữ liệu miền trích xuất và thống kê pattern: extraction_templates, extraction_results, pattern_feedback
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/2468a10883a447a0.png)
-
-Hình 4.45. Mô hình dữ liệu miền trích xuất và thống kê pattern: pattern_metrics, routing_adjustments, meta_pattern_usage
-
-extraction_templates
-
-Bảng 4.87. Thuộc tính bảng extraction_templates
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| name | VARCHAR(200) | Không | Không khai báo khóa riêng |
-| description | TEXT | Có | Không khai báo khóa riêng |
-| fields_json | JSONB | Không | Không khai báo khóa riêng |
-| created_by | UUID | Có | FK → users.id |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Có | Không khai báo khóa riêng |
-
-extraction_results
-
-Bảng 4.88. Thuộc tính bảng extraction_results
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| template_id | UUID | Không | FK → extraction_templates.id |
-| document_id | UUID | Không | FK → documents.id |
-| fields_json | JSONB | Không | Không khai báo khóa riêng |
-| overall_confidence | FLOAT | Không | Không khai báo khóa riêng |
-| fields_extracted | INTEGER | Không | Không khai báo khóa riêng |
-| fields_failed | INTEGER | Không | Không khai báo khóa riêng |
-| fields_need_review | INTEGER | Không | Không khai báo khóa riêng |
-| created_by | UUID | Có | FK → users.id |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-pattern_feedback
-
-Bảng 4.89. Thuộc tính bảng pattern_feedback
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| trace_id | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| query_text | TEXT | Không | Không khai báo khóa riêng |
-| pattern_used | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| query_type | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| feedback_type | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| rating | INTEGER | Có | Không khai báo khóa riêng |
-| comment | TEXT | Có | Không khai báo khóa riêng |
-| issue_type | VARCHAR(50) | Có | Không khai báo khóa riêng |
-| response_text | TEXT | Có | Không khai báo khóa riêng |
-| edited_response | TEXT | Có | Không khai báo khóa riêng |
-| metadata_json | JSONB | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-pattern_metrics
-
-Bảng 4.90. Thuộc tính bảng pattern_metrics
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| pattern_name | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| query_type | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| avg_latency_ms | FLOAT | Không | Không khai báo khóa riêng |
-| p50_latency_ms | FLOAT | Không | Không khai báo khóa riêng |
-| p95_latency_ms | FLOAT | Không | Không khai báo khóa riêng |
-| p99_latency_ms | FLOAT | Không | Không khai báo khóa riêng |
-| avg_confidence | FLOAT | Không | Không khai báo khóa riêng |
-| success_rate | FLOAT | Không | Không khai báo khóa riêng |
-| avg_cost | FLOAT | Không | Không khai báo khóa riêng |
-| total_cost | FLOAT | Không | Không khai báo khóa riêng |
-| sample_size | INTEGER | Không | Không khai báo khóa riêng |
-| time_window_start | DATETIME | Không | Không khai báo khóa riêng |
-| time_window_end | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (pattern_name, query_type, time_window_start).
-
-routing_adjustments
-
-Bảng 4.91. Thuộc tính bảng routing_adjustments
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| adjustment_id | VARCHAR(100) | Không | UNIQUE |
-| pattern_name | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| query_type | VARCHAR(50) | Không | Không khai báo khóa riêng |
-| old_priority | FLOAT | Không | Không khai báo khóa riêng |
-| new_priority | FLOAT | Không | Không khai báo khóa riêng |
-| reason | TEXT | Không | Không khai báo khóa riêng |
-| confidence | FLOAT | Không | Không khai báo khóa riêng |
-| status | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| test_percentage | FLOAT | Không | Không khai báo khóa riêng |
-| test_start_date | DATETIME | Có | Không khai báo khóa riêng |
-| test_end_date | DATETIME | Có | Không khai báo khóa riêng |
-| test_results_json | JSONB | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (adjustment_id).
-
-meta_pattern_usage
-
-Bảng 4.92. Thuộc tính bảng meta_pattern_usage
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| trace_id | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| meta_pattern_id | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| query_text | TEXT | Không | Không khai báo khóa riêng |
-| patterns_executed | ARRAY | Không | Không khai báo khóa riêng |
-| success | BOOLEAN | Không | Không khai báo khóa riêng |
-| total_latency_ms | FLOAT | Không | Không khai báo khóa riêng |
-| total_cost | FLOAT | Không | Không khai báo khóa riêng |
-| confidence | FLOAT | Không | Không khai báo khóa riêng |
-| node_metrics_json | JSONB | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Bảng 4.93. Quan hệ tham chiếu miền trích xuất và thống kê pattern
-
-| Quan hệ | Bội số | Khi xóa cha |
-|---|---|---|
-| extraction_results.created_by → users.id | 0..1 cha / 0..N con | Theo kiểm soát tham chiếu mặc định |
-| extraction_results.document_id → documents.id | 1 cha / 0..N con | CASCADE |
-| extraction_results.template_id → extraction_templates.id | 1 cha / 0..N con | CASCADE |
-| extraction_results.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| extraction_templates.created_by → users.id | 0..1 cha / 0..N con | Theo kiểm soát tham chiếu mặc định |
-| extraction_templates.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-
-### 4.13.13. Agent riêng, nhóm và kỹ năng
-
-Bảng 4.94. Các bảng thuộc miền agent riêng, nhóm và kỹ năng
-
-| Bảng | Khóa chính | Khóa ngoại từ bảng này |
-|---|---|---|
-| agent_definitions | id | owner_id → users.id; workspace_id → workspaces.id |
-| agent_config_revisions | id | agent_id,workspace_id → agent_definitions.id,workspace_id; created_by → users.id |
-| conversation_agent_memberships | id | added_by → users.id; agent_id,workspace_id → agent_definitions.id,workspace_id; conversation_id,workspace_id → conversations.id,workspace_id |
-| conversation_agent_groups | conversation_id | conversation_id,workspace_id → conversations.id,workspace_id; owner_id → users.id |
-| agent_skills | id | owner_id → users.id; workspace_id → workspaces.id |
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/e1dea18cce7b7bce.png)
-
-Hình 4.46. Mô hình dữ liệu miền agent riêng, nhóm và kỹ năng: agent_definitions, agent_config_revisions, conversation_agent_memberships
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/67138e51ddd11a65.png)
-
-Hình 4.47. Mô hình dữ liệu miền agent riêng, nhóm và kỹ năng: conversation_agent_groups, agent_skills
-
-agent_definitions
-
-Bảng 4.95. Thuộc tính bảng agent_definitions
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| owner_id | UUID | Không | FK → users.id |
-| name | VARCHAR(100) | Không | Không khai báo khóa riêng |
-| description | VARCHAR(1000) | Không | Không khai báo khóa riêng |
-| icon | VARCHAR(30) | Không | Không khai báo khóa riêng |
-| appearance_json | JSONB | Không | Không khai báo khóa riêng |
-| status | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| current_revision | INTEGER | Không | Không khai báo khóa riêng |
-| config_json | JSONB | Không | Không khai báo khóa riêng |
-| cloned_from_id | UUID | Có | Không khai báo khóa riêng |
-| cloned_from_revision | INTEGER | Có | Không khai báo khóa riêng |
-| deleted_at | DATETIME | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (id, workspace_id).
-
-agent_config_revisions
-
-Bảng 4.96. Thuộc tính bảng agent_config_revisions
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| agent_id | UUID | Không | FK → agent_definitions.id |
-| workspace_id | UUID | Không | FK → agent_definitions.workspace_id |
-| revision | INTEGER | Không | Không khai báo khóa riêng |
-| snapshot_json | JSONB | Không | Không khai báo khóa riêng |
-| created_by | UUID | Có | FK → users.id |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (agent_id, revision).
-
-conversation_agent_memberships
-
-Bảng 4.97. Thuộc tính bảng conversation_agent_memberships
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| conversation_id | UUID | Không | FK → conversations.id |
-| agent_id | UUID | Không | FK → agent_definitions.id |
-| workspace_id | UUID | Không | FK → agent_definitions.workspace_id; FK → conversations.workspace_id |
-| status | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| version | INTEGER | Không | Không khai báo khóa riêng |
-| added_by | UUID | Có | FK → users.id |
-| added_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (agent_id, conversation_id).
-
-conversation_agent_groups
-
-Bảng 4.98. Thuộc tính bảng conversation_agent_groups
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| conversation_id | UUID | Không | PK; FK → conversations.id |
-| workspace_id | UUID | Không | FK → conversations.workspace_id |
-| owner_id | UUID | Không | FK → users.id |
-| revision | INTEGER | Không | Không khai báo khóa riêng |
-| config_json | JSONB | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Không | Không khai báo khóa riêng |
-
-agent_skills
-
-Bảng 4.99. Thuộc tính bảng agent_skills
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| owner_id | UUID | Không | FK → users.id |
-| revision | INTEGER | Không | Không khai báo khóa riêng |
-| markdown | TEXT | Không | Không khai báo khóa riêng |
-| deleted_at | DATETIME | Có | Không khai báo khóa riêng |
-| updated_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Bảng 4.100. Quan hệ tham chiếu miền agent riêng, nhóm và kỹ năng
-
-| Quan hệ | Bội số | Khi xóa cha |
-|---|---|---|
-| agent_config_revisions.agent_id,workspace_id → agent_definitions.id,workspace_id | 1 cha / 0..N con | CASCADE |
-| agent_config_revisions.created_by → users.id | 0..1 cha / 0..N con | SET NULL |
-| agent_definitions.owner_id → users.id | 1 cha / 0..N con | CASCADE |
-| agent_definitions.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| agent_skills.owner_id → users.id | 1 cha / 0..N con | CASCADE |
-| agent_skills.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| conversation_agent_groups.conversation_id,workspace_id → conversations.id,workspace_id | 1 cha / 0..N con | CASCADE |
-| conversation_agent_groups.owner_id → users.id | 1 cha / 0..N con | CASCADE |
-| conversation_agent_memberships.added_by → users.id | 0..1 cha / 0..N con | SET NULL |
-| conversation_agent_memberships.agent_id,workspace_id → agent_definitions.id,workspace_id | 1 cha / 0..N con | CASCADE |
-| conversation_agent_memberships.conversation_id,workspace_id → conversations.id,workspace_id | 1 cha / 0..N con | CASCADE |
-
-### 4.13.14. Bộ nhớ Agent và nhóm có duyệt
-
-Bảng 4.101. Các bảng thuộc miền bộ nhớ agent và nhóm có duyệt
-
-| Bảng | Khóa chính | Khóa ngoại từ bảng này |
-|---|---|---|
-| agent_memory_entries | id | agent_id,workspace_id → agent_definitions.id,workspace_id; conversation_id,workspace_id → conversations.id,workspace_id; owner_id → users.id; workspace_id → workspaces.id |
-| agent_memory_audit | id | entry_id → agent_memory_entries.id |
-| agent_memory_embeddings | entry_id | entry_id → agent_memory_entries.id |
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/9694aface72a6b99.png)
-
-Hình 4.48. Mô hình dữ liệu miền bộ nhớ agent và nhóm có duyệt: agent_memory_entries, agent_memory_audit, agent_memory_embeddings
-
-agent_memory_entries
-
-Bảng 4.102. Thuộc tính bảng agent_memory_entries
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| workspace_id | UUID | Không | FK → agent_definitions.workspace_id; FK → conversations.workspace_id; FK → workspaces.id |
-| owner_id | UUID | Không | FK → users.id |
-| agent_id | UUID | Có | FK → agent_definitions.id |
-| conversation_id | UUID | Có | FK → conversations.id |
-| revision | INTEGER | Không | Không khai báo khóa riêng |
-| status | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| content | TEXT | Không | Không khai báo khóa riêng |
-| content_hash | VARCHAR(64) | Không | Không khai báo khóa riêng |
-| provenance_json | JSONB | Không | Không khai báo khóa riêng |
-| expires_at | DATETIME | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Không | Không khai báo khóa riêng |
-
-agent_memory_audit
-
-Bảng 4.103. Thuộc tính bảng agent_memory_audit
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| entry_id | UUID | Không | FK → agent_memory_entries.id |
-| revision | INTEGER | Không | Không khai báo khóa riêng |
-| action | VARCHAR(20) | Không | Không khai báo khóa riêng |
-| content_hash | VARCHAR(64) | Không | Không khai báo khóa riêng |
-| snapshot_json | JSONB | Không | Không khai báo khóa riêng |
-| occurred_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (entry_id, revision).
-
-agent_memory_embeddings
-
-Bảng 4.104. Thuộc tính bảng agent_memory_embeddings
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| entry_id | UUID | Không | PK; FK → agent_memory_entries.id |
-| revision | INTEGER | Không | Không khai báo khóa riêng |
-| content_hash | VARCHAR(64) | Không | Không khai báo khóa riêng |
-| model_key | VARCHAR(250) | Không | Không khai báo khóa riêng |
-| embedding | VECTOR(768) | Không | Không khai báo khóa riêng |
-| entities_json | JSONB | Không | Không khai báo khóa riêng |
-
-Bảng 4.105. Quan hệ tham chiếu miền bộ nhớ agent và nhóm có duyệt
-
-| Quan hệ | Bội số | Khi xóa cha |
-|---|---|---|
-| agent_memory_audit.entry_id → agent_memory_entries.id | 1 cha / 0..N con | CASCADE |
-| agent_memory_embeddings.entry_id → agent_memory_entries.id | 1 cha / 0..1 con | CASCADE |
-| agent_memory_entries.agent_id,workspace_id → agent_definitions.id,workspace_id | 0..1 cha / 0..N con | CASCADE |
-| agent_memory_entries.conversation_id,workspace_id → conversations.id,workspace_id | 0..1 cha / 0..N con | CASCADE |
-| agent_memory_entries.owner_id → users.id | 1 cha / 0..N con | CASCADE |
-| agent_memory_entries.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-
-### 4.13.15. Sổ tay và hội thoại theo trang
-
-Bảng 4.106. Các bảng thuộc miền sổ tay và hội thoại theo trang
-
-| Bảng | Khóa chính | Khóa ngoại từ bảng này |
-|---|---|---|
-| notebook_assistant_threads | id | owner_id → users.id; workspace_id → workspaces.id |
-| notebook_assistant_turns | id | thread_id → notebook_assistant_threads.id |
-| notebook_edit_proposals | id | thread_id → notebook_assistant_threads.id; turn_id → notebook_assistant_turns.id |
-| notebook_page_states | id | owner_id → users.id; workspace_id → workspaces.id |
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/7d22a350530d79af.png)
-
-Hình 4.49. Mô hình dữ liệu miền sổ tay và hội thoại theo trang: notebook_assistant_threads, notebook_assistant_turns
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/21655b9d96d19c95.png)
-
-Hình 4.50. Mô hình dữ liệu miền sổ tay và hội thoại theo trang: notebook_edit_proposals, notebook_page_states
-
-notebook_assistant_threads
-
-Bảng 4.107. Thuộc tính bảng notebook_assistant_threads
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| owner_id | UUID | Không | FK → users.id |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| page_key | VARCHAR(42) | Không | Không khai báo khóa riêng |
-| is_default | BOOLEAN | Không | Không khai báo khóa riêng |
-| title | VARCHAR(120) | Không | Không khai báo khóa riêng |
-| revision | BIGINT | Không | Không khai báo khóa riêng |
-| reset_revision | BIGINT | Không | Không khai báo khóa riêng |
-| page_hash | VARCHAR(64) | Có | Không khai báo khóa riêng |
-| summary_json | JSONB | Không | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| updated_at | DATETIME | Không | Không khai báo khóa riêng |
-
-notebook_assistant_turns
-
-Bảng 4.108. Thuộc tính bảng notebook_assistant_turns
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| user_message_id | UUID | Không | Không khai báo khóa riêng |
-| thread_id | UUID | Không | FK → notebook_assistant_threads.id |
-| revision | BIGINT | Không | Không khai báo khóa riêng |
-| idempotency_hash | VARCHAR(64) | Không | Không khai báo khóa riêng |
-| request_hash | VARCHAR(64) | Không | Không khai báo khóa riêng |
-| question | TEXT | Có | Không khai báo khóa riêng |
-| answer | TEXT | Có | Không khai báo khóa riêng |
-| page_hash | VARCHAR(64) | Không | Không khai báo khóa riêng |
-| model | VARCHAR(200) | Không | Không khai báo khóa riêng |
-| provider | VARCHAR(200) | Không | Không khai báo khóa riêng |
-| evidence_json | JSONB | Không | Không khai báo khóa riêng |
-| attached_image | TEXT | Có | Không khai báo khóa riêng |
-| attachment_hash | VARCHAR(64) | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (idempotency_hash, thread_id); (revision, thread_id).
-
-notebook_edit_proposals
-
-Bảng lưu đề xuất chỉnh sửa thuộc lớp tương thích dữ liệu; giao diện trợ lý hiện tại sử dụng chèn, sao chép và xuất, không mở lại bảng duyệt đề xuất cũ.
-
-Bảng 4.109. Thuộc tính bảng notebook_edit_proposals
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| thread_id | UUID | Không | FK → notebook_assistant_threads.id |
-| turn_id | UUID | Không | FK → notebook_assistant_turns.id |
-| request_key | VARCHAR(64) | Không | Không khai báo khóa riêng |
-| request_hash | VARCHAR(64) | Không | Không khai báo khóa riêng |
-| operation | VARCHAR(12) | Không | Không khai báo khóa riêng |
-| base_hash | VARCHAR(64) | Không | Không khai báo khóa riêng |
-| start | INTEGER | Không | Không khai báo khóa riêng |
-| end | INTEGER | Không | Không khai báo khóa riêng |
-| original | TEXT | Không | Không khai báo khóa riêng |
-| replacement | TEXT | Không | Không khai báo khóa riêng |
-| artifact_json | JSONB | Không | Không khai báo khóa riêng |
-| status | VARCHAR(12) | Không | Không khai báo khóa riêng |
-| result_hash | VARCHAR(64) | Có | Không khai báo khóa riêng |
-| created_at | DATETIME | Không | Không khai báo khóa riêng |
-| resolved_at | DATETIME | Có | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (request_key, thread_id).
-
-notebook_page_states
-
-Bảng 4.110. Thuộc tính bảng notebook_page_states
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| id | UUID | Không | PK |
-| owner_id | UUID | Không | FK → users.id |
-| workspace_id | UUID | Không | FK → workspaces.id |
-| page_key | VARCHAR(42) | Không | Không khai báo khóa riêng |
-| revision | INTEGER | Không | Không khai báo khóa riêng |
-| page_hash | VARCHAR(64) | Không | Không khai báo khóa riêng |
-| anchors_json | JSONB | Không | Không khai báo khóa riêng |
-| promotion_json | JSONB | Không | Không khai báo khóa riêng |
-
-Ràng buộc duy nhất: (owner_id, page_key, workspace_id).
-
-Bảng 4.111. Quan hệ tham chiếu miền sổ tay và hội thoại theo trang
-
-| Quan hệ | Bội số | Khi xóa cha |
-|---|---|---|
-| notebook_assistant_threads.owner_id → users.id | 1 cha / 0..N con | CASCADE |
-| notebook_assistant_threads.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-| notebook_assistant_turns.thread_id → notebook_assistant_threads.id | 1 cha / 0..N con | CASCADE |
-| notebook_edit_proposals.thread_id → notebook_assistant_threads.id | 1 cha / 0..N con | CASCADE |
-| notebook_edit_proposals.turn_id → notebook_assistant_turns.id | 1 cha / 0..N con | CASCADE |
-| notebook_page_states.owner_id → users.id | 1 cha / 0..N con | CASCADE |
-| notebook_page_states.workspace_id → workspaces.id | 1 cha / 0..N con | CASCADE |
-
-### 4.13.16. Quan sát thực thi
-
-Bảng 4.112. Các bảng thuộc miền quan sát thực thi
-
-| Bảng | Khóa chính | Khóa ngoại từ bảng này |
-|---|---|---|
-| ai_execution_alerts | alert_key | Không khai báo |
-| ai_execution_instances | instance_id | Không khai báo |
-| ai_execution_maintenance | key | Không khai báo |
-| ai_execution_spans | span_id | Không khai báo |
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/99b94d97359a69dc.png)
-
-Hình 4.51. Mô hình dữ liệu miền quan sát thực thi: ai_execution_alerts, ai_execution_instances, ai_execution_maintenance
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/b8789aef8ef58530.png)
-
-Hình 4.52. Mô hình dữ liệu miền quan sát thực thi: ai_execution_spans
-
-ai_execution_alerts
-
-Bảng 4.113. Thuộc tính bảng ai_execution_alerts
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| alert_key | VARCHAR(120) | Không | PK |
-| window_start | DATETIME | Không | Không khai báo khóa riêng |
-| surface | VARCHAR(16) | Không | Không khai báo khóa riêng |
-| operation | VARCHAR(16) | Không | Không khai báo khóa riêng |
-| kind | VARCHAR(24) | Không | Không khai báo khóa riêng |
-| observed | FLOAT | Không | Không khai báo khóa riêng |
-| threshold | FLOAT | Không | Không khai báo khóa riêng |
-| sample_count | INTEGER | Không | Không khai báo khóa riêng |
-| acknowledged_at | DATETIME | Có | Không khai báo khóa riêng |
-
-ai_execution_instances
-
-Bảng 4.114. Thuộc tính bảng ai_execution_instances
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| instance_id | VARCHAR(32) | Không | PK |
-| last_seen_at | DATETIME | Không | Không khai báo khóa riêng |
-| queued | INTEGER | Không | Không khai báo khóa riêng |
-| dropped | BIGINT | Không | Không khai báo khóa riêng |
-| write_failures | BIGINT | Không | Không khai báo khóa riêng |
-
-ai_execution_maintenance
-
-Bảng 4.115. Thuộc tính bảng ai_execution_maintenance
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| key | VARCHAR(16) | Không | PK |
-| updated_at | DATETIME | Không | Không khai báo khóa riêng |
-| spans_deleted | BIGINT | Không | Không khai báo khóa riêng |
-| alerts_deleted | BIGINT | Không | Không khai báo khóa riêng |
-| instances_deleted | BIGINT | Không | Không khai báo khóa riêng |
-
-ai_execution_spans
-
-Bảng 4.116. Thuộc tính bảng ai_execution_spans
-
-| Thuộc tính | Kiểu dữ liệu | NULL | Khóa / tham chiếu |
-|---|---|---|---|
-| span_id | VARCHAR(32) | Không | PK |
-| trace_id | VARCHAR(36) | Không | Không khai báo khóa riêng |
-| parent_span_id | VARCHAR(32) | Có | Không khai báo khóa riêng |
-| instance_id | VARCHAR(32) | Không | Không khai báo khóa riêng |
-| surface | VARCHAR(16) | Không | Không khai báo khóa riêng |
-| operation | VARCHAR(16) | Không | Không khai báo khóa riêng |
-| status | VARCHAR(16) | Không | Không khai báo khóa riêng |
-| error_code | VARCHAR(24) | Không | Không khai báo khóa riêng |
-| started_at | DATETIME | Không | Không khai báo khóa riêng |
-| finished_at | DATETIME | Có | Không khai báo khóa riêng |
-| duration_ms | FLOAT | Có | Không khai báo khóa riêng |
-
-### 4.13.17. Toàn vẹn, dữ liệu linh hoạt và vòng đời
-
-CASCADE áp dụng cho dữ liệu phụ thuộc có cùng vòng đời; SET NULL giữ lịch sử khi tham chiếu không còn bắt buộc. Chỉ mục duy nhất có điều kiện và điều kiện trạng thái bổ sung cho khóa chính/khóa ngoại. Các cấu trúc JSONB lưu kế hoạch, bằng chứng và thông tin phiên bản; tầng dịch vụ xác minh phạm vi cùng tính hợp lệ khi đọc hoặc công bố. Hạn mức lưu trữ và chính sách xóa cần được xét đồng thời cho dữ liệu quan hệ, tệp, cache và chỉ mục, không chỉ cho một hàng dữ liệu.
-
-## 4.14. Kiến trúc Agent riêng và nhóm Agent
-
-### 4.14.1. Danh tính, cấu hình và phiên thực thi
-
-Agent riêng là trợ lý có định danh, chỉ dẫn, mô hình, kỹ năng, quyền công cụ và bộ nhớ theo phạm vi. Cấu hình được quản lý theo phiên bản. Khi nhận yêu cầu, máy chủ xác định phiên bản áp dụng cùng danh sách nguồn có quyền, thay vì cho phép mô hình tự khai báo quyền từ nội dung hội thoại. Thay đổi cấu hình hoặc tư cách thành viên trong lúc chạy được phát hiện trước các hành động tiếp theo và trước khi công bố.
-
-Một lượt yêu cầu có bản ghi thực thi gốc. Mỗi tác tử tham gia có bản ghi hoạt động riêng, gắn với lượt gốc nhưng không dùng chung đối tượng lịch sử có thể bị ghi đồng thời. Đối với Agent riêng, chính tác tử nhận yêu cầu quyết định công cụ nào cần gọi; không có trưởng nhóm đứng trước quyết định từng thao tác. Khi hoạt động trong nhóm, tác tử giữ danh tính và quyền của mình, đồng thời nhận mục tiêu công việc được giao.
-
-Kỹ năng là nội dung hướng dẫn phương pháp: cách phân tích, khuôn đầu ra và tiêu chí tự kiểm. Kỹ năng không cấp thêm quyền công cụ. Một hướng dẫn yêu cầu đọc tệp không thể làm tác tử đọc được tệp ngoài phạm vi; tên công cụ xuất hiện trong lời nhắc cũng không tạo quyền thực thi. Ranh giới này cho phép tái sử dụng kỹ năng mà không đồng nhất chỉ dẫn với cơ chế bảo mật.
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/1cd3c8b61818d0ea.png)
-
-Hình 4.53. Vòng lặp độc lập của Agent riêng
-
-### 4.14.2. Một chu kỳ lựa chọn hành động
-
-Ở đầu chu kỳ, tác tử nhận nhiệm vụ, mục tiêu gốc, ngữ cảnh hợp lệ, kết quả công cụ trước đó và hạn mức còn lại. Mô hình trả về một hành động có cấu trúc. Bộ thực thi kiểm tra loại hành động, tham số và quyền; chỉ hành động hợp lệ mới được chuyển đến công cụ. Kết quả công cụ được chuẩn hóa và bổ sung vào lịch sử riêng, sau đó tác tử quyết định bước tiếp theo.
-
-Một chu kỳ điển hình gồm đọc yêu cầu, tìm nguồn, đọc đoạn trích hoặc ảnh cần thiết, kiểm tra thông tin còn thiếu và soạn kết quả. Mô hình có thể kết thúc sớm khi đủ dữ liệu hoặc hỏi làm rõ khi đầu vào chưa xác định. Hệ thống không yêu cầu mọi tác tử phải gọi mọi công cụ hay phải dùng hết số bước cho phép. Lựa chọn hành động là động, nhưng tập hành động và điều kiện phát hành do máy chủ kiểm soát.
-
-Các công cụ đọc nguồn trả về bằng chứng có xuất xứ. Công cụ tạo sản phẩm có quy trình chuẩn bị, kiểm tra và lưu riêng. Kết quả công cụ lỗi được giữ như trạng thái cần xử lý, không tự biến thành bằng chứng cho câu trả lời. Khi hết thời gian, token hoặc quyền bị thu hồi, vòng lặp dừng theo trạng thái tương ứng.
-
-### 4.14.3. Trưởng nhóm nhận yêu cầu và lập công việc
-
-Trong hội thoại nhóm thông thường, trưởng nhóm nhận yêu cầu trước. Nó xác định mục tiêu, các phần việc cần thực hiện và đầu ra mong đợi. Trưởng nhóm có thể tự đọc nguồn để làm rõ nhiệm vụ, trả lời trực tiếp nếu không cần chia việc hoặc tạo nhiều công việc. Nếu người dùng chỉ đích danh thành viên hợp lệ, thành viên đó có thể nhận yêu cầu trực tiếp; không phải mọi tin nhắn đều bắt buộc mở đầu bằng một kế hoạch phân công của trưởng nhóm.
-
-Một công việc chứa khóa nhận diện, tiêu đề, mô tả nhiệm vụ, đầu ra mong đợi, người nhận và các công việc phụ thuộc. Khi nhận kế hoạch, máy chủ kiểm tra khóa trùng, người nhận không hợp lệ, phụ thuộc không tồn tại, chu trình và giới hạn giao việc. Kế hoạch không hợp lệ bị từ chối trước khi khởi động thành viên. Các yêu cầu mô tả chung trong văn bản không thay thế bản ghi công việc có cấu trúc.
-
-Ví dụ, yêu cầu phân tích đặc tả thư viện có thể được tách thành ba việc: chuyên viên yêu cầu xác định quy tắc mượn; chuyên viên dữ liệu đối chiếu quan hệ bản sao và phiếu mượn; người kiểm tra đánh giá các trường hợp biên sau khi nhận hai kết quả trước. Ví dụ này mô tả cấu trúc phân công, không hàm ý ba việc luôn hoàn thành trong mọi ngân sách.
-
-### 4.14.4. Bảng nhiệm vụ chung và cơ chế lập lịch
-
-Bảng nhiệm vụ là trạng thái nghiệp vụ dùng chung. Một công việc có thể chờ, đang thực hiện, hoàn tất, lỗi hoặc được hoãn theo vòng đời lượt chạy. Mỗi lần nhận việc tạo một lần thực hiện, gắn tác tử, thời hạn và quyền giữ xử lý. Cơ sở dữ liệu bảo vệ điều kiện một công việc chỉ có tối đa một lần thực hiện đang hoạt động.
-
-Bộ lập lịch chỉ giao công việc khi các phụ thuộc đã hoàn tất, thành viên phù hợp đang rảnh và ngân sách đủ. Một thành viên không đồng thời nhận hai công việc. Việc chỉ định người nhận khiến công việc phải chờ đúng thành viên; việc không chỉ định cho phép bộ lập lịch chọn thành viên rảnh phù hợp. Số nhánh đồng thời không cố định là hai và cũng không mặc nhiên bằng toàn bộ số thành viên.
-
-Khi một công việc hoàn tất, các phụ thuộc đủ điều kiện có thể được mở ngay, không phải đợi mọi công việc cùng đợt kết thúc. Cách lập lịch theo kết quả đến trước làm giảm hàng rào chờ không cần thiết. Nó vẫn chịu giới hạn số lần giao việc và ngân sách chung; không tạo một chuỗi tác tử nền không có điểm dừng.
-
-Bảng 4.117. Minh họa thứ tự công việc có phụ thuộc
-
-| Thời điểm logic | Trưởng nhóm | Thành viên phân tích | Thành viên dữ liệu | Bộ lập lịch |
-|---|---|---|---|---|
-| Bắt đầu | Xác định mục tiêu và tạo công việc | Chưa nhận | Chưa nhận | Kiểm kế hoạch và hạn mức |
-| Hai việc độc lập sẵn sàng | Theo dõi hoặc đọc nguồn cần thiết | Phân tích quy tắc | Đối chiếu mô hình dữ liệu | Nhận quyền thực hiện riêng |
-| Việc phân tích hoàn tất | Nhận kết quả công khai | Có thể nhận việc tiếp | Tiếp tục công việc đang giữ | Mở phụ thuộc đã đủ điều kiện |
-| Các kết quả cần thiết đã có | Kiểm thiếu sót và tổng hợp | Trả kết quả được giao | Trả kết quả được giao | Không còn công việc bắt buộc đang chạy |
-| Kết thúc | Công bố đáp án hoặc giới hạn rõ ràng | Không tự phát sinh lượt mới | Không tự phát sinh lượt mới | Đóng trạng thái theo kết quả thực |
-
-### 4.14.5. Thành viên tự thực hiện và trả kết quả
-
-Mỗi thành viên chạy vòng lặp công cụ của chính mình. Nó đọc nhiệm vụ, kết quả phụ thuộc đã công bố, các nguồn được phép và thông điệp liên quan, rồi tự chọn cách thực hiện. Trưởng nhóm không cần duyệt từng truy vấn hoặc từng đoạn đọc của thành viên. Mức độc lập này khác việc trưởng nhóm gọi một công cụ và tự soạn mọi vai trò trong cùng câu trả lời.
-
-Kết quả được gắn đúng công việc và danh tính người thực hiện. Bằng chứng và trích dẫn tiếp tục qua chính sách kiểm tra; phản hồi không được xem là kết quả của công việc khác chỉ vì nội dung gần giống. Bản ghi kết quả, trạng thái hoàn tất và sự kiện công khai được lưu theo ranh giới giao dịch. Phụ thuộc không được mở từ một thông báo tiến trình đơn thuần.
-
-Thành viên chỉ trả phần việc được giao, các căn cứ và giới hạn liên quan. Nó không tự tạo nhóm con hoặc phân việc tiếp cho một cây tác tử mới. Các tác tử có thể hỏi hoặc cung cấp thông tin cho nhau qua hộp thư công khai; mỗi thông điệp có người gửi và người nhận xác định. Cú pháp nhắc tên giúp người dùng theo dõi giao tiếp, không cấp quyền truy cập dữ liệu của người được nhắc.
-
-### 4.14.6. Phạm vi chia sẻ và bộ nhớ
-
-Ngữ cảnh nhóm gồm yêu cầu công khai, phân công, kết quả đã công bố và trao đổi cùng hội thoại. Lịch sử hành động riêng, tham số công cụ riêng và bộ nhớ cá nhân của thành viên không tự động được hợp nhất. Quyền đọc học liệu tiếp tục được kiểm theo người dùng và tác tử đang thực thi; nhóm không tạo phép hợp mọi quyền của các thành viên.
-
-Bộ nhớ nhóm lưu các nội dung được xác nhận trong phạm vi nhóm; bộ nhớ Agent riêng thuộc phạm vi tác tử tương ứng. Các thao tác thêm hoặc hợp nhất ký ức cần điều kiện xác nhận và có lịch sử thay đổi. Tóm tắt hội thoại, ký ức và kết quả công khai hỗ trợ tiếp nối, nhưng dữ kiện factual vẫn phải được đối chiếu bằng chứng còn hiệu lực khi yêu cầu đòi hỏi nguồn.
-
-### 4.14.7. Ngân sách chung và tổng hợp của trưởng nhóm
-
-Lượt gốc có ngân sách chung, mặc định 64.000 token đầu vào, 10.000 token đầu ra, tám bước, tám lần gọi công cụ và thời hạn 240 giây. Các giới hạn có thể được ràng buộc thêm theo yêu cầu và cấu hình hợp lệ. Từng thành viên nhận phần dự trù riêng; phần đã dành cho thành viên khác không được cấp lại. Chi phí đọc nguồn, chọn hành động và kiểm chứng đều được tính, không chỉ chi phí sinh đáp án cuối.
-
-Trước khi khởi động thành viên, bộ lập lịch dự trù kích thước ngữ cảnh và giữ phần ngân sách cho trưởng nhóm tổng hợp. Khi công việc kết thúc, phần chưa sử dụng được đối chiếu và hoàn lại trong lượt chung. Tuy vậy, số liệu sử dụng thực tế của nhà cung cấp có thể khác ước lượng; cơ chế dự trù không bảo đảm mọi kế hoạch dài đều hoàn thành.
-
-Trưởng nhóm nhận kết quả đã được kiểm tra, xem phần còn thiếu và tổng hợp theo mục tiêu ban đầu. Nó không cần làm lại từng công việc của thành viên, nhưng vẫn chịu trách nhiệm về tính nhất quán của bản tổng hợp và việc nêu giới hạn. Không được công bố một đáp án hoàn tất trong khi các công việc bắt buộc còn chờ hoặc đang chạy. Nếu ngân sách không đủ, hệ thống phân biệt bàn giao phần đã có với hoàn tất toàn bộ yêu cầu.
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/0469317fe22816f2.png)
-
-Hình 4.54. Phân công, thực thi độc lập và tổng hợp của nhóm Agent
-
-### 4.14.8. Cách quan sát nhiệm vụ trên giao diện
-
-Tab Nhiệm vụ nằm trong hồ sơ nhóm. Người dùng chọn lượt yêu cầu để xem mục tiêu, người điều phối, các phân công, người nhận, phụ thuộc, tiến trình và kết quả. Dữ liệu được dựng từ trạng thái cùng các thông điệp công khai đã lưu, không phải bản mô tả riêng do giao diện suy đoán.
-
-Trạng thái lịch sử phải phản ánh kết thúc thực tế: công việc đã hoàn tất không tiếp tục hiển thị như đang chạy; yêu cầu hết ngân sách được đánh dấu cần tiếp tục thay vì đã trả lời. Kết quả từng công việc và đáp án chung là hai cấp quan sát khác nhau. Việc một tác tử trả được nội dung không đủ để xem toàn bộ lượt nhóm đã thành công.
-
-## 4.15. Trợ lý Sổ tay theo trang và theo đoạn
-
-### 4.15.1. Đơn vị ngữ cảnh của Sổ tay
-
-Trợ lý Sổ tay hỗ trợ đọc, giải thích và tổng hợp trong lúc người dùng biên soạn ghi chú. Đơn vị tương tác là trang và luồng trao đổi thuộc trang. Máy chủ kiểm người sở hữu, không gian làm việc, định danh trang, phiên bản và mã nội dung. Lịch sử trợ lý không được nhập chung với hội thoại Chat hoặc với một trang khác chỉ vì cùng chủ đề.
-
-Một trang có thể có nhiều luồng trao đổi. Luồng mặc định và các luồng bổ sung giúp tách các mục tiêu như giải thích khái niệm, đối chiếu nguồn hoặc biên soạn. Khi đổi trang hay luồng, giao diện tải đúng lịch sử đã lưu. Đọc lịch sử không phải yêu cầu sinh mới và không được tạo thêm chi phí mô hình chỉ để mở lại một câu trả lời.
-
-### 4.15.2. Nguồn, vùng chọn và neo nội dung
-
-Người dùng có thể hỏi về nội dung trang, đoạn đang chọn hoặc các học liệu đã gắn. Đoạn bôi đen được gửi cùng thông tin neo để xác định chính xác phần đang bàn luận. Neo gồm ngữ cảnh đủ để kiểm trang và vị trí, thay vì chỉ giữ một chuỗi trích rời không biết xuất phát từ đâu. Khi nội dung đổi, hệ thống xác minh lại neo trước thao tác phụ thuộc vị trí.
-
-Nội dung trang giúp hiểu câu hỏi nhưng không mặc nhiên trở thành nguồn học thuật độc lập. Với câu hỏi cần học liệu, trợ lý dùng dịch vụ truy hồi và kiểm bằng chứng chung. Các trích dẫn được lưu theo lượt trao đổi và giữ khả năng mở nguồn. Chế độ chỉ hỏi trang không được tự ý mở rộng sang toàn bộ kho hoặc ký ức riêng của người dùng.
-
-### 4.15.3. Sinh, lưu và thao tác với câu trả lời
-
-Trợ lý tạo câu trả lời trong phạm vi trang, nguồn và mô hình được chọn. Cặp câu hỏi–đáp án được lưu với phiên bản luồng và thông tin bằng chứng. Khóa chống trùng bảo vệ thao tác gửi lại; cập nhật phiên bản có điều kiện ngăn hai thao tác ghi ghi đè nhau. Một yêu cầu thất bại không được lưu như cặp trao đổi đã hoàn tất.
-
-Người dùng có thể sao chép, xuất hoặc chèn câu trả lời vào trang. Chèn là thao tác do người dùng chủ động, không phải quyền chỉnh sửa nền của trợ lý. Nếu trang đã thay đổi từ khi tạo đáp án, giao diện yêu cầu xác nhận theo nội dung hiện tại. Sản phẩm không cung cấp bảng đề xuất sửa nhiều bước như một điều kiện sử dụng bắt buộc.
-
-Khả năng tạo tệp phục vụ xuất nội dung là thao tác theo yêu cầu. Kho tệp không thay thế cấu trúc trang hoặc nguồn học liệu. Quyền xem và tải tệp được kiểm theo người tạo, trang và nguồn liên quan; không cho phép truy cập chéo lịch sử của người khác.
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/bc157a55d4b22f9b.png)
-
-Hình 4.55. Phạm vi trang, bằng chứng và lịch sử của Trợ lý Sổ tay
-
-## 4.16. Hủy, chờ duyệt và phục hồi có giới hạn
-
-### 4.16.1. Dừng và chỉnh sửa câu hỏi
+#### 4.10.2.1. Dừng và chỉnh sửa câu hỏi
 
 Dừng là yêu cầu hủy một lượt cụ thể. Máy chủ kiểm chủ thể, đặt dấu hủy và ngăn công bố kết quả đến muộn. Giao diện kết thúc trạng thái chờ theo xác nhận hoặc trạng thái đã lưu, không chỉ dựa vào việc đóng kết nối mạng. Khi lượt vừa hoàn tất trước yêu cầu dừng, hệ thống giữ kết quả đã commit thay vì xóa nó theo phản hồi chậm của trình duyệt.
 
 Chỉnh sửa câu hỏi là thay thế một nhánh hội thoại có kiểm soát. Hệ thống xác định điểm cắt lịch sử, chuẩn bị nhánh mới và chỉ công bố thay thế khi điều kiện giao dịch thỏa mãn. Kết quả của nhánh cũ không được trộn vào nhánh mới. Tệp, trích dẫn và thao tác phát sinh phải giữ liên kết đúng với thông điệp sinh ra chúng.
 
-### 4.16.2. Duyệt hành động trước tác dụng phụ
+#### 4.10.2.2. Duyệt hành động trước tác dụng phụ
 
 Quyền công cụ và sự đồng ý thực hiện một hành động là hai điều kiện riêng. Một tác tử có quyền tạo sản phẩm học tập vẫn có thể phải dừng chờ người dùng duyệt hành động cụ thể. Yêu cầu duyệt khóa nội dung, tham số, mô hình, nguồn và phiên bản áp dụng; quyết định sau đó phải khớp với nội dung đã trình bày.
 
 Chấp thuận một yêu cầu không mở mọi công cụ hoặc mọi hành động tương lai. Từ chối được áp dụng cho lượt gốc để tránh đổi tham số hoặc nhờ thành viên khác thực hiện lại cùng tác dụng phụ. Quyết định được xác thực bằng định danh, phiên bản và dấu chống lặp, không suy ra từ một câu trả lời văn bản có chữ đồng ý.
 
-### 4.16.3. Điểm chờ, thời hạn và phục hồi
+#### 4.10.2.3. Điểm chờ, thời hạn và phục hồi
 
 Tác tử có thể lưu điểm chờ khi cần làm rõ và lượt đã ở trạng thái đủ điều kiện. Câu trả lời tiếp theo của người dùng được kiểm phạm vi, phiên bản và thời hạn trước khi nối lại tác tử với phần ngân sách còn lại. Không được xem mỗi lần tiếp tục là một lần cấp lại toàn bộ hạn mức.
 
@@ -4131,21 +1035,40 @@ Phục hồi sau gián đoạn là hữu hạn và có điều kiện. Kết qu�
 
 Cơ chế lưu bền giúp tránh thất lạc trạng thái, nhưng không đồng nghĩa tác tử được tự động chạy nền vô thời hạn. Tác vụ Study có hàng đợi riêng sau khi giao dịch được chấp nhận; đó là vòng đời khác với nhóm tác tử đang trả lời một yêu cầu tương tác.
 
-## 4.17. Dữ liệu và ranh giới lưu trữ
-
-PostgreSQL là nguồn chuẩn cho quyền, trạng thái nghiệp vụ, phiên bản, run, task và kết quả. MinIO giữ bytes và sản phẩm; Neo4j/LightRAG phục vụ đồ thị; Redis giữ cache và các hàng đợi riêng. Không có giao dịch phân tán nguyên tử qua ba kho. Việc công bố dùng phiên bản, fence, idempotency, outbox và kiểm lại provenance, không coi enqueue là đã hoàn tất.
-
-![Sơ đồ hoặc giao diện minh họa](assets/report_media/cab5fe91fc62afb4.png)
-
-Hình 4.56. Dữ liệu và ranh giới lưu trữ
-
-## 4.18. Trạng thái của Agent độc lập và nhóm
+### 4.10.3. Trạng thái của Agent độc lập và nhóm
 
 Sơ đồ trạng thái workflow P0–P3 ở phần trước không bao quát actor runtime. Agent độc lập có trạng thái chờ câu trả lời/phê duyệt và tiếp tục có điều kiện. Mỗi nhiệm vụ nhóm còn có attempt, lease và kết quả riêng; commit kết quả mới mở phụ thuộc. Chủ lượt xác nhận tiếp tục khi đủ điều kiện; không replay tác dụng phụ chưa rõ kết quả và không đồng nhất với auto-recovery của P3 non-edit.
 
 ![Sơ đồ hoặc giao diện minh họa](assets/report_media/3bb2604303936daf.png)
 
-Hình 4.57. Vòng đời Agent độc lập và nhóm
+Hình 4.24. Vòng đời Agent độc lập và nhóm
+
+## 4.11. Dữ liệu hỗ trợ phương pháp
+
+Thiết kế lưu trữ phục vụ các ranh giới bằng chứng, phiên thực thi, nhiệm vụ và trạng thái người học đã nêu ở các mục trước. Cơ sở dữ liệu không thay thế logic kiểm chứng; khóa ngoại hoặc giao dịch thành công chỉ xác nhận toàn vẹn dữ liệu, không xác nhận ý nghĩa của câu trả lời.
+
+| Chuỗi dữ liệu | Vai trò trong phương pháp | Điều kiện toàn vẹn |
+|---|---|---|
+| Workspace → Document → phiên bản/chunk/tài sản | Giữ phạm vi nguồn và vị trí bằng chứng | Kiểm quyền hiện hành; trích dẫn phải gắn đơn vị nguồn còn hợp lệ |
+| Conversation → Message → Citation/trace | Công bố đầu ra và nguồn theo đúng nhánh | Lưu câu trả lời, trích dẫn và trạng thái kết thúc nhất quán |
+| Run → task/attempt → kết quả/outbox | Nhận việc độc quyền, lưu trước khi phát sự kiện | Không trùng claim; không báo hoàn tất trước khi có kết quả hợp lệ |
+| Observation → mastery/profile → recommendation/approval | Tách quan sát, ước lượng và hành động | Đúng chủ sở hữu và xuất xứ; duyệt còn hiệu lực trước tác dụng phụ |
+
+Các ERD theo miền, thuộc tính, khóa, quan hệ và quy tắc vòng đời được quản lý trong hồ sơ thiết kế dữ liệu riêng. Mục 4.11.1 trình bày ranh giới PostgreSQL, kho đối tượng và các chỉ mục; đây là các biểu diễn phục vụ cùng nguồn có quản lý, không phải những kho nguồn tự cấp quyền.
+
+### 4.11.1. Dữ liệu và ranh giới lưu trữ
+
+PostgreSQL là nguồn chuẩn cho quyền, trạng thái nghiệp vụ, phiên bản, run, task và kết quả. MinIO giữ bytes và sản phẩm; Neo4j/LightRAG phục vụ đồ thị; Redis giữ cache và các hàng đợi riêng. Không có giao dịch phân tán nguyên tử qua ba kho. Việc công bố dùng phiên bản, fence, idempotency, outbox và kiểm lại provenance, không coi enqueue là đã hoàn tất.
+
+![Sơ đồ hoặc giao diện minh họa](assets/report_media/cab5fe91fc62afb4.png)
+
+Hình 4.25. Dữ liệu và ranh giới lưu trữ
+
+## 4.12. Đặc điểm phương pháp và giới hạn nội tại
+
+Phương pháp đề xuất kết hợp evidence contract, selective orchestration, kiểm chứng và decision policy trong cùng một đường kiểm soát. Điểm mạnh kỹ thuật là truy vết và giới hạn hành động. Giới hạn nội tại là dependency vào chất lượng retrieval, verdict của model kiểm chứng và chất lượng quan sát learner. Một vòng kiểm tra thứ hai không thể tự tạo bằng chứng mà corpus không có.
+
+Kiến trúc cung cấp cơ sở tích hợp và quan sát các thành phần. Chương 6 đánh giá những nhiệm vụ đã có dữ liệu, đồng thời phân biệt kết quả thực nghiệm với chức năng mới chỉ được kiểm ở mức hợp đồng phần mềm.
 
 # CHƯƠNG 5. HIỆN THỰC VÀ GIAO DIỆN HỆ THỐNG
 
@@ -4334,532 +1257,19 @@ Bảng 5.3. Liên hệ chức năng với mục tiêu sử dụng
 
 Kịch bản mô tả mục tiêu nghiệp vụ và cách quan sát, không xác nhận mọi lượt thực hiện đều đạt. Kết quả mô hình thật được đánh giá riêng trong Mục 6.11. Các quan sát chưa có hoặc bài làm chưa được thực hiện không được thêm vào hồ sơ chỉ để minh họa tiến độ học.
 
-## 5.9. Giao diện lập trình theo nhóm chức năng
+## 5.9. API của chuỗi nghiệp vụ trọng tâm
 
-Hệ thống công bố 328 thao tác HTTP trên 271 đường dẫn. Các thao tác được tổ chức theo tài nguyên và tiếp tục kiểm quyền tại tầng dịch vụ. Danh mục gồm cả các API tương thích còn lưu để bảo toàn dữ liệu; sự tồn tại của endpoint không đồng nghĩa chức năng đó còn được mở trên giao diện.
+Các nhóm API dưới đây minh họa ranh giới từ yêu cầu đến kết quả. Xác thực và quyền được thực thi tại backend; schema request hoặc lời nhắc của Agent không cấp thêm quyền. Danh mục endpoint, HTTP method và schema chi tiết được quản lý trong đặc tả API riêng.
 
-Yêu cầu ghi cần xác thực, đối tượng đúng phạm vi và phiên bản hợp lệ khi hợp đồng yêu cầu. Lỗi quyền, xung đột hoặc hạn mức không được biến thành nội dung AI đã trả lời. Với truyền theo luồng, HTTP 200 chỉ xác nhận kết nối; kết quả thực cần đọc sự kiện kết thúc và bản ghi đã lưu.
-
-### 5.9.1. Điểm truy cập dịch vụ
-
-Bảng 5.4. API điểm truy cập dịch vụ
-
-| HTTP | URL | Chức năng |
+| Nhóm API | Đầu vào chính | Xử lý và đầu ra |
 |---|---|---|
-| POST | /api/rag/ingest | Compatibility: khai báo nhập RAG nhưng handler còn placeholder |
-| POST | /api/rag/query | Compatibility: gọi AI trực tiếp với contexts rỗng |
-| GET | /api/rag/status | Compatibility: kiểm tra cấu hình dịch vụ RAG |
-| GET | /api/health | Kiểm tra tiến trình tại /api/health |
-
-### 5.9.2. Quản trị và giám sát hệ thống
-
-Bảng 5.5. API quản trị và giám sát hệ thống
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/admin/ai-execution/summary | Tổng hợp tình trạng thực thi AI theo quyền quản trị |
-| GET | /api/v1/admin/ai-execution/spans | Liệt kê hoạt động thực thi và bộ lọc thời gian |
-| GET | /api/v1/admin/ai-execution/traces/{trace_id} | Đọc dấu vết của một lượt thực thi |
-| POST | /api/v1/admin/ai-execution/alerts/{alert_key}/ack | Xác nhận đã tiếp nhận cảnh báo vận hành |
-| GET | /api/v1/admin/ai-execution/metrics | Đọc chỉ số thực thi AI |
-| GET | /api/v1/admin/users | Liệt kê và lọc người dùng quản trị |
-| POST | /api/v1/admin/users | Tạo người dùng bằng quyền quản trị |
-| GET | /api/v1/admin/users/{user_id}/avatar | Đọc ảnh đại diện người dùng |
-| POST | /api/v1/admin/users/{user_id}/avatar | Cập nhật ảnh đại diện người dùng |
-| DELETE | /api/v1/admin/users/{user_id}/avatar | Xóa ảnh đại diện người dùng |
-| PATCH | /api/v1/admin/users/{user_id} | Cập nhật thông tin và trạng thái người dùng |
-| PATCH | /api/v1/admin/users/{user_id}/role | Thay đổi vai trò hệ thống của người dùng |
-| POST | /api/v1/admin/users/{user_id}/reset-password | Đặt lại mật khẩu người dùng |
-| POST | /api/v1/admin/users/{user_id}/revoke-sessions | Thu hồi các phiên đăng nhập của người dùng |
-| GET | /api/v1/admin/users/{user_id}/workspaces | Liệt kê workspace của người dùng |
-| POST | /api/v1/admin/users/{user_id}/workspaces | Tạo workspace cho người dùng |
-| PATCH | /api/v1/admin/workspaces/{workspace_id} | Quản trị thông tin workspace |
-| DELETE | /api/v1/admin/workspaces/{workspace_id} | Quản trị xóa workspace |
-| PATCH | /api/v1/admin/users/{user_id}/workspaces/{workspace_id}/membership | Cập nhật quyền thành viên workspace |
-| DELETE | /api/v1/admin/users/{user_id}/workspaces/{workspace_id}/membership | Loại thành viên khỏi workspace |
-| POST | /api/v1/admin/workspaces/{workspace_id}/transfer-owner | Chuyển chủ sở hữu workspace |
-
-### 5.9.3. Lượt thực thi và nhiệm vụ
-
-Bảng 5.6. API lượt thực thi và nhiệm vụ
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/agent-runs | Liệt kê lượt thực thi của hội thoại |
-| POST | /api/v1/agent-runs/{run_id}/stop | Yêu cầu dừng lượt thực thi đúng chủ thể |
-| GET | /api/v1/agent-runs/{run_id}/contract | Đọc trạng thái công khai thống nhất của lượt chạy |
-| GET | /api/v1/agent-runs/{run_id}/tasks | Đọc nhiệm vụ và lần thực hiện của nhóm |
-| GET | /api/v1/agent-runs/{run_id}/wait/{wait_id} | Đọc yêu cầu làm rõ hoặc hành động đang chờ |
-| POST | /api/v1/agent-runs/{run_id}/wait/{wait_id}/reply | Trả lời yêu cầu làm rõ đúng phiên bản |
-| POST | /api/v1/agent-runs/{run_id}/wait/{wait_id}/decision | Chấp thuận hoặc từ chối hành động tác tử đang chờ |
-| GET | /api/v1/agent-runs/{run_id} | Xem trạng thái và kết quả Agent Run của người gọi |
-| GET | /api/v1/agent-runs/{run_id}/steps | Xem các bước thực thi của Agent Run |
-| GET | /api/v1/agent-runs/{run_id}/events | Đọc sự kiện của Agent Run theo thứ tự |
-| GET | /api/v1/agent-runs/{run_id}/decisions | Xem quyết định của Agent Run |
-| GET | /api/v1/agent-runs/{run_id}/recommendations | Xem đề xuất học tập của Agent Run |
-| GET | /api/v1/agent-runs/{run_id}/approvals | Xem yêu cầu phê duyệt của Agent Run |
-| POST | /api/v1/agent-runs/{run_id}/approvals/{approval_id} | Chấp thuận hoặc từ chối hành động Agent đề xuất |
-
-### 5.9.4. Agent, nhóm và cấu hình
-
-Bảng 5.7. API agent, nhóm và cấu hình
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| POST | /api/v1/agents/memory/{scope_kind}/{scope_id}/recall | Gợi nhớ theo phạm vi Agent hoặc nhóm |
-| GET | /api/v1/agents/memory/{scope_kind}/{scope_id} | Liệt kê ký ức trong phạm vi có quyền |
-| POST | /api/v1/agents/memory/{scope_kind}/{scope_id} | Tạo nội dung bộ nhớ theo điều kiện xác nhận |
-| POST | /api/v1/agents/memory/{scope_kind}/{scope_id}/{entry_id}/review | Duyệt hoặc từ chối nội dung bộ nhớ |
-| POST | /api/v1/agents/memory/{scope_kind}/{scope_id}/merge | Hợp nhất nội dung bộ nhớ theo phiên bản |
-| POST | /api/v1/agents/memory/{scope_kind}/{scope_id}/{entry_id}/restore | Khôi phục phiên bản bộ nhớ |
-| POST | /api/v1/agents/memory/{scope_kind}/{scope_id}/{entry_id}/undo-merge | Hoàn tác một thao tác hợp nhất bộ nhớ |
-| GET | /api/v1/agents/memory/{scope_kind}/{scope_id}/{entry_id}/history | Đọc lịch sử thay đổi của nội dung bộ nhớ |
-| PUT | /api/v1/agents/memory/{scope_kind}/{scope_id}/{entry_id} | Cập nhật nội dung bộ nhớ theo quyền |
-| GET | /api/v1/agents/groups | Liệt kê nhóm Agent |
-| POST | /api/v1/agents/groups | Tạo nhóm Agent và hội thoại liên quan |
-| GET | /api/v1/agents/skills | Liệt kê kỹ năng có thể gắn cho Agent |
-| POST | /api/v1/agents/skills | Đăng ký gói hướng dẫn kỹ năng |
-| GET | /api/v1/agents/skills/{skill_id} | Đọc nội dung và thông tin kỹ năng |
-| PUT | /api/v1/agents/skills/{skill_id} | Cập nhật kỹ năng |
-| DELETE | /api/v1/agents/skills/{skill_id} | Xóa kỹ năng theo quyền |
-| GET | /api/v1/agents/conversations/{conversation_id}/group | Đọc cấu hình nhóm của hội thoại |
-| PUT | /api/v1/agents/conversations/{conversation_id}/group | Lưu cấu hình và thành viên nhóm |
-| GET | /api/v1/agents/conversations/{conversation_id}/files | Liệt kê tệp thuộc Agent hoặc nhóm trong hội thoại |
-| POST | /api/v1/agents/conversations/{conversation_id}/whiteboard | Ghim nội dung công khai vào ngữ cảnh nhóm |
-| DELETE | /api/v1/agents/conversations/{conversation_id}/whiteboard/{entry_id} | Bỏ ghim nội dung công khai của nhóm |
-| GET | /api/v1/agents/catalog | Đọc danh mục Agent và mẫu khởi tạo |
-| GET | /api/v1/agents | Liệt kê Agent có quyền sử dụng |
-| POST | /api/v1/agents | Tạo Agent với cấu hình và quyền ban đầu |
-| GET | /api/v1/agents/conversations/{conversation_id}/members | Đọc các Agent tham gia hội thoại |
-| POST | /api/v1/agents/conversations/{conversation_id}/members | Thêm Agent hợp lệ vào hội thoại |
-| PUT | /api/v1/agents/conversations/{conversation_id}/members/{agent_id} | Cập nhật vai trò hoặc cấu hình tham gia |
-| GET | /api/v1/agents/{agent_id}/revisions | Đọc lịch sử phiên bản cấu hình Agent |
-| POST | /api/v1/agents/{agent_id}/conversations | Tạo hoặc mở hội thoại của Agent |
-| GET | /api/v1/agents/{agent_id}/conversations | Liệt kê hội thoại đã lưu của Agent |
-| GET | /api/v1/agents/{agent_id} | Đọc cấu hình Agent |
-| PUT | /api/v1/agents/{agent_id} | Lưu phiên bản cấu hình Agent |
-| DELETE | /api/v1/agents/{agent_id} | Xóa Agent theo quyền và chính sách vòng đời |
-| POST | /api/v1/agents/{agent_id}/clone | Nhân bản cấu hình Agent trong phạm vi được phép |
-
-### 5.9.5. Thống kê sử dụng
-
-Bảng 5.8. API thống kê sử dụng
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/analytics/usage | Tổng hợp lượt gọi AI và token sử dụng |
-| GET | /api/v1/analytics/usage/by-provider | Thống kê sử dụng theo nguồn AI |
-| GET | /api/v1/analytics/usage/by-model | Thống kê sử dụng theo model |
-| GET | /api/v1/analytics/usage/daily | Thống kê sử dụng AI theo ngày |
-| GET | /api/v1/analytics/dashboard | Tổng hợp số liệu dashboard |
-| GET | /api/v1/analytics/activity | Xem hoạt động gần đây |
-| GET | /api/v1/analytics/costs | Phân tích chi phí theo dữ liệu sử dụng |
-
-### 5.9.6. Khóa truy cập mô hình
-
-Bảng 5.9. API khóa truy cập mô hình
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/apikeys | Xem trạng thái cấu hình API key đã che bí mật |
-| POST | /api/v1/apikeys | Lưu hoặc thay thế API key của nguồn AI |
-| DELETE | /api/v1/apikeys/{provider} | Xóa API key đã cấu hình |
-| POST | /api/v1/apikeys/{provider}/test | Kiểm tra API key theo cơ chế từng provider |
-
-### 5.9.7. Xác thực và phiên
-
-Bảng 5.10. API xác thực và phiên
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/auth/google/login | Bắt đầu đăng nhập ứng dụng bằng Google |
-| GET | /api/v1/auth/google/callback | Nhận callback đăng nhập Google |
-| POST | /api/v1/auth/google/exchange | Đổi mã đăng nhập Google dùng một lần lấy phiên ứng dụng |
-| POST | /api/v1/auth/register | Đăng ký tài khoản ứng dụng |
-| POST | /api/v1/auth/login | Đăng nhập bằng email và mật khẩu |
-| POST | /api/v1/auth/refresh | Làm mới phiên bằng refresh token |
-| POST | /api/v1/auth/logout | Đăng xuất và thu hồi phiên |
-| POST | /api/v1/auth/otp/request | Yêu cầu mã OTP theo mục đích |
-| POST | /api/v1/auth/otp/verify | Xác minh mã OTP |
-| POST | /api/v1/auth/forgot-password | Khôi phục mật khẩu bằng xác minh OTP |
-| POST | /api/v1/auth/change-password | Thay đổi mật khẩu tài khoản |
-| GET | /api/v1/auth/me | Đọc hồ sơ người dùng đang đăng nhập |
-| GET | /api/v1/auth/recent-activity | Xem hoạt động tài khoản gần đây |
-
-### 5.9.8. Danh mục học liệu
-
-Bảng 5.11. API danh mục học liệu
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/categories/{workspace_id} | Liệt kê danh mục học liệu trong workspace |
-| POST | /api/v1/categories/{workspace_id} | Tạo danh mục học liệu |
-| PUT | /api/v1/categories/{category_id} | Cập nhật danh mục học liệu |
-| DELETE | /api/v1/categories/{category_id} | Xóa danh mục học liệu |
-| POST | /api/v1/categories/{category_id}/refresh-summary | Yêu cầu làm mới bản tóm tắt danh mục |
-| POST | /api/v1/categories/documents/{document_id}/categorize | Phân loại tài liệu bằng cơ chế AI |
-| PUT | /api/v1/categories/documents/{document_id}/category | Gán hoặc thay đổi danh mục của tài liệu |
-
-### 5.9.9. Hội thoại và truyền theo luồng
-
-Bảng 5.12. API hội thoại và truyền theo luồng
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/chat/capabilities | Đọc năng lực của các bề mặt tương tác |
-| POST | /api/v1/chat/workspaces/{workspace_id}/conversations | Tạo hội thoại trong workspace |
-| GET | /api/v1/chat/workspaces/{workspace_id}/conversations | Liệt kê hội thoại có phân trang và bộ lọc |
-| GET | /api/v1/chat/conversations/{conversation_id} | Đọc chi tiết hội thoại |
-| PUT | /api/v1/chat/conversations/{conversation_id} | Cập nhật thuộc tính hội thoại |
-| DELETE | /api/v1/chat/conversations/{conversation_id} | Xóa hội thoại |
-| POST | /api/v1/chat/conversations/bulk-delete | Xóa nhiều hội thoại trong một yêu cầu |
-| PUT | /api/v1/chat/conversations/{conversation_id}/pin | Ghim hoặc bỏ ghim hội thoại |
-| PUT | /api/v1/chat/conversations/{conversation_id}/archive | Lưu trữ hoặc khôi phục hội thoại |
-| PUT | /api/v1/chat/conversations/{conversation_id}/note | Cập nhật ghi chú hội thoại |
-| GET | /api/v1/chat/conversations/{conversation_id}/messages | Đọc lịch sử tin nhắn hội thoại |
-| POST | /api/v1/chat/conversations/{conversation_id}/messages | Gửi tin nhắn theo giao diện phản hồi không streaming |
-| GET | /api/v1/chat/messages/{message_id}/citations | Đọc nguồn trích dẫn của tin nhắn |
-| PUT | /api/v1/chat/conversations/{conversation_id}/messages/{message_id}/edit | Sửa tin nhắn người dùng và xử lý lại bằng SSE |
-| POST | /api/v1/chat/stream | Gửi câu hỏi và nhận sự kiện Chat bằng SSE |
-| GET | /api/v1/chat/workspace/{workspace_id}/images | Liệt kê ảnh trong các hội thoại của workspace |
-| GET | /api/v1/chat/conversations/{conversation_id}/stats | Thống kê hội thoại trong workspace |
-| GET | /api/v1/chat/workspaces/{workspace_id}/search-messages | Tìm kiếm tin nhắn trong workspace |
-| GET | /api/v1/chat/research/capabilities | Đọc khả năng nghiên cứu của API tương thích |
-| POST | /api/v1/chat/research | API tổng hợp có giới hạn theo nguồn được phép |
-| DELETE | /api/v1/chat/research/{research_id} | Thu hồi kết quả nghiên cứu theo quyền |
-
-### 5.9.10. Tài khoản mô hình CloudCode
-
-Bảng 5.13. API tài khoản mô hình cloudcode
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| POST | /api/v1/cloudcode/oauth/start | Khởi tạo liên kết CloudCode qua OAuth có phiên |
-| GET | /api/v1/cloudcode/oauth/browser-callback | Nhận callback trình duyệt cho liên kết CloudCode |
-| GET | /api/v1/cloudcode/oauth/status/{session_id} | Theo dõi trạng thái phiên liên kết CloudCode |
-| POST | /api/v1/cloudcode/oauth/cancel | Hủy phiên liên kết CloudCode đang chờ |
-| GET | /api/v1/cloudcode/oauth/url | Lấy URL OAuth cho quy trình liên kết CloudCode |
-| POST | /api/v1/cloudcode/oauth/callback | Hoàn tất liên kết CloudCode bằng mã OAuth |
-| POST | /api/v1/cloudcode/accounts/refresh-token | Nạp tài khoản CloudCode bằng refresh token |
-| GET | /api/v1/cloudcode/accounts | Liệt kê tài khoản CloudCode trong phạm vi người gọi |
-| POST | /api/v1/cloudcode/accounts | Thêm cấu hình tài khoản CloudCode |
-| DELETE | /api/v1/cloudcode/accounts/{account_id} | Gỡ tài khoản hoặc liên kết CloudCode |
-| POST | /api/v1/cloudcode/accounts/{account_id}/revoke-sharing | Thu hồi quyền chia sẻ tài khoản CloudCode |
-| POST | /api/v1/cloudcode/accounts/{account_id}/default | Đặt tài khoản CloudCode mặc định |
-| POST | /api/v1/cloudcode/accounts/{account_id}/refresh | Làm mới thông tin và quota của một tài khoản |
-| GET | /api/v1/cloudcode/accounts/{account_id}/details | Đọc chi tiết tài khoản CloudCode được phép truy cập |
-| POST | /api/v1/cloudcode/accounts/refresh-all | Làm mới thông tin các tài khoản CloudCode |
-| GET | /api/v1/cloudcode/statistics | Thống kê tài khoản và quota CloudCode |
-| POST | /api/v1/cloudcode/generate | Gọi sinh nội dung qua tài khoản CloudCode |
-| GET | /api/v1/cloudcode/models | Liệt kê model CloudCode theo nguồn tài khoản |
-| POST | /api/v1/cloudcode/reload | Nạp lại tài khoản CloudCode vào bộ quản lý |
-
-### 5.9.11. Tổng quan hoạt động
-
-Bảng 5.14. API tổng quan hoạt động
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/dashboard/patterns/{pattern_name} | Xem dashboard pattern RAG |
-| GET | /api/v1/dashboard/system | Xem dashboard giám sát hệ thống |
-| POST | /api/v1/dashboard/compare | So sánh chỉ số các pattern |
-| GET | /api/v1/dashboard/patterns/{pattern_name}/export/json | Xuất dashboard pattern dạng JSON |
-| GET | /api/v1/dashboard/patterns/{pattern_name}/export/html | Xuất dashboard pattern dạng HTML |
-| GET | /api/v1/dashboard/system/export/json | Xuất dashboard hệ thống dạng JSON |
-| GET | /api/v1/dashboard/system/export/html | Xuất dashboard hệ thống dạng HTML |
-| GET | /api/v1/dashboard/health | Tóm tắt tình trạng monitoring |
-| GET | /api/v1/dashboard/patterns | Liệt kê các pattern được dashboard theo dõi |
-
-### 5.9.12. Học liệu và phiên bản
-
-Bảng 5.15. API học liệu và phiên bản
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| POST | /api/v1/documents/upload | Tải tệp học liệu và tạo yêu cầu xử lý |
-| POST | /api/v1/documents/upload-url | Nhập học liệu từ URL được kiểm tra an toàn |
-| GET | /api/v1/documents | Liệt kê học liệu theo workspace và bộ lọc |
-| GET | /api/v1/documents/{document_id} | Đọc chi tiết học liệu |
-| DELETE | /api/v1/documents/{document_id} | Xóa học liệu |
-| PATCH | /api/v1/documents/{document_id}/title | Cập nhật tiêu đề học liệu theo quyền |
-| POST | /api/v1/documents/{document_id}/presigned-confirm | Xác nhận tệp đã tải bằng presigned URL |
-| POST | /api/v1/documents/{document_id}/archive | Lưu trữ học liệu |
-| POST | /api/v1/documents/{document_id}/restore | Khôi phục học liệu đã lưu trữ |
-| POST | /api/v1/documents/{document_id}/reindex | Yêu cầu lập chỉ mục lại học liệu |
-| POST | /api/v1/documents/{document_id}/retry-enrichment | Thử lại làm giàu học liệu |
-| GET | /api/v1/documents/{document_id}/versions | Liệt kê các phiên bản tài liệu |
-| GET | /api/v1/documents/{document_id}/chunks | Xem các đoạn trích và metadata học liệu |
-| GET | /api/v1/documents/{document_id}/text | Đọc nội dung học liệu đã trích xuất |
-| GET | /api/v1/documents/{document_id}/download | Tải xuống tệp học liệu gốc |
-
-### 5.9.13. Phản hồi chất lượng
-
-Bảng 5.16. API phản hồi chất lượng
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| POST | /api/v1/feedback/like | Gửi phản hồi hài lòng cho câu trả lời |
-| POST | /api/v1/feedback/dislike | Gửi phản hồi chưa hài lòng cho câu trả lời |
-| POST | /api/v1/feedback/report | Báo cáo vấn đề của câu trả lời |
-| GET | /api/v1/feedback/summary | Đọc thống kê phản hồi hiện có trong bộ nhớ tiến trình |
-
-### 5.9.14. Tình trạng dịch vụ
-
-Bảng 5.17. API tình trạng dịch vụ
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/health | Kiểm tra sức khỏe API cơ bản |
-| GET | /api/v1/health/detailed | Kiểm tra sức khỏe chi tiết các thành phần |
-| GET | /api/v1/health/ready | Kiểm tra điều kiện sẵn sàng phục vụ |
-| GET | /api/v1/health/live | Kiểm tra tiến trình còn hoạt động |
-| GET | /api/v1/health/providers | Đọc tình trạng các provider AI |
-| GET | /api/v1/health/monitor/{provider} | Đọc lịch sử kiểm tra provider |
-
-### 5.9.15. Sinh và quản lý ảnh
-
-Bảng 5.18. API sinh và quản lý ảnh
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| POST | /api/v1/images/generate | Tạo ảnh theo prompt và model được chọn |
-| GET | /api/v1/images/models | Liệt kê model hỗ trợ tạo ảnh |
-
-### 5.9.16. Hồ sơ, quan sát và tư vấn học tập
-
-Hành trình học trên giao diện hiện tại chỉ xem lộ trình và tiến độ đã lưu; API ghi được liệt kê để mô tả hợp đồng backend, không hàm ý có biểu mẫu thiết lập tương ứng.
-
-Bảng 5.19. API hồ sơ, quan sát và tư vấn học tập
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/learning/planner/goals/{item_id} | Đọc mục tiêu học tập |
-| PUT | /api/v1/learning/planner/goals/{item_id} | Cập nhật mục tiêu học tập |
-| POST | /api/v1/learning/planner/goals | Tạo mục tiêu học tập |
-| GET | /api/v1/learning/planner/tasks | Liệt kê công việc học tập |
-| POST | /api/v1/learning/planner/tasks | Tạo công việc học tập |
-| PUT | /api/v1/learning/planner/tasks/{item_id} | Cập nhật công việc học tập |
-| DELETE | /api/v1/learning/planner/tasks/{item_id} | Xóa công việc học tập |
-| POST | /api/v1/learning/planner/events | Tạo sự kiện lịch học |
-| PUT | /api/v1/learning/planner/events/{item_id} | Cập nhật sự kiện lịch học |
-| DELETE | /api/v1/learning/planner/events/{item_id} | Xóa sự kiện lịch học |
-| GET | /api/v1/learning/planner/calendar | Đọc lịch học theo phạm vi thời gian |
-| GET | /api/v1/learning/planner/export | Xuất lịch học |
-| POST | /api/v1/learning/planner/reminders | Tạo lời nhắc theo điều kiện lịch học |
-| GET | /api/v1/learning/journeys/{key} | Đọc nội dung theo khóa và phạm vi chủ sở hữu |
-| POST | /api/v1/learning/journeys/{key}/outline | API tạo đề cương hành trình; UI hiện hành chỉ xem dữ liệu đã lưu |
-| POST | /api/v1/learning/journeys/{key}/actions | Thực hiện thao tác có điều kiện trên tài nguyên |
-| POST | /api/v1/learning/journeys/{key}/attempts | API nộp bài theo hợp đồng hành trình học |
-
-### 5.9.17. Bộ nhớ cá nhân
-
-Bảng 5.20. API bộ nhớ cá nhân
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/memori/pending-facts/{entity_id} | Liệt kê ứng viên bộ nhớ đang chờ duyệt |
-| POST | /api/v1/memori/pending-facts/{entity_id}/{candidate_id}/approve | Phê duyệt ứng viên để trở thành bộ nhớ sử dụng được |
-| DELETE | /api/v1/memori/pending-facts/{entity_id}/{candidate_id} | Từ chối ứng viên bộ nhớ |
-| POST | /api/v1/memori/recall | Gợi nhớ dữ kiện trong phạm vi cá nhân và workspace |
-| GET | /api/v1/memori/facts/{entity_id} | Liệt kê dữ kiện bộ nhớ đã lưu |
-| POST | /api/v1/memori/facts/{entity_id} | Thêm dữ kiện bộ nhớ chủ động |
-| POST | /api/v1/memori/facts/bulk-delete | Xóa nhiều dữ kiện bộ nhớ |
-| POST | /api/v1/memori/triples/{entity_id} | Thêm quan hệ tri thức vào bộ nhớ |
-| GET | /api/v1/memori/knowledge-graph/{entity_id} | Đọc đồ thị tri thức cá nhân trong workspace |
-| GET | /api/v1/memori/stats/{entity_id} | Thống kê bộ nhớ |
-| DELETE | /api/v1/memori/facts/{fact_id} | Xóa một dữ kiện bộ nhớ |
-| PATCH | /api/v1/memori/facts/{fact_id}/content | Sửa nội dung dữ kiện bộ nhớ |
-| DELETE | /api/v1/memori/cleanup/{entity_id} | Dọn dữ kiện theo điều kiện hỗ trợ |
-| POST | /api/v1/memori/preferences/{entity_id} | Thêm tùy chọn cá nhân |
-| GET | /api/v1/memori/preferences/{entity_id} | Đọc tùy chọn cá nhân |
-| PUT | /api/v1/memori/preferences/{entity_id}/{pref_id} | Cập nhật tùy chọn cá nhân |
-| DELETE | /api/v1/memori/preferences/{entity_id}/{pref_id} | Xóa tùy chọn cá nhân |
-| POST | /api/v1/memori/attributes/{entity_id} | Thêm thuộc tính cá nhân |
-| GET | /api/v1/memori/attributes/{entity_id} | Đọc thuộc tính cá nhân |
-| PUT | /api/v1/memori/attributes/{entity_id}/{attr_id} | Cập nhật thuộc tính cá nhân |
-| DELETE | /api/v1/memori/attributes/{entity_id}/{attr_id} | Xóa thuộc tính cá nhân |
-| GET | /api/v1/memori/analytics/health/{entity_id} | Đọc chỉ số sức khỏe bộ nhớ |
-| GET | /api/v1/memori/analytics/usage/{entity_id} | Phân tích mức sử dụng bộ nhớ |
-| GET | /api/v1/memori/analytics/top-facts/{entity_id} | Liệt kê dữ kiện bộ nhớ được sử dụng nhiều |
-| PATCH | /api/v1/memori/facts/{fact_id}/importance | Điều chỉnh độ quan trọng của dữ kiện |
-| POST | /api/v1/memori/facts/{fact_id}/pin | Ghim hoặc bỏ ghim dữ kiện bộ nhớ |
-
-### 5.9.18. Danh mục mô hình
-
-Bảng 5.21. API danh mục mô hình
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/models | Liệt kê catalog model và trạng thái kết nối |
-| GET | /api/v1/models/available | Liệt kê model hiện đủ điều kiện sử dụng |
-| GET | /api/v1/models/by-provider/{provider} | Lọc model theo nguồn AI |
-| GET | /api/v1/models/by-type/{model_type} | Lọc model theo nhóm tính năng |
-
-### 5.9.19. Thông báo
-
-Bảng 5.22. API thông báo
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| POST | /api/v1/notifications/sync | Đồng bộ hộp thông báo của người dùng |
-| POST | /api/v1/notifications/review-reminder | Kiểm tra lời nhắc ôn tập cho người dùng |
-| GET | /api/v1/notifications/inbox | Đọc hộp thư thông báo của người dùng |
-| POST | /api/v1/notifications | Tạo thông báo bằng quyền quản trị |
-| PUT | /api/v1/notifications/{notification_id}/read | Đánh dấu một thông báo đã đọc |
-| PUT | /api/v1/notifications/read-all | Đánh dấu toàn bộ thông báo của người dùng đã đọc |
-
-### 5.9.20. Liên kết xác thực
-
-Bảng 5.23. API liên kết xác thực
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/oauth/google/login | Legacy: mở đăng nhập Google cho CloudCode |
-| GET | /api/v1/oauth/google/callback | Legacy: nhận callback và nạp CloudCode |
-| GET | /api/v1/oauth/accounts | Legacy: trang HTML liệt kê tài khoản CloudCode |
-
-### 5.9.21. Tùy chọn cá nhân
-
-Bảng 5.24. API tùy chọn cá nhân
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/preferences | Đọc tùy chọn cá nhân |
-| PUT | /api/v1/preferences | Cập nhật tùy chọn cá nhân |
-
-### 5.9.22. Nhà cung cấp mô hình
-
-Bảng 5.25. API nhà cung cấp mô hình
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/providers/stats | Thống kê các nguồn AI |
-| GET | /api/v1/providers/accounts | Liệt kê tài khoản provider theo phạm vi truy cập |
-| POST | /api/v1/providers/accounts/{provider}/{index}/enable | Bật tài khoản provider |
-| POST | /api/v1/providers/accounts/{provider}/{index}/disable | Tắt tài khoản provider |
-| GET | /api/v1/providers/cloudcode/accounts | Liệt kê tài khoản CloudCode qua giao diện provider |
-| GET | /api/v1/providers/cloudcode/stats | Thống kê CloudCode qua giao diện provider |
-| GET | /api/v1/providers/cloudcode/models | Đọc model CloudCode qua giao diện provider |
-
-### 5.9.23. Truy hồi học liệu
-
-Bảng 5.26. API truy hồi học liệu
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/search/index | Tìm kiếm hợp nhất trong phạm vi workspace |
-| GET | /api/v1/search/timeline | Đọc dòng thời gian của kết quả tìm kiếm |
-| POST | /api/v1/search/details | Đọc chi tiết đối tượng tìm kiếm được phép truy cập |
-
-### 5.9.24. Sản phẩm học tập
-
-Các đường dẫn internal-research và đề xuất chỉnh sửa Sổ tay thuộc lớp tương thích, không phải các bảng điều khiển còn mở trong sản phẩm.
-
-Bảng 5.27. API sản phẩm học tập
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| POST | /api/v1/study/runs | Tạo tác vụ chuyển đổi học liệu theo loại nội dung |
-| GET | /api/v1/study/runs | Liệt kê tác vụ học tập |
-| GET | /api/v1/study/runs/{run_id} | Đọc trạng thái và kết quả tác vụ học tập |
-| DELETE | /api/v1/study/runs/{run_id} | Xóa tác vụ học tập |
-| POST | /api/v1/study/runs/{run_id}/cancel | Hủy tác vụ học tập |
-| POST | /api/v1/study/runs/{run_id}/retry | Thử lại tác vụ học tập |
-| GET | /api/v1/study/quizzes | Liệt kê bộ câu hỏi |
-| POST | /api/v1/study/quizzes | Tạo bộ câu hỏi thủ công |
-| POST | /api/v1/study/ai-edit | Chỉnh sửa nội dung học tập bằng AI |
-| GET | /api/v1/study/learner-profile | Đọc hồ sơ học tập có nguồn của người dùng |
-| GET | /api/v1/study/artifacts | Liệt kê sản phẩm học tập |
-| POST | /api/v1/study/artifacts | Lưu sản phẩm học tập thủ công |
-| GET | /api/v1/study/artifact-summaries | Liệt kê thông tin tóm tắt sản phẩm học tập |
-| POST | /api/v1/study/artifacts/generate | Sinh sản phẩm học tập theo giao diện artifact |
-| GET | /api/v1/study/artifacts/{artifact_id} | Đọc nội dung sản phẩm học tập |
-| DELETE | /api/v1/study/artifacts/{artifact_id} | Xóa sản phẩm học tập |
-| POST | /api/v1/study/results/bulk-delete | Xóa nhiều kết quả học tập |
-| GET | /api/v1/study/files | Liệt kê tệp được tạo trong phạm vi cho phép |
-| POST | /api/v1/study/files | Tạo tài liệu theo hợp đồng đầu ra |
-| GET | /api/v1/study/artifacts/{artifact_id}/download | Tải sản phẩm học tập |
-| POST | /api/v1/study/artifacts/{artifact_id}/export | Chuẩn bị bản xuất sản phẩm học tập |
-| GET | /api/v1/study/artifacts/{artifact_id}/export/status | Theo dõi trạng thái bản xuất |
-| POST | /api/v1/study/artifacts/{artifact_id}/visuals/{scene_index} | Yêu cầu tạo hình minh họa cho sản phẩm học tập |
-| GET | /api/v1/study/artifacts/{artifact_id}/visuals/{scene_index} | Đọc hình minh họa của sản phẩm học tập |
-| POST | /api/v1/study/artifacts/{artifact_id}/visuals/{scene_index}/shots/{shot_index} | Yêu cầu tạo cảnh video học tập |
-| GET | /api/v1/study/artifacts/{artifact_id}/visuals/{scene_index}/shots/{shot_index} | Đọc cảnh video học tập |
-| PATCH | /api/v1/study/artifacts/{artifact_id}/progress | Cập nhật tiến độ học sản phẩm |
-| POST | /api/v1/study/outputs/notebook | Lưu đầu ra học tập vào sổ tay |
-| GET | /api/v1/study/quizzes/{quiz_id} | Đọc nội dung bộ câu hỏi |
-| DELETE | /api/v1/study/quizzes/{quiz_id} | Xóa bộ câu hỏi |
-| PATCH | /api/v1/study/quizzes/{quiz_id}/attempt | Nộp và chấm lượt làm quiz phía máy chủ |
-| GET | /api/v1/study/flashcards | Liệt kê bộ thẻ ghi nhớ |
-| POST | /api/v1/study/flashcards | Tạo bộ thẻ ghi nhớ thủ công |
-| GET | /api/v1/study/flashcards/{deck_id} | Đọc bộ thẻ ghi nhớ |
-| DELETE | /api/v1/study/flashcards/{deck_id} | Xóa bộ thẻ ghi nhớ |
-| PATCH | /api/v1/study/flashcards/{deck_id}/cards/{card_id} | Cập nhật trạng thái ôn tập thẻ |
-| PATCH | /api/v1/study/flashcards/{deck_id}/reset | Đặt lại tiến độ bộ thẻ |
-| POST | /api/v1/study/notebook-assistant/{page_key}/promote | Chuyển ngữ cảnh bản nháp sang trang đã lưu |
-| GET | /api/v1/study/notebook-assistant/{page_key}/anchors | Đọc neo đoạn nội dung của trang |
-| PUT | /api/v1/study/notebook-assistant/{page_key}/anchors | Lưu neo đoạn sau kiểm phiên bản trang |
-| GET | /api/v1/study/notebook-assistant/{page_key}/threads | Liệt kê luồng trao đổi thuộc trang Sổ tay |
-| POST | /api/v1/study/notebook-assistant/{page_key}/threads | Tạo luồng trao đổi riêng của trang |
-| GET | /api/v1/study/notebook-assistant/{page_key}/proposals | Đọc đề xuất cũ ở lớp tương thích; không mở bảng đề xuất trên UI |
-| POST | /api/v1/study/notebook-assistant/{page_key}/proposals | API tạo đề xuất tương thích dữ liệu cũ |
-| POST | /api/v1/study/notebook-assistant/{page_key}/proposals/{proposal_id}/resolve | API giải quyết đề xuất cũ theo phiên bản và quyền |
-| GET | /api/v1/study/notebook-assistant/{page_key} | Đọc lịch sử trợ lý theo trang và luồng |
-| DELETE | /api/v1/study/notebook-assistant/{page_key} | Xóa lịch sử trong phạm vi trang hoặc luồng được chọn |
-| POST | /api/v1/study/notebook-assistant/{page_key}/stream | Gửi yêu cầu tới trợ lý Sổ tay theo luồng SSE |
-| GET | /api/v1/study/internal-research | Liệt kê nội dung nghiên cứu đã lưu ở lớp tương thích |
-| POST | /api/v1/study/internal-research | API tạo nội dung nghiên cứu tương thích |
-| GET | /api/v1/study/internal-research/{key} | Đọc nội dung theo khóa và phạm vi chủ sở hữu |
-| POST | /api/v1/study/internal-research/{key}/actions | Thực hiện thao tác có điều kiện trên tài nguyên |
-| POST | /api/v1/study/internal-research/{key}/export | Xuất nội dung đã lưu theo quyền |
-
-### 5.9.25. Công cụ đọc dữ liệu nội bộ
-
-Bảng 5.28. API công cụ đọc dữ liệu nội bộ
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/tools/documents/count | Đếm học liệu được phép truy cập |
-| GET | /api/v1/tools/documents/list | Liệt kê học liệu qua công cụ nội bộ |
-| GET | /api/v1/tools/documents/stats | Thống kê học liệu qua công cụ nội bộ |
-| GET | /api/v1/tools/documents/search | Tìm học liệu theo tên |
-| GET | /api/v1/tools/documents/recent | Liệt kê học liệu mới tải lên |
-| GET | /api/v1/tools/documents/largest | Liệt kê học liệu dung lượng lớn |
-| GET | /api/v1/tools/documents/by-type | Lọc học liệu theo loại tệp |
-| GET | /api/v1/tools/documents/by-date | Tìm học liệu theo khoảng ngày |
-| GET | /api/v1/tools/analytics/chat-stats | Thống kê Chat qua công cụ nội bộ |
-| GET | /api/v1/tools/analytics/most-cited | Liệt kê tài liệu được trích dẫn nhiều |
-| GET | /api/v1/tools/workspace/storage | Thống kê dung lượng lưu trữ |
-
-### 5.9.26. Nhập giọng nói
-
-Bảng 5.29. API nhập giọng nói
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| POST | /api/v1/voice/transcribe | Chuyển âm thanh người dùng thành văn bản |
-| GET | /api/v1/voice/status | Kiểm tra khả năng chuyển giọng nói thành văn bản |
-
-### 5.9.27. Workspace và thành viên
-
-Bảng 5.30. API workspace và thành viên
-
-| HTTP | URL | Chức năng |
-|---|---|---|
-| GET | /api/v1/workspaces | Liệt kê workspace người dùng được tham gia |
-| POST | /api/v1/workspaces | Tạo workspace |
-| GET | /api/v1/workspaces/{workspace_id} | Đọc thông tin workspace |
-| PUT | /api/v1/workspaces/{workspace_id} | Cập nhật cấu hình workspace |
-| DELETE | /api/v1/workspaces/{workspace_id} | Xóa workspace theo quyền sở hữu |
-| GET | /api/v1/workspaces/{workspace_id}/overview | Đọc tổng quan workspace |
-| POST | /api/v1/workspaces/{workspace_id}/leave | Rời workspace |
-| POST | /api/v1/workspaces/{workspace_id}/members | Mời hoặc thêm thành viên workspace |
-| GET | /api/v1/workspaces/{workspace_id}/members | Liệt kê thành viên workspace |
-| DELETE | /api/v1/workspaces/{workspace_id}/members/{user_id} | Xóa thành viên workspace |
-| PUT | /api/v1/workspaces/{workspace_id}/members/{user_id} | Thay đổi vai trò thành viên workspace |
-| POST | /api/v1/workspaces/{workspace_id}/documents/presigned-upload | Cấp presigned URL tải học liệu |
-| POST | /api/v1/workspaces/{workspace_id}/documents/upload | Tải học liệu qua đường dẫn workspace |
-| GET | /api/v1/workspaces/{workspace_id}/documents | Liệt kê học liệu qua đường dẫn workspace |
+| Học liệu và truy hồi | Workspace, tệp/URL, phiên bản, bộ lọc nguồn | Nhận và chuẩn hóa nguồn; truy hồi trả ID/locator và điểm, không trả chứng nhận phát biểu đúng |
+| Chat stream | Câu hỏi, hội thoại, model, nguồn và chế độ thực thi | Kiểm quyền, chọn nhánh xử lý, phát sự kiện và công bố Message/citation theo giao dịch |
+| Actor và Team | Danh tính Agent/nhóm, room, mục tiêu, tool/skill | Tạo lượt, task/attempt và phản hồi đúng tác nhân; trạng thái chung tách với kết quả thành viên |
+| Điều khiển và duyệt | Lượt/nhánh gốc, chủ sở hữu, revision và quyết định | Stop, tiếp tục có điều kiện hoặc duyệt; chặn tác dụng phụ đến muộn/sai phạm vi |
+| Quiz và learner | Bài làm, khái niệm, nguồn quan sát, mục tiêu học | Máy chủ chấm; cập nhật trạng thái và chọn đề xuất; ghi rõ độ tin cậy và điều kiện thực thi |
+
+Các mã HTTP và hợp đồng truyền sự kiện ở mục 5.10 được dùng để đọc kết quả thực thi. Một HTTP 200 hoặc trạng thái task completed không thay thế đánh giá đúng/đủ nội dung ở Chương 6.
 
 ## 5.10. Kiến trúc và hợp đồng API
 
@@ -4883,10 +1293,10 @@ Bảng 6.1. Câu hỏi nghiên cứu và thiết kế đánh giá
 
 | Câu hỏi | Nội dung cần quan sát | Dữ liệu và chỉ số |
 |---|---|---|
-| RQ1 | Truy hồi và trả lời từ văn bản, bảng, ảnh | MultiModalQA; Recall/Hit, EM/F1 |
-| RQ2 | Vòng dùng công cụ và phối hợp chuyên gia | ReAct-style, MM-ReAct-style, Magentic-One-style; QA và tình huống tích hợp |
-| RQ3 | Ảnh hưởng của kiểm chứng bằng chứng | P0/P1 và RAGTruth; EM/F1, precision/recall |
-| RQ4 | Trạng thái người học và lựa chọn hành động | Cognitive Tutor example; AUC/Brier/log loss; tuân thủ ràng buộc |
+| RQ1 | Ảnh/bảng native có cải thiện truy hồi so với văn bản, và thông tin cần thiết có được giữ tới bước sinh? | D1; mục 6.3: Recall/Hit trên MultiModalQA; phép kiểm bảo toàn ngữ cảnh được báo riêng. |
+| RQ2 | Kiểm chứng có giảm nhận định không được hỗ trợ mà không từ chối quá mức? | D1; mục 6.5 và 6.8: P0/P1, precision/recall, cảnh báo nhầm; không suy chất lượng từ citation hợp lệ. |
+| RQ3 | Điều phối theo nhiệm vụ hoàn tất yêu cầu nhiều bước thế nào trong ngân sách chung? | D2; mục 6.6–6.7: RAG, Agent và Team sản phẩm; trạng thái task, đầu ra, token và thời gian. |
+| RQ4 | Trạng thái người học hỗ trợ quyết định phù hợp và cải thiện học tập so với lộ trình cố định thế nào? | D3; mục 6.9–6.10: dự đoán, ràng buộc và luồng kỹ thuật. Chưa có nghiên cứu đối chứng tác động học tập nên phần hiệu quả chưa được trả lời. |
 
 Năm phương pháp nghiên cứu được lựa chọn gồm SAKT (2019) [12], RAG (2020) [1], ReAct (2023) [6], MM-ReAct (2023) [13] và Magentic-One (2024) [14]. Việc phân bổ này bao phủ mô hình trước năm 2020, ba phương pháp giai đoạn 2020-2024 và một phương pháp giai đoạn 2024-2025; năm 2024 chỉ được tính một lần trong nhóm được phân bổ. Các phương pháp không cùng nhiệm vụ được đối chiếu theo thành phần phù hợp, không xếp AUC của dự đoán học tập cạnh F1 của hỏi đáp để tạo một thứ hạng chung.
 
@@ -4958,9 +1368,26 @@ Bảng 6.5. Loại bỏ kênh trong native hybrid
 
 Native hybrid trừ BM25 có chênh lệch Recall@5 -2,80 điểm phần trăm, CI95 [-7,29; +1,73]. Trên nhóm chỉ ảnh, mức tăng là khoảng 26,11 điểm phần trăm; trên nhóm chỉ văn bản lại giảm khoảng 66,67 điểm phần trăm. Tác động trái chiều cho thấy cần lựa chọn hoặc cân bằng phương thức theo mục tiêu, thay vì suy luận rằng nhiều kênh luôn tốt hơn. Phép loại bỏ thành phần không điều chỉnh lại trọng số sau khi xem kết quả.
 
+### 6.3.1. Bảo toàn chi tiết sau truy hồi
+
+Phép kiểm thành phần này giữ nguyên đầu vào đã truy hồi và cách chọn tối đa năm nguồn, chỉ thay cơ chế nén ngữ cảnh. Ba câu hỏi trên bộ học liệu thiết kế nội bộ yêu cầu đọc trạng thái giao diện, quyền theo vai trò và quan hệ ERD. Mười lăm chi tiết/điều kiện được xác định trước khi đo; cả 15 đều hiện diện trong đầu vào của hai cơ chế. Phép đo chạy bộ truy hồi và hàm nén thực, không gọi mô hình sinh.
+
+Bảng 6.6. Chi tiết được giữ sau nén trên cùng đầu vào
+
+| Nhóm nguồn | Chi tiết cần giữ | Nén câu văn | Bảo toàn cấu trúc |
+|---|---|---|---|
+| Ảnh giao diện | 6 | 3/6 | 6/6 |
+| Ma trận quyền | 5 | 4/5 | 5/5 |
+| Sơ đồ ERD | 4 | 4/4 | 4/4 |
+| Tổng | 15 | 11/15 | 15/15 |
+
+Tỷ lệ giữ chi tiết tăng từ 73,33% lên 100%, tương đương 26,67 điểm phần trăm trên bộ kiểm này. Những chi tiết được phục hồi gồm vai trò thao tác, trạng thái đang mượn, thời hạn và một dòng quyền bị từ chối. Tổng chiều dài ngữ cảnh tăng từ 4.180 lên 10.377 ký tự. Vì vậy, lợi ích đi kèm chi phí ngữ cảnh; số ký tự không được đồng nhất với token do nhà cung cấp tính phí.
+
+Kết quả hỗ trợ cơ chế bảo toàn thông tin của D1 trên ba truy vấn phát triển, không thay Recall@5 của MultiModalQA, không đo câu trả lời cuối và không thiết lập ưu thế thống kê. Mười lăm kiểm tra nằm trong ba nguồn/câu hỏi có liên quan, không phải 15 mẫu độc lập. Cơ chế chọn kênh thích ứng vẫn cần được đo trên tập khóa mới trước khi nhận là cải thiện truy hồi tổng thể.
+
 ## 6.4. Năm phương pháp đối sánh và hai biến thể sản phẩm
 
-Bảng 6.6. Cấu hình trả lời và sự khác biệt phương pháp
+Bảng 6.7. Cấu hình trả lời và sự khác biệt phương pháp
 
 | Mã | Cơ chế thực hiện | Phạm vi |
 |---|---|---|
@@ -4978,7 +1405,7 @@ P0/P1 sử dụng mã lập kế hoạch, tạo đáp án, Critic và cổng cit
 
 ## 6.5. Kết quả hỏi đáp có kiểm soát
 
-Bảng 6.7. QA lượt đo chính trên cùng 140 câu
+Bảng 6.8. QA lượt đo chính trên cùng 140 câu
 
 | Cấu hình | EM (%) | F1 (%) | Có đáp án / 140 |
 |---|---|---|---|
@@ -4990,7 +1417,7 @@ Bảng 6.7. QA lượt đo chính trên cùng 140 câu
 | P0 | 22,86 | 27,82 | 54/140 |
 | P1 | 27,14 | 31,64 | 64/140 |
 
-Bảng 6.7 là kết quả vận hành trên toàn bộ 140 câu của mỗi cấu hình, không phải độ đúng có điều kiện trên riêng các câu đã cung cấp được đáp án. Độ phủ đầu ra khác nhau giữa các cấu hình; do đó các điểm phản ánh đồng thời khả năng tạo đáp án và mức khớp với tham chiếu. Không coi một đầu ra có cấu trúc hoặc có citation là mặc nhiên đúng nội dung.
+Bảng 6.8 là kết quả vận hành trên toàn bộ 140 câu của mỗi cấu hình, không phải độ đúng có điều kiện trên riêng các câu đã cung cấp được đáp án. Độ phủ đầu ra khác nhau giữa các cấu hình; do đó các điểm phản ánh đồng thời khả năng tạo đáp án và mức khớp với tham chiếu. Không coi một đầu ra có cấu trúc hoặc có citation là mặc nhiên đúng nội dung.
 
 ![Hình 6.2. EM và F1 vận hành của bảy cấu hình QA](assets/measurements/qa_current.png)
 
@@ -4998,7 +1425,7 @@ Hình 6.2. EM và F1 vận hành của bảy cấu hình QA
 
 M02 đạt EM 35,00% và F1 42,23%, cao hơn B0 là 18,57% và 24,87%. M04 đạt F1 38,89%, cao hơn M03 là 21,40% trong phép đo có nhu cầu ảnh. M05 đạt F1 33,49%; kết quả này không chứng minh điều phối nhiều chuyên gia luôn tốt hơn quy trình RAG một lần. Độ phức tạp bổ sung chỉ có ý nghĩa khi đem lại giá trị nhiệm vụ tương xứng.
 
-Bảng 6.8. Chênh lệch F1 ghép cặp theo cụm nguồn
+Bảng 6.9. Chênh lệch F1 ghép cặp theo cụm nguồn
 
 | So sánh | Chênh lệch (điểm %) | CI95 (điểm %) |
 |---|---|---|
@@ -5011,9 +1438,9 @@ P1 cao hơn P0 khoảng 3,81 điểm F1 nhưng CI95 [-2,49; +10,11] chứa 0, n�
 
 ### 6.5.1. Độ nhạy của kết quả vận hành
 
-Phân tích độ nhạy giữ nguyên model, nguồn, giới hạn tài nguyên và tập 140 câu hỏi. Quan sát bổ sung chỉ áp dụng cho các cặp câu hỏi và cấu hình có lỗi thực thi hoặc sai cấu trúc đầu ra; không lựa chọn theo điểm đáp án tham chiếu. Bảng 6.9 được báo cáo riêng, không thay kết quả chính ở Bảng 6.7 và không phải tập kiểm độc lập hoặc phép lặp đầy đủ cho mọi câu hỏi.
+Phân tích độ nhạy giữ nguyên model, nguồn, giới hạn tài nguyên và tập 140 câu hỏi. Quan sát bổ sung chỉ áp dụng cho các cặp câu hỏi và cấu hình có lỗi thực thi hoặc sai cấu trúc đầu ra; không lựa chọn theo điểm đáp án tham chiếu. Bảng 6.10 được báo cáo riêng, không thay kết quả chính ở Bảng 6.8 và không phải tập kiểm độc lập hoặc phép lặp đầy đủ cho mọi câu hỏi.
 
-Bảng 6.9. Phân tích độ nhạy trên cùng 140 câu hỏi
+Bảng 6.10. Phân tích độ nhạy trên cùng 140 câu hỏi
 
 | Cấu hình | EM (%) | F1 (%) | Diễn giải |
 |---|---|---|---|
@@ -5025,11 +1452,51 @@ Bảng 6.9. Phân tích độ nhạy trên cùng 140 câu hỏi
 | P0 | 22,86 | 27,82 | Phân tích độ nhạy |
 | P1 | 29,29 | 34,01 | Phân tích độ nhạy |
 
+### 6.5.2. Phân rã kết cục và nguyên nhân điểm vận hành
+
+Để phân biệt chất lượng trả lời với khả năng hoàn tất, Bảng 6.11 phân rã 140 ca của mỗi cấu hình theo bản ghi gốc và điểm EM chính thức. Các cột là kết cục loại trừ nhau, không loại ca lỗi khỏi mẫu số. “Chưa khớp hoàn toàn” có thể vẫn nhận F1 từng phần; không tự động được gán là bịa đặt. “Từ chối” là trạng thái abstained trong bản ghi, chưa có nhãn độc lập để xác định từ chối đúng hay sai.
+
+Bảng 6.11. Phân rã đủ 140 ca theo cấu hình
+
+| Cấu hình | Khớp EM | Đáp án chưa khớp hoàn toàn | Từ chối | Dịch vụ | Giao thức |
+|---|---|---|---|---|---|
+| B0 | 26 | 43 | 48 | 23 | 0 |
+| M02 | 49 | 34 | 38 | 19 | 0 |
+| M03 | 29 | 9 | 77 | 24 | 1 |
+| M04 | 46 | 27 | 40 | 22 | 5 |
+| M05 | 38 | 28 | 28 | 27 | 19 |
+| P0 | 32 | 22 | 68 | 18 | 0 |
+| P1 | 38 | 26 | 48 | 28 | 0 |
+
+P1 có 48 ca từ chối so với 68 của P0, đồng thời tăng số đáp án từ 54 lên 64 và số khớp hoàn toàn từ 32 lên 38. Tuy nhiên, P1 còn 28 lỗi dịch vụ so với 18 của P0. Đối với M02, 49 ca khớp hoàn toàn trong khi 34 ca có đáp án chưa khớp hoàn toàn, 38 ca từ chối và 19 ca lỗi dịch vụ. Do đó, khoảng cách EM/F1 không chỉ phản ánh chất lượng suy luận thuần túy. Bảng trạng thái không đủ để chứng minh Critic là nguyên nhân trực tiếp của mọi lần từ chối.
+
+Trên các đáp án đã phát hành của M02, sáu ca không có nguồn chuẩn nào trong top-5; ở P0 và P1 lần lượt là ba và bốn ca. Đây là tín hiệu về hạn chế tập bằng chứng, không phải nhãn rằng mọi đáp án còn lại đã được nguồn hỗ trợ. Việc có ít nhất một nguồn chuẩn chưa bảo đảm có đủ tất cả nguồn cho câu hỏi nhiều bước. B0 không được cấp nguồn nên không phân tích độ đủ bằng chứng của B0 từ danh sách truy hồi dùng chung.
+
+Không có ca budget_error trong lượt QA chính theo bộ thu kết quả. Điều này không chứng minh Agent Team không bao giờ hết ngân sách, vì hai môi trường thực thi khác nhau. Các nguyên nhân ngữ nghĩa như đọc nhầm ô, từ chối không phù hợp, thiếu một phần đáp án hoặc trả lời sai dù nguồn đúng cần được thẩm định từ câu hỏi, đáp án và vị trí bằng chứng. Chưa có bộ nhãn độc lập đầy đủ để báo tỷ lệ từng nguyên nhân này; không suy số lượng từ một vài ví dụ.
+
+### 6.5.3. Chi phí quan sát và giới hạn so sánh
+
+Bảng 6.12. Tổng usage quan sát và số lần gọi chưa có usage
+
+| Cấu hình | Input đã báo | Output đã báo | Gọi chưa có usage |
+|---|---|---|---|
+| B0 | 45.974 | 7.821 | 23 |
+| M02 | 821.234 | 7.270 | 19 |
+| M03 | 597.568 | 8.389 | 108 |
+| M04 | 968.431 | 9.233 | 102 |
+| M05 | 1.223.721 | 34.732 | 27 |
+| P0 | 819.594 | 14.200 | 18 |
+| P1 | 2.463.176 | 112.133 | 28 |
+
+Các tổng token trên là phần usage được nhà cung cấp báo, không phải tổng chi phí hoàn chỉnh. Một số lời gọi không có usage nên không gán bằng 0 hoặc suy tiền từ bảng này. P1 có nhiều token quan sát hơn P0 do thêm kiểm chứng/sửa, nhưng chưa có bằng chứng rằng chi phí thêm luôn đổi được chất lượng tốt hơn RAG. Phép đối sánh giữ cùng trần tài nguyên, không ép các cấu hình tiêu đúng cùng số token. Đánh giá chi phí đầy đủ cần usage từng lần gọi và giá model tại thời điểm chạy.
+
+Từ các kết quả trên, điểm cần cải thiện là lựa chọn đúng bằng chứng và giữ cấu trúc trước khi sinh, giảm lỗi giao thức, kiểm soát số lần gọi và hiệu chuẩn mức thận trọng của kiểm chứng. Đây là giả thuyết cải tiến có cơ sở quan sát, không phải kết quả đã tăng điểm trên một tập kiểm mới. Việc bổ sung đánh giá citation precision và từ chối phù hợp cần nhãn ở mức claim và câu hỏi; Bảng 6.17 chỉ đo phản hồi RAGTruth nên không được dùng thay các chỉ số đó.
+
 ## 6.6. Tác tử riêng và sử dụng công cụ
 
 Tác tử riêng được đánh giá ở hai cấp. M03 đo cơ chế chọn hành động trên bộ QA có kiểm soát; tình huống thư viện mini quan sát việc Agent sản phẩm tự đọc nguồn được cấp, sử dụng công cụ và lưu câu trả lời có trích dẫn. Hai cấp này có mục tiêu khác nhau và không cộng thành một tỷ lệ chính xác chung.
 
-Bảng 6.10. Quan sát tác tử riêng trong sản phẩm
+Bảng 6.13. Quan sát tác tử riêng trong sản phẩm
 
 | Yêu cầu | Hành vi được quan sát | Kết quả được lưu |
 |---|---|---|
@@ -5043,7 +1510,7 @@ Kết quả trên xác nhận khả năng vận hành vòng lặp có công cụ
 
 Yêu cầu tích hợp gồm ba công việc độc lập: kiểm tra chính sách mượn, xác minh khóa ngoại trong bảng thiết kế và kiểm tra tình trạng quyết định mức phạt. Trưởng nhóm phân công theo vai trò; thành viên có phiên thực thi và vòng công cụ riêng. Kết quả task được lưu trước khi công bố, sau đó trưởng nhóm tổng hợp các kết quả công khai. Worker không được cấp lại toàn bộ ngân sách root.
 
-Bảng 6.11. Phân công và kết quả tình huống nhóm
+Bảng 6.14. Phân công và kết quả tình huống nhóm
 
 | Vai trò | Công việc | Kết quả nội dung chính |
 |---|---|---|
@@ -5052,7 +1519,7 @@ Bảng 6.11. Phân công và kết quả tình huống nhóm
 | Kiểm tra chất lượng | Xác minh thông số chính sách | Mức phạt mỗi ngày chưa được quyết định; không tự gán số mặc định |
 | Trưởng nhóm | Tổng hợp sau khi nhận kết quả | Bản trả lời chung giữ riêng quy tắc đã biết và thông số chưa xác định |
 
-Bảng 6.12. Tài nguyên và mức hoàn tất của tình huống nhóm
+Bảng 6.15. Tài nguyên và mức hoàn tất của tình huống nhóm
 
 | Chỉ tiêu | Quan sát |
 |---|---|
@@ -5066,11 +1533,32 @@ Bảng 6.12. Tài nguyên và mức hoàn tất của tình huống nhóm
 
 Trong tình huống khảo sát, ba task hoàn tất, ba worker có thời gian thực thi chồng nhau và từng thành viên công bố phản hồi riêng trước khi trưởng nhóm kết thúc tổng hợp. Thời gian xử lý khoảng 156 giây. Thống kê token kết hợp 13 lần gọi có số liệu từ nhà cung cấp và một lần ước lượng. Đây là bằng chứng cho khả năng phối hợp đồng thời ở tình huống này, không phải phép đo tốc độ so với nhóm tuần tự hoặc lead-only. Tình huống sử dụng dữ liệu phát triển và một quan sát tích hợp, không đủ để suy ra độ ổn định tổng quát hoặc thay thế thẩm định nội dung độc lập bởi chuyên gia.
 
+### 6.7.1. Đối sánh thăm dò trên cùng phiên bản sản phẩm
+
+Hai yêu cầu thiết kế mới được định trước: đối chiếu chính sách, hàng đợi và điều kiện biên; đối chiếu giao diện, quyền và quan hệ dữ liệu. Mỗi yêu cầu được chạy bằng RAG, Agent độc lập, Team và Team bỏ ngữ cảnh đồng đội. Bốn cấu hình dùng đúng gemini-3.5-flash-lite, cùng tám học liệu và cùng hash mã sản phẩm; trần tổng 64.000 input, 10.000 output, tám tool và 240 giây, pilot cho phép tối đa 20 bước. Mỗi cặp chỉ được thử một lần, không gửi lại ca lỗi.
+
+Can thiệp ablation bỏ ngữ cảnh phản hồi đồng đội và kênh trao đổi giữa worker, nhưng giữ yêu cầu giao việc, công cụ/nguồn của từng thành viên, trạng thái task và kết quả để lead tổng hợp. Đây là ablation của kênh ngữ cảnh/phối hợp, không phải loại bỏ toàn bộ scheduler hoặc biến Team thành adapter đóng vai.
+
+Bảng 6.16. Kết cục của tám cặp yêu cầu–cấu hình
+
+| Cấu hình | Đã thử | Có phản hồi công bố | Gọi vật lý | HTTP 503 |
+|---|---|---|---|---|
+| RAG | 2 | 2 | 9 | 1 |
+| Agent | 2 | 0 | 2 | 2 |
+| Team | 2 | 0 | 10 | 2 |
+| Team bỏ ngữ cảnh đồng đội | 2 | 0 | 11 | 4 |
+
+Tổng cộng có 32 lần gửi vật lý, 23 HTTP 200 và chín HTTP 503. Mã lỗi dịch vụ ghi nhận thiếu năng lực phục vụ model; không đồng nhất với hết quota tài khoản. Sau lỗi 503, ca đó được giữ nguyên; đợt tiếp tục chỉ chuyển sang cặp chưa thử. Kết cục được báo theo điều kiện khả dụng này, không xem 8/8 cặp đã thử là 8/8 ca thành công.
+
+RAG có hai phản hồi công bố, còn Agent và hai biến thể Team chưa có đầu ra cuối đầy đủ trong các ca này. Phản hồi đã công bố chưa được một người chấm độc lập xác nhận đúng/đủ theo rubric 100 điểm đã khóa. Bởi vậy, phép thăm dò chưa cho một ước lượng công bằng về chất lượng tương đối của Team khi dịch vụ hoạt động bình thường, và không thiết lập ảnh hưởng chất lượng của ablation. Các ca lỗi không được loại khỏi mẫu số hoặc thay bằng tình huống 3/3 task đã quan sát ở Bảng 6.15.
+
+Hai yêu cầu trên đều thuộc miền thiết kế nội bộ đã biết; không đại diện cho 24 nhiệm vụ mới hoặc tập kiểm đa miền. Kết quả vận hành này không được ghép vào F1 trên 140 câu MultiModalQA hoặc xem là bằng chứng Team đã vượt RAG. Cần một đợt đối sánh khóa mới với dịch vụ ổn định và chấm nội dung ẩn tên cấu hình trước khi kết luận ưu thế.
+
 ## 6.8. Kiểm chứng nội dung trên RAGTruth
 
 Thành phần Critic được đánh giá trên 150 nguồn QA khác nhau thuộc official test của RAGTruth [8], mỗi nguồn một phản hồi. Việc chọn mẫu không dùng nhãn. Critic nhận nguồn và phản hồi nhưng không thấy nhãn tham chiếu; nguồn được giữ đầy đủ trong miền độ dài đã định. Phép đo thực hiện ở mức phản hồi, không thay cho đánh giá vị trí từng span.
 
-Bảng 6.13. Chất lượng phát hiện phản hồi không được nguồn hỗ trợ
+Bảng 6.17. Chất lượng phát hiện phản hồi không được nguồn hỗ trợ
 
 | Phương pháp | Accuracy | Precision | Recall | F1 |
 |---|---|---|---|---|
@@ -5092,7 +1580,7 @@ Dữ liệu Cognitive Tutor example được chia theo người học với seed
 
 SAKT được tái triển khai bằng PyTorch [12], dùng một khối attention, embedding 50 chiều, năm attention head, dropout 0,2 và Adam với learning rate 0,001. Chọn checkpoint bằng dev log loss; quá trình dừng sau 40 epoch và chọn epoch 32. Checkpoint được khóa trước khi suy luận test. Phương pháp dùng skill ID, BOS và right padding; không nhận là trọng số hoặc toolkit nguyên bản của tác giả.
 
-Bảng 6.14. Dự đoán trên 3.334 tương tác test
+Bảng 6.18. Dự đoán trên 3.334 tương tác test
 
 | Phương pháp | AUC | Brier | Log loss |
 |---|---|---|---|
@@ -5110,7 +1598,7 @@ Hình 6.4. AUC và Brier của SAKT, logistic lịch sử và Beta sản phẩm
 
 SAKT đạt AUC 0,748469 và Brier 0,196318; logistic đạt 0,708401 và 0,210348; Beta đạt 0,661616 và 0,227621. SAKT tốt hơn theo các điểm test này. Beta có cấu trúc đơn giản và dễ giải thích nhưng không được xem là phương pháp dự đoán tốt nhất từ kết quả hiện có. Chỉ số dự đoán không phải nhãn mastery đã được hiệu chuẩn hoàn chỉnh.
 
-Bảng 6.15. Chênh lệch Brier của SAKT theo bootstrap người học
+Bảng 6.19. Chênh lệch Brier của SAKT theo bootstrap người học
 
 | Đối chứng | SAKT trừ đối chứng | CI95 |
 |---|---|---|
@@ -5119,11 +1607,19 @@ Bảng 6.15. Chênh lệch Brier của SAKT theo bootstrap người học
 
 Mỗi người học có trọng số bằng nhau trong bootstrap. Cận trên của chênh lệch SAKT-logistic rất gần 0, vì vậy cần tránh phóng đại mức chắc chắn. Bộ dữ liệu là example subset đã được dùng trong phát triển; một seed và một cấu hình chưa đại diện cho đánh giá nhiều tập kiểm độc lập. Dự đoán tương tác kế tiếp không chứng minh hành động học được đề xuất làm tăng kết quả học tập.
 
+### 6.9.1. Ý nghĩa và giới hạn của Beta trong runtime
+
+So với tiên nghiệm kỹ năng, Beta chỉ tăng AUC từ 0,655884 lên 0,661616 nhưng Brier tăng từ 0,220785 lên 0,227621 và log loss tăng từ 0,632165 lên 0,646094. Chênh lệch Brier là +0,006836, tức bất lợi cho Beta trên tập này. Kết quả không đủ để khẳng định Beta có xác suất được hiệu chuẩn tốt hơn chỉ vì có làm trơn tiên nghiệm. AUC đo thứ hạng, còn Brier/log loss đánh giá sai lệch dự đoán theo tiêu chuẩn khác nhau; không dùng AUC để che khuất mức suy giảm còn lại.
+
+Có ba giả thuyết cần kiểm trước khi thay mô hình: số quan sát mỗi kỹ năng còn ít; trọng số của nguồn quan sát chưa phản ánh độ tin cậy; và cách tổng hợp không mô hình hóa thay đổi kiến thức theo thời gian. Đây là giả thuyết chẩn đoán, chưa phải phân rã nguyên nhân đã đo. Phép kiểm tiếp theo cần khóa trước các nhóm 0–1, 2–4 và từ 5 quan sát, đo Brier/log loss và đường hiệu chuẩn theo nhóm; chỉ học bộ hiệu chuẩn trên train/dev rồi khóa trước test. Không tối ưu trên chính test đã báo.
+
+Vai trò hiện tại của Beta là cung cấp trạng thái tổng hợp có thể giải thích cho một policy thận trọng. Độ tin cậy và điều kiện số quan sát giới hạn việc cá nhân hóa; khi thiếu dữ liệu phù hợp, policy chuyển sang chẩn đoán. Lớp này giảm nguy cơ ra quyết định từ quá ít dữ liệu nhưng không sửa được mọi sai số ước lượng. Việc đưa logistic hoặc SAKT vào sản phẩm cần thêm pipeline đặc trưng, ánh xạ kỹ năng, kiểm drift và đánh giá hành động; báo cáo chỉ dùng chúng làm đối chứng dự đoán offline.
+
 ## 6.10. Quyết định học tập và tuân thủ ràng buộc
 
 Đánh giá hành động dùng 32 tình huống thuộc tám họ đặc tả, kiểm chủ đề, thời lượng, độ tin cậy, căn cứ và điều kiện phê duyệt. Weakest-only chọn kỹ năng yếu nhất, due-first ưu tiên đến hạn, LLM-only sinh hành động từ cùng hồ sơ/mục tiêu, còn policy sản phẩm dùng quy tắc và trạng thái người học. Nhãn chuẩn của phép đo là đặc tả ràng buộc, không phải nhãn tối ưu sư phạm do chuyên gia cung cấp.
 
-Bảng 6.16. Tuân thủ đồng thời các ràng buộc hành động
+Bảng 6.20. Tuân thủ đồng thời các ràng buộc hành động
 
 | Phương pháp | Đạt / số tình huống | Tỷ lệ (%) |
 |---|---|---|
@@ -5134,9 +1630,15 @@ Bảng 6.16. Tuân thủ đồng thời các ràng buộc hành động
 
 Policy đáp ứng toàn bộ các ràng buộc đã định trong bộ phát triển, trong khi LLM-only đạt 25/32. Kết quả hỗ trợ vai trò của lớp kiểm tra điều kiện trong việc tạo hành động hợp lệ. Nó chưa chứng minh tính hữu ích sư phạm, thời điểm học tối ưu hoặc mức tiến bộ của người dùng; các mục tiêu đó cần đánh giá với chuyên gia và người học thực.
 
+### 6.10.1. Kiểm tra luồng quan sát và quyết định
+
+Một phép kiểm kỹ thuật riêng thực thi API/cơ sở dữ liệu với tám fixture bài làm và chín trạng thái quyết định được định trước. Kết quả ghi nhận 142/142 assertion về chấm điểm, ghi nhận quan sát, chủ sở hữu và điều kiện quyết định. Các fixture được đánh dấu là dữ liệu kiểm tra và hoàn tác; không được tính là 142 người học hoặc 142 quyết định do chuyên gia chấm.
+
+Phép kiểm này bổ sung bằng chứng tích hợp cho D3: bài làm đi qua chấm tại máy chủ, tạo quan sát có nguồn và ảnh hưởng tới nhánh quyết định. Nó không thay bộ 32 tình huống ràng buộc, không đo learning gain và không biến câu trả lời do trợ lý tạo thành bài làm độc lập của con người. Chưa có đánh giá khuyến nghị từ chuyên gia hoặc thử nghiệm đối chứng tác động của TheDocAI trên người học thật.
+
 ## 6.11. Tổng hợp và phạm vi kết luận
 
-Bảng 6.17. Tổng hợp theo ba trọng tâm đề tài
+Bảng 6.21. Tổng hợp theo ba trọng tâm đề tài
 
 | Trọng tâm | Kết quả được ghi nhận | Phạm vi kết luận |
 |---|---|---|
@@ -5148,23 +1650,62 @@ Bảng 6.17. Tổng hợp theo ba trọng tâm đề tài
 
 Phạm vi nghiên cứu gồm các tập con công khai và tình huống phát triển. Các bản điều chỉnh khác phương pháp gốc về môi trường, công cụ hoặc cách triển khai; P0/P1 không đại diện cho toàn bộ vòng đời của Agent Team. Độ phủ đáp án giữa các cấu hình khác nhau, nên EM/F1 được diễn giải là chỉ số vận hành trên toàn mẫu, không là độ đúng có điều kiện của một bộ đáp án đầy đủ. Phân tích khám phá và quan sát một tình huống không thiết lập quan hệ nhân quả hoặc mức sẵn sàng triển khai quy mô lớn.
 
+### 6.11.1. Trả lời trực tiếp các câu hỏi nghiên cứu
+
+Bảng 6.22. Liên kết câu hỏi, đóng góp và bằng chứng
+
+| RQ / đóng góp | Kết quả quan sát | Kết luận được hỗ trợ |
+|---|---|---|
+| RQ1 / D1 | Native hybrid Recall@5 65,82%, Hybrid text 71,13%; nhóm chỉ ảnh có lợi ích. Kiểm giữ chi tiết 11/15 → 15/15 trên ba truy vấn riêng | Đa phương thức có ích theo nhóm; chưa có ưu thế truy hồi tổng thể. Bảo toàn cấu trúc giảm mất chi tiết trên bộ kiểm nhỏ, không phải QA gain |
+| RQ2 / D1 | P1 hơn P0 3,81 điểm F1, CI95 chứa 0; Critic TP 23, FP 38, FN 1, TN 88 | Phát hiện được phần lớn phản hồi lỗi nhưng còn báo nhầm; chưa chứng minh cải thiện QA bền vững so với RAG |
+| RQ3 / D2 | Tình huống tích hợp 3/3 task, phản hồi thành viên riêng; các adapter không phải Team sản phẩm | Có bằng chứng cơ chế điều phối hoạt động ở tình huống đã quan sát; chưa đủ để suy ưu thế chất lượng/tốc độ hoặc độ ổn định tổng quát |
+| RQ4 / D3 | Beta và các đối chứng được đo trên lịch sử; policy 32/32 ca ràng buộc; 142 kiểm kỹ thuật luồng | Chứng minh khả năng dự đoán ở phạm vi đo và tính hợp lệ của hành động theo đặc tả; chưa chứng minh khuyến nghị tối ưu hoặc tiến bộ học tập |
+
+### 6.11.2. Nguy cơ đối với tính hợp lệ
+
+Về tính hợp lệ nội tại, các cấu hình được dùng cùng câu hỏi và trần tài nguyên nhưng số lần gọi khác nhau, nên xác suất gặp lỗi dịch vụ không nhất thiết bằng nhau. Kết quả vận hành giữ mọi ca trong mẫu số; so sánh có điều kiện chỉ trên các đáp án thành công sẽ tạo thiên lệch chọn mẫu. Phân tích độ nhạy không phải lượt lặp đầy đủ và không thay thế bảng chính.
+
+Về tính hợp lệ đo lường, EM/F1 của đáp án ngắn khác đúng/đủ một yêu cầu thiết kế nhiều phần. Trích dẫn mở được nguồn khác phát biểu được nguồn hỗ trợ; task completed khác đáp án đúng. Accuracy trên RAGTruth lệch nhãn phải được đọc cùng precision, recall và số TP/FP. Brier của dự đoán tương tác không phải hiệu quả sư phạm của một hành động.
+
+Về khả năng khái quát, MultiModalQA dùng candidate pool theo câu, không phải truy hồi toàn kho; các tập con đã tiếp xúc trong phát triển và chỉ dùng một số model/seed. Mẫu Team theo tình huống phát triển không đại diện cho mọi yêu cầu nhiều tác tử. Cognitive Tutor example là tập lịch sử có kỹ năng xác định, khác dữ liệu hỗ trợ học đa lĩnh vực trong sản phẩm. Các kết luận vì vậy gắn với điều kiện phép đo đã mô tả.
+
+Về độ tin cậy thống kê, các câu chung nguồn và tương tác chung người học có phụ thuộc; bootstrap theo cụm không biến chúng thành mẫu độc lập. Các so sánh là khám phá và chưa điều chỉnh nhiều kiểm định. Chưa có nhãn chuyên gia độc lập cho toàn bộ claim/khuyến nghị và chưa có nghiên cứu can thiệp người học, nên không suy được kết luận nhân quả về learning gain.
+
+### 6.11.3. Khả năng tái lập và truy vết kết quả
+
+Mỗi phép đo gắn với danh sách mẫu, cấu hình model, ngân sách, mã kiểm tra toàn vẹn và kết quả mức ca. Đối sánh trước/sau thay đổi mã hoặc khác model được lưu thành các nhóm riêng, không chọn điểm tốt nhất để thay bảng chính. Hồ sơ kiểm lại gồm protocol, dự đoán, scorer và summary, được nhận diện theo mã phép đo và SHA-256. Thông tin xác thực, token truy cập và nội dung suy nghĩ nội bộ không thuộc gói tái lập.
+
+Việc chấm lại EM/F1 từ dự đoán, thống kê trạng thái và kiểm hash không cần gọi AI. Tái chạy suy luận cần đúng nguồn, model và ngân sách; khả năng phục vụ của model cloud có thể thay đổi. Phiên bản source và cấu hình được nhận diện bằng hash thay vì coi tên model hoặc ngày xuất báo cáo là bảo đảm môi trường tương đương.
+
 # CHƯƠNG 7. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
 
 ## 7.1. Kết quả đạt được
 
 Đề tài xây dựng TheDocAI như một hệ thống web tích hợp quản lý học liệu, hỏi đáp có bằng chứng, tác tử độc lập, nhóm tác tử và hỗ trợ quyết định học tập cá nhân. Học liệu văn bản, bảng và ảnh được gắn nguồn và định vị; quyền, lịch sử và bộ nhớ được phân tách theo người dùng, workspace và tác tử. Các bề mặt tương tác dùng chung dịch vụ nền nhưng giữ mục tiêu và phạm vi riêng.
 
-Kết quả nghiên cứu gồm phép đo truy hồi trên 420 câu MultiModalQA, đối sánh bảy cấu hình QA trên cùng 140 câu, kiểm chứng 150 phản hồi RAGTruth, dự đoán trên 3.334 tương tác test của 118 người học và bộ 32 tình huống quyết định. Tình huống nhóm quan sát ba thành viên thực thi độc lập và có thời gian chồng nhau trong ngân sách chung. Mỗi kết quả được diễn giải đúng nhiệm vụ và đơn vị đánh giá.
+Các phép đo gồm 420 câu truy hồi, 140 câu QA cho bảy cấu hình, 150 phản hồi kiểm chứng, 3.334 tương tác test của 118 người học và 32 tình huống quyết định. Phép kiểm giữ chi tiết riêng ghi nhận 11/15 lên 15/15 trên ba truy vấn, đánh đổi bằng ngữ cảnh dài hơn. Ngoài tình huống Team 3/3 task, đối sánh thăm dò tám cặp RAG–Agent–Team dùng cùng phiên bản đã được ghi nhận với đầy đủ kết cục dịch vụ. Không dùng số kiểm thử hoặc trạng thái thực thi để thay điểm chất lượng.
 
 ## 7.2. Đóng góp của đề tài
 
-Đóng góp chính là kiến trúc tích hợp bằng chứng đa phương thức, vòng tác tử có quyền và ngân sách, trạng thái task bền vững và quyết định học tập có căn cứ. So với chat sinh văn bản thông thường, hệ thống bổ sung truy xuất nguồn có định vị, kiểm chứng trước công bố, thực thi công cụ theo phạm vi và tách trạng thái người học khỏi nội dung đối thoại.
+Đóng góp xuyên suốt của TheDocAI là chuỗi hỗ trợ học tập có căn cứ và trạng thái: học liệu được chuẩn hóa thành bằng chứng, tác tử thực hiện nhiệm vụ có kiểm soát, rồi trạng thái người học được dùng để lựa chọn bước học tiếp. Ba cơ chế dưới đây là phần hiện thực cụ thể của đóng góp này, không chỉ là việc bổ sung giao diện chat hoặc gọi một mô hình dưới nhiều vai.
 
-Nhóm tác tử không được hiện thực bằng việc một model viết nhiều vai trong cùng câu trả lời. Trưởng nhóm phụ trách phân công và tổng hợp; thành viên có ngữ cảnh thực thi riêng, công việc được claim và kết quả được lưu độc lập. Cơ chế này tạo khả năng quan sát và kiểm soát quy trình, còn lợi ích chất lượng phải được đánh giá bằng số liệu thay vì suy từ số lượng thành viên.
+Về căn cứ, biểu diễn Evidence và điều kiện công bố giữ mối liên hệ giữa nội dung, vị trí, phiên bản nguồn và nhận định cuối. Kết quả do tác tử khác gửi hoặc được đọc từ lịch sử không tự được xem là bằng chứng đã kiểm chứng. Nhờ vậy, truy hồi và kiểm chứng được liên kết với vòng đời dữ liệu thay vì dừng ở thao tác đưa vài đoạn văn vào prompt. Phép đo trên 420 câu truy hồi, 140 câu hỏi đáp và 150 phản hồi kiểm chứng cung cấp kết quả theo từng thành phần; chúng cũng chỉ ra sự đánh đổi giữa bao phủ nguồn, độ đúng và mức thận trọng.
 
-Các phép đo cung cấp những kết luận có điều kiện: RAG có nguồn tốt hơn chat không nguồn trong phép đo QA có kiểm soát; công cụ ảnh hữu ích cho thiết kế có nhu cầu thị giác; SAKT dự đoán tốt hơn Beta theo các chỉ số test; lớp ràng buộc giúp bảo đảm hành động học đáp ứng đặc tả. Đồng thời, số liệu không hỗ trợ khẳng định nhiều tác tử hoặc hợp nhất mọi phương thức luôn tốt hơn cấu hình đơn giản.
+Về phối hợp, bảng nhiệm vụ, nhận việc độc quyền và phân bổ ngân sách chung chuyển việc điều phối từ lời nhắc sang trạng thái do máy chủ quản lý. Thành viên có ngữ cảnh và phiên thực thi riêng; kết quả được lưu với nguồn trước khi công bố và được trưởng nhóm tổng hợp theo phần việc thực có. Tình huống tích hợp đã ghi nhận ba nhiệm vụ hoàn tất, ba worker có thời gian chồng nhau và từng phản hồi xuất hiện trước bản tổng hợp. Đây là minh chứng vận hành cho cơ chế phối hợp có trách nhiệm, không được thay bằng giả định rằng nhiều tác tử luôn tạo câu trả lời tốt hơn.
 
-## 7.3. Phạm vi nghiên cứu
+Về quyết định học, chính sách kiểm tra độ tin cậy, chủ đề, thời lượng và điều kiện phê duyệt trước khi tạo hành động. Trên 32 tình huống đặc tả, policy sản phẩm đáp ứng đồng thời các ràng buộc ở 32/32 ca, so với 25/32 của LLM-only. Kết quả cho thấy giá trị của lớp quyết định có kiểm soát đối với tính hợp lệ của đề xuất; phép đo SAKT và Beta ở mục 6.9 là bài toán dự đoán riêng, không phải bằng chứng về hiệu quả học tập. Như vậy, điểm khác với hỏi đáp không nguồn là khả năng đi từ căn cứ đến phần việc và hành động có thể kiểm lại, còn mức cải thiện chất lượng hoặc learning gain chỉ được kết luận khi có phép đo phù hợp.
+
+### 7.2.1. Kết luận theo câu hỏi nghiên cứu
+
+RQ1: biểu diễn đa phương thức có lợi ở nhóm câu hỏi cần ảnh, nhưng native hybrid chưa vượt hybrid văn bản về Recall@5 tổng thể. Bảo toàn cấu trúc giảm mất chi tiết trên bộ kiểm nhỏ; cần đo độc lập chất lượng câu trả lời và chi phí để xác nhận giá trị đầu-cuối.
+
+RQ2: Critic phát hiện 23/24 phản hồi có lỗi nhưng cảnh báo nhầm 38/126 phản hồi không lỗi. Chênh lệch QA P1–P0 chưa có khoảng tin cậy loại trừ 0. Vì vậy, kết quả hỗ trợ khả năng phát hiện nhưng chưa chứng minh cân bằng chất lượng và mức từ chối đã tối ưu.
+
+RQ3: đã hiện thực điều phối có trạng thái và xác nhận ba nhiệm vụ hoàn tất trong một tình huống tích hợp. Đối sánh thăm dò mới có dịch vụ không ổn định nên chưa đủ để khẳng định Team hơn RAG hoặc Agent về đúng/đủ, tốc độ hoặc độ ổn định.
+
+RQ4: đã đánh giá mô hình người học trên dữ liệu lịch sử và policy trên các ràng buộc đặc tả. Beta không phải mô hình dự đoán tốt nhất trong phép đo. Chưa có chấm khuyến nghị độc lập hoặc nghiên cứu đối chứng người học; tính phù hợp sư phạm và cải thiện học tập so với lộ trình cố định còn chưa được trả lời.
+
+## 7.3. Hạn chế và phạm vi kết luận
 
 Thực nghiệm dựa trên các tập con công khai đã tiếp xúc trong phát triển, các adapter được điều chỉnh và một số tình huống tích hợp. Phạm vi đó khác một đánh giá đa miền trên tập kiểm mới hoặc một thử nghiệm quy mô lớn với người học. Các khoảng tin cậy và phép phân tích độ nhạy giúp lượng hóa sự bất định nhưng không loại bỏ giới hạn chọn mẫu và khác biệt môi trường.
 
@@ -5204,10 +1745,22 @@ TheDocAI hiện thực một cách tiếp cận tự chủ có kiểm soát cho 
 
 [11] D. Chen, A. Fisch, J. Weston và A. Bordes, “Reading Wikipedia to Answer Open-Domain Questions,” ACL, 2017, tr. 1870–1879. DOI: 10.18653/v1/P17-1171. https://aclanthology.org/P17-1171/.
 
+[12] S. Pandey và G. Karypis, "A Self-Attentive model for Knowledge Tracing," Proceedings of the 12th International Conference on Educational Data Mining (EDM 2019), 2019. https://arxiv.org/abs/1907.06837
 
+[13] Z. Yang và cộng sự, "MM-REACT: Prompting ChatGPT for Multimodal Reasoning and Action," arXiv preprint, 2023. https://arxiv.org/abs/2303.11381
 
-[12] Shalini Pandey; George Karypis, "A Self-Attentive model for Knowledge Tracing," Proceedings of the 12th International Conference on Educational Data Mining (EDM 2019), 2019. https://arxiv.org/abs/1907.06837
+[14] A. Fourney và cộng sự, "Magentic-One: A Generalist Multi-Agent System for Solving Complex Tasks," arXiv preprint, 2024. https://arxiv.org/abs/2411.04468
 
-[13] Zhengyuan Yang; Linjie Li; Jianfeng Wang; Kevin Lin; Ehsan Azarnasab; Faisal Ahmed; Zicheng Liu; Ce Liu; Michael Zeng; Lijuan Wang, "MM-REACT: Prompting ChatGPT for Multimodal Reasoning and Action," arXiv preprint, 2023. https://arxiv.org/abs/2303.11381
+[15] G. V. Cormack, C. L. A. Clarke và S. Büttcher, “Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods,” trong Proceedings of the 32nd International ACM SIGIR Conference, ACM, 2009, tr. 758–759. DOI: 10.1145/1571941.1572114. https://doi.org/10.1145/1571941.1572114.
 
-[14] Adam Fourney; Gagan Bansal; Hussein Mozannar; Cheng Tan; Eduardo Salinas; Erkang (Eric) Zhu; Friederike Niedtner; Grace Proebsting; Griffin Bassman; Jack Gerrits; Jacob Alber; Peter Chang; Ricky Loynd; Robert West; Victor Dibia; Ahmed Awadallah; Ece Kamar; Rafah Hosn; Saleema Amershi, "Magentic-One: A Generalist Multi-Agent System for Solving Complex Tasks," arXiv preprint, 2024. https://arxiv.org/abs/2411.04468
+[16] S. Robertson và H. Zaragoza, “The Probabilistic Relevance Framework: BM25 and Beyond,” Foundations and Trends in Information Retrieval, tập 3, số 4, Now Publishers, 2009, tr. 333–389. DOI: 10.1561/1500000019. https://doi.org/10.1561/1500000019.
+
+[17] A. T. Corbett và J. R. Anderson, “Knowledge tracing: Modeling the acquisition of procedural knowledge,” User Modeling and User-Adapted Interaction, tập 4, Kluwer Academic Publishers, 1995, tr. 253–278. DOI: 10.1007/BF01099821. https://doi.org/10.1007/BF01099821.
+
+[18] P. Brusilovsky, “Adaptive Hypermedia,” User Modeling and User-Adapted Interaction, tập 11, Kluwer Academic Publishers, 2001, tr. 87–110. DOI: 10.1023/A:1011143116306. https://doi.org/10.1023/A:1011143116306.
+
+[19] M. Cemri và cộng sự, “Why Do Multi-Agent LLM Systems Fail?,” arXiv:2503.13657v3, 2025. DOI: 10.48550/arXiv.2503.13657. https://arxiv.org/abs/2503.13657v3.
+
+[20] Institute of Education Sciences, What Works Clearinghouse Procedures and Standards Handbook, Version 5.0, U.S. Department of Education, 2022, sửa đổi tháng 12/2022. https://ies.ed.gov/ncee/wwc/handbooks/. Truy cập 01/12/2026.
+
+[21] C. Guo, G. Pleiss, Y. Sun và K. Q. Weinberger, “On Calibration of Modern Neural Networks,” trong Proceedings of the 34th International Conference on Machine Learning, PMLR, tập 70, 2017, tr. 1321–1330. https://proceedings.mlr.press/v70/guo17a.html.

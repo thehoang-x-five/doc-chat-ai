@@ -1,0 +1,68 @@
+{
+  "schema": "product-development-source-audit:v1",
+  "evaluator": "coding_assistant_source_review",
+  "independent_expert_review": false,
+  "blind_review": false,
+  "numeric_quality_score": null,
+  "scope_vi": "Rà câu trả lời công khai và các đoạn nguồn được trích; không phải chấm chuyên gia độc lập, kiểm thử mã ứng dụng thư viện hay đối sánh thống kê trên tập chưa thấy.",
+  "qa_cases": [
+    {
+      "key": "PV30-03:team",
+      "gate_state": "supported",
+      "delegated_tasks": 0,
+      "requirement_coverage": "partial",
+      "finding_vi": "Nêu đúng điều kiện Reader/Copy/giới hạn 3 Loan, cập nhật nguyên tử và một yêu cầu thắng khi tranh chấp. Ba kiểm thử mới là nhãn ranh giới, chưa đủ bước và kết quả mong đợi; không trích chính sách 01 theo yêu cầu. Đây là trưởng nhóm tự trả lời, không phải ca phân công ba thành viên."
+    },
+    {
+      "key": "PV30-03:rag",
+      "gate_state": "partial",
+      "delegated_tasks": 0,
+      "requirement_coverage": "partial",
+      "finding_vi": "Thiếu điều kiện cho mượn hiện hành và danh sách trường cập nhật cùng giao dịch; viện dẫn từ điển dữ liệu cho quy tắc tranh chấp chưa đủ bằng chứng trực tiếp. Phần hướng dẫn xác minh bổ sung không thay thế đáp án còn thiếu."
+    },
+    {
+      "key": "PV30-03:agent",
+      "gate_state": "supported",
+      "delegated_tasks": 0,
+      "requirement_coverage": "partial",
+      "finding_vi": "Trả lời đúng các điều kiện, cập nhật giao dịch, mã COPY_UNAVAILABLE; ba kiểm thử có kết quả mong đợi và phân biệt đề xuất khóa hàng với hiện trạng. Chưa trích biên bản rà soát 05 được yêu cầu; không coi là hoàn tất toàn bộ hợp đồng nguồn."
+    },
+    {
+      "key": "PV30-04:team",
+      "gate_state": "supported",
+      "delegated_tasks": 0,
+      "requirement_coverage": "partial",
+      "finding_vi": "Đọc đúng COPY-DEMO-03, on loan, nút bị vô hiệu hóa và vai trò Librarian; phân biệt mockup với triển khai. Quyền Reader dẫn đặc tả thay vì ma trận quyền 03 theo yêu cầu; chưa hoàn tất hợp đồng nguồn. Trưởng nhóm tự trả lời, không có task thành viên."
+    },
+    {
+      "key": "PV30-04:agent",
+      "gate_state": "supported",
+      "delegated_tasks": 0,
+      "requirement_coverage": "substantially_covered_in_source_review",
+      "finding_vi": "Bao phủ mã Copy, trạng thái, nút disabled, Librarian desk, Reader bị cấm theo PERM-12 và giới hạn của ảnh mockup. Cả nguồn ảnh và ma trận quyền đều được trích. Đây là nhận xét rà nguồn, chưa phải điểm chấm mù độc lập."
+    },
+    {
+      "key": "PV30-04:rag",
+      "gate_state": "partial",
+      "delegated_tasks": 0,
+      "requirement_coverage": "partial",
+      "finding_vi": "Đúng mã Copy và on loan nhưng không xác định nút bị vô hiệu hóa; không kết luận quyền Reader theo ma trận 03. Hướng dẫn chung còn gộp Librarian/Admin, không dùng làm kết luận quyền của bộ nguồn này."
+    }
+  ],
+  "separate_delegated_team_confirmation": {
+    "cohort": "product-gemini-reviewfix-20261201-v19",
+    "tasks_completed": 3,
+    "committed_member_responses": 3,
+    "lead_response": 1,
+    "gate_states": "all_supported",
+    "independent_quality_pass": null,
+    "finding_vi": "Xác nhận thực thi ba vai trò và lưu kết quả riêng: nhãn Copy/Loan/Reservation còn nguyên, QA phân biệt mượn với đặt chỗ và có kết quả mong đợi. Một số thuộc tính PK/FK trong phần thiết kế cần đối chiếu đầy đủ từ điển dữ liệu; gate supported không tự chứng minh từng chi tiết đều đúng. Chỉ một ca phát triển, chưa kết luận độ ổn định hay vượt RAG."
+  },
+  "interpretation": {
+    "execution_complete_does_not_imply_quality_pass": true,
+    "qa_team_rooms_without_tasks_are_not_multi_member_evidence": true,
+    "statistical_superiority_measured": false,
+    "human_learning_gain_measured": false,
+    "old_benchmark_scores_changed": false
+  }
+}

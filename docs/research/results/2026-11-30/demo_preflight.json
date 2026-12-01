@@ -1,0 +1,108 @@
+{
+  "schema": "demo-readonly-preflight:v1",
+  "workspace_id": "08aa4504-b4e0-467a-929b-3984960a3098",
+  "documents": [
+    {
+      "id": "fe1a1979-f08d-4885-af77-9085747deedc",
+      "title": "03_permissions.csv",
+      "status": "READY_ENRICHED",
+      "checksum": "a9d9357363682d424fae85c2930d15a06ba2876753134d3e0e0c01d6297389f7",
+      "updated_at": "2026-11-25 20:24:05.100146+00:00"
+    },
+    {
+      "id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+      "title": "08_librarian_mockup.png",
+      "status": "READY_ENRICHED",
+      "checksum": "e61289614d157edf8a4a5befb6be9449edd6f2675b3f188b771af67204948082",
+      "updated_at": "2026-11-25 20:35:18.232761+00:00"
+    },
+    {
+      "id": "583f262c-825d-45de-b023-e6f2f98a963c",
+      "title": "07_erd.png",
+      "status": "READY_ENRICHED",
+      "checksum": "8feea5b62a8c826dcf396e186729a786110f7e2d95de7dcf292aac548208821a",
+      "updated_at": "2026-11-25 20:32:34.124292+00:00"
+    },
+    {
+      "id": "05f0cb81-2368-4d0b-b9db-95e1a1328638",
+      "title": "01_project_policy.md",
+      "status": "READY_ENRICHED",
+      "checksum": "56d93077005f28585839196cfd9bed87ce5c306bbf0d7ed02a183c75b109a295",
+      "updated_at": "2026-11-25 20:19:45.488602+00:00"
+    },
+    {
+      "id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+      "title": "05_design_review.pdf",
+      "status": "READY_ENRICHED",
+      "checksum": "00a287d85c123ac2e0fd10fa7878d5da62048dfa81837255e0108f282d548130",
+      "updated_at": "2026-11-25 20:28:36.450705+00:00"
+    },
+    {
+      "id": "66e1d532-f3e5-49bd-8739-818481962e6e",
+      "title": "04_data_dictionary.xlsx",
+      "status": "READY_ENRICHED",
+      "checksum": "5d0732fc9830d06426dc2664fc2f857e0fd3ce3d193dfc3a15b506d6bc9981eb",
+      "updated_at": "2026-11-25 20:26:07.090408+00:00"
+    },
+    {
+      "id": "0cba75c9-caa8-4439-92c7-f7c00f39a8cf",
+      "title": "06_superseded_draft.txt",
+      "status": "READY_ENRICHED",
+      "checksum": "e88a429610f0c2ddf8d5dc1ca6edbd286eb4e02081e10cff41f7e54751d07d23",
+      "updated_at": "2026-11-25 20:29:50.575800+00:00"
+    },
+    {
+      "id": "fb2dc201-7034-402b-a478-755b20114b86",
+      "title": "02_requirements.docx",
+      "status": "READY_ENRICHED",
+      "checksum": "dad63c68be3d053b95b9c394f88e3bbedf82f3aa1808e9f9f10f8f114cff5a41",
+      "updated_at": "2026-11-25 20:22:38.353050+00:00"
+    }
+  ],
+  "original_agents": [
+    {
+      "id": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+      "name": "Lead - Trưởng nhóm",
+      "revision": 6,
+      "status": "enabled",
+      "model": null,
+      "config_sha256": "2a573243db22a3bf0c7e856cbf8af604ffc28e1e8a0cd7d8690159c22de4f832"
+    },
+    {
+      "id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+      "name": "Requirements - Phân tích yêu cầu",
+      "revision": 6,
+      "status": "enabled",
+      "model": null,
+      "config_sha256": "c8237142ce99828ffaa7b2c4fcde0979fbedbaac542d4a4554e01a6ab1f6f366"
+    },
+    {
+      "id": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+      "name": "DataDesigner - Thiết kế dữ liệu",
+      "revision": 5,
+      "status": "enabled",
+      "model": null,
+      "config_sha256": "f21b09b694c5b4e559a067cd8035a71bed7ef633b85ac112cf42af0fa3320fc7"
+    },
+    {
+      "id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+      "name": "QA - Kiểm thử và phản biện",
+      "revision": 5,
+      "status": "enabled",
+      "model": null,
+      "config_sha256": "32049e611e15c210aa318665abeb5c9e6ef2dee61f94d2a2ef39e4e66f03e99e"
+    }
+  ],
+  "root_limits": {
+    "AGENTIC_MAX_STEPS": 8,
+    "AGENTIC_MAX_TOOL_CALLS": 8,
+    "AGENTIC_MAX_INPUT_TOKENS": 64000,
+    "AGENTIC_MAX_OUTPUT_TOKENS": 10000,
+    "AGENTIC_TIMEOUT_SECONDS": 240.0
+  },
+  "graded_observations": 0,
+  "mastery_rows": 0,
+  "quizzes": [],
+  "generation_calls": 0,
+  "database_mutations": 0
+}

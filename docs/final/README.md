@@ -2,17 +2,19 @@
 
 | Tài liệu | Mục đích |
 | --- | --- |
-| [Hướng dẫn chuyên sâu Markdown](HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md) | Học kiến trúc, luồng xử lý, API, dữ liệu và câu hỏi bảo vệ |
-| [Word chuyên sâu](HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI_CHUYEN_SAU_2026_11_26.docx) | Bản dàn trang để đọc/in |
-| [PDF chuyên sâu](HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI_CHUYEN_SAU_2026_11_26.pdf) | Bản xem cố định |
+| [Hướng dẫn học toàn bộ dự án](THEDOCAI_HUONG_DAN_HOC_TOAN_BO_DU_AN.html) | Một file HTML tự chứa: kiến trúc, từng flow input/API/service/dữ liệu/output, sơ đồ và PUML, API/payload, ERD, use case, ví dụ và hỏi đáp |
 | [Bảng kiểm thử và thực nghiệm](BANG_KIEM_THU_VA_THUC_NGHIEM_THEDOCAI.xlsx) | Tổng hợp ca và kết quả đã ghi |
-| [Bàn giao nộp dự án](BAN_GIAO_NOP_DU_AN_2026_11_26.md) | Tài nguyên, vận hành và giới hạn bản nộp |
+| [Bàn giao nộp dự án](BAN_GIAO_NOP_DU_AN_2026_11_26.md) | Tài nguyên, vận hành và phạm vi bản nộp |
 
-Word/PDF là bản đã lưu, không tự cập nhật khi đổi mục lục. Đối với đường dẫn
-mã nguồn, API và sơ đồ hiện hành, tra [đặc tả](../specifications/README.md),
-[bộ UML](../uml/README.md) và [tổng quan](../PROJECT_OVERVIEW.md).
-Hồ sơ cũ được dẫn trong hướng dẫn vẫn tra được ở [kho lưu](../cleanup/ARCHIVE.md).
+Mở file HTML trực tiếp bằng trình duyệt, không cần Internet hay dev server.
+Sơ đồ nằm trong file, có phóng to và nguồn PUML để đọc đầy đủ note/nhánh.
+Bản hợp nhất thay các bản hướng dẫn học Markdown, Word, PDF và chương nguồn
+rời trước đó; không thay báo cáo học thuật, slide, bằng chứng thực nghiệm
+hoặc nguồn sơ đồ của dự án.
 
-[Báo cáo cuối kỳ](../reports/final/README.md) là tài liệu nộp học thuật;
-[kế hoạch demo](../demo/README.md) là kịch bản trình diễn. Không dùng bảng
-kiểm hoặc kịch bản demo như bằng chứng mọi câu trả lời AI luôn đúng.
+Tài liệu giải thích cơ chế theo mã nguồn; kết quả đo vẫn phải đọc đúng dữ
+liệu/cấu hình của từng thực nghiệm. Không dùng số hình, số API hoặc trạng
+thái task hoàn tất như bằng chứng mọi câu trả lời AI đều đúng.
+
+[Báo cáo cuối kỳ](../reports/final/README.md) và
+[kế hoạch demo](../demo/README.md) phục vụ mục đích riêng.

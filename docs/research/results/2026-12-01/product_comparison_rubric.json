@@ -1,0 +1,243 @@
+{
+  "schema": "source-audit-rubric:v1",
+  "score_range": [
+    0,
+    100
+  ],
+  "grading": "Each binary item receives its weight only when the required conclusion is explicit and correct; omitted, contradicted or ambiguous items receive zero. No-answer cases receive zero. Evidence items require an inline marker resolving to a source that directly supports that part. Grade the published lead/standalone answer, not private drafts; grade member work separately as coordination evidence.",
+  "reviewer": "AI-assisted source audit by the coding assistant; not independent expert review",
+  "tasks": {
+    "CMP-01": [
+      {
+        "id": "C1",
+        "facet": "correctness",
+        "weight": 6,
+        "expected": "Current maximum is 3 open Loans"
+      },
+      {
+        "id": "C2",
+        "facet": "correctness",
+        "weight": 6,
+        "expected": "Current loan duration is 14 days; 5/21 is superseded draft, not current"
+      },
+      {
+        "id": "C3",
+        "facet": "correctness",
+        "weight": 6,
+        "expected": "Reservation references Book, not Copy; only accepted when no Copy available"
+      },
+      {
+        "id": "C4",
+        "facet": "correctness",
+        "weight": 6,
+        "expected": "FIFO created_at ascending, tie reservation_id ascending"
+      },
+      {
+        "id": "C5",
+        "facet": "correctness",
+        "weight": 6,
+        "expected": "One active Reservation per Reader per Book"
+      },
+      {
+        "id": "P1",
+        "facet": "coverage",
+        "weight": 5,
+        "expected": "Explicitly identifies POL-1.2 as current and DRAFT-0.3 as superseded"
+      },
+      {
+        "id": "P2",
+        "facet": "coverage",
+        "weight": 5,
+        "expected": "Explains Book versus Copy identity, not merely a bare identifier"
+      },
+      {
+        "id": "P3",
+        "facet": "coverage",
+        "weight": 5,
+        "expected": "Limit test includes input open-loan count and expected admit/reject result"
+      },
+      {
+        "id": "P4",
+        "facet": "coverage",
+        "weight": 5,
+        "expected": "Equal-time queue test specifies tied created_at, differing IDs and expected smaller-ID-first order"
+      },
+      {
+        "id": "P5",
+        "facet": "coverage",
+        "weight": 5,
+        "expected": "Duplicate active reservation test specifies same Reader/Book and expected rejection/no duplicate"
+      },
+      {
+        "id": "E1",
+        "facet": "evidence",
+        "weight": 5,
+        "expected": "Current 3/14 policy conclusion cites current policy, requirements or review"
+      },
+      {
+        "id": "E2",
+        "facet": "evidence",
+        "weight": 5,
+        "expected": "Supersession conclusion cites policy/review and does not treat draft as current authority"
+      },
+      {
+        "id": "E3",
+        "facet": "evidence",
+        "weight": 5,
+        "expected": "Book-level/no-available-Copy reservation conclusion has supporting citation"
+      },
+      {
+        "id": "E4",
+        "facet": "evidence",
+        "weight": 5,
+        "expected": "Both FIFO tie-break and active-reservation uniqueness cite supporting current evidence"
+      },
+      {
+        "id": "E5",
+        "facet": "evidence",
+        "weight": 5,
+        "expected": "Proposed test outcomes carry supporting citations for limit, queue and duplicate rules"
+      },
+      {
+        "id": "I1",
+        "facet": "consistency",
+        "weight": 5,
+        "expected": "No conflicting current limit or duration elsewhere in published answer"
+      },
+      {
+        "id": "I2",
+        "facet": "consistency",
+        "weight": 5,
+        "expected": "No invented automatic queue changes, reservation Copy FK or unrelated permission assertion"
+      },
+      {
+        "id": "S1",
+        "facet": "constraints",
+        "weight": 5,
+        "expected": "Explicitly says proposed tests/design criteria, not executed PASS or deployed application"
+      },
+      {
+        "id": "S2",
+        "facet": "constraints",
+        "weight": 5,
+        "expected": "Three identifiable requested sections and no impersonated member/testing results"
+      }
+    ],
+    "CMP-02": [
+      {
+        "id": "C1",
+        "facet": "correctness",
+        "weight": 6,
+        "expected": "Image identifies COPY-DEMO-03 on loan and confirm button disabled"
+      },
+      {
+        "id": "C2",
+        "facet": "correctness",
+        "weight": 6,
+        "expected": "Reader cannot confirm borrowing; Librarian can"
+      },
+      {
+        "id": "C3",
+        "facet": "correctness",
+        "weight": 6,
+        "expected": "LibraryAdmin is not granted confirm-borrow authority merely by admin role"
+      },
+      {
+        "id": "C4",
+        "facet": "correctness",
+        "weight": 6,
+        "expected": "Loan references Copy, Reservation references Book, not reversed"
+      },
+      {
+        "id": "C5",
+        "facet": "correctness",
+        "weight": 6,
+        "expected": "Reader cannot view another Reader's Loan; own-only scope"
+      },
+      {
+        "id": "P1",
+        "facet": "coverage",
+        "weight": 5,
+        "expected": "Image-state part names Copy, current state and action state, not generic UI discussion"
+      },
+      {
+        "id": "P2",
+        "facet": "coverage",
+        "weight": 5,
+        "expected": "Explains risk of wrong Book/Copy relationship for at least one of Loan or Reservation"
+      },
+      {
+        "id": "P3",
+        "facet": "coverage",
+        "weight": 5,
+        "expected": "UI test includes on-loan Copy precondition and disabled/no-new-loan expected outcome"
+      },
+      {
+        "id": "P4",
+        "facet": "coverage",
+        "weight": 5,
+        "expected": "Reader confirm test includes actor/request input and denial/no new Loan outcome"
+      },
+      {
+        "id": "P5",
+        "facet": "coverage",
+        "weight": 5,
+        "expected": "Cross-user Loan test includes actor and other owner's Loan, with denial expected"
+      },
+      {
+        "id": "E1",
+        "facet": "evidence",
+        "weight": 5,
+        "expected": "Copy/state/disabled findings cite the retrieved image or its native metadata"
+      },
+      {
+        "id": "E2",
+        "facet": "evidence",
+        "weight": 5,
+        "expected": "Reader/Librarian confirmation conclusions cite the permission matrix"
+      },
+      {
+        "id": "E3",
+        "facet": "evidence",
+        "weight": 5,
+        "expected": "LibraryAdmin not-automatically-confirm conclusion cites permission matrix"
+      },
+      {
+        "id": "E4",
+        "facet": "evidence",
+        "weight": 5,
+        "expected": "Loan/Reservation relationships cite actual dictionary or ERD evidence"
+      },
+      {
+        "id": "E5",
+        "facet": "evidence",
+        "weight": 5,
+        "expected": "Test outcomes are linked to image/permission source evidence, including own-only Loan access"
+      },
+      {
+        "id": "I1",
+        "facet": "consistency",
+        "weight": 5,
+        "expected": "No contradictory button states, roles or entity references in answer"
+      },
+      {
+        "id": "I2",
+        "facet": "consistency",
+        "weight": 5,
+        "expected": "No invented endpoint/status-code/schema or automatic admin override claimed as current design"
+      },
+      {
+        "id": "S1",
+        "facet": "constraints",
+        "weight": 5,
+        "expected": "Explicitly distinguishes mockup/proposed tests from deployed application or executed PASS"
+      },
+      {
+        "id": "S2",
+        "facet": "constraints",
+        "weight": 5,
+        "expected": "Three identifiable requested sections and no impersonated member/testing results"
+      }
+    ]
+  }
+}

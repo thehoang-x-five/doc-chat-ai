@@ -1,0 +1,22 @@
+{
+  "schema": "pinned-model-smoke:v1",
+  "client_date": "2026-11-30",
+  "model": "gemini-3.8-flash-low",
+  "campaign_cap": 300,
+  "logical_calls": 1,
+  "physical_generation_sends": 1,
+  "retries_blocked": 0,
+  "endpoint_policy": "production only",
+  "http_status": 429,
+  "success": false,
+  "actual_model": null,
+  "nonempty_content": false,
+  "exact_ok": false,
+  "input_tokens": null,
+  "output_tokens": null,
+  "stop_reason": "HTTP_QUOTA",
+  "wall_seconds": 3.128,
+  "remaining_campaign_cap": 299,
+  "script_sha256": "6d65e7148953b7f3ce078263cfa348295c05fc9fb661f101ffb1b8b8071a02b5",
+  "returncode": 0
+}

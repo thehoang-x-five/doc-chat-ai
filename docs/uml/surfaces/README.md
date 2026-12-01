@@ -77,7 +77,7 @@ Các đường dẫn sau tính từ root repo:
 
 - [Flow Chat và các nhánh tương tác](../06_chat_full_flow.puml).
 - [Workflow nghiên cứu cố định](../07_agent_full_flow.puml).
-- [Hướng dẫn kiến trúc chuyên sâu](../../final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md).
+- [Hướng dẫn kiến trúc chuyên sâu](../../final/THEDOCAI_HUONG_DAN_HOC_TOAN_BO_DU_AN.html).
 - [Phạm vi kiểm chứng](../../reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md).
 
 Để render, dùng Java/PlantUML cục bộ với `-charset UTF-8 -tsvg` hoặc `-tpng`.

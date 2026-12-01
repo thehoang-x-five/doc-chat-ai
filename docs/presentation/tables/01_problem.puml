@@ -1,0 +1,19 @@
+@startuml 01_problem
+skinparam backgroundColor #15191E
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 21
+skinparam defaultFontColor #F2F5F7
+skinparam legendBackgroundColor #15191E
+skinparam legendBorderColor #45515D
+skinparam legendFontColor #F2F5F7
+skinparam legendFontSize 21
+skinparam padding 10
+skinparam roundcorner 0
+legend
+|= Khó khăn của người học |= Vì sao chat đơn lẻ chưa đủ |= Yêu cầu của đề tài |
+| Học liệu nhiều định dạng | Thông tin nằm trong đoạn văn, bảng,\nảnh; khó đối chiếu và tìm lại vị trí. | Phân tích đa phương thức, giữ định\ndanh, vị trí và phiên bản nguồn. |
+| Yêu cầu phân tích nhiều\nbước | Một đáp án không cho biết đã đọc gì, ai\nxử lý phần nào và phần nào còn thiếu. | Tác tử chọn công cụ, chia việc, kiểm\nchứng và theo dõi kết quả từng task. |
+| Chưa biết nên học gì tiếp | Giải thích kiến thức chưa phản ánh kết\nquả đã học, mục tiêu hay thời gian của\ntừng người. | Dựa trên quan sát để chọn hoạt động;\nthiếu dữ kiện phải chẩn đoán trước. |
+endlegend
+@enduml

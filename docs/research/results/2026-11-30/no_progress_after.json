@@ -1,0 +1,61 @@
+{
+  "schema": "retrieval-no-progress-regression:v1",
+  "label": "after-20261130",
+  "tests": 6,
+  "failures": 0,
+  "errors": 0,
+  "cases_failed": [],
+  "source_sha256": "703fcc38566a53ab3ed50a786cdb92360334ecf442d42fd92447b36a42c30736",
+  "real_product_workflow": true,
+  "fake_provider": true,
+  "live_db_calls": 0,
+  "network_forbidden": true,
+  "model_quality_measurement": false,
+  "observed": [
+    {
+      "mode": "changed",
+      "variant": "p1",
+      "model_calls": 4,
+      "tool_calls": 2,
+      "status": "completed",
+      "source_finding_retained": true,
+      "unsupported_fine_published": false
+    },
+    {
+      "mode": "provenance",
+      "variant": "p1",
+      "model_calls": 4,
+      "tool_calls": 2,
+      "status": "completed",
+      "source_finding_retained": true,
+      "unsupported_fine_published": false
+    },
+    {
+      "mode": "score",
+      "variant": "p1",
+      "model_calls": 2,
+      "tool_calls": 2,
+      "status": "completed",
+      "source_finding_retained": true,
+      "unsupported_fine_published": false
+    },
+    {
+      "mode": "same",
+      "variant": "p3",
+      "model_calls": 2,
+      "tool_calls": 2,
+      "status": "completed",
+      "source_finding_retained": true,
+      "unsupported_fine_published": false
+    },
+    {
+      "mode": "same",
+      "variant": "p1",
+      "model_calls": 2,
+      "tool_calls": 2,
+      "status": "completed",
+      "source_finding_retained": true,
+      "unsupported_fine_published": false
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "schema": "product-gemini-coordination-manifest:v1",
+  "new_sends": 12,
+  "campaign_used": 142,
+  "batch_used": 45,
+  "batch_remaining": 55,
+  "member_tasks_completed": 3,
+  "committed_member_responses": 3,
+  "full_quality_pass_claimed": false,
+  "files": [
+    {
+      "path": "docs/research/PRODUCT_EVALUATION_TASKS_2026_12_01.md",
+      "sha256": "c80ed5e0fabf24831b36b6cc52f4c432f6c259088bcd8295f4aa8fcdeab6b0f9"
+    },
+    {
+      "path": "docs/research/README.md",
+      "sha256": "9728f211ae9f5967f7d2ed9d673a66751a674b7f4607b69276f5d8afa4d613a7"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_gemini_coordination_protocol.json",
+      "sha256": "e760850698660b132cd2a61b1c26efcb171b2553f08458643d6ea72b68f9f914"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_gemini_coordination_tasks.json",
+      "sha256": "2e8ce861c0a695af36f75919786bcc8be16319c518add507bef065e96b5cffdc"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_gemini_coordination_results.json",
+      "sha256": "2a19f4f8e3b00dce1fba2ce0f6d339a99337b5a7169b65d245d704bd8fcb9227"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_gemini_coordination_audit.json",
+      "sha256": "81be50a9dfc8cb5495aa0d650fb38215affe63c741293db7fcf71269b7cc13a6"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_gemini_coordination_followup.json",
+      "sha256": "87334c9e053d32cb381c1bac9375cea021812f96b74c2429a485849fb0c3d74d"
+    }
+  ]
+}

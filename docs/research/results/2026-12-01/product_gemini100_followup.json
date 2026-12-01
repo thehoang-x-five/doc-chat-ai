@@ -1,0 +1,106 @@
+{
+  "schema": "product-gemini100-followup:v1",
+  "recorded_at_utc": "2026-12-01T04:29:28.512037+00:00",
+  "model": "gemini-3.8-flash-tiered",
+  "generation_ledger": {
+    "campaign_cap": 300,
+    "used": 130,
+    "remaining": 170,
+    "batch_global_start": 97,
+    "batch_cap": 100,
+    "batch_used": 33,
+    "batch_remaining": 67,
+    "batch_pre_route_fix_sends": 5,
+    "batch_post_route_fix_sends": 28,
+    "pre_batch_gemini_timeout_sends": 1
+  },
+  "latest_pilot": {
+    "phase": {
+      "status": "completed",
+      "wall_seconds": 341.09
+    },
+    "tasks": 2,
+    "configurations_per_task": 3,
+    "published_responses": 6,
+    "physical_sends": 28,
+    "http_outcomes": {
+      "200": 28
+    },
+    "action_parse_failures": 0,
+    "provider_confirmed_input_tokens": 101310,
+    "provider_confirmed_output_tokens": 19262,
+    "all_usage_from_provider": true,
+    "active_account_routes": [
+      "29afd55e7497"
+    ],
+    "source_unchanged": true,
+    "quality_audit": "product_gemini100_source_audit.json",
+    "coordination_demonstrated": false,
+    "independent_numeric_quality_scores": 0
+  },
+  "earlier_gemini_cohorts": [
+    {
+      "cohort": "gemini_team",
+      "sends": 1,
+      "circuit": "CALLER_CANCELLED_INSPECT_BEFORE_CONTINUING",
+      "outcomes": [
+        {
+          "key": "PV30-03:team",
+          "status": "execution_incomplete"
+        }
+      ]
+    },
+    {
+      "cohort": "gemini_pilot100",
+      "sends": 5,
+      "circuit": "HTTP_503",
+      "outcomes": [
+        {
+          "key": "PV30-03:team",
+          "status": "controlled_refusal"
+        }
+      ]
+    }
+  ],
+  "limits_unchanged": {
+    "input_tokens": 64000,
+    "output_tokens": 10000,
+    "tool_calls": 8,
+    "seconds": 240,
+    "agent_steps": 20,
+    "automatic_retry": false,
+    "automatic_model_switch": false
+  },
+  "provider_usage_caveat": "Usage for failed calls may be unknown. Reservations and tokenizer estimates are not billing.",
+  "current_tasks": {
+    "T03": "six_runtime_responses_completed_source_audit_partial_no_coordination",
+    "T04": "provider_route_patches_live_checked_quality_and_coordination_remaining",
+    "T05": "main_benchmark_not_started",
+    "T09": "task_and_evidence_updated_old_scores_unchanged"
+  },
+  "old_scores_changed": false,
+  "opus_and_gemini_results_pooled": false,
+  "statistical_superiority_or_learning_gain_established": false,
+  "runtime_after": {
+    "active_runs": 0,
+    "active_jobs": [],
+    "strict_parser_and_feedback": "passed",
+    "provider_calls": 0,
+    "source_sha256": "c7ea6577fe43ff9f6bb537be637d0e3c75071d43824a9f9b8302aaf2592710f6"
+  },
+  "healthy_services": {
+    "backend": "healthy",
+    "celery-worker-agentic": "healthy",
+    "celery-worker-enrichment": "healthy",
+    "celery-worker-index": "healthy",
+    "celery-worker-memori": "healthy",
+    "celery-worker-ocr": "healthy",
+    "celery-worker-study": "healthy",
+    "frontend": "healthy",
+    "minio": "healthy",
+    "neo4j": "healthy",
+    "postgres": "healthy",
+    "redis": "healthy",
+    "redis-broker": "healthy"
+  }
+}

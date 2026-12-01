@@ -1,0 +1,83 @@
+{
+  "schema": "product-verified-review-followup:v1",
+  "recorded_at_utc": "2026-12-01T05:21:33.109176+00:00",
+  "model": "gemini-3.8-flash-tiered",
+  "generation_ledger": {
+    "campaign_cap": 300,
+    "used": 184,
+    "remaining": 116,
+    "batch_cap": 100,
+    "batch_global_start": 97,
+    "batch_used": 87,
+    "batch_remaining": 13,
+    "prior_batch_sends": 45,
+    "new_sends_this_followup": 42
+  },
+  "team_confirmation": {
+    "physical_sends": 12,
+    "wall_ms": 96115,
+    "tasks_completed": 3,
+    "committed_member_responses": 3,
+    "member_policy_states": [
+      "supported",
+      "supported",
+      "supported"
+    ],
+    "lead_policy_state": "supported",
+    "input_tokens": 55116,
+    "output_tokens": 5542,
+    "quality_is_independent_expert_score": false
+  },
+  "interrupted_cohort": {
+    "physical_sends": 8,
+    "cases": 2,
+    "circuit": "CALLER_CANCELLED_INSPECT_BEFORE_CONTINUING",
+    "last_request_wall_ms": 820,
+    "classification": "Optional assistance review was started with about 0.8 seconds left; local cancellation, not evidence that all accounts lack quota",
+    "failed_send_usage": "unknown_not_zero"
+  },
+  "final_qa": {
+    "planned_cases": 6,
+    "attempted_cases": 6,
+    "published_responses": 6,
+    "full_execution_complete": true,
+    "physical_sends": 22,
+    "phase": {
+      "status": "completed",
+      "wall_seconds": 303.037
+    },
+    "circuit": null,
+    "http_outcomes": {
+      "200": 22
+    },
+    "action_parse_failures": 0,
+    "source_quality_audit": "product_reviewfix_source_audit.json",
+    "independent_numeric_quality_scores": 0
+  },
+  "scope": "Development fix confirmation, not main benchmark, unseen holdout, ablation or learning-gain experiment",
+  "old_qa_benchmark_scores_changed": false,
+  "statistical_superiority_claim": false,
+  "human_learning_study_completed": false,
+  "runtime_after": {
+    "active_runs": 0,
+    "active_jobs": [],
+    "strict_parser_and_feedback": "passed",
+    "provider_calls": 0,
+    "source_sha256": "2577c1f3867827e3981b0568e9dfd802963e18d5bcafac8b4e1a8d2dcb7f62b1"
+  },
+  "healthy_services": {
+    "backend": "healthy",
+    "celery-worker-agentic": "healthy",
+    "celery-worker-enrichment": "healthy",
+    "celery-worker-index": "healthy",
+    "celery-worker-memori": "healthy",
+    "celery-worker-ocr": "healthy",
+    "celery-worker-study": "healthy",
+    "frontend": "healthy",
+    "minio": "healthy",
+    "neo4j": "healthy",
+    "postgres": "healthy",
+    "redis": "healthy",
+    "redis-broker": "healthy"
+  }
+}

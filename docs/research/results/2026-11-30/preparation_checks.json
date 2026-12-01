@@ -1,0 +1,17 @@
+{
+  "schema": "comparison-preparation-checks:v1",
+  "tests": 28,
+  "failures": 0,
+  "errors": 0,
+  "provider_calls": 0,
+  "database_calls": 0,
+  "offline_plan_valid": true,
+  "live_runner_implemented": false,
+  "new_benchmark_outcomes": 0,
+  "unique_pairs": 18,
+  "root_steps": 8,
+  "source_sha256": {
+    "offline_comparator.py": "729429ee8263112deae49c3e4724d700df4f49e45b2ecba4eebb979c806f997e",
+    "test_offline_comparator.py": "a041b9487f074e7764dd136cceb8c6a14ba55424a5f2c53387d654226203c979"
+  }
+}

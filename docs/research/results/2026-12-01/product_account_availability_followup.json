@@ -1,0 +1,87 @@
+{
+  "schema": "product-account-availability-followup:v1",
+  "recorded_at_utc": "2026-12-01T02:49:17.234918+00:00",
+  "model": "claude-opus-4-6-thinking",
+  "cohort_id": "product-account-availability-confirmation-20261201-v13",
+  "generation_ledger": {
+    "prior": 87,
+    "new_sends": 9,
+    "used": 96,
+    "remaining": 204,
+    "cap": 300,
+    "http_outcomes_this_cohort": {
+      "200": 8,
+      "404": 1
+    }
+  },
+  "account_preflight": {
+    "observed_at_utc": "2026-12-01T02:42:54.102792+00:00",
+    "model": "claude-opus-4-6-thinking",
+    "eligible_by_metadata": 7,
+    "account_hashes": [
+      "f8cc352de66f",
+      "faaff0fb52ce",
+      "56be9c6ad2b2",
+      "db5dd585140f",
+      "29afd55e7497",
+      "7864ab53ce6f",
+      "86ed82bc2390"
+    ],
+    "generation_success_guaranteed": false
+  },
+  "account_snapshot_after": {
+    "observed_at_utc": "2026-12-01T02:47:03.058614+00:00",
+    "total": 10,
+    "scopes": [
+      {
+        "principal_hash": "d3413f49fb9c",
+        "visible": 10,
+        "opus_eligible_by_metadata": 6
+      }
+    ],
+    "quota_blocked": 3,
+    "last_error_404_and_ineligible": 1,
+    "basis": "Saved quota and cooldown data, not proof that every eligible account can generate"
+  },
+  "latest_case": {
+    "status": "execution_incomplete",
+    "task_statuses": {
+      "failed": 2,
+      "deferred": 1
+    },
+    "terminal_error_codes": [
+      "AGENT_ACTOR_EXECUTION_FAILED"
+    ],
+    "circuit": "HTTP_404",
+    "physical_sends": 9,
+    "wall_ms": 143455,
+    "provider_reported_input_tokens": 43763,
+    "provider_reported_output_tokens": 6320,
+    "unknown_usage_call_count": 1,
+    "action_parse_failures_recorded": 0,
+    "quality": "Not scored as a complete answer; no completed end-to-end Team response"
+  },
+  "harness_change": {
+    "preflight": "Require an authorized eligible model account before generation",
+    "route_audit": "ContextVar per worker, not a shared last-account variable",
+    "regression_checks_passed": 16,
+    "historical_route_audit_note": "Prior cohorts used shared route diagnostics; concurrent call attribution may be ambiguous"
+  },
+  "runtime_after": {
+    "active_runs": 0,
+    "active_jobs": [],
+    "strict_parser_and_feedback": "passed",
+    "provider_calls": 0,
+    "source_sha256": "c7ea6577fe43ff9f6bb537be637d0e3c75071d43824a9f9b8302aaf2592710f6"
+  },
+  "task_status": {
+    "T03": "pilot_incomplete",
+    "T04": "404_route_diagnosis_pending",
+    "T05": "not_started",
+    "T09": "historical_scores_not_replaced"
+  },
+  "old_scores_changed": false,
+  "automatic_retry": false,
+  "automatic_model_or_endpoint_switch": false,
+  "prior_snapshot": "product_context_followup.json"
+}

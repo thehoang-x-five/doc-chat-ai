@@ -13,7 +13,8 @@ MAX_TEAM_WORKERS = 7  # Eight-member group minus its coordinating lead.
 
 
 def reserve_team_budget(tracker, count, *, input_reserve, output_reserve=1500, step_reserve=2,
-                        minimum_worker_input=1500, worker_input_cap=None):
+                        minimum_worker_input=1500, worker_input_cap=None, minimum_worker_steps=1,
+                        minimum_worker_output=128):
     """Reserve every dimension before dispatch; workers never borrow in-flight capacity."""
     tracker.check_deadline()
     budget, usage = tracker.budget, tracker.usage
@@ -24,9 +25,10 @@ def reserve_team_budget(tracker, count, *, input_reserve, output_reserve=1500, s
         "output_tokens": budget.max_output_tokens - usage.output_tokens - output_reserve,
         "cost_usd": budget.max_cost_usd - usage.cost_usd - estimate_generation_cost(input_reserve, output_reserve),
     }
-    if (not 1 <= count <= MAX_TEAM_WORKERS or available["steps"] < count or available["tool_calls"] < 0
+    if (not 1 <= count <= MAX_TEAM_WORKERS
+            or available["steps"] < max(1, minimum_worker_steps) * count or available["tool_calls"] < 0
             or available["input_tokens"] < max(1500, minimum_worker_input) * count
-            or available["output_tokens"] < 128 * count
+            or available["output_tokens"] < max(128, minimum_worker_output) * count
             or available["cost_usd"] <= 0):
         raise TeamCapacityError("AGENT_TEAM_CAPACITY_RESERVED")
     limits = {key: value / count if key == "cost_usd" else value // count for key, value in available.items()}

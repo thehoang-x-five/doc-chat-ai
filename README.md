@@ -133,7 +133,7 @@ to delete persistent volumes.
 - [Documentation index](docs/README.md)
 - [API reference](docs/API_REFERENCE.md)
 - [Architecture and source flows](docs/uml/README.md)
-- [Detailed project guide](docs/final/HUONG_DAN_HOC_VA_BAO_VE_THEDOCAI.md)
+- [Detailed project guide](docs/final/THEDOCAI_HUONG_DAN_HOC_TOAN_BO_DU_AN.html)
 - [Final report](docs/reports/final/README.md)
 - [Demo workspace and scenario](docs/demo/README.md)
 - [Verification scope and results](docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md)

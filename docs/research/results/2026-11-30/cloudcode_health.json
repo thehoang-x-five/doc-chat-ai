@@ -1,0 +1,74 @@
+{
+  "services": [
+    {
+      "service": "backend",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "celery-worker-agentic",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "celery-worker-enrichment",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "celery-worker-index",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "celery-worker-memori",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "celery-worker-ocr",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "celery-worker-study",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "frontend",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "minio",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "neo4j",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "postgres",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "redis",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "redis-broker",
+      "state": "running",
+      "health": "healthy"
+    }
+  ],
+  "generation_calls": 0,
+  "http_status": {
+    "backend": 200,
+    "frontend": 200
+  }
+}

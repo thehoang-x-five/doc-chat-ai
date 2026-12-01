@@ -1,0 +1,22 @@
+{
+  "schema": "actor-prefix-feedback-fix:v1",
+  "client_date": "2026-12-01",
+  "recorded_at_utc": "2026-12-01T00:53:37.136386+00:00",
+  "path": "server/app/services/agentic/actor_execution.py",
+  "sha256_before": "2476996d2615de8caf8d81d9c79ab4af23213f719651dc7a887bf854ec9fe2ab",
+  "sha256_after": "cd73d478c8fd64bb5242086acbeafefa5b10fbaf6572edba37fb45ffaa6a8c5b",
+  "evidence": "Both live responses had unstructured leading text followed by an otherwise valid read_skill action",
+  "change": "Explicit first/last character contract and sanitized non_JSON_prefix feedback within the existing repair turn",
+  "unchanged": [
+    "strict parser",
+    "one schema repair",
+    "grants",
+    "root/agent budgets",
+    "model/account routing"
+  ],
+  "provider_calls": 0,
+  "offline_checks": 6,
+  "live_confirmation": "pending",
+  "restart_receipt": "product_execution_health.json",
+  "current_source": false
+}

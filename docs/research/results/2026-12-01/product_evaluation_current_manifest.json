@@ -1,0 +1,32 @@
+{
+  "schema": "product-current-manifest:v1",
+  "current": "product_evaluation_current.json",
+  "old_pilot_manifest_sha256": "9fea52dac435007aae58456449a6b87e86970d15ae559847de32df671b319d81",
+  "files": [
+    {
+      "path": "docs/research/results/2026-12-01/product_boundary_probe_protocol.json",
+      "sha256": "fc26b2aa90c4b326e9a37f296fc7dc13da524629e8eb08e46b8e87c87d87740e",
+      "bytes": 1569
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_boundary_probe_results.json",
+      "sha256": "cc73a7577965aa2b455d58947ec51f12105682a395304ff1f1fb72baf54f6f9d",
+      "bytes": 1913
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_evaluation_current.json",
+      "sha256": "2fef22682ceb1bf7d3aaab809a3ad286771d838a4b17206b86eedf7222caba71",
+      "bytes": 1664
+    },
+    {
+      "path": "docs/research/PRODUCT_EVALUATION_CURRENT_2026_12_01.md",
+      "sha256": "56ee27e857d55e84cefb9b295840e03a74429c4a8ecb3b43008cf85a514f3e03",
+      "bytes": 2481
+    },
+    {
+      "path": "docs/research/README.md",
+      "sha256": "ffffc1547b8d0af68eb04ecea88795beb749b20026aaa7a40b00598d9aea7f0e",
+      "bytes": 31614
+    }
+  ]
+}

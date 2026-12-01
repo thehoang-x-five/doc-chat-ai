@@ -1,0 +1,15 @@
+{
+  "schema": "critic-catalog-regression:v1",
+  "tests": 12,
+  "failures": 0,
+  "errors": 0,
+  "failed_cases": [],
+  "source_sha256": "7e436f9466321765dd4a124c0f58cb043775b0192187599172afb84ff770ac78",
+  "production_module_imported": true,
+  "network_forbidden": true,
+  "provider_calls": 0,
+  "database_calls": 0,
+  "model_quality_measurement": false,
+  "script_sha256": "b22e6adea67e0e9a47c24883e042e8764f2daa643107caed8b842476032e06db",
+  "returncode": 0
+}

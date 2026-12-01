@@ -1,0 +1,369 @@
+{
+  "schema": "cloudcode-catalog-protocol-check:v1",
+  "account_hash": "29afd55e7497",
+  "generation_calls": 0,
+  "metadata": [
+    {
+      "baseline": "current",
+      "http_status": 200,
+      "models": [
+        {
+          "id": "claude-opus-5-5-disabled",
+          "disabled": true,
+          "quota_info_keys": [],
+          "quota_remaining_fraction": null
+        },
+        {
+          "id": "gemini-4-hydrogen-medium",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-4-hydrogen-sonar",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "tab_jump_flash_lite_preview",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-4-hydrogen-xhigh",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-2.5-flash-thinking",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-3.1-flash-image",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-2.5-flash-lite",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-4-hydrogen-high",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "tab_flash_lite_preview",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-4-carbon-disabled",
+          "disabled": true,
+          "quota_info_keys": [],
+          "quota_remaining_fraction": null
+        },
+        {
+          "id": "gemini-3.5-flash-lite",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-3.1-flash-lite",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-4-neon-disabled",
+          "disabled": true,
+          "quota_info_keys": [],
+          "quota_remaining_fraction": null
+        },
+        {
+          "id": "gemini-4-hydrogen-low",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-4-hydrogen-tiered-xhigh",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-4-hydrogen-tiered-high",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-3-flash",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-3.8-flash-tiered",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "claude-sonnet-5-5-disabled",
+          "disabled": true,
+          "quota_info_keys": [],
+          "quota_remaining_fraction": null
+        },
+        {
+          "id": "gemini-2.5-flash",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        }
+      ]
+    },
+    {
+      "baseline": "prior_control",
+      "http_status": 200,
+      "models": [
+        {
+          "id": "gemini-4-neon-disabled",
+          "disabled": true,
+          "quota_info_keys": [],
+          "quota_remaining_fraction": null
+        },
+        {
+          "id": "claude-sonnet-5-5-disabled",
+          "disabled": true,
+          "quota_info_keys": [],
+          "quota_remaining_fraction": null
+        },
+        {
+          "id": "gemini-3-flash",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-4-hydrogen-tiered-xhigh",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-3.1-flash-lite",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-4-hydrogen-sonar",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-3.5-flash-lite",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "claude-opus-5-5-disabled",
+          "disabled": true,
+          "quota_info_keys": [],
+          "quota_remaining_fraction": null
+        },
+        {
+          "id": "gemini-4-hydrogen-high",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-2.5-flash-lite",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-4-hydrogen-low",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-4-carbon-disabled",
+          "disabled": true,
+          "quota_info_keys": [],
+          "quota_remaining_fraction": null
+        },
+        {
+          "id": "tab_jump_flash_lite_preview",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-2.5-flash",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-4-hydrogen-medium",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-3.8-flash-tiered",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-3.1-flash-image",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "tab_flash_lite_preview",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-4-hydrogen-xhigh",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-2.5-flash-thinking",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        },
+        {
+          "id": "gemini-4-hydrogen-tiered-high",
+          "disabled": null,
+          "quota_info_keys": [
+            "remainingFraction",
+            "resetTime"
+          ],
+          "quota_remaining_fraction": 1
+        }
+      ]
+    }
+  ]
+}

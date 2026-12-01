@@ -1,0 +1,18 @@
+{
+  "suites": [
+    {
+      "suite": "prompt_contract",
+      "passed": 6,
+      "generation_calls": 0
+    },
+    {
+      "suite": "critic_catalog",
+      "passed": 12,
+      "generation_calls": 0
+    }
+  ],
+  "total_passed": 18,
+  "real_generation_calls": 0,
+  "scope": "6 static prompt-contract checks and 12 existing claim-boundary fixtures; not semantic answer accuracy.",
+  "candidate_sha256": "2bca8344dbbb173931e19c9f82bf99426f7704ff95b794df48001a10c4893903"
+}

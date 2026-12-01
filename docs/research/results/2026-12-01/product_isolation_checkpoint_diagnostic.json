@@ -1,0 +1,125 @@
+{
+  "schema": "isolation-cohort-checkpoint-diagnostic:v1",
+  "provider_calls": 0,
+  "database_mutations": 0,
+  "runs": [
+    {
+      "id": "935c2127-3a22-4b45-8c44-c33df010cef4",
+      "status": "completed",
+      "error_code": null,
+      "usage": {
+        "steps": 3,
+        "replans": 0,
+        "cost_usd": 0.076224,
+        "tool_calls": 1,
+        "input_tokens": 16073,
+        "output_tokens": 1867,
+        "provider_usage_calls": 0,
+        "estimated_usage_calls": 0
+      },
+      "history": {
+        "messages": 5,
+        "actions": [
+          {
+            "action": "tool"
+          },
+          {
+            "not_json": true,
+            "chars": 170
+          }
+        ],
+        "schema_repair_count": 1
+      },
+      "checkpoint_keys": [],
+      "checkpoint_usage": null,
+      "worker_histories": {},
+      "worker_leases": null
+    },
+    {
+      "id": "578d4b34-ef77-47f5-b351-ffc3de6d9c9a",
+      "status": "failed",
+      "error_code": "AGENT_RECIPIENT_FAILED",
+      "usage": {
+        "steps": 2,
+        "replans": 0,
+        "cost_usd": 0.103914,
+        "tool_calls": 2,
+        "input_tokens": 15948,
+        "output_tokens": 3738,
+        "provider_usage_calls": 0,
+        "estimated_usage_calls": 0
+      },
+      "history": {
+        "messages": 4,
+        "actions": [
+          {
+            "action": "tool"
+          }
+        ],
+        "schema_repair_count": 0
+      },
+      "checkpoint_keys": [],
+      "checkpoint_usage": null,
+      "worker_histories": {},
+      "worker_leases": null
+    },
+    {
+      "id": "bdb88e85-b650-47d9-95ed-d3fa07057251",
+      "status": "failed",
+      "error_code": "AGENT_RECIPIENT_FAILED",
+      "usage": {
+        "steps": 4,
+        "replans": 0,
+        "cost_usd": 0.089286,
+        "tool_calls": 1,
+        "input_tokens": 24262,
+        "output_tokens": 1100,
+        "provider_usage_calls": 0,
+        "estimated_usage_calls": 0
+      },
+      "history": {
+        "messages": 8,
+        "actions": [
+          {
+            "action": "read_skill"
+          },
+          {
+            "action": "create_tasks"
+          },
+          {
+            "action": "tool"
+          }
+        ],
+        "schema_repair_count": 1
+      },
+      "checkpoint_keys": [],
+      "checkpoint_usage": null,
+      "worker_histories": {},
+      "worker_leases": null
+    },
+    {
+      "id": "a633decd-e9d8-474c-a5ba-5b1643673827",
+      "status": "failed",
+      "error_code": "MAX_INPUT_TOKENS",
+      "usage": {
+        "steps": 14,
+        "replans": 0,
+        "cost_usd": 0.5720165,
+        "tool_calls": 6,
+        "input_tokens": 47863,
+        "output_tokens": 6628,
+        "provider_usage_calls": 6,
+        "estimated_usage_calls": 0
+      },
+      "history": {
+        "messages": 0,
+        "actions": [],
+        "schema_repair_count": 0
+      },
+      "checkpoint_keys": [],
+      "checkpoint_usage": null,
+      "worker_histories": {},
+      "worker_leases": null
+    }
+  ]
+}

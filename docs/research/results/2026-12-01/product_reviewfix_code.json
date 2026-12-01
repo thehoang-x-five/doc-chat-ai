@@ -1,0 +1,35 @@
+{
+  "schema": "verified-actor-review-fix:v1",
+  "recorded_at_utc": "2026-12-01T04:49:28.522336+00:00",
+  "files": [
+    {
+      "path": "server/app/services/conversation/evidence_review.py",
+      "sha256_before": "d49bcfc6b68426544e481d9b7feaeef35bb41b2b9d9e79ccbd675d201687ac2f",
+      "sha256_after": "54e87f14b62264ac384f7ca249bd1cd6d8866031b051e9a502251ba6a623e4ce"
+    },
+    {
+      "path": "server/app/services/agentic/actor_execution.py",
+      "sha256_before": "c7ea6577fe43ff9f6bb537be637d0e3c75071d43824a9f9b8302aaf2592710f6",
+      "sha256_after": "2577c1f3867827e3981b0568e9dfd802963e18d5bcafac8b4e1a8d2dcb7f62b1"
+    },
+    {
+      "path": "server/app/services/agents/critic_agent.py",
+      "sha256_before": "7b0858b53a66d17379c3fa8831b532bb3fbd2f9f4a8bd0642b39e86babc77d48",
+      "sha256_after": "d5ed4b94ad5d6fce16bad7fc1b658804ed5928d1844a9e2389eb981cff33c109"
+    }
+  ],
+  "offline_tests_passed": 14,
+  "generation_calls": 0,
+  "marker_reuse": "Only exact unchanged typed catalog within the same review; all source gates still apply",
+  "revision": "One optional fresh review of Critic correction, only within remaining budget; failed candidate is not published",
+  "critic": "v17 checks every condition, entity and alternative; no benchmark-specific answers",
+  "runtime_restart": "backend_and_celery_worker_agentic_restarted",
+  "live_confirmation": "Three member results plus lead summary supported in separate Team development case",
+  "unchanged": [
+    "ACL and visible sources",
+    "strict action parser",
+    "provider retry/fallback",
+    "all token/tool/step/time limits",
+    "original experiment receipts and scores"
+  ]
+}

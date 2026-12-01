@@ -1,0 +1,20 @@
+@startuml 10_protocol
+skinparam backgroundColor #15191E
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 21
+skinparam defaultFontColor #F2F5F7
+skinparam legendBackgroundColor #15191E
+skinparam legendBorderColor #45515D
+skinparam legendFontColor #F2F5F7
+skinparam legendFontSize 21
+skinparam padding 10
+skinparam roundcorner 0
+legend
+|= Gắn với đóng góp |= Dữ liệu và điều kiện |= Đối sánh / thước đo |
+| D1 · Truy hồi | MultiModalQA dev: 420 câu, 7 nhóm × 60;\ntập ứng viên theo câu hỏi, không phải toàn kho. | BM25 / dense / hybrid text / multimodal;\nRecall@5 và Hit@5. |
+| D1 · Đáp án và ablation | 140 câu × 7 cấu hình; cùng Gemini Flash Low, top-5,\ntrần 64k input / 6k output / 180 giây. | Direct / RAG / 3 adapter / P0 / P1;\nEM và F1 trên toàn mẫu. |
+| D2 · Kiểm chứng / phối hợp | RAGTruth: 150 nguồn, 24 phản hồi có lỗi; Critic Sonnet.\nTeam sản phẩm: ca tích hợp riêng, không gộp QA. | Precision / recall / F1; Team kiểm task,\nnguồn, phản hồi riêng, token và thời gian. |
+| D3 · Hồ sơ / quyết định học | Cognitive Tutor example: 16.857 tương tác / 587 người;\ntest 118 người, 3.334 tương tác. Policy: 32 ca nội bộ. | SAKT / logistic / Beta: AUC, Brier.\nPolicy / LLM-only / heuristics: ràng buộc. |
+endlegend
+@enduml

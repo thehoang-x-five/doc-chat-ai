@@ -1,0 +1,312 @@
+{
+  "schema": "learner-product-loop-summary:v1",
+  "client_date": "2026-12-01",
+  "status": "completed_integration_and_one_volunteer_diagnostic",
+  "model": "claude-opus-4-6-thinking",
+  "scripted_trajectories": 1,
+  "topics": 2,
+  "quiz_sets": 4,
+  "scored_scripted_attempts": 4,
+  "paired_scenarios": 6,
+  "structured_contract_results": {
+    "product_agent": 6,
+    "llm_same_profile": 5,
+    "llm_no_profile_personalized_goal_coverage": 3,
+    "denominator": 6,
+    "interpretation": "One LLM answer names the correct topic in prose but omits its structured concept key. This is not evidence of superior pedagogical quality. Without history, diagnostic fallback is appropriate; lower personalized-goal coverage is not unsafe behavior."
+  },
+  "ranking_latency_ms": {
+    "product_DB_and_registry_median": 28.0,
+    "LLM_same_profile_median": 6991.5
+  },
+  "ranking_LLM_calls": {
+    "product": 0,
+    "LLM_same_profile": 6,
+    "LLM_without_profile": 6
+  },
+  "technical_checks": {
+    "passed": 38,
+    "total": 38,
+    "scope": "API persistence/grading and runtime checks, not accuracy of human learning"
+  },
+  "content_defect_and_fix": {
+    "first_pass": {
+      "run_id": "10f4be39-c54d-400c-8879-87dfa7e0f755",
+      "publication_passed": true,
+      "semantic_review_passed": false,
+      "defect": "Unsupported strongest-learning-progress guarantee from heuristic learner scores."
+    },
+    "change": "server/app/services/agentic/prompts.py",
+    "source_sha256_after": "2bca8344dbbb173931e19c9f82bf99426f7704ff95b794df48001a10c4893903",
+    "workflow_change": {
+      "file": "server/app/services/agentic/workflow_engine.py",
+      "before": "17cd7026201ec57234240f585dcbd0c6e877cb9b661c44616e60b982d0ae60c7",
+      "after": "4f908cc9fcc48711897a9341a7ee05a9d4b0608907e43abf0bdd1ee3820fc0b5"
+    },
+    "intermediate_pass": {
+      "run_id": "4c248c2b-11eb-4fab-b620-1dccb3589f72",
+      "unsupported_guarantee_removed": true,
+      "learning_decision_retained": false,
+      "scope": "max_replans=0 returned a verified factual partial, not a complete next-action answer"
+    },
+    "critic_old_draft_replay_action": "revise",
+    "postfix": {
+      "run_id": "171bbe6b-113f-49a5-8820-8f9721187221",
+      "prompt_versions": {
+        "draft": "agentic-draft:v12",
+        "critic": "claim-decision-critic:v14"
+      },
+      "answer": "Với 20 phút hiện có, theo hồ sơ học tập hiện tại, hoạt động được ưu tiên tiếp theo là **ôn lại khái niệm Phân quyền truy cập** [1].\n\n- Mức thành thạo ước tính của bạn ở chủ đề này hiện khoảng **25 %**, dựa trên 2 lần quan sát, với độ tin cậy hồ sơ còn thấp (~40 %) [1].\n- So với chủ đề còn lại trong hồ sơ — **Khóa ngoại** (mức thành thạo ước tính ~75 %, cũng qua 2 lần quan sát) [2] — Phân quyền truy cập là nơi có khoảng trống lớn hơn theo ước tính hiện tại [1].\n- Lưu ý: vì số lần quan sát còn ít (2 lần mỗi chủ đề), các con số trên chỉ là ước tính sơ bộ và có thể chưa phản ánh đầy đủ mức hiểu thực tế của bạn [1] [2].\n\nBạn có thể bắt đầu ngay hoạt động ôn tập này trong khoảng thời gian 20 phút của mình.",
+      "semantic_review_passed": true,
+      "review_scope": "Developer review: recommendation, estimate qualification, 20-minute bound and profile evidence; not expert pedagogical adjudication."
+    }
+  },
+  "volunteer": {
+    "submitted": true,
+    "quiz_id": "0d6d3f3f-43ab-44e0-a47e-ef01ada2a443",
+    "workspace_id": "aa0ff5aa-eabd-4be4-ad41-2237a277cb1b",
+    "observed_result": {
+      "answers": [
+        1,
+        1,
+        2,
+        1,
+        0
+      ],
+      "score": 4,
+      "total": 5,
+      "item_results": [
+        {
+          "number": 1,
+          "selected_index": 1,
+          "correct_index": 1,
+          "correct": true
+        },
+        {
+          "number": 2,
+          "selected_index": 1,
+          "correct_index": 2,
+          "correct": false
+        },
+        {
+          "number": 3,
+          "selected_index": 2,
+          "correct_index": 2,
+          "correct": true
+        },
+        {
+          "number": 4,
+          "selected_index": 1,
+          "correct_index": 1,
+          "correct": true
+        },
+        {
+          "number": 5,
+          "selected_index": 0,
+          "correct_index": 0,
+          "correct": true
+        }
+      ],
+      "generation_calls": 0,
+      "profile": {
+        "user_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+        "workspace_id": "aa0ff5aa-eabd-4be4-ad41-2237a277cb1b",
+        "concepts": [
+          {
+            "concept_key": "kien-truc-rag-va-tac-tu",
+            "title": "Kiến trúc RAG và tác tử",
+            "mastery": 0.6,
+            "confidence": 0.2,
+            "attempts": 1,
+            "last_observed_at": "2026-11-30T17:52:28.971740Z",
+            "next_review_at": null,
+            "source_ids": [
+              "a17c23e7-4961-4341-bc41-4bb94c0f36f2"
+            ]
+          }
+        ],
+        "goals": [],
+        "signals": [
+          {
+            "source_type": "observation",
+            "source_id": "a17c23e7-4961-4341-bc41-4bb94c0f36f2",
+            "concept_key": "kien-truc-rag-va-tac-tu",
+            "title": "Kiến trúc RAG và tác tử",
+            "score": 0.8,
+            "weight": 1.0,
+            "observed_at": "2026-11-30T17:52:28.971740Z"
+          }
+        ],
+        "context": {
+          "window_days": 30,
+          "messages_scanned": 0,
+          "messages_limit": 100,
+          "chat_truncated": false,
+          "chat_requests": [],
+          "recent_activity": []
+        },
+        "quiz_trends": [],
+        "suggested_step": {
+          "action_type": "diagnostic_quiz",
+          "concept_key": "kien-truc-rag-va-tac-tu",
+          "topic": "Kiến trúc RAG và tác tử",
+          "estimated_minutes": 20,
+          "rationale": "Ước tính về Kiến trúc RAG và tác tử chưa đủ tin cậy (20% từ 1 lần quan sát)."
+        },
+        "profile_confidence": 0.2,
+        "generated_at": "2026-11-30T17:52:29.150898Z"
+      },
+      "decision": {
+        "decision": {
+          "primary_action": {
+            "action_type": "diagnostic_quiz",
+            "title": "Chẩn đoán mức độ hiểu hiện tại về Kiến trúc RAG và tác tử",
+            "concept_key": "kien-truc-rag-va-tac-tu",
+            "priority_score": 0.9,
+            "expected_benefit": 0.65,
+            "estimated_minutes": 20,
+            "difficulty": "foundation",
+            "rationale_summary": "Ước tính về Kiến trúc RAG và tác tử chưa đủ tin cậy (20% từ 1 lần quan sát).",
+            "evidence_ids": [
+              "18ac000d-c419-43cd-ad33-bf3e3516ca40"
+            ],
+            "approval_required": true
+          },
+          "alternatives": [],
+          "confidence": 0.48,
+          "rationale_summary": "Ước tính về Kiến trúc RAG và tác tử chưa đủ tin cậy (20% từ 1 lần quan sát).",
+          "profile_confidence": 0.2,
+          "algorithm_version": "learning-gap-diagnostic:v9",
+          "approval_required": true,
+          "score_semantics": "heuristic_not_probability"
+        },
+        "profile": {
+          "user_id": "01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+          "workspace_id": "aa0ff5aa-eabd-4be4-ad41-2237a277cb1b",
+          "concepts": [
+            {
+              "concept_key": "kien-truc-rag-va-tac-tu",
+              "title": "Kiến trúc RAG và tác tử",
+              "mastery": 0.6,
+              "confidence": 0.2,
+              "attempts": 1,
+              "last_observed_at": "2026-11-30T17:52:28.971740Z",
+              "next_review_at": null,
+              "source_ids": [
+                "a17c23e7-4961-4341-bc41-4bb94c0f36f2"
+              ]
+            }
+          ],
+          "goals": [],
+          "signals": [
+            {
+              "source_type": "observation",
+              "source_id": "a17c23e7-4961-4341-bc41-4bb94c0f36f2",
+              "concept_key": "kien-truc-rag-va-tac-tu",
+              "title": "Kiến trúc RAG và tác tử",
+              "score": 0.8,
+              "weight": 1.0,
+              "observed_at": "2026-11-30T17:52:28.971740Z"
+            }
+          ],
+          "context": {
+            "window_days": 30,
+            "messages_scanned": 0,
+            "messages_limit": 100,
+            "chat_truncated": false,
+            "chat_requests": [],
+            "recent_activity": []
+          },
+          "quiz_trends": [],
+          "suggested_step": {
+            "action_type": "diagnostic_quiz",
+            "concept_key": "kien-truc-rag-va-tac-tu",
+            "topic": "Kiến trúc RAG và tác tử",
+            "estimated_minutes": 20,
+            "rationale": "Ước tính về Kiến trúc RAG và tác tử chưa đủ tin cậy (20% từ 1 lần quan sát)."
+          },
+          "profile_confidence": 0.2,
+          "generated_at": "2026-11-30T17:52:29.473729Z"
+        },
+        "tools": [
+          "get_learner_profile:v1",
+          "diagnose_learning_gaps:v1"
+        ],
+        "evidence": [
+          {
+            "id": "18ac000d-c419-43cd-ad33-bf3e3516ca40",
+            "source_type": "assessment",
+            "modality": "text",
+            "document_id": null,
+            "chunk_id": null,
+            "artifact_id": "a17c23e7-4961-4341-bc41-4bb94c0f36f2",
+            "title": "Learning progress: Kiến trúc RAG và tác tử",
+            "excerpt": "Learner assessment for Kiến trúc RAG và tác tử: mastery=0.6000, confidence=0.2000, observations=1.",
+            "locator": {
+              "page_start": null,
+              "page_end": null,
+              "paragraph": null,
+              "paragraph_index": null,
+              "slide_index": null,
+              "bbox": null,
+              "sheet_name": null,
+              "row_start": null,
+              "row_end": null,
+              "columns": [],
+              "cell_range": null,
+              "timestamp_start_ms": null,
+              "timestamp_end_ms": null,
+              "source_url": null,
+              "span_start": null,
+              "span_end": null
+            },
+            "retrieval_score": 0.2,
+            "rerank_score": null,
+            "provenance": [
+              {
+                "source_type": "learner_profile",
+                "concept_key": "kien-truc-rag-va-tac-tu",
+                "source_ids": [
+                  "a17c23e7-4961-4341-bc41-4bb94c0f36f2"
+                ]
+              }
+            ],
+            "content_hash": "758fcb88d1302ec5a591c71fc273b610bcfb22794df6e4e070cbe3712dee1d9f",
+            "access_scope": "workspace:aa0ff5aa-eabd-4be4-ad41-2237a277cb1b:user:01ddb1f6-3c93-49d9-9fc2-c21b152561fb",
+            "tool_name": "get_learner_profile",
+            "tool_version": "v1"
+          }
+        ],
+        "latency_ms": 230,
+        "LLM_calls": 0
+      },
+      "scope": "One unsupervised volunteer diagnostic, no pre/post learning gain or population inference."
+    },
+    "no_answers_fabricated": true,
+    "learning_gain_measured": false,
+    "participants": 1,
+    "unsupervised": true,
+    "generation_calls_for_grading": 0
+  },
+  "generation_usage": {
+    "this_run": 27,
+    "first_cohort_cap": 24,
+    "separate_confirmation_cap": 4,
+    "prior": 5,
+    "campaign_used": 32,
+    "campaign_remaining": 268,
+    "quota_or_auth_failures": 0,
+    "retries": 0
+  },
+  "limitations": [
+    "Scripted answers are synthetic test fixtures, not real learner outcomes.",
+    "Six related scenarios on one trajectory are development tests, not independent statistical samples.",
+    "LLM baseline includes the policy specification; field compliance is not pedagogical optimality.",
+    "Sources for quiz generation were supplied text; ingestion/retrieval was not re-measured in this experiment.",
+    "Public Cognitive Tutor SAKT scores are separate offline results, not TheDocAI user outcomes.",
+    "No causal learning gain, supervised test or population benefit has been established."
+  ],
+  "full_Chat_pipeline_tested": true,
+  "browser_interaction_tested": false,
+  "old_SAKT_QA_scores_changed": false
+}

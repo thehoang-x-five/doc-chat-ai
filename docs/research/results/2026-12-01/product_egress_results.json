@@ -1,0 +1,12 @@
+{
+  "schema": "product-development-cohort-results:v1",
+  "model": "claude-opus-4-6-thinking",
+  "protocol_sha256": "950acda99d244d4f4dc5372b8d6042fc7a72d2dd0274bb1dec3eabdc86d7915f",
+  "harness_revision": 3,
+  "source_unchanged": true,
+  "cases": [],
+  "calls": [],
+  "action_parse_failures": [],
+  "caught_exceptions": [],
+  "routing_errors": []
+}

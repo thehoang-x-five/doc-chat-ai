@@ -1,0 +1,110 @@
+{
+  "schema": "product-execution-update-manifest:v1",
+  "client_date": "2026-12-01",
+  "generation_used": 73,
+  "summary": "product_execution_update.json",
+  "workbook_sha256_unchanged": "dcea926fdfcca2c6356e563310af36de9ca957540111e44e69f68e50bf84aa98",
+  "runner_archive": "product-execution-update-20261201",
+  "files": [
+    {
+      "path": "docs/research/results/2026-12-01/product_execution_update.json",
+      "bytes": 5381,
+      "sha256": "d9cd25eaf98430a862691616d8f8c6048ed0cc217e02fc075ed027390f0754fb"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_execution_tasks.json",
+      "bytes": 2273,
+      "sha256": "446abc746d16eea874dfb6e3ae6203a2fcb0ac14c144bbcba2c165958b14303b"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_execution_health.json",
+      "bytes": 821,
+      "sha256": "838cce76f416d32d4d23f1512a8da9da61a354fbfa25c58f069c5fd9a4946c56"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_execution_runtime.json",
+      "bytes": 196,
+      "sha256": "b47cb457b2207f81443144d4a0d4cfadd25aab7c286d408ed38949175a89a4d4"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_isolation_checkpoint_diagnostic.json",
+      "bytes": 3090,
+      "sha256": "bd4b29edb66e7cb347d543e942d4fe715dd84b6dfc80157f28ad7853cd1ef46f"
+    },
+    {
+      "path": "docs/research/PRODUCT_EVALUATION_EXECUTION_2026_12_01.md",
+      "bytes": 3923,
+      "sha256": "0ed04a383384f6ca5950cf443ab9f33c7fb835f5ed40462964df08ad25aa994d"
+    },
+    {
+      "path": "docs/research/PRODUCT_EVALUATION_TASKS_2026_12_01.md",
+      "bytes": 11820,
+      "sha256": "001e14ecdeb4cfd2b78f54b993e9af3da71a9b2016b77f2bf1b04c70457c7d4f"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_system_boundary_confirmation_protocol.json",
+      "bytes": 1630,
+      "sha256": "e318a24dbc1c2003ddb40e1b4529eb5d6d9a58610f963cb52868527bbb73e4f0"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_system_boundary_confirmation_results.json",
+      "bytes": 5480,
+      "sha256": "7526b81e55163a81b9f0c62b17c6eaf99d79eb282606176e74a25c4b644ee6d1"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_prefix_confirmation_protocol.json",
+      "bytes": 1636,
+      "sha256": "7df60903e42ddcd39e720b8fdc8f6064d6145da46bf2e44d9ffaca8f3a33a3eb"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_prefix_confirmation_results.json",
+      "bytes": 11334,
+      "sha256": "8057b7e4dd78b71f514c353142413b45b6133dea5ce50f9460245c8b8d3ae22a"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_budget_confirmation_protocol.json",
+      "bytes": 1690,
+      "sha256": "81c96963137a21f0e6ffa88a73997351ef48ec2baacb7d4640155b508de2a4f0"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_budget_confirmation_results.json",
+      "bytes": 15055,
+      "sha256": "7c008cf125be507b153371f2209e23f724d7267721fe3e69a20b8355f74ab8fa"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_isolation_confirmation_protocol.json",
+      "bytes": 1783,
+      "sha256": "751c6500678ff0c1a1c369159f7441ac9ef83676a6c17213ad1bf785f6983281"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_isolation_confirmation_results.json",
+      "bytes": 14815,
+      "sha256": "489c6a93e7f5d741cae749bb7a66260d52ed7147d9b6f8ef6a09a9cfac8ea152"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_cloudcode_system_boundary_fix.json",
+      "bytes": 1125,
+      "sha256": "c450acb2175782ae19d83478eed0dda28f53d2b32a3c18357afbf0f9e0243985"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_action_prefix_fix.json",
+      "bytes": 906,
+      "sha256": "0a3a5c36c87afa47f97d2c4b16644e4b621ba13897987ed5462e403a6d78bef3"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_budget_admission_fix.json",
+      "bytes": 1520,
+      "sha256": "499ba36601c2bc6bda0df9b35cbf35bda8700e595284a412ca624f69b9443507"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_worker_isolation_fix.json",
+      "bytes": 1285,
+      "sha256": "385f6904e69a68160560876c41923423e2b42139a5e2d9deb743670a1e1d80e3"
+    },
+    {
+      "path": "docs/research/README.md",
+      "bytes": 31886,
+      "sha256": "1e8b6a4caf73d6d2c6ccd7a45ae7cb6ba5dd5e4381e3e59dc39507999ad29477"
+    }
+  ]
+}

@@ -52,8 +52,10 @@ and rate limits the request;
 :ChatPipeline acquires processing lock before
 saving a new USER message;
 note right
-  Runtime versions: P0/P1 v6, P2 v6, P3 v14; Critic implementation v14.
-  Draft prompt v9 and Critic prompt v11 are distinct version contracts.
+  Runtime versions: P0/P1 v6, P2 v6, P3 v14; Critic implementation v16.
+  Draft prompt v12 and Critic prompt v14 are distinct version contracts.
+  Learner scores are estimates; priority is not learning-gain evidence.
+  Reject causal progress guarantees, but retain source-bound next activities.
   Factual citations must all match verified evidence
   for that claim. Remove unverified extra markers.
   Redact insufficient/unverifiable factual table rows;
@@ -236,6 +238,10 @@ selected document_ids, top_k, enabled channels);
     by indexed source metadata.
     OCR/ASR happens in the document pipeline;
     this Agent does not invoke OCR/ASR on demand.
+    Native artifacts keep their own retrieval votes. Shared page/chunk
+    anchors do not duplicate text-channel ranks across sibling assets.
+    Transfer parent credit only for one exact same-document/block/modality
+    identity; otherwise retain the canonical passage independently.
   end note
 endif
 :For retrieved visual Evidence, download only selected
@@ -406,6 +412,10 @@ Document-wide absence is factual, not an exempt
 limitation. Scope evidence gaps to retrieved excerpts.
 Refusing to assert global absence is a limitation,
 not a positive assertion that the document lacks it.
+Parenthetical abbreviations stay in their complete assertion.
+Embedded Passage locators bind backward to that assertion;
+they never authorize a canonical Evidence ID or exempt a claim.
+Contradiction compares the same subject, property and scope.
     end note
     :Put action and bounded revised_answer before claims;
     :Parse strict JSON, scan provider wrappers,

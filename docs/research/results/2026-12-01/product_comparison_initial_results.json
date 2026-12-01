@@ -1,0 +1,261 @@
+{
+  "schema": "product-development-cohort-results:v1",
+  "model": "gemini-3.8-flash-tiered",
+  "protocol_sha256": "3ae831af7ab4f85c00d4b04501c8a472a3e8d244b3949b0751bee99f333d7968",
+  "harness_revision": 4,
+  "source_unchanged": true,
+  "cases": [
+    {
+      "key": "CMP-01:rag",
+      "task_id": "CMP-01",
+      "method": "rag",
+      "conversation_id": "6a29bd22-64ef-49f1-bad8-0f324022dc1b",
+      "status": "published",
+      "http_status": 200,
+      "answer_quality": "not_scored",
+      "wall_ms": 2673,
+      "calls_start": 0,
+      "calls_end": 0,
+      "observed_input_tokens": 0,
+      "observed_output_tokens": 0,
+      "messages": [
+        {
+          "message_id": "532548c3-28ed-4303-b775-db2f84476041",
+          "content": "Mình chưa tìm thấy đoạn nội dung phù hợp trong học liệu đã chọn.",
+          "citations": [],
+          "model_reported": "function-calling",
+          "public_run": {
+            "schema_version": "public-run:v1",
+            "surface": "chat",
+            "run_id": null,
+            "message_id": "532548c3-28ed-4303-b775-db2f84476041",
+            "status": "completed",
+            "outcome": "answer",
+            "terminal": true,
+            "publication": "committed",
+            "continuation": "none",
+            "cancellation": "unavailable",
+            "error_code": null,
+            "automatic_retry": false
+          },
+          "responding_agent": null,
+          "agent_citations": null,
+          "context_usage": null,
+          "collaboration": []
+        }
+      ],
+      "terminal_errors": [],
+      "run_statuses": [],
+      "team_task_statuses": {},
+      "team_tasks": [],
+      "task_attempts": []
+    },
+    {
+      "key": "CMP-02:agent",
+      "task_id": "CMP-02",
+      "method": "agent",
+      "conversation_id": "f8757e07-6cf3-4689-8fb9-994429539f7f",
+      "status": "execution_incomplete",
+      "http_status": 200,
+      "answer_quality": "not_scored",
+      "wall_ms": 46614,
+      "calls_start": 0,
+      "calls_end": 2,
+      "observed_input_tokens": 6727,
+      "observed_output_tokens": 1045,
+      "messages": [],
+      "terminal_errors": [
+        {
+          "type": "failed",
+          "data": {
+            "event_id": "4ecc6e12-e9f7-45cd-9d3b-c15960f62423",
+            "schema_version": "agent-event:v1",
+            "run_id": "34177b62-0beb-45f4-bbca-908ec45dc2dc",
+            "sequence": 9,
+            "event_type": "failed",
+            "occurred_at": "2026-12-01T06:36:55.373636Z",
+            "payload": {
+              "error_code": "AGENT_ACTOR_EXECUTION_FAILED",
+              "retryable": true
+            }
+          }
+        },
+        {
+          "type": "error",
+          "data": {
+            "message": "Agent workflow could not complete the response.",
+            "code": "AGENT_ACTOR_EXECUTION_FAILED"
+          }
+        }
+      ],
+      "run_statuses": [
+        {
+          "id": "d41e4e65-dcde-435f-a2a8-f8ffe89d5e8c",
+          "status": "failed"
+        },
+        {
+          "id": "34177b62-0beb-45f4-bbca-908ec45dc2dc",
+          "status": "failed"
+        }
+      ],
+      "team_task_statuses": {},
+      "team_tasks": [],
+      "task_attempts": []
+    }
+  ],
+  "calls": [
+    {
+      "number": 211,
+      "pair": "CMP-02:agent",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 2976,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "5cfe0e2fdc3dc7916742773fcba535dbab9dc70f265b27f59b82051c2a71497b",
+      "started_at_utc": "2026-12-01T06:36:14.838633+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 200,
+      "input_tokens": 2619,
+      "output_tokens": 45,
+      "usage_source": "provider",
+      "wall_ms": 5421
+    },
+    {
+      "number": 212,
+      "pair": "CMP-02:agent",
+      "model": "gemini-3.8-flash-tiered",
+      "estimated_input_tokens": 4108,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "0fe33cac639cd37a95b4ec835599c5753a21a0fa4fb2a0cc89a84e3aed5154f7",
+      "started_at_utc": "2026-12-01T06:36:54.051148+00:00",
+      "account_route": {
+        "account_hash": "29afd55e7497",
+        "model": "gemini-3.8-flash-tiered"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user",
+          "model",
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "egress_contract": {
+        "hub_233_baseline": true,
+        "header_body_user_agent_matches": true,
+        "claude_beta_present": false,
+        "consumer_has_no_billing_header": true,
+        "request_type": null
+      },
+      "http_status": 503,
+      "usage_source": "reserved_estimate",
+      "wall_ms": 1029
+    }
+  ],
+  "action_parse_failures": [],
+  "caught_exceptions": [
+    {
+      "logger": "app.services.agentic.actor_execution",
+      "phase": "preflight_pilot",
+      "type": "ProviderException",
+      "frames": [
+        {
+          "file": "actor_execution.py",
+          "line": 631,
+          "function": "generate"
+        },
+        {
+          "file": "turn_runtime.py",
+          "line": 188,
+          "function": "completion"
+        },
+        {
+          "file": "turn_runtime.py",
+          "line": 170,
+          "function": "_invoke"
+        },
+        {
+          "file": "tasks.py",
+          "line": 445,
+          "function": "wait_for"
+        },
+        {
+          "file": "<stdin>",
+          "line": 498,
+          "function": "completion"
+        },
+        {
+          "file": "manager.py",
+          "line": 685,
+          "function": "generate_completion"
+        },
+        {
+          "file": "manager.py",
+          "line": 640,
+          "function": "generate_completion"
+        },
+        {
+          "file": "cloudcode.py",
+          "line": 134,
+          "function": "chat_completion"
+        }
+      ]
+    }
+  ],
+  "routing_errors": [
+    {
+      "stage": "completion",
+      "type": "ProviderException",
+      "frames": [
+        {
+          "file": "<stdin>",
+          "line": 498
+        },
+        {
+          "file": "manager.py",
+          "line": 685
+        },
+        {
+          "file": "manager.py",
+          "line": 640
+        },
+        {
+          "file": "cloudcode.py",
+          "line": 134
+        }
+      ]
+    }
+  ],
+  "phases": {
+    "preflight_pilot": {
+      "status": "failed",
+      "error_type": "RuntimeError",
+      "error": "PROVIDER_CIRCUIT_OPEN",
+      "stack": "Traceback (most recent call last):\n  File \"<stdin>\", line 708, in run\n  File \"<stdin>\", line 354, in preflight_pilot\n  File \"<stdin>\", line 342, in pilot\nRuntimeError: PROVIDER_CIRCUIT_OPEN\n"
+    }
+  },
+  "circuit_open": "HTTP_503",
+  "ablation_receipts": [],
+  "blocked_ablation_messages": []
+}

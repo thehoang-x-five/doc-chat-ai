@@ -1,0 +1,93 @@
+{
+  "schema": "product-verified-review-manifest:v1",
+  "campaign_used": 184,
+  "batch_used": 87,
+  "batch_remaining": 13,
+  "team_tasks_completed": 3,
+  "member_and_lead_gate_supported": 4,
+  "final_qa_cases": 6,
+  "final_execution_complete": true,
+  "numeric_quality_scores_fabricated": false,
+  "files": [
+    {
+      "path": "docs/research/PRODUCT_EVALUATION_TASKS_2026_12_01.md",
+      "sha256": "62726e5b478a14565a50dbf1d8fa54b29ffa231944c0983ff75cbcedd14f3ebb"
+    },
+    {
+      "path": "docs/research/README.md",
+      "sha256": "473a4fcd6c277f8ee4058994539db07c0f7e1c11e717bdd532daba0bab3a187c"
+    },
+    {
+      "path": "docs/CODEBASE_INVENTORY.md",
+      "sha256": "61d76a646f2251ba45c5da493329f931785775ce4ad8e9b4bf666538e5340e01"
+    },
+    {
+      "path": "docs/uml/06_chat_full_flow.puml",
+      "sha256": "d45ac4774385139179878ec04117051b8052bf012ed6703fdb1be954f2e58fbe"
+    },
+    {
+      "path": "docs/uml/surfaces/03_agent_team_architecture.puml",
+      "sha256": "a56da7e21cc9cc8b635b6aa83f3ab7057d542f6fc6b88b35698c7ef2e700646d"
+    },
+    {
+      "path": "docs/uml/chat_full_flow.svg",
+      "sha256": "0409e0d0852c68ff873e896a1fa0e08e700665eff53c47472aeef1adb5888137"
+    },
+    {
+      "path": "docs/uml/chat_full_flow.png",
+      "sha256": "d232418eaad42a3675ec72626e66d45f51a187f9e7a1818748c48afe6a01f66f"
+    },
+    {
+      "path": "docs/uml/surfaces/agent_team_architecture.svg",
+      "sha256": "df2c284ad8d44fa3b5195fd76189978dcb78a5b02177303ae34b676895bf58c2"
+    },
+    {
+      "path": "docs/uml/surfaces/agent_team_architecture.png",
+      "sha256": "cc308071c859fea3000fe21c46c3501e70241e7b82bb89e3006c7f87e35da7b0"
+    },
+    {
+      "path": "docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx",
+      "sha256": "76a42db2e4e7b3420ef29db718ffb1c4b34ac314e62419939c649b390a4d215e"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_reviewfix_team_protocol.json",
+      "sha256": "fe8f348d0fdce7dd63a5529fbdeb5eee036c17d0af68875600360495f7fd3a1e"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_reviewfix_team_results.json",
+      "sha256": "be522dd7da67bfcb3171a1109bad4f2fd6bc95103bcdf1596c717d55efde47e5"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_reviewfix_qa_protocol.json",
+      "sha256": "6c985ac9db32fbc26a92ca7bf900b1933cba264644e65a5f8732bc94655575bf"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_reviewfix_qa_results.json",
+      "sha256": "6deababf1c94dc19248eb580f2f2bc2ef03551d857f8c32a5f5085c1b4f49cf6"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_reviewfix_final_protocol.json",
+      "sha256": "ac4805b06b3e2080c0dc430782e0eccf05588cf45cd5f49ad7879394ef830de7"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_reviewfix_final_results.json",
+      "sha256": "ebd5fda1c65c72a4389683bce4adc5297b55abe4d2ca0c7de86670ae57ac5dcd"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_reviewfix_code.json",
+      "sha256": "a5649405ae31fc78aef43a87e33f8358f14817ed3f863e55bdeff029b3c519d3"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_assistance_deadline_fix.json",
+      "sha256": "de4da66b302b707cd23e63c6d71c244af35408d0c6bc729ef4948eac28548918"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_reviewfix_source_audit.json",
+      "sha256": "3806715505ede20253878f91b2947a1e4dd5c6dae0f0ef2e159233d55e89b097"
+    },
+    {
+      "path": "docs/research/results/2026-12-01/product_reviewfix_followup.json",
+      "sha256": "779ee5b084303b1016f7053e2efaf11bb0cf0891130fb2341cf994b396ced971"
+    }
+  ]
+}

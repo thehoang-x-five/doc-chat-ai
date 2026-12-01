@@ -1,0 +1,12 @@
+@startdot 07_task_dag
+digraph G {
+graph [bgcolor="#15191E", rankdir=LR, splines=ortho, nodesep=0.34, ranksep=0.52, pad=0.1, outputorder=edgesfirst];
+node [shape=box, style=filled, fillcolor="#222A31", color="#697E8E", fontcolor="#F2F5F7", fontname="Arial", fontsize=21, margin="0.16,0.13", penwidth=1.2];
+edge [color="#57D6E9", fontcolor="#B3BEC7", fontname="Arial", fontsize=17, arrowsize=0.8, penwidth=1.4];
+A [label=<<B>T1 · Lý thuyết</B>>];
+B [label=<<B>T2 · Bảng kết quả</B>>];
+C [label=<<B>T3 · Hình đường học</B>>];
+D [label=<<B>T4 · Đối chiếu</B><BR/>Đủ T1, T2, T3>];
+A -> D; B -> D; C -> D;
+}
+@enddot

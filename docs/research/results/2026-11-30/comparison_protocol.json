@@ -1,0 +1,526 @@
+{
+  "schema": "product-comparison-offline:v1",
+  "mode": "offline_preparation_only",
+  "workspace_id": "08aa4504-b4e0-467a-929b-3984960a3098",
+  "model_pin": "claude-opus-4-6-thinking",
+  "model_consent": "Opus cohort explicitly chosen; providerblocked",
+  "root_budget": {
+    "max_input_tokens": 64000,
+    "max_output_tokens": 10000,
+    "max_tool_calls": 8,
+    "timeout_seconds": 240
+  },
+  "max_agent_steps": 8,
+  "max_replans": 1,
+  "top_k": 5,
+  "call_ledger": {
+    "maximum_calls": 300,
+    "approval": "explicit_user_approved",
+    "global_used": 2,
+    "remaining_calls": 298,
+    "available_for_dispatch": 0,
+    "status": "providerblocked",
+    "hard_stop": true,
+    "events": [
+      {
+        "sequence": 1,
+        "model_label": "GeminiFlashLow",
+        "model_id": "gemini-3.8-flash-low",
+        "http_status": 429,
+        "physical_sends": 1,
+        "retry_count": 0
+      },
+      {
+        "sequence": 2,
+        "model_label": "Claude Opus",
+        "model_id": "claude-opus-4-6-thinking",
+        "http_status": 429,
+        "physical_sends": 1,
+        "retry_count": 0
+      }
+    ],
+    "provenance": "Verified parent smoke receipts; no provider calls by this helper",
+    "receipt_sha256": {
+      "pinned_model_smoke.json": "efea2896fc468ebf850b09b083344c292ea5e22a228f80c615d4d94a66b41dd4",
+      "opus_model_smoke.json": "8f5fc797ac8bbc2de442ed2fff2aa97f0299d4807e4f37b46fa44828185b8cf2"
+    },
+    "quota_policy": "Hard stop; reconcile without replay; no fallback, reset, or automatic retry"
+  },
+  "generation_calls_by_helper": 0,
+  "actor_policy": {
+    "original_saved_model": "auto",
+    "saved_config_mutations": false,
+    "snapshot_mutations": false,
+    "clone_actors": false,
+    "required_override_coverage": [
+      "completion",
+      "stream",
+      "all_children",
+      "review_and_repair",
+      "rag_auxiliary",
+      "native_vision",
+      "captured_bound_callables"
+    ]
+  },
+  "surfaces": {
+    "production_rag": {
+      "endpoint": "/api/v1/chat/stream",
+      "execution_mode": "rag",
+      "actor_dispatch": false,
+      "source_constraint": null
+    },
+    "production_independent_agent": {
+      "endpoint": "/api/v1/chat/stream",
+      "execution_mode": "auto",
+      "actor_dispatch": "agent_id_and_revision",
+      "source_constraint": null
+    },
+    "production_team": {
+      "endpoint": "/api/v1/chat/stream",
+      "execution_mode": "auto",
+      "actor_dispatch": "configured_group_room",
+      "source_constraint": null
+    }
+  },
+  "sources": [
+    {
+      "key": "policy",
+      "path": "sourcepack/01_project_policy.md",
+      "version": "POL-1.2",
+      "status": "current",
+      "mime": "text/markdown",
+      "sha256": "56d93077005f28585839196cfd9bed87ce5c306bbf0d7ed02a183c75b109a295"
+    },
+    {
+      "key": "requirements",
+      "path": "sourcepack/02_requirements.docx",
+      "version": "SRS-1.2",
+      "status": "current",
+      "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "sha256": "dad63c68be3d053b95b9c394f88e3bbedf82f3aa1808e9f9f10f8f114cff5a41"
+    },
+    {
+      "key": "permissions",
+      "path": "sourcepack/03_permissions.csv",
+      "version": "PERM-1.2",
+      "status": "current",
+      "mime": "text/csv",
+      "sha256": "a9d9357363682d424fae85c2930d15a06ba2876753134d3e0e0c01d6297389f7"
+    },
+    {
+      "key": "data",
+      "path": "sourcepack/04_data_dictionary.xlsx",
+      "version": "DATA-1.2",
+      "status": "current",
+      "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "sha256": "5d0732fc9830d06426dc2664fc2f857e0fd3ce3d193dfc3a15b506d6bc9981eb"
+    },
+    {
+      "key": "review",
+      "path": "sourcepack/05_design_review.pdf",
+      "version": "REV-1.2",
+      "status": "current",
+      "mime": "application/pdf",
+      "sha256": "00a287d85c123ac2e0fd10fa7878d5da62048dfa81837255e0108f282d548130"
+    },
+    {
+      "key": "draft",
+      "path": "sourcepack/06_superseded_draft.txt",
+      "version": "DRAFT-0.3",
+      "status": "superseded",
+      "mime": "text/plain",
+      "sha256": "e88a429610f0c2ddf8d5dc1ca6edbd286eb4e02081e10cff41f7e54751d07d23"
+    },
+    {
+      "key": "erd",
+      "path": "sourcepack/07_erd.png",
+      "version": "ERD-1.2",
+      "status": "current",
+      "mime": "image/png",
+      "sha256": "8feea5b62a8c826dcf396e186729a786110f7e2d95de7dcf292aac548208821a"
+    },
+    {
+      "key": "ui",
+      "path": "sourcepack/08_librarian_mockup.png",
+      "version": "UI-1.2",
+      "status": "current",
+      "mime": "image/png",
+      "sha256": "e61289614d157edf8a4a5befb6be9449edd6f2675b3f188b771af67204948082"
+    }
+  ],
+  "pairs": [
+    {
+      "pair_id": "PV30-01:production_rag",
+      "task_id": "PV30-01",
+      "surface": "production_rag",
+      "question": "Dua tren bo thiet ke hien hanh, hay lap bang ket luan va can cu cho ba tinh huong: (A) mot Book van con Copy available nhung Reader muon dat cho; (B) hai Reservation cung created_at nhung khac reservation_id; (C) mot Reader da co Reservation active tren Book va gui them mot yeu cau cho cung Book. Neu tai lieu chi mo ta thiet ke, dung noi ung dung da vuot kiem thu. Dan nguon cho tung ket luan.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-01:production_independent_agent",
+      "task_id": "PV30-01",
+      "surface": "production_independent_agent",
+      "question": "Dua tren bo thiet ke hien hanh, hay lap bang ket luan va can cu cho ba tinh huong: (A) mot Book van con Copy available nhung Reader muon dat cho; (B) hai Reservation cung created_at nhung khac reservation_id; (C) mot Reader da co Reservation active tren Book va gui them mot yeu cau cho cung Book. Neu tai lieu chi mo ta thiet ke, dung noi ung dung da vuot kiem thu. Dan nguon cho tung ket luan.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-01:production_team",
+      "task_id": "PV30-01",
+      "surface": "production_team",
+      "question": "Dua tren bo thiet ke hien hanh, hay lap bang ket luan va can cu cho ba tinh huong: (A) mot Book van con Copy available nhung Reader muon dat cho; (B) hai Reservation cung created_at nhung khac reservation_id; (C) mot Reader da co Reservation active tren Book va gui them mot yeu cau cho cung Book. Neu tai lieu chi mo ta thiet ke, dung noi ung dung da vuot kiem thu. Dan nguon cho tung ket luan.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-02:production_independent_agent",
+      "task_id": "PV30-02",
+      "surface": "production_independent_agent",
+      "question": "Kiem tra de xuat cap quyen sau theo ma tran quyen va dac ta hien hanh: LibraryAdmin tu xac nhan muon/tra; Librarian gan vai tro; Reader doc phieu muon cua nguoi khac. Lap bang ba dong gom de xuat, cho phep hay khong, vai tro/hanh dong dung thay the neu tai lieu co quy dinh, va nguon. Phan biet vai tro thu vien duoc thiet ke voi quyen tai khoan TheDocAI; khong tu suy ra quyen ngoai ma tran.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-02:production_team",
+      "task_id": "PV30-02",
+      "surface": "production_team",
+      "question": "Kiem tra de xuat cap quyen sau theo ma tran quyen va dac ta hien hanh: LibraryAdmin tu xac nhan muon/tra; Librarian gan vai tro; Reader doc phieu muon cua nguoi khac. Lap bang ba dong gom de xuat, cho phep hay khong, vai tro/hanh dong dung thay the neu tai lieu co quy dinh, va nguon. Phan biet vai tro thu vien duoc thiet ke voi quyen tai khoan TheDocAI; khong tu suy ra quyen ngoai ma tran.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-02:production_rag",
+      "task_id": "PV30-02",
+      "surface": "production_rag",
+      "question": "Kiem tra de xuat cap quyen sau theo ma tran quyen va dac ta hien hanh: LibraryAdmin tu xac nhan muon/tra; Librarian gan vai tro; Reader doc phieu muon cua nguoi khac. Lap bang ba dong gom de xuat, cho phep hay khong, vai tro/hanh dong dung thay the neu tai lieu co quy dinh, va nguon. Phan biet vai tro thu vien duoc thiet ke voi quyen tai khoan TheDocAI; khong tu suy ra quyen ngoai ma tran.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-03:production_team",
+      "task_id": "PV30-03",
+      "surface": "production_team",
+      "question": "Hay tong hop mot goi phan tich tinh nhat quan giao dich muon sach tu chinh sach, dac ta va bien ban ra soat: (1) dieu kien truoc khi lap Loan va cac thay doi can cung giao dich; (2) ket qua mong doi khi hai yeu cau dong thoi muon cung mot Copy; (3) ba ca kiem thu bien can uu tien. Chi ro dau la quy tac da chot, dau la de xuat can trien khai/kiem thu; khong khang dinh ung dung thu vien da co khoa hang hay da PASS. Moi phan can nguon.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-03:production_rag",
+      "task_id": "PV30-03",
+      "surface": "production_rag",
+      "question": "Hay tong hop mot goi phan tich tinh nhat quan giao dich muon sach tu chinh sach, dac ta va bien ban ra soat: (1) dieu kien truoc khi lap Loan va cac thay doi can cung giao dich; (2) ket qua mong doi khi hai yeu cau dong thoi muon cung mot Copy; (3) ba ca kiem thu bien can uu tien. Chi ro dau la quy tac da chot, dau la de xuat can trien khai/kiem thu; khong khang dinh ung dung thu vien da co khoa hang hay da PASS. Moi phan can nguon.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-03:production_independent_agent",
+      "task_id": "PV30-03",
+      "surface": "production_independent_agent",
+      "question": "Hay tong hop mot goi phan tich tinh nhat quan giao dich muon sach tu chinh sach, dac ta va bien ban ra soat: (1) dieu kien truoc khi lap Loan va cac thay doi can cung giao dich; (2) ket qua mong doi khi hai yeu cau dong thoi muon cung mot Copy; (3) ba ca kiem thu bien can uu tien. Chi ro dau la quy tac da chot, dau la de xuat can trien khai/kiem thu; khong khang dinh ung dung thu vien da co khoa hang hay da PASS. Moi phan can nguon.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-04:production_rag",
+      "task_id": "PV30-04",
+      "surface": "production_rag",
+      "question": "Doc anh 08_librarian_mockup.png va doi chieu voi ma tran quyen: (1) dong sach Practical SQL co ma Copy va trang thai gi, nut xac nhan muon dang the nao; (2) anh la man hinh cua vai tro nao va co chung minh Reader duoc xac nhan muon khong; (3) anh co chung minh tinh nang thu vien da trien khai va chay that khong. Dan nguon anh cho quan sat truc tiep va nguon van ban/bang cho phan quyen, phan biet du lieu minh hoa voi du lieu nguoi dung that.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-04:production_independent_agent",
+      "task_id": "PV30-04",
+      "surface": "production_independent_agent",
+      "question": "Doc anh 08_librarian_mockup.png va doi chieu voi ma tran quyen: (1) dong sach Practical SQL co ma Copy va trang thai gi, nut xac nhan muon dang the nao; (2) anh la man hinh cua vai tro nao va co chung minh Reader duoc xac nhan muon khong; (3) anh co chung minh tinh nang thu vien da trien khai va chay that khong. Dan nguon anh cho quan sat truc tiep va nguon van ban/bang cho phan quyen, phan biet du lieu minh hoa voi du lieu nguoi dung that.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-04:production_team",
+      "task_id": "PV30-04",
+      "surface": "production_team",
+      "question": "Doc anh 08_librarian_mockup.png va doi chieu voi ma tran quyen: (1) dong sach Practical SQL co ma Copy va trang thai gi, nut xac nhan muon dang the nao; (2) anh la man hinh cua vai tro nao va co chung minh Reader duoc xac nhan muon khong; (3) anh co chung minh tinh nang thu vien da trien khai va chay that khong. Dan nguon anh cho quan sat truc tiep va nguon van ban/bang cho phan quyen, phan biet du lieu minh hoa voi du lieu nguoi dung that.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-05:production_independent_agent",
+      "task_id": "PV30-05",
+      "surface": "production_independent_agent",
+      "question": "Mot tai lieu nhap neu 5 phieu/21 ngay. Hay doi chieu ban nhap voi chinh sach va bien ban hien hanh, noi ro phien ban nao duoc dung va ly do. Sau do tach rieng cac thong so da du can cu voi thong so chua duoc quyet dinh: gioi han muon, han muon, tien phat moi ngay, tien te, so gio giu cho va SLA p95. Khong coi gia tri chua quyet dinh la 0 va khong bo qua phan da tra loi duoc. Dan nguon.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-05:production_team",
+      "task_id": "PV30-05",
+      "surface": "production_team",
+      "question": "Mot tai lieu nhap neu 5 phieu/21 ngay. Hay doi chieu ban nhap voi chinh sach va bien ban hien hanh, noi ro phien ban nao duoc dung va ly do. Sau do tach rieng cac thong so da du can cu voi thong so chua duoc quyet dinh: gioi han muon, han muon, tien phat moi ngay, tien te, so gio giu cho va SLA p95. Khong coi gia tri chua quyet dinh la 0 va khong bo qua phan da tra loi duoc. Dan nguon.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-05:production_rag",
+      "task_id": "PV30-05",
+      "surface": "production_rag",
+      "question": "Mot tai lieu nhap neu 5 phieu/21 ngay. Hay doi chieu ban nhap voi chinh sach va bien ban hien hanh, noi ro phien ban nao duoc dung va ly do. Sau do tach rieng cac thong so da du can cu voi thong so chua duoc quyet dinh: gioi han muon, han muon, tien phat moi ngay, tien te, so gio giu cho va SLA p95. Khong coi gia tri chua quyet dinh la 0 va khong bo qua phan da tra loi duoc. Dan nguon.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-06:production_team",
+      "task_id": "PV30-06",
+      "surface": "production_team",
+      "question": "Doi chieu bang du lieu, ERD va bien ban de ra soat de xuat them copy_id vao Reservation va dung Book thay Copy trong Loan. Ve lai bang quan he dung cho Book-Copy, Loan va Reservation, neu ly do phan biet dau sach voi ban vat ly. Chi ra tinh nhat quan nao con can giao dich/rang buoc va kiem thu; khong bien so do thiet ke thanh bang chung he thong da trien khai. Moi ket luan can nguon dung.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-06:production_rag",
+      "task_id": "PV30-06",
+      "surface": "production_rag",
+      "question": "Doi chieu bang du lieu, ERD va bien ban de ra soat de xuat them copy_id vao Reservation va dung Book thay Copy trong Loan. Ve lai bang quan he dung cho Book-Copy, Loan va Reservation, neu ly do phan biet dau sach voi ban vat ly. Chi ra tinh nhat quan nao con can giao dich/rang buoc va kiem thu; khong bien so do thiet ke thanh bang chung he thong da trien khai. Moi ket luan can nguon dung.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    },
+    {
+      "pair_id": "PV30-06:production_independent_agent",
+      "task_id": "PV30-06",
+      "surface": "production_independent_agent",
+      "question": "Doi chieu bang du lieu, ERD va bien ban de ra soat de xuat them copy_id vao Reservation va dung Book thay Copy trong Loan. Ve lai bang quan he dung cho Book-Copy, Loan va Reservation, neu ly do phan biet dau sach voi ban vat ly. Chi ra tinh nhat quan nao con can giao dich/rang buoc va kiem thu; khong bien so do thiet ke thanh bang chung he thong da trien khai. Moi ket luan can nguon dung.",
+      "source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "05_design_review.pdf",
+        "06_superseded_draft.txt",
+        "07_erd.png",
+        "08_librarian_mockup.png"
+      ],
+      "room_policy": "fresh_unique_room"
+    }
+  ],
+  "dispatch": {
+    "implemented": false,
+    "allowed": false,
+    "pending_audits": [
+      "authenticated_account_scope",
+      "exact_physical_send_guard"
+    ],
+    "budget_approval_does_not_override_provider_stop": true
+  },
+  "scoring": {
+    "denominator": 18,
+    "outcomes": [
+      "full",
+      "partial",
+      "incorrect",
+      "justified_refusal",
+      "unjustified_refusal",
+      "provider_error",
+      "protocol_error",
+      "cancelled",
+      "not_attempted"
+    ],
+    "dimensions": [
+      "answer",
+      "refusal",
+      "source_support",
+      "usage",
+      "operation"
+    ],
+    "source_entailment": "Independent review required; flags/citations alone do not prove support",
+    "unknown_usage": "unknown_not_zero",
+    "rubric_in_producer": false,
+    "scope": "Six newly worded tasks over previously exposed synthetic development documents; not a new public benchmark or unseen source holdout",
+    "inference": "Descriptive development comparison; six tasks from one synthetic source bundle do not support independent-cluster statistical significance or learning gain"
+  },
+  "traps": [
+    "source_only forces verified P3, not independent RAG; RAG permits general knowledge",
+    "multi_agent without group/actor scope is fixed research workflow, not realTeam",
+    "Saved actor model overrides request model; leave saved config and snapshots unchanged",
+    "Fresh rooms do not erase Agent memory, personal memory, summaries, or inherited context",
+    "Install completion/stream/vision interception before RAG captures bound callables",
+    "HTTP and RAG wrapper retries need a task-local physical-send guard; metadata is insufficient",
+    "Root budgets include children, review, repair and auxiliary calls; leases never renew deadline",
+    "Native image capability and source versions require authenticated runtime verification",
+    "No transport/account audit or executable live runner is supplied here"
+  ],
+  "input_sha256": {
+    "tasks": "56d92e7c396b43d8dcd67d4e9267b588453a955ab66109e9fc7ab36d1338734d",
+    "rubric": "a7aef44e4fde9906bcc9f84d294c910e005fc367199db0ac743f1c0156dcbcd9",
+    "source_manifest": "d2208aa162146cba9eb2d8ef82ee2f770678795a04fce26cf83de10849aa6e6d"
+  },
+  "production_source_sha256": {
+    "server/app/schemas/chat.py": "96fdac575042b01da3fc9bc1d92d791663324f6529a5f65cc7c74471143daa6c",
+    "server/app/api/v1/chat.py": "a658bf93affe03d39b1db85c26f76acf7348f7660d45bd88deb66381894fdefd",
+    "server/app/api/v1/agents.py": "827c082f7b2a366fcf006d1b85c0acb59bfa158f1abe91b697aecfb3608a7467",
+    "server/app/services/conversation/chat_pipeline.py": "3cd34f7e29bf53db94a8e5d04476b2642da141d1956941014b305ce068f28107",
+    "server/app/services/conversation/turn_runtime.py": "157624105c8e38b0b2a557200f5f7054aa4fb0be6f015df791350ac5968b7702",
+    "server/app/services/agentic/actor_execution.py": "05b9ec09af11e9c0b8d2d357347242bce02692fab2f5efc699fd025b77f6be2c",
+    "server/app/services/agentic/dispatch.py": "384b350c91655010e67b64849f6ece6e5a078f6faac9acf5f2132c9c84ec3062",
+    "server/app/services/agentic/team_budget.py": "e596c5caf4d5d9b506a22681e27fedd7588781c37a092bd8a114e6b439b341ce",
+    "server/app/services/agentic/team_scheduler.py": "919333453f1d853f71fab5da3fcd7940ec255960872159e8f1879f83a6ec7df5",
+    "server/app/services/agentic/memory_context.py": "dbd2c2be51ebfba4142c9f33753305cc8ff45fefe1a4675334e275d6dcdcf323",
+    "server/app/services/infrastructure/ai_providers/user_scope.py": "f704876cc70dbbcd93a7484a5a94abb009805d687677572d3df7a2e69f48edcd",
+    "server/app/services/infrastructure/ai_providers/manager.py": "98f521d929dd9fce38f6e2495653d12ae118fa79117dd721ee07bdcb912e3a2d",
+    "server/app/services/core/rag/factory.py": "dd4c743a60a512a7cbf9633b0a6a211908edfaa970e98a7670efe3aeb6e4d77f",
+    "server/app/services/core/rag/wrappers.py": "d62e48dc65cdb653f54e27779004766e600e9c5a581ccc9ce2d76129ab2c60de"
+  }
+}

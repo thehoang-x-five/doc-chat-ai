@@ -1,0 +1,24 @@
+{
+  "schema": "cloudcode-verified-route-fix:v1",
+  "recorded_at_utc": "2026-12-01T04:14:16.344031+00:00",
+  "files": [
+    {
+      "path": "server/app/services/infrastructure/ai_providers/cloudcode_provider_service.py",
+      "sha256_before": "231bcfaefbd1d142bc860fa08a7c479563071c878502c50db37be47825973e09",
+      "sha256_after": "c892e33cbda09465b9b8cc7b0b79008ea731bb973b415a5d5506a46b3e0351bd"
+    }
+  ],
+  "change": "For an explicitly pinned model, prefer recent successful eligible accounts over untested higher quota; unverified affinity cannot override a verified choice. Clear only failed-account affinity even when retry is disabled.",
+  "offline_checks_passed": 113,
+  "generation_calls": 0,
+  "runtime_restart": "backend_and_celery_worker_agentic_restarted",
+  "unchanged": [
+    "ACL and exact model quota/access eligibility",
+    "Auto task scoring",
+    "all time/token/tool/step budgets",
+    "endpoint/model fallback and retry settings",
+    "strict parser and verification gates"
+  ],
+  "harness_fix": "A saved controlled-refusal message is not a completed answer; retain original receipt and add corrected classification",
+  "live_confirmation": "Six responses published in separate post-route Gemini development pilot; quality and coordination audited separately"
+}

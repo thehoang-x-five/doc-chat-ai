@@ -1,0 +1,29 @@
+@startdot 01_system
+digraph overview {
+graph [bgcolor="#15191E",rankdir=TB,nodesep=0.65,ranksep=0.65,pad=0.16,splines=ortho,outputorder=edgesfirst];
+node [shape=box,style=filled,fillcolor="#222A31",color="#697E8E",fontcolor="#F2F5F7",fontname="Arial",fontsize=22,margin="0.22,0.16"];
+edge [color="#57D6E9",fontcolor="#B3BEC7",fontname="Arial",fontsize=17,arrowsize=0.8,penwidth=1.5];
+subgraph cluster_prepare {
+ label="BƯỚC 1 — CHUẨN BỊ HỌC LIỆU TRƯỚC KHI HỎI";fontname="Arial";fontsize=24;fontcolor="#F1C37C";color="#45515D";
+ A [label="1. Người dùng nhập học liệu\nFile / ảnh / audio / URL hợp lệ\nKiểm quyền và lưu bản gốc"];
+ B [label="2. Worker xử lý nguồn\nParser / OCR / ASR → chuẩn hóa\nChia chunk + giữ vị trí nguồn"];
+ C [label="3. Nguồn sẵn sàng để tìm\nDocument / version / chunk / asset\nVector / FTS / kênh phù hợp"];
+ {rank=same;A;B;C;} A -> B -> C;
+}
+subgraph cluster_request {
+ label="BƯỚC 2 — MỖI YÊU CẦU CHỈ CHỌN MỘT NHÁNH XỬ LÝ";fontname="Arial";fontsize=24;fontcolor="#F1C37C";color="#45515D";
+ D [label="4. Người dùng gửi yêu cầu\nQuestion + room + nguồn + model\nCó thể chọn Agent hoặc Team"];
+ E [label="5. API chuẩn bị phạm vi\nXác thực / ACL / context / budget\nGiữ đúng nguồn và quyền"];
+ F [label="6. Chọn MỘT nhánh\nA: Chat — hỏi đáp / RAG / P0-P3\nB: Agent riêng — một actor loop\nC: Team — lead + task + member"];
+ G [label="7. Nhánh thực hiện nhiệm vụ\nLấy Evidence từ nguồn được cấp\nModel / tool theo cách của nhánh"];
+ H [label="8. Kiểm rồi lưu và công bố\nReview nguồn/nội dung theo nhánh\nCommit → answer / citation / status"];
+ {rank=same;D;E;F;} D -> E -> F;
+ {rank=same;G;H;} G -> H;
+ F -> G;
+}
+I [label="VÒNG HỌC TẬP CÓ ĐIỀU KIỆN\nBài làm hợp lệ → hồ sơ → quyết định theo yêu cầu\nP3 có thể đọc hồ sơ ngay trong nhánh xử lý\nKhông phải hậu xử lý bắt buộc của mọi answer",color="#83DBBA"];
+C -> G [style=dashed,color="#83DBBA",constraint=false,xlabel="nguồn khi cần"];
+A -> D [style=invis,weight=50]; B -> E [style=invis,weight=50]; C -> F [style=invis,weight=50];
+H -> I [label=" hoạt động học phù hợp sau đó",color="#83DBBA"];
+}
+@enddot

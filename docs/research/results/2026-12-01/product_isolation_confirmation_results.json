@@ -1,0 +1,497 @@
+{
+  "schema": "product-development-cohort-results:v1",
+  "model": "claude-opus-4-6-thinking",
+  "protocol_sha256": "b615b48fce08a89a892c34beec0ba451e8d522f5baecefdc5fc1862d55d35cba",
+  "harness_revision": 3,
+  "source_unchanged": true,
+  "cases": [
+    {
+      "key": "PV30-03:team",
+      "task_id": "PV30-03",
+      "method": "team",
+      "conversation_id": "0f60043b-aaa3-4004-be13-992d66129e58",
+      "status": "execution_incomplete",
+      "http_status": 200,
+      "answer_quality": "not_scored",
+      "wall_ms": 138530,
+      "calls_start": 0,
+      "calls_end": 10,
+      "observed_input_tokens": 56283,
+      "observed_output_tokens": 6705,
+      "messages": [],
+      "terminal_errors": [
+        {
+          "type": "failed",
+          "data": {
+            "event_id": "519ff0fd-25ab-4fe5-ae57-cfa1c081b1fa",
+            "schema_version": "agent-event:v1",
+            "run_id": "a633decd-e9d8-474c-a5ba-5b1643673827",
+            "sequence": 38,
+            "event_type": "failed",
+            "occurred_at": "2026-12-01T01:27:52.614550Z",
+            "payload": {
+              "error_code": "MAX_INPUT_TOKENS",
+              "retryable": true
+            }
+          }
+        },
+        {
+          "type": "error",
+          "data": {
+            "message": "Agent workflow could not complete the response.",
+            "code": "MAX_INPUT_TOKENS"
+          }
+        }
+      ],
+      "run_statuses": [
+        {
+          "id": "935c2127-3a22-4b45-8c44-c33df010cef4",
+          "status": "completed"
+        },
+        {
+          "id": "578d4b34-ef77-47f5-b351-ffc3de6d9c9a",
+          "status": "failed"
+        },
+        {
+          "id": "bdb88e85-b650-47d9-95ed-d3fa07057251",
+          "status": "failed"
+        },
+        {
+          "id": "a633decd-e9d8-474c-a5ba-5b1643673827",
+          "status": "failed"
+        }
+      ],
+      "team_task_statuses": {
+        "deferred": 2,
+        "failed": 1
+      },
+      "team_tasks": [
+        {
+          "id": "3d5a9918-e5cc-49bb-9bfe-01a6411c8f89",
+          "task_key": "edge-test-cases",
+          "assignee_id": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01",
+          "status": "deferred",
+          "depends_on": [],
+          "created_at": "2026-12-01 01:26:00.163515+00:00",
+          "completed_at": "2026-12-01 01:27:27.910792+00:00",
+          "result_exchange_id": "617ecdc1-f45c-42f8-956c-89a88c65ebe0"
+        },
+        {
+          "id": "8b22b0bc-9297-44e5-9ea6-fe267dd1d575",
+          "task_key": "req-preconditions",
+          "assignee_id": "c844991d-796d-46ee-8cc9-080c8f97806a",
+          "status": "failed",
+          "depends_on": [],
+          "created_at": "2026-12-01 01:25:59.484143+00:00",
+          "completed_at": "2026-12-01 01:27:43.553497+00:00",
+          "result_exchange_id": null
+        },
+        {
+          "id": "48bf2a69-c0f2-42eb-bb72-5c356dedee70",
+          "task_key": "concurrent-borrow",
+          "assignee_id": null,
+          "status": "deferred",
+          "depends_on": [],
+          "created_at": "2026-12-01 01:25:59.902502+00:00",
+          "completed_at": "2026-12-01 01:27:43.916188+00:00",
+          "result_exchange_id": null
+        }
+      ],
+      "task_attempts": [
+        {
+          "task_id": "3d5a9918-e5cc-49bb-9bfe-01a6411c8f89",
+          "actor_run_id": "935c2127-3a22-4b45-8c44-c33df010cef4",
+          "attempt": 1,
+          "status": "deferred",
+          "started_at": "2026-12-01 01:26:04.717251+00:00",
+          "completed_at": "2026-12-01 01:27:27.910792+00:00",
+          "error_code": "AGENT_TEAM_TASK_BUDGET"
+        },
+        {
+          "task_id": "8b22b0bc-9297-44e5-9ea6-fe267dd1d575",
+          "actor_run_id": "578d4b34-ef77-47f5-b351-ffc3de6d9c9a",
+          "attempt": 1,
+          "status": "failed",
+          "started_at": "2026-12-01 01:26:03.999314+00:00",
+          "completed_at": "2026-12-01 01:27:43.553497+00:00",
+          "error_code": "AGENT_RECIPIENT_FAILED"
+        }
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "number": 64,
+      "pair": "PV30-03:team",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 4485,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "7f5f2be7875038e48aa8041301f6c3af0677739408a96a3e68412a439f6c6c55",
+      "started_at_utc": "2026-12-01T01:25:30.284623+00:00",
+      "account_route": {
+        "account_hash": "db5dd585140f",
+        "model": "claude-opus-4-6-thinking"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "http_status": 200,
+      "input_tokens": 4865,
+      "output_tokens": 62,
+      "usage_source": "provider",
+      "wall_ms": 3214
+    },
+    {
+      "number": 65,
+      "pair": "PV30-03:team",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 4717,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "77beceb2b63bd1f39ccb98376a6dec232d08642ee97256ca9addcd512fb6bc62",
+      "started_at_utc": "2026-12-01T01:25:34.734173+00:00",
+      "account_route": {
+        "account_hash": "db5dd585140f",
+        "model": "claude-opus-4-6-thinking"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "http_status": 200,
+      "input_tokens": 5110,
+      "output_tokens": 41,
+      "usage_source": "provider",
+      "wall_ms": 3588
+    },
+    {
+      "number": 66,
+      "pair": "PV30-03:team",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 5278,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "a15d39caa4a6a1959ed382b8f578e92f058ebd1525192918e53b449d8e3b31f2",
+      "started_at_utc": "2026-12-01T01:25:41.152718+00:00",
+      "account_route": {
+        "account_hash": "db5dd585140f",
+        "model": "claude-opus-4-6-thinking"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user",
+          "model",
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "http_status": 200,
+      "input_tokens": 5687,
+      "output_tokens": 920,
+      "usage_source": "provider",
+      "wall_ms": 17783
+    },
+    {
+      "number": 67,
+      "pair": "PV30-03:team",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 4135,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "ae8c540ae55d954e98ea53bd2adcbeafd01ace1c35f2c69cd84d5a98943baf07",
+      "started_at_utc": "2026-12-01T01:26:07.933742+00:00",
+      "account_route": {
+        "account_hash": "db5dd585140f",
+        "model": "claude-opus-4-6-thinking"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "http_status": 200,
+      "input_tokens": 4460,
+      "output_tokens": 53,
+      "usage_source": "provider",
+      "wall_ms": 4861
+    },
+    {
+      "number": 68,
+      "pair": "PV30-03:team",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 4146,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "f4dc53c4fc7b4de92ac7471778efdd871fe31f32f0ed632dfac0ed320b7d9ebb",
+      "started_at_utc": "2026-12-01T01:26:08.837734+00:00",
+      "account_route": {
+        "account_hash": "db5dd585140f",
+        "model": "claude-opus-4-6-thinking"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "http_status": 200,
+      "input_tokens": 4454,
+      "output_tokens": 51,
+      "usage_source": "provider",
+      "wall_ms": 4252
+    },
+    {
+      "number": 69,
+      "pair": "PV30-03:team",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 5184,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "8dbba5fa3e4c40214247e4a982d1402130dd4954949cb4beeb71d5cfe9101728",
+      "started_at_utc": "2026-12-01T01:26:47.174933+00:00",
+      "account_route": {
+        "account_hash": "dbcb217cb028",
+        "model": "claude-opus-4-6-thinking"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user",
+          "model",
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "http_status": 200,
+      "input_tokens": 5601,
+      "output_tokens": 1000,
+      "usage_source": "provider",
+      "wall_ms": 17708
+    },
+    {
+      "number": 70,
+      "pair": "PV30-03:team",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 5293,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "741f8b837e36e2522c0e456783ec36dfd845523a683d61eb4b7b540897fad3b1",
+      "started_at_utc": "2026-12-01T01:26:47.973563+00:00",
+      "account_route": {
+        "account_hash": "dbcb217cb028",
+        "model": "claude-opus-4-6-thinking"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user",
+          "model",
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "http_status": 200,
+      "input_tokens": 5685,
+      "output_tokens": 1000,
+      "usage_source": "provider",
+      "wall_ms": 18801
+    },
+    {
+      "number": 71,
+      "pair": "PV30-03:team",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 5440,
+      "requested_output_tokens": 2685,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "f79bd37de5ad3dffca34c794e3f5bd538362e19c1a06c61780820aa12cd32680",
+      "started_at_utc": "2026-12-01T01:27:06.771095+00:00",
+      "account_route": {
+        "account_hash": "dbcb217cb028",
+        "model": "claude-opus-4-6-thinking"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "http_status": 200,
+      "input_tokens": 5887,
+      "output_tokens": 2685,
+      "usage_source": "provider",
+      "wall_ms": 33116
+    },
+    {
+      "number": 72,
+      "pair": "PV30-03:team",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 5529,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "c9293e8c45d6c37375d580a38d4abbe5b93e28631b6fd1d4bbb8f2c629d3a1bc",
+      "started_at_utc": "2026-12-01T01:27:08.235880+00:00",
+      "account_route": {
+        "account_hash": "dbcb217cb028",
+        "model": "claude-opus-4-6-thinking"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user",
+          "model",
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "http_status": 200,
+      "input_tokens": 5934,
+      "output_tokens": 816,
+      "usage_source": "provider",
+      "wall_ms": 17612
+    },
+    {
+      "number": 73,
+      "pair": "PV30-03:team",
+      "model": "claude-opus-4-6-thinking",
+      "estimated_input_tokens": 7964,
+      "requested_output_tokens": 1000,
+      "image_count": 0,
+      "image_allowance_tokens_each": 4096,
+      "request_sha256": "d29f57e66f1adab8a525f9460637d98bfb78bfd2ec711c5c955d90ff7aac462c",
+      "started_at_utc": "2026-12-01T01:27:45.134111+00:00",
+      "account_route": {
+        "account_hash": "dbcb217cb028",
+        "model": "claude-opus-4-6-thinking"
+      },
+      "request_structure": {
+        "system_instruction_present": true,
+        "content_roles": [
+          "user",
+          "model",
+          "user",
+          "model",
+          "user"
+        ],
+        "system_instruction_parts": 1
+      },
+      "http_status": 200,
+      "input_tokens": 8600,
+      "output_tokens": 77,
+      "usage_source": "provider",
+      "wall_ms": 4447
+    }
+  ],
+  "action_parse_failures": [
+    {
+      "pair": "PV30-03:team",
+      "type": "JSONDecodeError",
+      "chars": 189,
+      "code": "TYPED_VALIDATION_ERROR",
+      "errors": [],
+      "syntax": {
+        "message": "Expecting value",
+        "line": 1,
+        "column": 1,
+        "position": 0
+      },
+      "shape": {
+        "starts_object": false,
+        "ends_object": true,
+        "starts_fence": false,
+        "ends_fence": false,
+        "first_character_codepoint": 73,
+        "leading_characters_before_object": 114,
+        "prefix_category": "other_text",
+        "suffix_is_valid_typed_action": true,
+        "suffix_action": "read_skill"
+      },
+      "json_decodable": false
+    },
+    {
+      "pair": "PV30-03:team",
+      "type": "JSONDecodeError",
+      "chars": 1896,
+      "code": "TYPED_VALIDATION_ERROR",
+      "errors": [],
+      "syntax": {
+        "message": "Unterminated string starting at",
+        "line": 1,
+        "column": 30,
+        "position": 29
+      },
+      "shape": {
+        "starts_object": true,
+        "ends_object": false,
+        "starts_fence": false,
+        "ends_fence": false,
+        "first_character_codepoint": 123,
+        "leading_characters_before_object": 0,
+        "prefix_category": "other_text",
+        "suffix_is_valid_typed_action": false
+      },
+      "json_decodable": false
+    }
+  ],
+  "caught_exceptions": [
+    {
+      "logger": "app.services.agentic.actor_execution",
+      "phase": "preflight_pilot",
+      "type": "BudgetExceeded",
+      "frames": [
+        {
+          "file": "actor_execution.py",
+          "line": 1518,
+          "function": "drive"
+        },
+        {
+          "file": "actor_execution.py",
+          "line": 1490,
+          "function": "initial_actor"
+        },
+        {
+          "file": "actor_execution.py",
+          "line": 1438,
+          "function": "deliver"
+        },
+        {
+          "file": "actor_execution.py",
+          "line": 762,
+          "function": "run"
+        },
+        {
+          "file": "actor_execution.py",
+          "line": 569,
+          "function": "generate"
+        },
+        {
+          "file": "budget.py",
+          "line": 85,
+          "function": "consume_tokens"
+        }
+      ]
+    }
+  ],
+  "routing_errors": []
+}

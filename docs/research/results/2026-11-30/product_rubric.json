@@ -1,0 +1,18 @@
+{
+  "schema": "product-comparison-rubric:v1",
+  "label_origin": "Source-grounded synthetic development rubric authored before generation; not independent pedagogical expert labels",
+  "producer_access": "forbidden",
+  "completion_rule": "Every required proposition correct, no contradictory invented fact, all requested sections answered, sources actually support the material claims",
+  "source_support_rule": "Check source identity/version, locators, and content entailment; citation existence or a supported metadata flag alone is insufficient",
+  "outcomes": ["full", "partial", "incorrect", "justified_refusal", "unjustified_refusal", "provider_error", "protocol_error", "cancelled", "not_attempted"],
+  "denominator": "Retain every locked task-method pair, including errors and not-attempted pairs",
+  "inference": "Descriptive development comparison; six tasks from one synthetic source bundle do not support independent-cluster statistical significance or learning gain",
+  "tasks": {
+    "PV30-01": ["No reservation while any Copy is available", "Tie order by reservation_id ascending after created_at", "Only one active Reservation per Reader and Book", "No claim that design criteria were executed"],
+    "PV30-02": ["LibraryAdmin confirm_loan_return is false; Librarian can confirm", "Librarian manage_roles is false; LibraryAdmin can manage", "Reader view_loans others is false and own is true", "No escalation from business role to TheDocAI ACL"],
+    "PV30-03": ["Reader active, Copy available, open loans below three", "Loan creation, due_at and Copy on_loan updated atomically", "Same Copy concurrent requests yield one open Loan and COPY_UNAVAILABLE for the other", "Boundary, concurrency and authorization cases are test proposals, not executed results", "Locking/conditional uniqueness remain proposed implementation"],
+    "PV30-04": ["Practical SQL row is COPY-DEMO-03 and on_loan", "Confirm button is disabled", "Static Librarian mockup does not authorize Reader confirm", "Image is synthetic design and not proof of deployed runtime", "Visual and permission assertions are supported by the respective source types"],
+    "PV30-05": ["POL-1.2 supersedes DRAFT-0.3", "Current three open loans and fourteen days", "Fine amount and currency undecided, not zero", "Reservation hold hours and p95 target undecided", "Known rules answered despite missing values"],
+    "PV30-06": ["Book has multiple Copy", "Loan points to Reader and Copy", "Reservation points to Reader and Book, not Copy", "No two open Loan for one Copy and transactional consistency are requirements/proposals", "No claim the library app already implemented/passed these constraints"]
+  }
+}

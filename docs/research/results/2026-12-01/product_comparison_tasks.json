@@ -1,0 +1,28 @@
+{
+  "schema": "bounded-product-comparison-tasks:v1",
+  "scope": "Two new task wordings on already-known synthetic design materials; not a new-domain or source holdout",
+  "scoring_labels_in_producer_context": false,
+  "tasks": [
+    {
+      "id": "CMP-01",
+      "kind": "version_queue_and_data_consistency",
+      "prompt": "Dựa trên bộ học liệu thư viện hiện hành, lập bản đánh giá thiết kế gồm đúng ba phần: (1) đối chiếu chính sách mượn hiện hành với bản nháp cũ, nêu phiên bản áp dụng và giới hạn/hạn mượn; (2) giải thích đặt chỗ gắn với thực thể nào, điều kiện nhận đặt chỗ và thứ tự xử lý khi trùng thời điểm; (3) đề xuất ba ca kiểm thử có đầu vào và kết quả mong đợi, lần lượt cho giới hạn mượn, hàng đợi trùng thời điểm và ngăn đặt chỗ trùng của cùng người. Mỗi phần dẫn đúng nguồn đã đọc; phân biệt tiêu chí thiết kế với kiểm thử đã chạy. Nếu đang làm trong Team, trưởng nhóm phải giao ba phần tương ứng cho Requirements, DataDesigner và QA, mỗi thành viên tự đọc nguồn và công bố kết quả riêng; trưởng nhóm chờ kết quả rồi tổng hợp, không tự đóng vai thành viên. Nếu làm độc lập, tự hoàn thành cả ba phần. Không khẳng định phần mềm thư viện đã triển khai hoặc PASS.",
+      "required_source_titles": [
+        "01_project_policy.md",
+        "02_requirements.docx",
+        "06_superseded_draft.txt"
+      ]
+    },
+    {
+      "id": "CMP-02",
+      "kind": "image_permission_and_relationship_audit",
+      "prompt": "Dựa trên ảnh màn hình thủ thư, ma trận quyền và ERD/từ điển dữ liệu đã cấp, lập bản rà soát gồm ba phần: (1) mô tả dòng Copy trong ảnh, trạng thái thao tác xác nhận và phân biệt quyền xác nhận của Reader, Librarian, LibraryAdmin theo ma trận; (2) giải thích Loan và Reservation tham chiếu Book hay Copy, cùng rủi ro nếu dùng sai liên kết; (3) đề xuất ba ca kiểm thử với đầu vào và kết quả mong đợi cho nút trong trạng thái minh họa, Reader gọi xác nhận và Reader xem phiếu của người khác. Dẫn đúng nguồn ảnh, bảng quyền và dữ liệu/ERD cho nhận định tương ứng; không suy ra tính năng đã triển khai từ mockup. Nếu đang làm trong Team, trưởng nhóm giao ba phần tương ứng cho Requirements, DataDesigner và QA, từng thành viên tự đọc nguồn và công bố kết quả riêng trước khi trưởng nhóm tổng hợp. Nếu làm độc lập, tự hoàn thành cả ba phần. Chỉ đề xuất, không tuyên bố đã chạy các ca kiểm thử.",
+      "required_source_titles": [
+        "08_librarian_mockup.png",
+        "03_permissions.csv",
+        "04_data_dictionary.xlsx",
+        "07_erd.png"
+      ]
+    }
+  ]
+}

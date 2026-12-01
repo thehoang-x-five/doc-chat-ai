@@ -1,0 +1,112 @@
+{
+  "schema": "authorized-opus-daily-durable-selection:v2",
+  "client_date": "2026-11-30",
+  "model": "claude-opus-4-6-thinking",
+  "prior_campaign_sends": 4,
+  "campaign_ceiling": 300,
+  "new_generation_sends": 1,
+  "retry_or_fallback": false,
+  "quota_inventory": [
+    {
+      "account_tag": "dbcb217cb0",
+      "available": true,
+      "forbidden": false,
+      "cached_quota_percent": 55.17579,
+      "cached_reset_utc": "2026-12-02T20:11:09+00:00",
+      "fresh_model_present": true,
+      "fresh_quota_percent": 55.17579,
+      "fresh_reset_utc": "2026-12-02T20:11:09+00:00"
+    },
+    {
+      "account_tag": "faaff0fb52",
+      "available": true,
+      "forbidden": false,
+      "cached_quota_percent": 65.88241500000001,
+      "cached_reset_utc": "2026-12-03T22:29:06+00:00",
+      "fresh_model_present": true,
+      "fresh_quota_percent": 65.88241500000001,
+      "fresh_reset_utc": "2026-12-03T22:29:06+00:00"
+    },
+    {
+      "account_tag": "d33dc0757c",
+      "available": true,
+      "forbidden": false,
+      "cached_quota_percent": 0,
+      "cached_reset_utc": "2026-12-02T19:32:44.956399",
+      "fresh_model_present": true,
+      "fresh_quota_percent": 0.0,
+      "fresh_reset_utc": "2026-12-02T19:32:45+00:00"
+    },
+    {
+      "account_tag": "56be9c6ad2",
+      "available": true,
+      "forbidden": false,
+      "cached_quota_percent": 49.940214,
+      "cached_reset_utc": "2026-12-03T06:51:20+00:00",
+      "fresh_model_present": true,
+      "fresh_quota_percent": 49.940214,
+      "fresh_reset_utc": "2026-12-03T06:51:20+00:00"
+    },
+    {
+      "account_tag": "db5dd58514",
+      "available": true,
+      "forbidden": false,
+      "cached_quota_percent": 57.32903,
+      "cached_reset_utc": "2026-12-03T17:52:56+00:00",
+      "fresh_model_present": true,
+      "fresh_quota_percent": 57.32903,
+      "fresh_reset_utc": "2026-12-03T17:52:56+00:00"
+    },
+    {
+      "account_tag": "7864ab53ce",
+      "available": true,
+      "forbidden": false,
+      "cached_quota_percent": 0.0,
+      "cached_reset_utc": "2026-12-03T17:48:16+00:00",
+      "fresh_model_present": true,
+      "fresh_quota_percent": 0.0,
+      "fresh_reset_utc": "2026-12-03T17:48:16+00:00"
+    },
+    {
+      "account_tag": "86ed82bc23",
+      "available": true,
+      "forbidden": false,
+      "cached_quota_percent": 55.95099999999999,
+      "cached_reset_utc": "2026-12-03T22:15:53+00:00",
+      "fresh_model_present": true,
+      "fresh_quota_percent": 55.95099999999999,
+      "fresh_reset_utc": "2026-12-03T22:15:53+00:00"
+    },
+    {
+      "account_tag": "7f6ac7c5ef",
+      "available": true,
+      "forbidden": false,
+      "cached_quota_percent": 0.0,
+      "cached_reset_utc": "2026-12-02T19:34:04+00:00",
+      "fresh_model_present": true,
+      "fresh_quota_percent": 0.0,
+      "fresh_reset_utc": "2026-12-02T19:34:04+00:00"
+    }
+  ],
+  "metadata_requests": 16,
+  "generation_http_status": 200,
+  "account_identifiers_exposed": false,
+  "prior_receipts_modified": false,
+  "endpoint_policy": "Daily only; no Sandbox or Prod generation fallback",
+  "authorized_accounts": 8,
+  "fresh_eligible_accounts": 5,
+  "selected_account_tag": "faaff0fb52",
+  "request_model": "claude-opus-4-6-thinking",
+  "request_max_output_tokens": 128,
+  "success": true,
+  "actual_model": "claude-opus-4-6-thinking",
+  "nonempty_content": true,
+  "exact_ok": true,
+  "input_tokens": 12,
+  "output_tokens": 4,
+  "wall_seconds": 37.378,
+  "campaign_sends_used": 5,
+  "campaign_sends_remaining": 295,
+  "script_sha256": "40d55c711936b530d939a650ed6f009c1efa21b80f95ce35bc5dbaa9c8dc09a8",
+  "returncode": 0
+}

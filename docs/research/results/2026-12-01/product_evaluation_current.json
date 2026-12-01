@@ -1,0 +1,52 @@
+{
+  "schema": "product-evaluation-current:v1",
+  "client_date": "2026-12-01",
+  "recorded_at_utc": "2026-12-01T00:31:39.926377+00:00",
+  "status": "live_product_comparison_blocked_by_protocol_failures_and_latest_provider_429",
+  "prior_snapshot": "product_pilot_summary.json",
+  "new_probe": "product_boundary_probe_results.json",
+  "generation_ledger": {
+    "prior_before_work": 32,
+    "new_physical_sends": 14,
+    "used": 46,
+    "remaining": 254,
+    "cap": 300,
+    "http_outcomes": {
+      "200": 12,
+      "unknown": 1,
+      "429": 1
+    }
+  },
+  "quality_comparison_complete": false,
+  "main_benchmark_started": false,
+  "ablation_started": false,
+  "latest_probe_resolved_schema_cause": false,
+  "further_generation": "stopped_on_429",
+  "source_fix": {
+    "protocol": "actor-action-json:v2",
+    "source_sha256": "2476996d2615de8caf8d81d9c79ab4af23213f719651dc7a887bf854ec9fe2ab",
+    "strict_parser_preserved": true,
+    "live_fix_confirmed": false
+  },
+  "offline": {
+    "parser_baseline_tests": 9,
+    "new_protocol_tests": 5,
+    "runner_tests": 14,
+    "learner_receipt_checks": 43,
+    "publication_artifact_checks": 104,
+    "warning": "Offline checks are not model accuracy, Team stability or learning-gain results"
+  },
+  "learner": {
+    "prior_real_diagnostic": "one person, 4/5, no pre/post gain measurement",
+    "new_study_participants": 0,
+    "planned_slots": 16,
+    "retention_hours": 48,
+    "requires": [
+      "expert approval of materials/tests",
+      "voluntary participants",
+      "real pre/post and retention assessments"
+    ]
+  },
+  "old_benchmark_numeric_scores_changed": false,
+  "new_model_calls_in_publication": 0
+}
