@@ -1,0 +1,17 @@
+{
+  "type": "read_only_setup_not_scored_benchmark",
+  "cloud_calls": 0,
+  "wall_seconds": 26.976726502999554,
+  "checks": [
+    {
+      "modality": null,
+      "count": 3,
+      "selected_scope_only": true
+    },
+    {
+      "modality": "image",
+      "count": 3,
+      "selected_scope_only": true
+    }
+  ]
+}

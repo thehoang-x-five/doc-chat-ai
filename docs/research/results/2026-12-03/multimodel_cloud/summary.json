@@ -1,0 +1,374 @@
+{
+  "at_utc": "2026-12-03T04:47:25.479547+00:00",
+  "physical_sends": 1480,
+  "maximum_sends": 12000,
+  "status": "inspect_coverage_and_quality_not_automatic_pass",
+  "circuits": {},
+  "statistics": [
+    {
+      "model": "gemini-2.5-flash",
+      "group": "qa",
+      "method": "B0",
+      "planned": 140,
+      "attempted": 38,
+      "valid": 8,
+      "em_all_planned": null,
+      "f1_all_planned": null,
+      "scores_pending_full_coverage": true,
+      "not_attempted": 102,
+      "circuit": null
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "group": "qa",
+      "method": "M02",
+      "planned": 140,
+      "attempted": 37,
+      "valid": 5,
+      "em_all_planned": null,
+      "f1_all_planned": null,
+      "scores_pending_full_coverage": true,
+      "not_attempted": 103,
+      "circuit": null
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "group": "critic",
+      "planned": 150,
+      "attempted": 150,
+      "valid": 150,
+      "precision_valid": 0.40816326530612246,
+      "recall_valid": 0.8333333333333334,
+      "tp": 20,
+      "fp": 29,
+      "fn": 4
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "group": "policy_synthetic",
+      "planned": 32,
+      "attempted": 32,
+      "valid": 32,
+      "passed_all_planned": 0.78125
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "group": "product_exploratory",
+      "planned": 8,
+      "attempted": 5,
+      "statuses": {
+        "published": 3,
+        "controlled_refusal": 1,
+        "execution_incomplete": 1
+      }
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "group": "qa",
+      "method": "B0",
+      "planned": 140,
+      "attempted": 0,
+      "valid": 0,
+      "em_all_planned": null,
+      "f1_all_planned": null,
+      "scores_pending_full_coverage": true,
+      "not_attempted": 140,
+      "circuit": null
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "group": "qa",
+      "method": "M02",
+      "planned": 140,
+      "attempted": 0,
+      "valid": 0,
+      "em_all_planned": null,
+      "f1_all_planned": null,
+      "scores_pending_full_coverage": true,
+      "not_attempted": 140,
+      "circuit": null
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "group": "critic",
+      "planned": 150,
+      "attempted": 150,
+      "valid": 150,
+      "precision_valid": 0.43478260869565216,
+      "recall_valid": 0.8333333333333334,
+      "tp": 20,
+      "fp": 26,
+      "fn": 4
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "group": "policy_synthetic",
+      "planned": 32,
+      "attempted": 32,
+      "valid": 32,
+      "passed_all_planned": 0.78125
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "group": "product_exploratory",
+      "planned": 8,
+      "attempted": 8,
+      "statuses": {
+        "published": 6,
+        "execution_incomplete": 1,
+        "controlled_refusal": 1
+      }
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "group": "qa",
+      "method": "B0",
+      "planned": 140,
+      "attempted": 0,
+      "valid": 0,
+      "em_all_planned": null,
+      "f1_all_planned": null,
+      "scores_pending_full_coverage": true,
+      "not_attempted": 140,
+      "circuit": null
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "group": "qa",
+      "method": "M02",
+      "planned": 140,
+      "attempted": 0,
+      "valid": 0,
+      "em_all_planned": null,
+      "f1_all_planned": null,
+      "scores_pending_full_coverage": true,
+      "not_attempted": 140,
+      "circuit": null
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "group": "critic",
+      "planned": 150,
+      "attempted": 150,
+      "valid": 150,
+      "precision_valid": 0.3392857142857143,
+      "recall_valid": 0.7916666666666666,
+      "tp": 19,
+      "fp": 37,
+      "fn": 5
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "group": "policy_synthetic",
+      "planned": 32,
+      "attempted": 32,
+      "valid": 32,
+      "passed_all_planned": 0.84375
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "group": "product_exploratory",
+      "planned": 8,
+      "attempted": 8,
+      "statuses": {
+        "published": 4,
+        "execution_incomplete": 3,
+        "controlled_refusal": 1
+      }
+    },
+    {
+      "model": "gemini-3-flash",
+      "group": "qa",
+      "method": "B0",
+      "planned": 140,
+      "attempted": 0,
+      "valid": 0,
+      "em_all_planned": null,
+      "f1_all_planned": null,
+      "scores_pending_full_coverage": true,
+      "not_attempted": 140,
+      "circuit": null
+    },
+    {
+      "model": "gemini-3-flash",
+      "group": "qa",
+      "method": "M02",
+      "planned": 140,
+      "attempted": 0,
+      "valid": 0,
+      "em_all_planned": null,
+      "f1_all_planned": null,
+      "scores_pending_full_coverage": true,
+      "not_attempted": 140,
+      "circuit": null
+    },
+    {
+      "model": "gemini-3-flash",
+      "group": "critic",
+      "planned": 150,
+      "attempted": 150,
+      "valid": 150,
+      "precision_valid": 0.38,
+      "recall_valid": 0.7916666666666666,
+      "tp": 19,
+      "fp": 31,
+      "fn": 5
+    },
+    {
+      "model": "gemini-3-flash",
+      "group": "policy_synthetic",
+      "planned": 32,
+      "attempted": 32,
+      "valid": 32,
+      "passed_all_planned": 0.8125
+    },
+    {
+      "model": "gemini-3-flash",
+      "group": "product_exploratory",
+      "planned": 8,
+      "attempted": 5,
+      "statuses": {
+        "published": 4,
+        "execution_incomplete": 1
+      }
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "group": "qa",
+      "method": "B0",
+      "planned": 140,
+      "attempted": 0,
+      "valid": 0,
+      "em_all_planned": null,
+      "f1_all_planned": null,
+      "scores_pending_full_coverage": true,
+      "not_attempted": 140,
+      "circuit": null
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "group": "qa",
+      "method": "M02",
+      "planned": 140,
+      "attempted": 0,
+      "valid": 0,
+      "em_all_planned": null,
+      "f1_all_planned": null,
+      "scores_pending_full_coverage": true,
+      "not_attempted": 140,
+      "circuit": null
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "group": "critic",
+      "planned": 150,
+      "attempted": 150,
+      "valid": 150,
+      "precision_valid": 0.37735849056603776,
+      "recall_valid": 0.8333333333333334,
+      "tp": 20,
+      "fp": 33,
+      "fn": 4
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "group": "policy_synthetic",
+      "planned": 32,
+      "attempted": 32,
+      "valid": 32,
+      "passed_all_planned": 0.84375
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "group": "product_exploratory",
+      "planned": 8,
+      "attempted": 8,
+      "statuses": {
+        "published": 6,
+        "execution_incomplete": 2
+      }
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "group": "qa",
+      "method": "B0",
+      "planned": 140,
+      "attempted": 0,
+      "valid": 0,
+      "em_all_planned": null,
+      "f1_all_planned": null,
+      "scores_pending_full_coverage": true,
+      "not_attempted": 140,
+      "circuit": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "group": "qa",
+      "method": "M02",
+      "planned": 140,
+      "attempted": 0,
+      "valid": 0,
+      "em_all_planned": null,
+      "f1_all_planned": null,
+      "scores_pending_full_coverage": true,
+      "not_attempted": 140,
+      "circuit": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "group": "critic",
+      "planned": 150,
+      "attempted": 150,
+      "valid": 90,
+      "precision_valid": 0.43478260869565216,
+      "recall_valid": 0.8333333333333334,
+      "tp": 10,
+      "fp": 13,
+      "fn": 2
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "group": "policy_synthetic",
+      "planned": 32,
+      "attempted": 32,
+      "valid": 32,
+      "passed_all_planned": 0.8125
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "group": "product_exploratory",
+      "planned": 8,
+      "attempted": 5,
+      "statuses": {
+        "published": 4,
+        "execution_incomplete": 1
+      }
+    },
+    {
+      "model": "gemini-3.1-flash-image",
+      "group": "qa",
+      "method": "B0",
+      "planned": 120,
+      "attempted": 0,
+      "valid": 0,
+      "em_all_planned": null,
+      "f1_all_planned": null,
+      "scores_pending_full_coverage": true,
+      "not_attempted": 120,
+      "circuit": null
+    },
+    {
+      "model": "gemini-3.1-flash-image",
+      "group": "qa",
+      "method": "M02",
+      "planned": 120,
+      "attempted": 0,
+      "valid": 0,
+      "em_all_planned": null,
+      "f1_all_planned": null,
+      "scores_pending_full_coverage": true,
+      "not_attempted": 120,
+      "circuit": null
+    }
+  ]
+}

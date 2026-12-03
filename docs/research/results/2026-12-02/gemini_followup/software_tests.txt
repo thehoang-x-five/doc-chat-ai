@@ -1,0 +1,15 @@
+test_exact_question_and_candidate_identity (test_anchor_plan.AnchorPlanTests.test_exact_question_and_candidate_identity) ... ok
+test_does_not_expand_source_scope (test_text_anchor.TextAnchorTests.test_does_not_expand_source_scope) ... ok
+test_does_not_override_top_one (test_text_anchor.TextAnchorTests.test_does_not_override_top_one) ... ok
+test_existing_text_not_displaced (test_text_anchor.TextAnchorTests.test_existing_text_not_displaced) ... ok
+test_image_caption_not_text_anchor (test_text_anchor.TextAnchorTests.test_image_caption_not_text_anchor) ... ok
+test_no_duplicates (test_text_anchor.TextAnchorTests.test_no_duplicates) ... ok
+test_preserves_sole_image (test_text_anchor.TextAnchorTests.test_preserves_sole_image) ... ok
+test_preserves_sole_table (test_text_anchor.TextAnchorTests.test_preserves_sole_table) ... ok
+test_requires_both_channels (test_text_anchor.TextAnchorTests.test_requires_both_channels) ... ok
+test_two_distinct_modalities_not_displaced (test_text_anchor.TextAnchorTests.test_two_distinct_modalities_not_displaced) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.016s
+
+OK

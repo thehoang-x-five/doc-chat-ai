@@ -1,0 +1,186 @@
+{
+  "case_families": 2,
+  "quality_scoring": "not_independent_human_scoring",
+  "cases": [
+    {
+      "key": "CMP-01:rag",
+      "task_id": "CMP-01",
+      "method": "rag",
+      "status": "published",
+      "answer_quality": "not_scored",
+      "wall_ms": 40462,
+      "calls_start": 0,
+      "calls_end": 4,
+      "observed_input_tokens": 8589,
+      "observed_output_tokens": 3516,
+      "tasks": []
+    },
+    {
+      "key": "CMP-02:agent",
+      "task_id": "CMP-02",
+      "method": "agent",
+      "status": "execution_incomplete",
+      "answer_quality": "not_scored",
+      "wall_ms": 42111,
+      "calls_start": 4,
+      "calls_end": 8,
+      "observed_input_tokens": 15563,
+      "observed_output_tokens": 1224,
+      "tasks": []
+    },
+    {
+      "key": "CMP-01:team",
+      "task_id": "CMP-01",
+      "method": "team",
+      "status": "execution_incomplete",
+      "answer_quality": "not_scored",
+      "wall_ms": 127756,
+      "calls_start": 8,
+      "calls_end": 20,
+      "observed_input_tokens": 56222,
+      "observed_output_tokens": 2861,
+      "tasks": [
+        {
+          "task_key": "qa-task",
+          "status": "failed",
+          "phase": "failed",
+          "reason": "AGENT_RECIPIENT_FAILED"
+        },
+        {
+          "task_key": "req-task",
+          "status": "completed",
+          "phase": "completed",
+          "reason": null
+        },
+        {
+          "task_key": "data-task",
+          "status": "completed",
+          "phase": "completed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "key": "CMP-02:team_nopeer",
+      "task_id": "CMP-02",
+      "method": "team_nopeer",
+      "status": "execution_incomplete",
+      "answer_quality": "not_scored",
+      "wall_ms": 125888,
+      "calls_start": 20,
+      "calls_end": 33,
+      "observed_input_tokens": 53633,
+      "observed_output_tokens": 4379,
+      "tasks": [
+        {
+          "task_key": "req-task",
+          "status": "completed",
+          "phase": "completed",
+          "reason": null
+        },
+        {
+          "task_key": "data-task",
+          "status": "completed",
+          "phase": "completed",
+          "reason": null
+        },
+        {
+          "task_key": "qa-task",
+          "status": "completed",
+          "phase": "completed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "key": "CMP-02:rag",
+      "task_id": "CMP-02",
+      "method": "rag",
+      "status": "published",
+      "answer_quality": "not_scored",
+      "wall_ms": 45191,
+      "calls_start": 33,
+      "calls_end": 37,
+      "observed_input_tokens": 13229,
+      "observed_output_tokens": 4360,
+      "tasks": []
+    },
+    {
+      "key": "CMP-01:agent",
+      "task_id": "CMP-01",
+      "method": "agent",
+      "status": "published",
+      "answer_quality": "not_scored",
+      "wall_ms": 78221,
+      "calls_start": 37,
+      "calls_end": 45,
+      "observed_input_tokens": 25870,
+      "observed_output_tokens": 3582,
+      "tasks": []
+    },
+    {
+      "key": "CMP-02:team",
+      "task_id": "CMP-02",
+      "method": "team",
+      "status": "controlled_refusal",
+      "answer_quality": "not_scored",
+      "wall_ms": 143254,
+      "calls_start": 45,
+      "calls_end": 59,
+      "observed_input_tokens": 59913,
+      "observed_output_tokens": 4596,
+      "tasks": [
+        {
+          "task_key": "data_part2",
+          "status": "deferred",
+          "phase": "deferred",
+          "reason": "shared_budget_limit"
+        },
+        {
+          "task_key": "req_part1",
+          "status": "completed",
+          "phase": "completed",
+          "reason": null
+        },
+        {
+          "task_key": "qa_part3",
+          "status": "deferred",
+          "phase": "deferred",
+          "reason": "AGENT_TEAM_TASK_BUDGET"
+        }
+      ]
+    },
+    {
+      "key": "CMP-01:team_nopeer",
+      "task_id": "CMP-01",
+      "method": "team_nopeer",
+      "status": "published",
+      "answer_quality": "not_scored",
+      "wall_ms": 153297,
+      "calls_start": 59,
+      "calls_end": 72,
+      "observed_input_tokens": 59456,
+      "observed_output_tokens": 6264,
+      "tasks": [
+        {
+          "task_key": "data_task",
+          "status": "deferred",
+          "phase": "deferred",
+          "reason": "shared_budget_limit"
+        },
+        {
+          "task_key": "req_task",
+          "status": "completed",
+          "phase": "completed",
+          "reason": null
+        },
+        {
+          "task_key": "qa_task",
+          "status": "failed",
+          "phase": "failed",
+          "reason": "AGENT_RECIPIENT_FAILED"
+        }
+      ]
+    }
+  ]
+}

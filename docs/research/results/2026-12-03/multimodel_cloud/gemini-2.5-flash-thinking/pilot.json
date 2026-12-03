@@ -1,0 +1,11 @@
+{
+  "model": "gemini-2.5-flash-thinking",
+  "type": "synthetic_capability_canary_not_benchmark",
+  "text": true,
+  "vision": true,
+  "text_visible_response": "{\"answers\":[\"ZEBRA42\"],\"citations\":\"[1]\"}",
+  "vision_visible_response": "{\"answers\": [\"2\"], \"citations\": \"[1]\"}",
+  "capability_receipt_reused_from": "multimodel_20261203_v4",
+  "new_api_calls": 1,
+  "native_actor_json": true
+}

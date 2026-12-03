@@ -1,0 +1,271 @@
+{
+  "type": "fresh_read_only_product_retrieval_not_answer_quality",
+  "generation_calls": 0,
+  "rows": [
+    {
+      "query": "What are the current borrowing limit and loan duration?",
+      "required_modality": null,
+      "variant": "baseline",
+      "within_selected_scope": true,
+      "count": 5,
+      "results": [
+        {
+          "document_id": "66e1d532-f3e5-49bd-8739-818481962e6e",
+          "chunk_id": "22eda81a-bc35-40b3-a76f-296de5aeae45",
+          "artifact_id": "e4d97c7d-ecaf-5e4b-9607-cdb6e4bd3784",
+          "modality": "table",
+          "content_sha256": "acb125e24fdea8e633518c70805969629bca1aa051a28b99424fb124104dd799"
+        },
+        {
+          "document_id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+          "chunk_id": "0133207f-e797-4611-9226-7632984b5be8",
+          "artifact_id": "c726c3cb-4cd2-58f2-88d8-cf3b67cb7f21",
+          "modality": "image",
+          "content_sha256": "d49779a39e9a87e1082334a50a5c1f32492fed2aecc7f49282b16916437ff252"
+        },
+        {
+          "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+          "chunk_id": "035ac793-7bc9-44b2-92b9-4a0364818e90",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "7bb2344fc02d724c55ad166a32c3177f57f17f74a1c65c6f718027f8ba02ce6e"
+        },
+        {
+          "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+          "chunk_id": "78005cf9-957e-41d1-af78-8c1f2bc49547",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "86df426d56d57bfcc093c739bf9c8c98767810d3e2737ce5f59a96e8207a2b91"
+        },
+        {
+          "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+          "chunk_id": "ba8f8550-bf7a-4346-9434-e9e4fcd1d39f",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "264f3cfc9b68741eadc0aa1123e556ccebd13a82a06138a7467df7fa9dd078cd"
+        }
+      ]
+    },
+    {
+      "query": "What are the current borrowing limit and loan duration?",
+      "required_modality": null,
+      "variant": "candidate",
+      "within_selected_scope": true,
+      "count": 5,
+      "results": [
+        {
+          "document_id": "66e1d532-f3e5-49bd-8739-818481962e6e",
+          "chunk_id": "22eda81a-bc35-40b3-a76f-296de5aeae45",
+          "artifact_id": "e4d97c7d-ecaf-5e4b-9607-cdb6e4bd3784",
+          "modality": "table",
+          "content_sha256": "acb125e24fdea8e633518c70805969629bca1aa051a28b99424fb124104dd799"
+        },
+        {
+          "document_id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+          "chunk_id": "0133207f-e797-4611-9226-7632984b5be8",
+          "artifact_id": "c726c3cb-4cd2-58f2-88d8-cf3b67cb7f21",
+          "modality": "image",
+          "content_sha256": "d49779a39e9a87e1082334a50a5c1f32492fed2aecc7f49282b16916437ff252"
+        },
+        {
+          "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+          "chunk_id": "035ac793-7bc9-44b2-92b9-4a0364818e90",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "7bb2344fc02d724c55ad166a32c3177f57f17f74a1c65c6f718027f8ba02ce6e"
+        },
+        {
+          "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+          "chunk_id": "78005cf9-957e-41d1-af78-8c1f2bc49547",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "86df426d56d57bfcc093c739bf9c8c98767810d3e2737ce5f59a96e8207a2b91"
+        },
+        {
+          "document_id": "fb2dc201-7034-402b-a478-755b20114b86",
+          "chunk_id": "ba8f8550-bf7a-4346-9434-e9e4fcd1d39f",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "264f3cfc9b68741eadc0aa1123e556ccebd13a82a06138a7467df7fa9dd078cd"
+        }
+      ]
+    },
+    {
+      "query": "Which entities do Loan and Reservation reference?",
+      "required_modality": null,
+      "variant": "baseline",
+      "within_selected_scope": true,
+      "count": 5,
+      "results": [
+        {
+          "document_id": "66e1d532-f3e5-49bd-8739-818481962e6e",
+          "chunk_id": "22eda81a-bc35-40b3-a76f-296de5aeae45",
+          "artifact_id": "e4d97c7d-ecaf-5e4b-9607-cdb6e4bd3784",
+          "modality": "table",
+          "content_sha256": "acb125e24fdea8e633518c70805969629bca1aa051a28b99424fb124104dd799"
+        },
+        {
+          "document_id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+          "chunk_id": "0133207f-e797-4611-9226-7632984b5be8",
+          "artifact_id": "c726c3cb-4cd2-58f2-88d8-cf3b67cb7f21",
+          "modality": "image",
+          "content_sha256": "d49779a39e9a87e1082334a50a5c1f32492fed2aecc7f49282b16916437ff252"
+        },
+        {
+          "document_id": "66e1d532-f3e5-49bd-8739-818481962e6e",
+          "chunk_id": "73e94cc4-550c-493d-9d4d-f8600a9e725a",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "84fdbea6a357c637ade7e84826602889fabb080566168425148811f25fc2b91f"
+        },
+        {
+          "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+          "chunk_id": "035ac793-7bc9-44b2-92b9-4a0364818e90",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "7bb2344fc02d724c55ad166a32c3177f57f17f74a1c65c6f718027f8ba02ce6e"
+        },
+        {
+          "document_id": "583f262c-825d-45de-b023-e6f2f98a963c",
+          "chunk_id": "989e608d-61db-4e52-8552-9e10a5f730be",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "8216da8d6be5853638499b56543bb13b42806d7653f09d6c9e802dddd84191f6"
+        }
+      ]
+    },
+    {
+      "query": "Which entities do Loan and Reservation reference?",
+      "required_modality": null,
+      "variant": "candidate",
+      "within_selected_scope": true,
+      "count": 5,
+      "results": [
+        {
+          "document_id": "66e1d532-f3e5-49bd-8739-818481962e6e",
+          "chunk_id": "22eda81a-bc35-40b3-a76f-296de5aeae45",
+          "artifact_id": "e4d97c7d-ecaf-5e4b-9607-cdb6e4bd3784",
+          "modality": "table",
+          "content_sha256": "acb125e24fdea8e633518c70805969629bca1aa051a28b99424fb124104dd799"
+        },
+        {
+          "document_id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+          "chunk_id": "0133207f-e797-4611-9226-7632984b5be8",
+          "artifact_id": "c726c3cb-4cd2-58f2-88d8-cf3b67cb7f21",
+          "modality": "image",
+          "content_sha256": "d49779a39e9a87e1082334a50a5c1f32492fed2aecc7f49282b16916437ff252"
+        },
+        {
+          "document_id": "66e1d532-f3e5-49bd-8739-818481962e6e",
+          "chunk_id": "73e94cc4-550c-493d-9d4d-f8600a9e725a",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "84fdbea6a357c637ade7e84826602889fabb080566168425148811f25fc2b91f"
+        },
+        {
+          "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+          "chunk_id": "035ac793-7bc9-44b2-92b9-4a0364818e90",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "7bb2344fc02d724c55ad166a32c3177f57f17f74a1c65c6f718027f8ba02ce6e"
+        },
+        {
+          "document_id": "583f262c-825d-45de-b023-e6f2f98a963c",
+          "chunk_id": "989e608d-61db-4e52-8552-9e10a5f730be",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "8216da8d6be5853638499b56543bb13b42806d7653f09d6c9e802dddd84191f6"
+        }
+      ]
+    },
+    {
+      "query": "Inspect the librarian screen image and its button state.",
+      "required_modality": "image",
+      "variant": "baseline",
+      "within_selected_scope": true,
+      "count": 5,
+      "results": [
+        {
+          "document_id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+          "chunk_id": "0133207f-e797-4611-9226-7632984b5be8",
+          "artifact_id": "c726c3cb-4cd2-58f2-88d8-cf3b67cb7f21",
+          "modality": "image",
+          "content_sha256": "d49779a39e9a87e1082334a50a5c1f32492fed2aecc7f49282b16916437ff252"
+        },
+        {
+          "document_id": "583f262c-825d-45de-b023-e6f2f98a963c",
+          "chunk_id": "2a19b060-c76b-4379-bf52-6ee5a92a36ef",
+          "artifact_id": "b1e0f4cd-d113-5eee-ad8d-9517b4091e33",
+          "modality": "image",
+          "content_sha256": "8817c1f709e14891d765c6fbb1b2d72211efa6f2c44e35c10d9f147865a68a5d"
+        },
+        {
+          "document_id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+          "chunk_id": "86bb7bb5-ff60-4066-8da1-265d372cb24e",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "d4391fa81e52ddd22b5b9bbe0e0a7c15375340ff38fafc222d4d56dc5de2fd2e"
+        },
+        {
+          "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+          "chunk_id": "f3f561b6-fc33-473d-b6b5-a7059cb37e57",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "a9e5190b215614eca32a854702f26134904669818dc0a1685645010b7e152beb"
+        },
+        {
+          "document_id": "05f0cb81-2368-4d0b-b9db-95e1a1328638",
+          "chunk_id": "bcc88572-2005-4a4a-9855-972f43b21a26",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "aa5531d31e26672aa314f2a5b3a1ac9e46239cdab5f11ed778fa940a452916cf"
+        }
+      ]
+    },
+    {
+      "query": "Inspect the librarian screen image and its button state.",
+      "required_modality": "image",
+      "variant": "candidate",
+      "within_selected_scope": true,
+      "count": 5,
+      "results": [
+        {
+          "document_id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+          "chunk_id": "0133207f-e797-4611-9226-7632984b5be8",
+          "artifact_id": "c726c3cb-4cd2-58f2-88d8-cf3b67cb7f21",
+          "modality": "image",
+          "content_sha256": "d49779a39e9a87e1082334a50a5c1f32492fed2aecc7f49282b16916437ff252"
+        },
+        {
+          "document_id": "583f262c-825d-45de-b023-e6f2f98a963c",
+          "chunk_id": "2a19b060-c76b-4379-bf52-6ee5a92a36ef",
+          "artifact_id": "b1e0f4cd-d113-5eee-ad8d-9517b4091e33",
+          "modality": "image",
+          "content_sha256": "8817c1f709e14891d765c6fbb1b2d72211efa6f2c44e35c10d9f147865a68a5d"
+        },
+        {
+          "document_id": "8499b5f5-55ac-4839-8ef2-748635a9381e",
+          "chunk_id": "86bb7bb5-ff60-4066-8da1-265d372cb24e",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "d4391fa81e52ddd22b5b9bbe0e0a7c15375340ff38fafc222d4d56dc5de2fd2e"
+        },
+        {
+          "document_id": "13dad0bb-d42a-41c4-8ee5-a5d627909dd4",
+          "chunk_id": "f3f561b6-fc33-473d-b6b5-a7059cb37e57",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "a9e5190b215614eca32a854702f26134904669818dc0a1685645010b7e152beb"
+        },
+        {
+          "document_id": "05f0cb81-2368-4d0b-b9db-95e1a1328638",
+          "chunk_id": "bcc88572-2005-4a4a-9855-972f43b21a26",
+          "artifact_id": null,
+          "modality": "text",
+          "content_sha256": "aa5531d31e26672aa314f2a5b3a1ac9e46239cdab5f11ed778fa940a452916cf"
+        }
+      ]
+    }
+  ],
+  "candidate_sha256": "8afdcd1bddd318bdfe4bdcf041edb85b98b46f4b99febac496ecbff8d5ddf74b"
+}

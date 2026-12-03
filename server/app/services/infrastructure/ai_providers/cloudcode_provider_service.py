@@ -983,6 +983,47 @@ def _build_generation_config(model: str, max_tokens: int, temperature: float) ->
     return config
 
 
+def _structured_response_schema(schema: Dict[str, Any]) -> Dict[str, Any]:
+    """Project a local JSON schema to Gemini's supported generation subset."""
+    if not isinstance(schema, dict) or len(json.dumps(schema)) > 65536:
+        raise ValueError("CLOUDCODE_RESPONSE_SCHEMA_INVALID")
+    definitions = schema.get("$defs", {})
+    nodes = 0
+
+    def project(item, seen=()):
+        nonlocal nodes
+        nodes += 1
+        if nodes > 2048 or len(seen) > 24 or not isinstance(item, dict):
+            raise ValueError("CLOUDCODE_RESPONSE_SCHEMA_INVALID")
+        if "$ref" in item:
+            ref = item["$ref"]
+            if (not isinstance(ref, str) or not ref.startswith("#/$defs/")
+                    or ref in seen or ref[8:] not in definitions):
+                raise ValueError("CLOUDCODE_RESPONSE_SCHEMA_INVALID")
+            item = {**definitions[ref[8:]], **{k: v for k, v in item.items() if k != "$ref"}}
+            seen = (*seen, ref)
+        result = {k: item[k] for k in ("type", "enum", "required", "minimum", "maximum", "minItems", "maxItems")
+                  if k in item}
+        if "const" in item:
+            result["enum"] = [item["const"]]
+        if "properties" in item:
+            result["properties"] = {k: project(v, seen) for k, v in item["properties"].items()}
+        if "items" in item:
+            result["items"] = project(item["items"], seen)
+        if "additionalProperties" in item:
+            extra = item["additionalProperties"]
+            result["additionalProperties"] = extra if isinstance(extra, bool) else project(extra, seen)
+        for key in ("anyOf", "oneOf"):
+            if key in item:
+                result[key] = [project(v, seen) for v in item[key]]
+        return result
+
+    projected = project(schema)
+    if not any(key in projected for key in ("type", "anyOf", "oneOf", "enum")):
+        raise ValueError("CLOUDCODE_RESPONSE_SCHEMA_INVALID")
+    return projected
+
+
 class CloudCodeClient:
     """Client để gọi Google Cloud Code API."""
     
@@ -1122,6 +1163,49 @@ class CloudCodeClient:
             logger.error(f"Failed to fetch quota: {e}")
             return {}
     
+    @staticmethod
+    def _actor_json_output_requested(model: str, messages: List[Dict[str, Any]]) -> bool:
+        """Enable Gemini JSON mode only for the internal typed actor contract."""
+        if not model.startswith("gemini-") or "image" in model:
+            return False
+        trusted_contract = any(
+            message.get("role") == "system"
+            and isinstance(message.get("content"), str)
+            and "Return ONE JSON action matching action_schema." in message["content"]
+            for message in messages
+        )
+        if not trusted_contract:
+            return False
+        for message in messages:
+            if message.get("role") != "user" or not isinstance(message.get("content"), str):
+                continue
+            try:
+                inbox = json.loads(message["content"])
+            except (ValueError, RecursionError):
+                continue
+            if (isinstance(inbox, dict) and isinstance(inbox.get("response_protocol"), dict)
+                    and inbox["response_protocol"].get("version") == "actor-action-json:v4"
+                    and isinstance(inbox.get("action_schema"), dict)):
+                return True
+        return False
+
+    @staticmethod
+    def _actor_json_output_schema(model: str, messages: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        if not CloudCodeClient._actor_json_output_requested(model, messages):
+            return None
+        for message in messages:
+            if message.get("role") != "user" or not isinstance(message.get("content"), str):
+                continue
+            try:
+                inbox = json.loads(message["content"])
+            except (ValueError, RecursionError):
+                continue
+            if (isinstance(inbox, dict) and isinstance(inbox.get("response_protocol"), dict)
+                    and inbox["response_protocol"].get("version") == "actor-action-json:v4"
+                    and isinstance(inbox.get("action_schema"), dict)):
+                return _structured_response_schema(inbox["action_schema"])
+        return None
+
     async def generate_content(
         self,
         access_token: str,
@@ -1133,6 +1217,7 @@ class CloudCodeClient:
         stream: bool = False,
         project_id: Optional[str] = None,
         image_config: Optional[Dict[str, Any]] = None,
+        response_schema: Optional[Dict[str, Any]] = None,
     ) -> CloudCodeResponse:
         """
         Generate content dùng Cloud Code API.
@@ -1149,6 +1234,13 @@ class CloudCodeClient:
         
         # Cap max_tokens based on Antigravity's empirical limits
         generation_config = _build_generation_config(model, max_tokens, temperature)
+        actor_schema = self._actor_json_output_schema(model, messages)
+        if response_schema is not None and (not model.startswith("gemini-") or "image" in model or stream):
+            raise ValueError("CLOUDCODE_RESPONSE_SCHEMA_UNSUPPORTED")
+        output_schema = _structured_response_schema(response_schema) if response_schema is not None else actor_schema
+        if output_schema is not None:
+            generation_config["responseMimeType"] = "application/json"
+            generation_config["responseJsonSchema"] = output_schema
         if image_config is not None:
             generation_config["imageConfig"] = image_config
 
@@ -1453,14 +1545,17 @@ class CloudCodeClient:
                     return int(value)
             return None
 
-        return (
-            _integer("promptTokenCount", "prompt_token_count", "inputTokens"),
-            _integer(
-                "candidatesTokenCount",
-                "candidates_token_count",
-                "outputTokens",
-            ),
-        )
+        prompt_tokens = _integer("promptTokenCount", "prompt_token_count", "inputTokens")
+        candidate_tokens = _integer("candidatesTokenCount", "candidates_token_count")
+        if candidate_tokens is not None:
+            # Gemini reports reasoning separately from visible candidates. Both
+            # consume the run's output allowance; never persist the thought text.
+            thought_tokens = _integer("thoughtsTokenCount", "thoughts_token_count")
+            output_tokens = candidate_tokens + (thought_tokens or 0)
+        else:
+            # The generic outputTokens alias may already include reasoning.
+            output_tokens = _integer("outputTokens")
+        return prompt_tokens, output_tokens
     
     async def _handle_stream_response(self, response: httpx.Response) -> str:
         """Xử lý streaming SSE response."""

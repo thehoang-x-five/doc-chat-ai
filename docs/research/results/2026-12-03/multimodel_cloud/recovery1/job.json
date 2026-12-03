@@ -1,0 +1,9 @@
+{
+  "pid": 7391,
+  "started_at_utc": "2026-12-03T04:52:12.453599+00:00",
+  "status": "launched_not_completed",
+  "runner_sha256": "47ba46b59595cba322181165cbccca74a7e26101a4d49ecaa4855cf81674c718",
+  "original_checkpoint": "multimodel_20261203_v6",
+  "maximum_total_sends": 12000,
+  "no_model_or_account_fallback": true
+}

@@ -1,0 +1,53 @@
+{
+  "type": "partial_gemini_followup_not_completed_benchmark",
+  "cohorts": [
+    {
+      "cohort": "tiered_daily",
+      "physical_sends": 20,
+      "http_statuses": {
+        "200": 10,
+        "503": 3
+      },
+      "http_outcome_unrecorded_or_cancelled": 7,
+      "policy_attempted": 20,
+      "policy_passed": 9,
+      "qa_attempted": 0,
+      "qa_answered": 0,
+      "stop": "THREE_CONSECUTIVE_SERVICE_ERRORS_NOT_QUOTA"
+    },
+    {
+      "cohort": "flashlite_daily",
+      "physical_sends": 3,
+      "http_statuses": {
+        "503": 3
+      },
+      "http_outcome_unrecorded_or_cancelled": 0,
+      "policy_attempted": 3,
+      "policy_passed": 0,
+      "qa_attempted": 0,
+      "qa_answered": 0,
+      "stop": "THREE_CONSECUTIVE_SERVICE_ERRORS_NOT_QUOTA"
+    },
+    {
+      "cohort": "flashlite_production",
+      "physical_sends": 1,
+      "http_statuses": {
+        "429": 1
+      },
+      "http_outcome_unrecorded_or_cancelled": 0,
+      "policy_attempted": 0,
+      "policy_passed": 0,
+      "qa_attempted": 1,
+      "qa_answered": 0,
+      "stop": "CLOUDCODE_429"
+    }
+  ],
+  "total_physical_sends": 24,
+  "campaign_send_cap": 800,
+  "provider_http_errors_are_not_wrong_answer_scores": true,
+  "historical_scores_replaced": false,
+  "replay_is_not_qa_or_human_learning_effect": true,
+  "automatic_retry": false,
+  "all_accounts_exhausted_proven": false,
+  "current_product_source_sha256": "d9d174c2c1112817cead9354be0654568c03905d184206070bf35a5cd4bbc029"
+}

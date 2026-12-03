@@ -2272,7 +2272,8 @@ Source files: 663
 - Class `CloudCodeResponse`:
 - Class `GoogleOAuth`: `is_configured`, `get_auth_url`, `exchange_code`, `refresh_token`, `get_user_info`
 - Function `_build_generation_config`
-- Class `CloudCodeClient`: `__init__`, `_get_client`, `close`, `_generation_headers`, `_request_type`, `_post_auxiliary`, `fetch_project_id`, `fetch_quota`, `generate_content`, `_prepare_request_messages`, `_convert_messages_to_gemini`, `_extract_content`, `_extract_usage`, `_handle_stream_response`
+- Function `_structured_response_schema`
+- Class `CloudCodeClient`: `__init__`, `_get_client`, `close`, `_generation_headers`, `_request_type`, `_post_auxiliary`, `fetch_project_id`, `fetch_quota`, `_actor_json_output_requested`, `_actor_json_output_schema`, `generate_content`, `_prepare_request_messages`, `_convert_messages_to_gemini`, `_extract_content`, `_extract_usage`, `_handle_stream_response`
 - Class `CloudCodeProviderManager`: `__init__`, `add_account_from_oauth`, `add_account_from_google_token`, `add_account_from_refresh_token`, `change_account_access`, `_change_account_access_json`, `remove_account`, `list_accounts`, `_refresh_local_accounts_from_disk`, `_delete_account_files`, `_merge_duplicate_account`, `load_accounts`, `load_antigravity_accounts_from_dir`, `_load_accounts_from_dir`, `_load_antigravity_accounts`, `_parse_antigravity_account`, `_parse_local_account`, `_parse_optional_datetime`, `_save_account`, `_serialize_account`, `_merge_and_write_account_json`, `_sync_account_usage`, `_record_account_json`, `_record_account_request`, `_is_subscription_error`, `_is_model_access_error`, `_mark_account_unavailable`, `_quota_error_details`, `_is_model_quota_error`, `_quota_reset_from_error`, `_is_account_quota_error`, `_is_transient_429`, `_is_quota_or_route_error`, `_model_unavailable_response`, `_inspect_stream_prefix`, `_mark_generation_failure`, `_generation_attempt_limit`, `_ensure_fresh_token`, `_accounts_for_request`, `_get_best_account_for_model`, `_best_available_model_for_account`, `_get_best_account_any_model`, `_get_best_account`, `_detect_request_type`, `resolve_model`, `generate`, `stream_generate`, `close`, `refresh_account_quota`, `refresh_all_quotas`, `get_statistics`, `get_available_models`, `generate_image`, `_generate_image_once`
 - Function `get_cloudcode_manager`
 - Function `init_cloudcode_manager`
@@ -3022,7 +3023,8 @@ Source files: 663
 
 ## server/app/services/search/hybrid_retriever_service.py
 
-- Static method `HybridRetriever._preserve_native_result`: keep an eligible requested native modality within the existing top-k after fusion/reranking; general semantic ordering is unchanged.
+- Static method `HybridRetriever._preserve_native_result`: keep an eligible requested native modality within the existing top-k after fusion/reranking.
+- Static method `HybridRetriever._preserve_text_anchor`: without cross-encoder reranking or a required native modality, retain one canonical text result ranked in the top three by both sparse and vector channels when native assets occupy all slots. Keep the same top-k and preserve the sole image/table result.
 
 - Class `ExpandedQuery`:
 - Class `QueryExpander`: `__init__`, `_detect_language`, `expand_with_hyde`

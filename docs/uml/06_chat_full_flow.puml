@@ -913,6 +913,15 @@ partition "Complexity Router + P0/P1/P2/P3 (ordinary Chat research runtime)" #DD
       CloudCode must honor each caller maxOutputTokens.
       Thinking is disabled when its calibrated budget plus
       answer reserve cannot fit the bounded request.
+      Non-stream CloudCode usage counts candidate tokens plus
+      thoughtsTokenCount as output when both are reported.
+      Missing counters remain unknown; thought text is not stored.
+      Gemini typed actor actions request application/json plus the
+      current allowed-action responseJsonSchema, with local refs expanded.
+      Direct and team actors receive the current-call finish allowance;
+      ordinary Chat and image generation keep their existing format.
+      Server-side typed parsing, grants and evidence gates remain authoritative.
+      No extra token/step/retry allowance is granted by the output schema.
     end note
     if (variant == P1 OR P2 OR P3?) then (yes)
       :Split draft into deterministic claim IDs;

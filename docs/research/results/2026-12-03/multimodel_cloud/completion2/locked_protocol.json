@@ -1,0 +1,17 @@
+{
+  "model": "gemini-2.5-flash",
+  "selection": {
+    "selected": [
+      "gemini-qa:74e41eba24bcaeb1212cb23425f1e69e:M02",
+      "gemini-qa:b28d5efd4c17fb8b96986823543c1fc1:M02",
+      "gemini-qa:dae4bebd257843db6f24327b806485b2:M02"
+    ],
+    "held": []
+  },
+  "parent_scope_sha256": "4dc577b6958e8575d3deaea7959d8259ca9c4a433ff1cf466122ff5715cca000",
+  "runner_sha256": "9d5e8770257b37e504a696c298448310afc7dfe6dca647342a953396790400be",
+  "same_model_account_endpoint_sources_and_budget": true,
+  "maximum_physical_sends": 12,
+  "image_model_blocked_by_http_429": true,
+  "quality_errors_not_automatically_replayed": true
+}

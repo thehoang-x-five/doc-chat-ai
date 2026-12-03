@@ -1,0 +1,142 @@
+{
+  "data_origin": "simulation",
+  "human_participants": 0,
+  "rows": 24000,
+  "metrics": [
+    {
+      "regime": "stationary",
+      "method": "constant_0.5",
+      "events": 8000,
+      "auc": 0.5,
+      "brier": 0.25,
+      "log_loss": 0.6931471805599454,
+      "latent_mae": 0.17699580028574696
+    },
+    {
+      "regime": "stationary",
+      "method": "raw_mean",
+      "events": 8000,
+      "auc": 0.6433678767588314,
+      "brier": 0.26974053408747106,
+      "log_loss": 1.7808604530259782,
+      "latent_mae": 0.192413291783619
+    },
+    {
+      "regime": "stationary",
+      "method": "product_beta",
+      "events": 8000,
+      "auc": 0.6519350201709121,
+      "brier": 0.23539694303125,
+      "log_loss": 0.665652694444386,
+      "latent_mae": 0.1284799364721944
+    },
+    {
+      "regime": "stationary",
+      "method": "ema_0.35",
+      "events": 8000,
+      "auc": 0.6391174267014321,
+      "brier": 0.25149989415230445,
+      "log_loss": 0.7267678820367125,
+      "latent_mae": 0.1696284806205888
+    },
+    {
+      "regime": "stationary",
+      "method": "last_response",
+      "events": 8000,
+      "auc": 0.5837635396266528,
+      "brier": 0.39874925250089993,
+      "log_loss": 5.232862315340063,
+      "latent_mae": 0.39251555781054276
+    },
+    {
+      "regime": "gradual_gain",
+      "method": "constant_0.5",
+      "events": 8000,
+      "auc": 0.5,
+      "brier": 0.25,
+      "log_loss": 0.6931471805599454,
+      "latent_mae": 0.23680974197913487
+    },
+    {
+      "regime": "gradual_gain",
+      "method": "raw_mean",
+      "events": 8000,
+      "auc": 0.6725571028252704,
+      "brier": 0.2444179632674895,
+      "log_loss": 1.6620673746732342,
+      "latent_mae": 0.21602267786761858
+    },
+    {
+      "regime": "gradual_gain",
+      "method": "product_beta",
+      "events": 8000,
+      "auc": 0.6886433736790312,
+      "brier": 0.215125731635,
+      "log_loss": 0.6183542062675967,
+      "latent_mae": 0.17451122113520093
+    },
+    {
+      "regime": "gradual_gain",
+      "method": "ema_0.35",
+      "events": 8000,
+      "auc": 0.689602704715571,
+      "brier": 0.21630933001817015,
+      "log_loss": 0.6320800793809724,
+      "latent_mae": 0.1648601969612132
+    },
+    {
+      "regime": "gradual_gain",
+      "method": "last_response",
+      "events": 8000,
+      "auc": 0.6204177449630388,
+      "brier": 0.33224938550089994,
+      "log_loss": 4.314130929736839,
+      "latent_mae": 0.32822397837146755
+    },
+    {
+      "regime": "sudden_drift",
+      "method": "constant_0.5",
+      "events": 8000,
+      "auc": 0.5,
+      "brier": 0.25,
+      "log_loss": 0.6931471805599454,
+      "latent_mae": 0.1714525446144931
+    },
+    {
+      "regime": "sudden_drift",
+      "method": "raw_mean",
+      "events": 8000,
+      "auc": 0.5246535763676368,
+      "brier": 0.31495340222310697,
+      "log_loss": 1.951864616089905,
+      "latent_mae": 0.26657752612270064
+    },
+    {
+      "regime": "sudden_drift",
+      "method": "product_beta",
+      "events": 8000,
+      "auc": 0.517642572423947,
+      "brier": 0.2719257307825,
+      "log_loss": 0.7458719934584078,
+      "latent_mae": 0.19879421514665413
+    },
+    {
+      "regime": "sudden_drift",
+      "method": "ema_0.35",
+      "events": 8000,
+      "auc": 0.568484757272676,
+      "brier": 0.27435081058519434,
+      "log_loss": 0.7767642236406593,
+      "latent_mae": 0.20060243853996565
+    },
+    {
+      "regime": "sudden_drift",
+      "method": "last_response",
+      "events": 8000,
+      "auc": 0.5563605004527814,
+      "brier": 0.4237492025009,
+      "log_loss": 5.578250054288859,
+      "latent_mae": 0.41127131134589384
+    }
+  ]
+}

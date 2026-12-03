@@ -1,0 +1,7 @@
+{
+  "visible_accounts": 10,
+  "eligible_by_metadata": 10,
+  "model": "gemini-3.8-flash-tiered",
+  "quota_refresh_errors": 0,
+  "actual_generation_success_guaranteed": false
+}

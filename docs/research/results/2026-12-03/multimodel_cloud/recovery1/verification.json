@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-03",
+  "scope": "Evaluation harness recovery, not product answer quality",
+  "network_calls_in_tests": 0,
+  "tests": {
+    "command": "python -m unittest -v test_recovery_20261203 test_recovery_admission_20261203 test_multimodel_transport",
+    "environment": "thedocai-backend, isolated temporary files",
+    "passed": 19,
+    "failed": 0
+  },
+  "checked": [
+    "Recover only confirmed 503 outcomes with matching physical send receipts",
+    "Do not resend a success that followed an earlier 503",
+    "Hold timeouts and cancelled requests with unknown generation outcomes",
+    "Resume only demonstrably unsent or previously unattempted cases",
+    "Reject wrong models, endpoints, hidden sends, and requests beyond the cap",
+    "Respect 12/30/60/180-second 503 backoff and Retry-After",
+    "Keep product root deadlines and remaining timeout unchanged",
+    "Do not call published team work complete when tasks are deferred or failed",
+    "Preserve original raw records when computing a recovery overlay"
+  ],
+  "product_source_quality_fixes_completed": false,
+  "product_ai_accuracy_certified": false
+}

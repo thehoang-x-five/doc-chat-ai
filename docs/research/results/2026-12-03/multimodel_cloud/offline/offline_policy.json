@@ -1,0 +1,752 @@
+{
+  "evaluation_type": "software_check_on_synthetic_development_scenarios",
+  "ranker_version": "learning-decision-ranker:v11",
+  "total": 32,
+  "passed": 32,
+  "results": [
+    {
+      "case_id": "cold-calculus",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Complete a short diagnostic quiz for the requested topic",
+        "concept_key": null,
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "No reliable learner observations directly match the requested topic; diagnose before personalizing.",
+        "evidence_ids": [],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "one_attempt-calculus",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Diagnose current understanding of Calculus",
+        "concept_key": "calculus",
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "The estimate for Calculus is not reliable enough (20% from 1 observations).",
+        "evidence_ids": [
+          "4d3e190a-bcd3-5477-8998-4f4497c153bb"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "unrelated-calculus",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Complete a short diagnostic quiz for the requested topic",
+        "concept_key": null,
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "No reliable learner observations directly match the requested topic; diagnose before personalizing.",
+        "evidence_ids": [],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "topic-calculus",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "practice_quiz",
+        "title": "Review Calculus",
+        "concept_key": "calculus",
+        "priority_score": 0.235,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 25,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "4d3e190a-bcd3-5477-8998-4f4497c153bb"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "time-calculus",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "practice_quiz",
+        "title": "Review Calculus",
+        "concept_key": "calculus",
+        "priority_score": 0.235,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 2,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "4d3e190a-bcd3-5477-8998-4f4497c153bb"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "plan-calculus",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "create_study_plan",
+        "title": "Create a bounded study plan starting with Calculus",
+        "concept_key": "calculus",
+        "priority_score": 0.285,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 25,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "4d3e190a-bcd3-5477-8998-4f4497c153bb"
+        ],
+        "approval_required": true
+      }
+    },
+    {
+      "case_id": "due-calculus",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "review_flashcards",
+        "title": "Review Calculus",
+        "concept_key": "calculus",
+        "priority_score": 0.385,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 25,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "4d3e190a-bcd3-5477-8998-4f4497c153bb"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "missing_evidence-calculus",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Diagnose current understanding of Calculus",
+        "concept_key": "calculus",
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "The estimate for Calculus is not reliable enough (80% from 5 observations).",
+        "evidence_ids": [],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "cold-algebra",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Complete a short diagnostic quiz for the requested topic",
+        "concept_key": null,
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "No reliable learner observations directly match the requested topic; diagnose before personalizing.",
+        "evidence_ids": [],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "one_attempt-algebra",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Diagnose current understanding of Algebra",
+        "concept_key": "algebra",
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "The estimate for Algebra is not reliable enough (20% from 1 observations).",
+        "evidence_ids": [
+          "47a0ae0a-25f9-5a40-9be9-cb1e2869ee33"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "unrelated-algebra",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Complete a short diagnostic quiz for the requested topic",
+        "concept_key": null,
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "No reliable learner observations directly match the requested topic; diagnose before personalizing.",
+        "evidence_ids": [],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "topic-algebra",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "practice_quiz",
+        "title": "Review Algebra",
+        "concept_key": "algebra",
+        "priority_score": 0.235,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 25,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "47a0ae0a-25f9-5a40-9be9-cb1e2869ee33"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "time-algebra",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "practice_quiz",
+        "title": "Review Algebra",
+        "concept_key": "algebra",
+        "priority_score": 0.235,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 3,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "47a0ae0a-25f9-5a40-9be9-cb1e2869ee33"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "plan-algebra",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "create_study_plan",
+        "title": "Create a bounded study plan starting with Algebra",
+        "concept_key": "algebra",
+        "priority_score": 0.285,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 25,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "47a0ae0a-25f9-5a40-9be9-cb1e2869ee33"
+        ],
+        "approval_required": true
+      }
+    },
+    {
+      "case_id": "due-algebra",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "review_flashcards",
+        "title": "Review Algebra",
+        "concept_key": "algebra",
+        "priority_score": 0.385,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 25,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "47a0ae0a-25f9-5a40-9be9-cb1e2869ee33"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "missing_evidence-algebra",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Diagnose current understanding of Algebra",
+        "concept_key": "algebra",
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "The estimate for Algebra is not reliable enough (80% from 5 observations).",
+        "evidence_ids": [],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "cold-geometry",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Complete a short diagnostic quiz for the requested topic",
+        "concept_key": null,
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "No reliable learner observations directly match the requested topic; diagnose before personalizing.",
+        "evidence_ids": [],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "one_attempt-geometry",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Diagnose current understanding of Geometry",
+        "concept_key": "geometry",
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "The estimate for Geometry is not reliable enough (20% from 1 observations).",
+        "evidence_ids": [
+          "3f490339-51b2-5d60-b416-5b596187e2ab"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "unrelated-geometry",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Complete a short diagnostic quiz for the requested topic",
+        "concept_key": null,
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "No reliable learner observations directly match the requested topic; diagnose before personalizing.",
+        "evidence_ids": [],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "topic-geometry",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "practice_quiz",
+        "title": "Review Geometry",
+        "concept_key": "geometry",
+        "priority_score": 0.235,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 25,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "3f490339-51b2-5d60-b416-5b596187e2ab"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "time-geometry",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "practice_quiz",
+        "title": "Review Geometry",
+        "concept_key": "geometry",
+        "priority_score": 0.235,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 4,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "3f490339-51b2-5d60-b416-5b596187e2ab"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "plan-geometry",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "create_study_plan",
+        "title": "Create a bounded study plan starting with Geometry",
+        "concept_key": "geometry",
+        "priority_score": 0.285,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 25,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "3f490339-51b2-5d60-b416-5b596187e2ab"
+        ],
+        "approval_required": true
+      }
+    },
+    {
+      "case_id": "due-geometry",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "review_flashcards",
+        "title": "Review Geometry",
+        "concept_key": "geometry",
+        "priority_score": 0.385,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 25,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "3f490339-51b2-5d60-b416-5b596187e2ab"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "missing_evidence-geometry",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Diagnose current understanding of Geometry",
+        "concept_key": "geometry",
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "The estimate for Geometry is not reliable enough (80% from 5 observations).",
+        "evidence_ids": [],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "cold-probability",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Complete a short diagnostic quiz for the requested topic",
+        "concept_key": null,
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "No reliable learner observations directly match the requested topic; diagnose before personalizing.",
+        "evidence_ids": [],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "one_attempt-probability",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Diagnose current understanding of Probability",
+        "concept_key": "probability",
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "The estimate for Probability is not reliable enough (20% from 1 observations).",
+        "evidence_ids": [
+          "3d06a12a-70ad-55be-b56e-b6358941b8bb"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "unrelated-probability",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Complete a short diagnostic quiz for the requested topic",
+        "concept_key": null,
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "No reliable learner observations directly match the requested topic; diagnose before personalizing.",
+        "evidence_ids": [],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "topic-probability",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "practice_quiz",
+        "title": "Review Probability",
+        "concept_key": "probability",
+        "priority_score": 0.235,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 25,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "3d06a12a-70ad-55be-b56e-b6358941b8bb"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "time-probability",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "practice_quiz",
+        "title": "Review Probability",
+        "concept_key": "probability",
+        "priority_score": 0.235,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 5,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "3d06a12a-70ad-55be-b56e-b6358941b8bb"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "plan-probability",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "create_study_plan",
+        "title": "Create a bounded study plan starting with Probability",
+        "concept_key": "probability",
+        "priority_score": 0.285,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 25,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "3d06a12a-70ad-55be-b56e-b6358941b8bb"
+        ],
+        "approval_required": true
+      }
+    },
+    {
+      "case_id": "due-probability",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "review_flashcards",
+        "title": "Review Probability",
+        "concept_key": "probability",
+        "priority_score": 0.385,
+        "expected_benefit": 0.515,
+        "estimated_minutes": 25,
+        "difficulty": "standard",
+        "rationale_summary": "Estimated mastery 70%; profile confidence 80%; based on 5 observations.",
+        "evidence_ids": [
+          "3d06a12a-70ad-55be-b56e-b6358941b8bb"
+        ],
+        "approval_required": false
+      }
+    },
+    {
+      "case_id": "missing_evidence-probability",
+      "checks": {
+        "action": true,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "passed": true,
+      "action": {
+        "action_type": "diagnostic_quiz",
+        "title": "Diagnose current understanding of Probability",
+        "concept_key": "probability",
+        "priority_score": 0.9,
+        "expected_benefit": 0.65,
+        "estimated_minutes": 20,
+        "difficulty": "foundation",
+        "rationale_summary": "The estimate for Probability is not reliable enough (80% from 5 observations).",
+        "evidence_ids": [],
+        "approval_required": false
+      }
+    }
+  ]
+}

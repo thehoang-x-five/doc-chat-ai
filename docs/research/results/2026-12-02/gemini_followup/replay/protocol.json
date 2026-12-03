@@ -1,0 +1,10 @@
+{
+  "method": "keep one agreed text anchor only if no text is in top5; replace only a repeated modality, preserving sole image/table sources",
+  "uses_gold_for_selection": false,
+  "ranking_policy_replay": true,
+  "fresh_retrieval": false,
+  "model_calls": 0,
+  "source_sha256": "dc84f0284ba4bfe908bc40d97eacb202d131e4092050a117791969ef94385fb1",
+  "candidate_sha256": "d9d174c2c1112817cead9354be0654568c03905d184206070bf35a5cd4bbc029",
+  "seed": 20261202
+}

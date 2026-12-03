@@ -1,0 +1,43 @@
+{
+  "cases": [
+    {
+      "key": "CMP-01:agent",
+      "task_id": "CMP-01",
+      "method": "agent",
+      "status": "published",
+      "wall_ms": 84537,
+      "observed_input_tokens": 16772,
+      "observed_output_tokens": 1684,
+      "task_statuses": []
+    },
+    {
+      "key": "CMP-02:team",
+      "task_id": "CMP-02",
+      "method": "team",
+      "status": "published",
+      "wall_ms": 159567,
+      "observed_input_tokens": 58267,
+      "observed_output_tokens": 5105,
+      "task_statuses": [
+        "failed",
+        "completed",
+        "completed"
+      ]
+    },
+    {
+      "key": "CMP-01:team_nopeer",
+      "task_id": "CMP-01",
+      "method": "team_nopeer",
+      "status": "execution_incomplete",
+      "wall_ms": 177460,
+      "observed_input_tokens": 58037,
+      "observed_output_tokens": 6350,
+      "task_statuses": [
+        "failed",
+        "failed",
+        "completed"
+      ]
+    }
+  ],
+  "provider": "cloudcode"
+}

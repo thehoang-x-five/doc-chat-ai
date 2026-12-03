@@ -1,0 +1,1444 @@
+{
+  "cases": [
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:5908d9a3d31a803bc2608e4ad4278e1f:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:ab10cadf36dffc54555f88b60e3bb872:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:e7d29c89e069c81b687873e30eed5795:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:718ed29373570015b7156bf83ff949bd:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:edce1cb28fde76052cc42985c680b523:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:72d36fc3a4996a9969dc0348167414f1:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:8c382451f4725b39b3872df86a082def:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:36664b6d27bbcbd4bb722f9286cea0bd:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:7664500bdee6462bcdd353d855b077ee:M02",
+      "error_code": "HTTP_503",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:7173374c77f1c27e397663c455501bba:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:1db882f16ee4721cc4c3fe9cf55e07e0:B0",
+      "error_code": "Expecting value: line 1 column 1 (char 0)",
+      "error_type": "JSONDecodeError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:e1ea8011eba28c574bbd3bb7a2f2a80c:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:bc792aaecec89e154fb19e1d597b0b45:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:365b34e9cb7444118c99eaef4da43fca:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:3683bfbecf12a74cd7d6f7da9f8ab17a:M02",
+      "error_code": "",
+      "error_type": "TimeoutError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:e3618148b3f0562f17af2c1e30eae348:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:493ce9b7696dc9a3c048cbbe8930031c:B0",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:4c160e85504682efed9f34450e00f39a:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:16a4cfb4ceba26407cdf5690639f0842:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:90acd780afb2f818d93001d0bbd39951:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:92e230ab26461be5c316b5c75de9b4f6:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:1250357fe7efc2308c84e0c0b580e2c9:B0",
+      "error_code": "CITATION_OUT_OF_SCOPE",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:554e4799ddcc9e5a59972f4039f3ebce:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:f45e8147c2d7cd59000bb36574120900:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:bb4dfe5176aa20b3b24f42c864c6ebb6:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:e42d2e5733ffd3fa455b3856ff513b10:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:8f175a0cb4fa6ff5d62cb680638c98eb:B0",
+      "error_code": "Expecting value: line 1 column 1 (char 0)",
+      "error_type": "JSONDecodeError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:d8a47742253fc5049ddeeef9f495f7b2:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:4618495d154418695ae4b619edd802a1:M02",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "qa",
+      "key": "gemini-qa:dae4bebd257843db6f24327b806485b2:B0",
+      "error_code": "ANSWER_FORMAT_INVALID: explicit answer spans required",
+      "error_type": "HarnessError",
+      "checks": null,
+      "result_origin": "recovery"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "policy",
+      "key": "gemini-policy:due-calculus",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-calculus",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "policy",
+      "key": "gemini-policy:due-algebra",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-algebra",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "policy",
+      "key": "gemini-policy:due-geometry",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-geometry",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-probability",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "product",
+      "key": "CMP-02:agent",
+      "status": "controlled_refusal",
+      "task_statuses": {},
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash",
+      "phase": "product",
+      "key": "CMP-01:team",
+      "status": "execution_incomplete",
+      "task_statuses": {
+        "deferred": 2,
+        "completed": 1
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:due-calculus",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-calculus",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-algebra",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:due-geometry",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-geometry",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:due-probability",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-probability",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "phase": "product",
+      "key": "CMP-01:team",
+      "status": "published",
+      "task_statuses": {
+        "deferred": 2,
+        "completed": 1
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "phase": "product",
+      "key": "CMP-02:team_nopeer",
+      "status": "execution_incomplete",
+      "task_statuses": {
+        "failed": 1,
+        "completed": 2
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "phase": "product",
+      "key": "CMP-02:team",
+      "status": "controlled_refusal",
+      "task_statuses": {
+        "completed": 3
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "phase": "product",
+      "key": "CMP-01:team_nopeer",
+      "status": "published",
+      "task_statuses": {
+        "failed": 2,
+        "deferred": 1
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "phase": "policy",
+      "key": "gemini-policy:due-calculus",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-algebra",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "phase": "policy",
+      "key": "gemini-policy:due-geometry",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-geometry",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-probability",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "phase": "product",
+      "key": "CMP-02:agent",
+      "status": "execution_incomplete",
+      "task_statuses": {},
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "phase": "product",
+      "key": "CMP-01:team",
+      "status": "execution_incomplete",
+      "task_statuses": {
+        "failed": 1,
+        "completed": 2
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "phase": "product",
+      "key": "CMP-02:team_nopeer",
+      "status": "execution_incomplete",
+      "task_statuses": {
+        "completed": 3
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "phase": "product",
+      "key": "CMP-02:team",
+      "status": "controlled_refusal",
+      "task_statuses": {
+        "deferred": 2,
+        "completed": 1
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "phase": "product",
+      "key": "CMP-01:team_nopeer",
+      "status": "published",
+      "task_statuses": {
+        "deferred": 1,
+        "completed": 1,
+        "failed": 1
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3-flash",
+      "phase": "policy",
+      "key": "gemini-policy:due-calculus",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3-flash",
+      "phase": "policy",
+      "key": "gemini-policy:due-algebra",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3-flash",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-algebra",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3-flash",
+      "phase": "policy",
+      "key": "gemini-policy:due-geometry",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3-flash",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-geometry",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3-flash",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-probability",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3-flash",
+      "phase": "product",
+      "key": "CMP-02:agent",
+      "status": "execution_incomplete",
+      "task_statuses": {},
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3-flash",
+      "phase": "product",
+      "key": "CMP-01:team",
+      "status": "published",
+      "task_statuses": {
+        "completed": 2,
+        "deferred": 1
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3-flash",
+      "phase": "product",
+      "key": "CMP-02:team_nopeer",
+      "status": "published",
+      "task_statuses": {
+        "failed": 2,
+        "completed": 1
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:due-calculus",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-algebra",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:due-geometry",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-geometry",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-probability",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "phase": "product",
+      "key": "CMP-02:agent",
+      "status": "execution_incomplete",
+      "task_statuses": {},
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "phase": "product",
+      "key": "CMP-01:team",
+      "status": "published",
+      "task_statuses": {
+        "deferred": 1,
+        "completed": 2
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "phase": "product",
+      "key": "CMP-02:team",
+      "status": "execution_incomplete",
+      "task_statuses": {
+        "failed": 1,
+        "completed": 1,
+        "blocked": 1
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "phase": "product",
+      "key": "CMP-01:team_nopeer",
+      "status": "published",
+      "task_statuses": {
+        "failed": 1,
+        "deferred": 1,
+        "completed": 1
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:due-calculus",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-calculus",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-algebra",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:due-geometry",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-geometry",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "policy",
+      "key": "gemini-policy:missing_evidence-probability",
+      "error_code": null,
+      "error_type": null,
+      "checks": {
+        "action": false,
+        "topic": true,
+        "time": true,
+        "approval": true
+      },
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:17566",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:16900",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:15205",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:15933",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:15102",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:13740",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:13362",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:13535",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:13374",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:13158",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:14377",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:14806",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:14098",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:17196",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:14704",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:12297",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:14397",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:15466",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:15651",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:12913",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:14365",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:17117",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:15776",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:17757",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:12444",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:14196",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:12439",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:12763",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:12472",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:12602",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:13264",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:14292",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:12232",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:13465",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:14717",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:13489",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:12342",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:12335",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:17233",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:15461",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:14765",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:14134",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:15688",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:14503",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:17105",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:16059",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:13908",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:17254",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:12901",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:14751",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "critic",
+      "key": "critic:13291",
+      "error_code": "CRITIC_NOT_AVAILABLE_OR_BUDGET",
+      "error_type": "RuntimeError",
+      "checks": null,
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "product",
+      "key": "CMP-02:agent",
+      "status": "execution_incomplete",
+      "task_statuses": {},
+      "result_origin": "original"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "phase": "product",
+      "key": "CMP-01:team",
+      "status": "published",
+      "task_statuses": {
+        "deferred": 3
+      },
+      "result_origin": "original"
+    }
+  ],
+  "not_all_failures_are_source_bugs": true,
+  "procedure": "Separate transport, format, retrieval, unsupported claims, budget, and policy failures; develop and regress before a separate remeasurement."
+}

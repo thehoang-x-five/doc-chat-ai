@@ -1,0 +1,33 @@
+{
+  "parent_protocol_sha256": "78746151c2c0d38e54f3f955b3882a9e967421975669fb239217db173d6738f6",
+  "models": [
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash-thinking",
+    "gemini-3-flash",
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-image"
+  ],
+  "same_pinned_account": true,
+  "same_endpoint": "Daily",
+  "maximum_total_physical_sends": 12000,
+  "maximum_attempts_per_generation": 3,
+  "product_retry": false,
+  "no_unknown_outcome_replay": true,
+  "pacing_seconds": {
+    "normal": 5,
+    "heavy": 8,
+    "consecutive_503": [
+      12,
+      30,
+      60,
+      180
+    ]
+  },
+  "admission_cooldown": "Before starting a new independent benchmark case; retry waits remain inside its deadline. Product root deadlines never extend.",
+  "selection_sha256": "d5768532f4a50222b9a09874b0c3f0ee0ef6f1c68c7390607a917a7d4f478511",
+  "runner_sha256": "47ba46b59595cba322181165cbccca74a7e26101a4d49ecaa4855cf81674c718",
+  "product_harness_sha256": "4293d01a7b1454c19476f132788d17d669c9cb3b144115d9ba5060bf55b05087",
+  "rules_sha256": "9f519ecf8c9d287212dfcc1f7f2e8b136ab5c8ad486a5b8dd119ffb7204bf214"
+}

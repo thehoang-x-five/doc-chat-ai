@@ -19,6 +19,27 @@ sơ đồ riêng, thể hiện UI/API, context/quyền, runtime, lưu dữ liệ
 Nhóm Agent có shared tasks và loop độc lập của từng thành viên. Workflow P0-P3
 là một nhánh nghiên cứu cố định trong Chat, không thay cho nhóm người dùng tạo.
 
+## Bảo Toàn Ngữ Cảnh Truy Hồi
+
+Khi không chạy cross-encoder và không yêu cầu riêng ảnh hoặc bảng, bộ hợp nhất
+giữ một đoạn văn được cả kênh từ khóa và vector xếp trong ba vị trí đầu nếu
+top-k chỉ còn các nguồn native. Đoạn văn thay một nguồn thuộc loại đã xuất hiện
+nhiều lần; không loại ảnh hoặc bảng duy nhất. Cơ chế này không mở rộng phạm vi
+tài liệu, không tăng top-k và không thay đổi kiểm chứng nội dung.
+
+## Cấu Trúc Phản Hồi Agent
+
+Agent riêng và thành viên nhóm đều nhận giới hạn đầu ra của lần gọi hiện tại,
+không lấy ngân sách còn lại của cả lượt làm độ dài cho một câu trả lời.
+Với Gemini dạng văn bản, CloudCode gửi schema action được phép qua
+`responseJsonSchema` thay vì chỉ yêu cầu JSON bằng lời. Schema sinh chỉ là
+hướng dẫn cho model; parser phía server, quyền tool, kiểm chứng bằng chứng
+và giới hạn ngân sách vẫn quyết định action có được thực thi hay không.
+
+Chat trả văn bản và model tạo ảnh không tự chuyển sang chế độ schema này.
+Caller nội bộ có thể cấp schema đầu ra rõ ràng cho tác vụ trích xuất bằng
+Gemini văn bản; provider không âm thầm bỏ schema nếu model không hỗ trợ.
+
 ## Sequence, State Và Class
 
 - [Sequence mặc định](uml/design/sequence_default_chat.svg).

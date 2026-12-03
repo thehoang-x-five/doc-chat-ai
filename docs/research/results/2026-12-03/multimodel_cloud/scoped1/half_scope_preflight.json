@@ -1,0 +1,145 @@
+{
+  "provider_calls": 0,
+  "planned_qa_pairs": 260,
+  "planned_qa_by_model": {
+    "gemini-2.5-flash": 140,
+    "gemini-3.1-flash-image": 120
+  },
+  "sample_seed": 20261203,
+  "sample_counts": {
+    "image": 10,
+    "image+table": 10,
+    "image+text": 10,
+    "table": 10,
+    "table+table": 10,
+    "table+text": 10,
+    "text": 10
+  },
+  "selected_case_ids": [
+    "47800dd3d7edae3069eb4e683d1889ef",
+    "ab10cadf36dffc54555f88b60e3bb872",
+    "edce1cb28fde76052cc42985c680b523",
+    "8c382451f4725b39b3872df86a082def",
+    "b8ea5f189700c54c49eb899a1a2f8c52",
+    "a633f8c03d5b2c4badfc224dd3885cb2",
+    "36664b6d27bbcbd4bb722f9286cea0bd",
+    "1db882f16ee4721cc4c3fe9cf55e07e0",
+    "7800141292d95a683a3aa9d8c82f70fb",
+    "b5b87ce099c3495d98e01190b0a9fcb2",
+    "d8a3cc4403fbcb2ea99382815730ddec",
+    "45757c3fd9e6621f4caea1d7ec7393ad",
+    "584bfd1dcf2966981029170f49f7f21b",
+    "e1ea8011eba28c574bbd3bb7a2f2a80c",
+    "3683bfbecf12a74cd7d6f7da9f8ab17a",
+    "9eced682cbd98f4092774f46d88ea73e",
+    "493ce9b7696dc9a3c048cbbe8930031c",
+    "39728a1828cd710e4a5c12b7b61b02ad",
+    "4c160e85504682efed9f34450e00f39a",
+    "c88c80704c7b43cdf39d3e8372d4519e",
+    "90acd780afb2f818d93001d0bbd39951",
+    "16f832a8ae461b35dff86a41827b3179",
+    "1250357fe7efc2308c84e0c0b580e2c9",
+    "554e4799ddcc9e5a59972f4039f3ebce",
+    "8b8caa13c597e3c0b5656eb1ff1e816f",
+    "e42d2e5733ffd3fa455b3856ff513b10",
+    "4618495d154418695ae4b619edd802a1",
+    "dae4bebd257843db6f24327b806485b2",
+    "28411052506c4009e3707aefe55fab15",
+    "a41f7aca5f4e73407629564421b4fc28",
+    "74e41eba24bcaeb1212cb23425f1e69e",
+    "c1eabd2bd3a6406334a84f3ca59a70fc",
+    "4dd88331f1412f92ab23bfb4751086a7",
+    "89bdad82e1240d09b1c2e954fac8af06",
+    "2fdbb493f37c99c2b657b3c79f4a739f",
+    "6d80b8425beb0842a27b94e9e1ba9789",
+    "8af54da208dbf3063ef8b735f1df7ac0",
+    "354a1dc8f2dcd635af7dc9b20d507290",
+    "fc0dd32f3aec0c348baa5aaae859ea38",
+    "b696ae0b57ab0aab06d787cf1b11f8a2",
+    "7bebc14d718c8f98ecb947a9730623d6",
+    "f8b25e28d3bd7ac17e5ae748deff274b",
+    "9f99a91dab7f4e40c2323aa0905459cb",
+    "ae8a6762735ffea4098f1c85481cdb7d",
+    "a4d29c91243f23164a57388ce1867602",
+    "dd71a45a19c4ff4729a59590e473ff5e",
+    "1b0e84de01dea9748903d8a8f7acb38e",
+    "ea9e50cc3a231fae7181852020276b03",
+    "e3e9397b98515fe59d2256edc92f061b",
+    "315ff004c10e2adcfe9eef3eb647b1e6",
+    "c44b64a3bfc1dfdc40a996e05d95cba8",
+    "b04e2a433069b7b61cc8bb3ec3cf2a99",
+    "8b890ad480a0beb0bf8683defb6e27c8",
+    "267790b6206527dbf5d360b6e3eb22c9",
+    "b28d5efd4c17fb8b96986823543c1fc1",
+    "e473acd72a70e5ac6740e71f7a727771",
+    "54e4a753600ab1ecc963dd11a5726116",
+    "e9d115431bb3af91b67f8d57b3c8616a",
+    "287040504a31a4770a12ccb07c36eb13",
+    "51681320fc947dc1eac502e8e390a2b4",
+    "3bc404c4b8c89da28c5db3fb55821b3c",
+    "e829b6735912611c47ee53054102af38",
+    "55dc90e2bcf722bb4e071dc0d2a7d483",
+    "138c6dc638130b7f33d2b35a52c264fd",
+    "04602cab4252a449b3fe980ec9161725",
+    "e9fe583ce94693ec158210d74d8c9add",
+    "a65c6b8a72a246b745e9cadb7d713972",
+    "552a104da6851088d833f0d340234041",
+    "88c7edebcc8bc095fb48f2f543ee1dfc",
+    "07109f0009dce97e4553878495449160"
+  ],
+  "sample_sha256": "b8e865df79f6f26f65d616741d722df2e0b00a595824c47121586180d9beda4e",
+  "remaining_work": [
+    {
+      "model": "gemini-2.5-flash",
+      "recover_503": {},
+      "missing_or_unsent": {
+        "qa": 84
+      },
+      "unattempted_product": []
+    },
+    {
+      "model": "gemini-2.5-flash-lite",
+      "recover_503": {},
+      "missing_or_unsent": {},
+      "unattempted_product": []
+    },
+    {
+      "model": "gemini-2.5-flash-thinking",
+      "recover_503": {},
+      "missing_or_unsent": {},
+      "unattempted_product": []
+    },
+    {
+      "model": "gemini-3-flash",
+      "recover_503": {},
+      "missing_or_unsent": {},
+      "unattempted_product": [
+        "CMP-01:agent",
+        "CMP-02:team",
+        "CMP-01:team_nopeer"
+      ]
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "recover_503": {},
+      "missing_or_unsent": {},
+      "unattempted_product": []
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "recover_503": {},
+      "missing_or_unsent": {},
+      "unattempted_product": []
+    },
+    {
+      "model": "gemini-3.1-flash-image",
+      "recover_503": {},
+      "missing_or_unsent": {
+        "qa": 120
+      },
+      "unattempted_product": []
+    }
+  ],
+  "nonqa_samples_unchanged": true,
+  "source_modified": false
+}

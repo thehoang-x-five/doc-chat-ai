@@ -1,0 +1,219 @@
+{
+  "updated_at_utc": "2026-12-03T09:00:22.906970+00:00",
+  "provider_calls": 0,
+  "model": "gemini-3.1-flash-image",
+  "dataset": "MultiModalQA",
+  "split": "dev",
+  "questions": 30,
+  "planned_pairs": 60,
+  "methods": [
+    "B0",
+    "M02"
+  ],
+  "selected_cases": [
+    {
+      "case_id": "47800dd3d7edae3069eb4e683d1889ef",
+      "modality": "image"
+    },
+    {
+      "case_id": "ab10cadf36dffc54555f88b60e3bb872",
+      "modality": "image"
+    },
+    {
+      "case_id": "edce1cb28fde76052cc42985c680b523",
+      "modality": "image"
+    },
+    {
+      "case_id": "8c382451f4725b39b3872df86a082def",
+      "modality": "image"
+    },
+    {
+      "case_id": "b8ea5f189700c54c49eb899a1a2f8c52",
+      "modality": "image"
+    },
+    {
+      "case_id": "a633f8c03d5b2c4badfc224dd3885cb2",
+      "modality": "image"
+    },
+    {
+      "case_id": "36664b6d27bbcbd4bb722f9286cea0bd",
+      "modality": "image"
+    },
+    {
+      "case_id": "1db882f16ee4721cc4c3fe9cf55e07e0",
+      "modality": "image"
+    },
+    {
+      "case_id": "7800141292d95a683a3aa9d8c82f70fb",
+      "modality": "image"
+    },
+    {
+      "case_id": "b5b87ce099c3495d98e01190b0a9fcb2",
+      "modality": "image"
+    },
+    {
+      "case_id": "d8a3cc4403fbcb2ea99382815730ddec",
+      "modality": "image+table"
+    },
+    {
+      "case_id": "45757c3fd9e6621f4caea1d7ec7393ad",
+      "modality": "image+table"
+    },
+    {
+      "case_id": "584bfd1dcf2966981029170f49f7f21b",
+      "modality": "image+table"
+    },
+    {
+      "case_id": "e1ea8011eba28c574bbd3bb7a2f2a80c",
+      "modality": "image+table"
+    },
+    {
+      "case_id": "3683bfbecf12a74cd7d6f7da9f8ab17a",
+      "modality": "image+table"
+    },
+    {
+      "case_id": "9eced682cbd98f4092774f46d88ea73e",
+      "modality": "image+table"
+    },
+    {
+      "case_id": "493ce9b7696dc9a3c048cbbe8930031c",
+      "modality": "image+table"
+    },
+    {
+      "case_id": "39728a1828cd710e4a5c12b7b61b02ad",
+      "modality": "image+table"
+    },
+    {
+      "case_id": "4c160e85504682efed9f34450e00f39a",
+      "modality": "image+table"
+    },
+    {
+      "case_id": "c88c80704c7b43cdf39d3e8372d4519e",
+      "modality": "image+table"
+    },
+    {
+      "case_id": "90acd780afb2f818d93001d0bbd39951",
+      "modality": "image+text"
+    },
+    {
+      "case_id": "16f832a8ae461b35dff86a41827b3179",
+      "modality": "image+text"
+    },
+    {
+      "case_id": "1250357fe7efc2308c84e0c0b580e2c9",
+      "modality": "image+text"
+    },
+    {
+      "case_id": "554e4799ddcc9e5a59972f4039f3ebce",
+      "modality": "image+text"
+    },
+    {
+      "case_id": "8b8caa13c597e3c0b5656eb1ff1e816f",
+      "modality": "image+text"
+    },
+    {
+      "case_id": "e42d2e5733ffd3fa455b3856ff513b10",
+      "modality": "image+text"
+    },
+    {
+      "case_id": "4618495d154418695ae4b619edd802a1",
+      "modality": "image+text"
+    },
+    {
+      "case_id": "dae4bebd257843db6f24327b806485b2",
+      "modality": "image+text"
+    },
+    {
+      "case_id": "28411052506c4009e3707aefe55fab15",
+      "modality": "image+text"
+    },
+    {
+      "case_id": "a41f7aca5f4e73407629564421b4fc28",
+      "modality": "image+text"
+    }
+  ],
+  "selected_keys": [
+    "gemini-qa:1250357fe7efc2308c84e0c0b580e2c9:B0",
+    "gemini-qa:1250357fe7efc2308c84e0c0b580e2c9:M02",
+    "gemini-qa:16f832a8ae461b35dff86a41827b3179:B0",
+    "gemini-qa:16f832a8ae461b35dff86a41827b3179:M02",
+    "gemini-qa:1db882f16ee4721cc4c3fe9cf55e07e0:B0",
+    "gemini-qa:1db882f16ee4721cc4c3fe9cf55e07e0:M02",
+    "gemini-qa:28411052506c4009e3707aefe55fab15:B0",
+    "gemini-qa:28411052506c4009e3707aefe55fab15:M02",
+    "gemini-qa:36664b6d27bbcbd4bb722f9286cea0bd:B0",
+    "gemini-qa:36664b6d27bbcbd4bb722f9286cea0bd:M02",
+    "gemini-qa:3683bfbecf12a74cd7d6f7da9f8ab17a:B0",
+    "gemini-qa:3683bfbecf12a74cd7d6f7da9f8ab17a:M02",
+    "gemini-qa:39728a1828cd710e4a5c12b7b61b02ad:B0",
+    "gemini-qa:39728a1828cd710e4a5c12b7b61b02ad:M02",
+    "gemini-qa:45757c3fd9e6621f4caea1d7ec7393ad:B0",
+    "gemini-qa:45757c3fd9e6621f4caea1d7ec7393ad:M02",
+    "gemini-qa:4618495d154418695ae4b619edd802a1:B0",
+    "gemini-qa:4618495d154418695ae4b619edd802a1:M02",
+    "gemini-qa:47800dd3d7edae3069eb4e683d1889ef:B0",
+    "gemini-qa:47800dd3d7edae3069eb4e683d1889ef:M02",
+    "gemini-qa:493ce9b7696dc9a3c048cbbe8930031c:B0",
+    "gemini-qa:493ce9b7696dc9a3c048cbbe8930031c:M02",
+    "gemini-qa:4c160e85504682efed9f34450e00f39a:B0",
+    "gemini-qa:4c160e85504682efed9f34450e00f39a:M02",
+    "gemini-qa:554e4799ddcc9e5a59972f4039f3ebce:B0",
+    "gemini-qa:554e4799ddcc9e5a59972f4039f3ebce:M02",
+    "gemini-qa:584bfd1dcf2966981029170f49f7f21b:B0",
+    "gemini-qa:584bfd1dcf2966981029170f49f7f21b:M02",
+    "gemini-qa:7800141292d95a683a3aa9d8c82f70fb:B0",
+    "gemini-qa:7800141292d95a683a3aa9d8c82f70fb:M02",
+    "gemini-qa:8b8caa13c597e3c0b5656eb1ff1e816f:B0",
+    "gemini-qa:8b8caa13c597e3c0b5656eb1ff1e816f:M02",
+    "gemini-qa:8c382451f4725b39b3872df86a082def:B0",
+    "gemini-qa:8c382451f4725b39b3872df86a082def:M02",
+    "gemini-qa:90acd780afb2f818d93001d0bbd39951:B0",
+    "gemini-qa:90acd780afb2f818d93001d0bbd39951:M02",
+    "gemini-qa:9eced682cbd98f4092774f46d88ea73e:B0",
+    "gemini-qa:9eced682cbd98f4092774f46d88ea73e:M02",
+    "gemini-qa:a41f7aca5f4e73407629564421b4fc28:B0",
+    "gemini-qa:a41f7aca5f4e73407629564421b4fc28:M02",
+    "gemini-qa:a633f8c03d5b2c4badfc224dd3885cb2:B0",
+    "gemini-qa:a633f8c03d5b2c4badfc224dd3885cb2:M02",
+    "gemini-qa:ab10cadf36dffc54555f88b60e3bb872:B0",
+    "gemini-qa:ab10cadf36dffc54555f88b60e3bb872:M02",
+    "gemini-qa:b5b87ce099c3495d98e01190b0a9fcb2:B0",
+    "gemini-qa:b5b87ce099c3495d98e01190b0a9fcb2:M02",
+    "gemini-qa:b8ea5f189700c54c49eb899a1a2f8c52:B0",
+    "gemini-qa:b8ea5f189700c54c49eb899a1a2f8c52:M02",
+    "gemini-qa:c88c80704c7b43cdf39d3e8372d4519e:B0",
+    "gemini-qa:c88c80704c7b43cdf39d3e8372d4519e:M02",
+    "gemini-qa:d8a3cc4403fbcb2ea99382815730ddec:B0",
+    "gemini-qa:d8a3cc4403fbcb2ea99382815730ddec:M02",
+    "gemini-qa:dae4bebd257843db6f24327b806485b2:B0",
+    "gemini-qa:dae4bebd257843db6f24327b806485b2:M02",
+    "gemini-qa:e1ea8011eba28c574bbd3bb7a2f2a80c:B0",
+    "gemini-qa:e1ea8011eba28c574bbd3bb7a2f2a80c:M02",
+    "gemini-qa:e42d2e5733ffd3fa455b3856ff513b10:B0",
+    "gemini-qa:e42d2e5733ffd3fa455b3856ff513b10:M02",
+    "gemini-qa:edce1cb28fde76052cc42985c680b523:B0",
+    "gemini-qa:edce1cb28fde76052cc42985c680b523:M02"
+  ],
+  "selection_rule": "first 30 non-text question IDs in pre-existing locked scope order; no score filtering",
+  "scope_changed_after_collection_at_user_request": true,
+  "parent_scope_sha256": "4dc577b6958e8575d3deaea7959d8259ca9c4a433ff1cf466122ff5715cca000",
+  "modality_question_counts": {
+    "image": 10,
+    "image+table": 10,
+    "image+text": 10
+  },
+  "interpretation": "Descriptive development prefix; not a preregistered representative six-modality benchmark",
+  "pure_table_and_table_text_claims_not_supported_by_this_prefix": true,
+  "recorded_in_requested_scope": 60,
+  "statuses": {
+    "error": 43,
+    "answered": 13,
+    "abstained": 4
+  },
+  "all_vision_records_preserved": 93,
+  "additional_records_preserved": 33,
+  "no_more_generation_requested": true,
+  "coverage_is_not_answer_correctness": true,
+  "source_scope": "Frozen question-candidate retrieval with native assets; not full-corpus retrieval",
+  "no_gold_in_generation_input": true
+}

@@ -1,0 +1,61 @@
+﻿key,case_id,configuration,modality,status,answers,gold_answers,error_code,measurement_attempt
+gemini-qa:47800dd3d7edae3069eb4e683d1889ef:B0,47800dd3d7edae3069eb4e683d1889ef,B0,image,error,[],"[""crown""]",UNSENT_BACKOFF_EXCEEDS_ORIGINAL_DEADLINE,multimodel_20261203_v6_scoped1
+gemini-qa:47800dd3d7edae3069eb4e683d1889ef:M02,47800dd3d7edae3069eb4e683d1889ef,M02,image,answered,"[""a yellow star""]","[""crown""]",,multimodel_20261203_v6_scoped1
+gemini-qa:ab10cadf36dffc54555f88b60e3bb872:B0,ab10cadf36dffc54555f88b60e3bb872,B0,image,error,[],"[""rooster""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_scoped1
+gemini-qa:ab10cadf36dffc54555f88b60e3bb872:M02,ab10cadf36dffc54555f88b60e3bb872,M02,image,answered,"[""rooster""]","[""rooster""]",,multimodel_20261203_v6_scoped1
+gemini-qa:edce1cb28fde76052cc42985c680b523:B0,edce1cb28fde76052cc42985c680b523,B0,image,error,[],"[""clay""]",HTTP_429,multimodel_20261203_v6_scoped1
+gemini-qa:edce1cb28fde76052cc42985c680b523:M02,edce1cb28fde76052cc42985c680b523,M02,image,error,[],"[""clay""]",ANSWER_FORMAT_INVALID: explicit answer spans required,multimodel_20261203_v6_accounts3
+gemini-qa:8c382451f4725b39b3872df86a082def:B0,8c382451f4725b39b3872df86a082def,B0,image,error,[],"[""earring""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts3
+gemini-qa:8c382451f4725b39b3872df86a082def:M02,8c382451f4725b39b3872df86a082def,M02,image,answered,"[""earring""]","[""earring""]",,multimodel_20261203_v6_accounts3
+gemini-qa:b8ea5f189700c54c49eb899a1a2f8c52:B0,b8ea5f189700c54c49eb899a1a2f8c52,B0,image,error,[],"[""Canadian Football League"", ""Arena Football League"", ""National Football League"", ""Alliance of American Football"", ""Indoor Football League"", ""Professional American Football League of Mexico""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts3
+gemini-qa:b8ea5f189700c54c49eb899a1a2f8c52:M02,b8ea5f189700c54c49eb899a1a2f8c52,M02,image,answered,"[""Alliance of American Football"", ""Canadian Football League"", ""Indoor Football League"", ""National Football League""]","[""Canadian Football League"", ""Arena Football League"", ""National Football League"", ""Alliance of American Football"", ""Indoor Football League"", ""Professional American Football League of Mexico""]",,multimodel_20261203_v6_accounts3
+gemini-qa:a633f8c03d5b2c4badfc224dd3885cb2:B0,a633f8c03d5b2c4badfc224dd3885cb2,B0,image,error,[],"[""Iona Gaels women's basketball""]",ANSWER_FORMAT_INVALID: explicit answer spans required,multimodel_20261203_v6_accounts3
+gemini-qa:a633f8c03d5b2c4badfc224dd3885cb2:M02,a633f8c03d5b2c4badfc224dd3885cb2,M02,image,error,[],"[""Iona Gaels women's basketball""]",HTTP_429,multimodel_20261203_v6_accounts3
+gemini-qa:36664b6d27bbcbd4bb722f9286cea0bd:B0,36664b6d27bbcbd4bb722f9286cea0bd,B0,image,error,[],"[""soccer""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts4
+gemini-qa:36664b6d27bbcbd4bb722f9286cea0bd:M02,36664b6d27bbcbd4bb722f9286cea0bd,M02,image,answered,"[""a football"", ""a football with stars""]","[""soccer""]",,multimodel_20261203_v6_accounts4
+gemini-qa:1db882f16ee4721cc4c3fe9cf55e07e0:B0,1db882f16ee4721cc4c3fe9cf55e07e0,B0,image,error,[],"[""gun""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts4
+gemini-qa:1db882f16ee4721cc4c3fe9cf55e07e0:M02,1db882f16ee4721cc4c3fe9cf55e07e0,M02,image,answered,"[""a rifle""]","[""gun""]",,multimodel_20261203_v6_accounts4
+gemini-qa:7800141292d95a683a3aa9d8c82f70fb:B0,7800141292d95a683a3aa9d8c82f70fb,B0,image,abstained,[],"[""AS Vita Club""]",,multimodel_20261203_v6_accounts4
+gemini-qa:7800141292d95a683a3aa9d8c82f70fb:M02,7800141292d95a683a3aa9d8c82f70fb,M02,image,error,[],"[""AS Vita Club""]",HTTP_429,multimodel_20261203_v6_accounts4
+gemini-qa:b5b87ce099c3495d98e01190b0a9fcb2:B0,b5b87ce099c3495d98e01190b0a9fcb2,B0,image,error,[],"[""yes""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts5
+gemini-qa:b5b87ce099c3495d98e01190b0a9fcb2:M02,b5b87ce099c3495d98e01190b0a9fcb2,M02,image,answered,"[""Yes""]","[""yes""]",,multimodel_20261203_v6_accounts5
+gemini-qa:d8a3cc4403fbcb2ea99382815730ddec:B0,d8a3cc4403fbcb2ea99382815730ddec,B0,image+table,error,[],"[""basketball""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts5
+gemini-qa:d8a3cc4403fbcb2ea99382815730ddec:M02,d8a3cc4403fbcb2ea99382815730ddec,M02,image+table,error,[],"[""basketball""]",ANSWER_FORMAT_INVALID: explicit answer spans required,multimodel_20261203_v6_accounts5
+gemini-qa:45757c3fd9e6621f4caea1d7ec7393ad:B0,45757c3fd9e6621f4caea1d7ec7393ad,B0,image+table,error,[],"[""1968""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts5
+gemini-qa:45757c3fd9e6621f4caea1d7ec7393ad:M02,45757c3fd9e6621f4caea1d7ec7393ad,M02,image+table,error,[],"[""1968""]",ANSWER_FORMAT_INVALID: explicit answer spans required,multimodel_20261203_v6_accounts5
+gemini-qa:584bfd1dcf2966981029170f49f7f21b:B0,584bfd1dcf2966981029170f49f7f21b,B0,image+table,error,[],"[""two""]",HTTP_429,multimodel_20261203_v6_accounts5
+gemini-qa:584bfd1dcf2966981029170f49f7f21b:M02,584bfd1dcf2966981029170f49f7f21b,M02,image+table,answered,"[""2""]","[""two""]",,multimodel_20261203_v6_accounts7
+gemini-qa:e1ea8011eba28c574bbd3bb7a2f2a80c:B0,e1ea8011eba28c574bbd3bb7a2f2a80c,B0,image+table,error,[],"[""Emily Osment""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts7
+gemini-qa:e1ea8011eba28c574bbd3bb7a2f2a80c:M02,e1ea8011eba28c574bbd3bb7a2f2a80c,M02,image+table,error,[],"[""Emily Osment""]",ANSWER_FORMAT_INVALID: explicit answer spans required,multimodel_20261203_v6_accounts7
+gemini-qa:3683bfbecf12a74cd7d6f7da9f8ab17a:B0,3683bfbecf12a74cd7d6f7da9f8ab17a,B0,image+table,error,[],"[""SuperGrid""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts7
+gemini-qa:3683bfbecf12a74cd7d6f7da9f8ab17a:M02,3683bfbecf12a74cd7d6f7da9f8ab17a,M02,image+table,error,[],"[""SuperGrid""]",ANSWER_FORMAT_INVALID: explicit answer spans required,multimodel_20261203_v6_accounts7
+gemini-qa:9eced682cbd98f4092774f46d88ea73e:B0,9eced682cbd98f4092774f46d88ea73e,B0,image+table,error,[],"[""Aamir Hassan""]",HTTP_429,multimodel_20261203_v6_accounts7
+gemini-qa:9eced682cbd98f4092774f46d88ea73e:M02,9eced682cbd98f4092774f46d88ea73e,M02,image+table,answered,"[""Aamir Hassan""]","[""Aamir Hassan""]",,multimodel_20261203_v6_accounts8
+gemini-qa:493ce9b7696dc9a3c048cbbe8930031c:B0,493ce9b7696dc9a3c048cbbe8930031c,B0,image+table,error,[],"[""bridge""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts8
+gemini-qa:493ce9b7696dc9a3c048cbbe8930031c:M02,493ce9b7696dc9a3c048cbbe8930031c,M02,image+table,error,[],"[""bridge""]",ANSWER_FORMAT_INVALID: explicit answer spans required,multimodel_20261203_v6_accounts8
+gemini-qa:39728a1828cd710e4a5c12b7b61b02ad:B0,39728a1828cd710e4a5c12b7b61b02ad,B0,image+table,error,[],"[""two""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts8
+gemini-qa:39728a1828cd710e4a5c12b7b61b02ad:M02,39728a1828cd710e4a5c12b7b61b02ad,M02,image+table,answered,"[""2""]","[""two""]",,multimodel_20261203_v6_accounts8
+gemini-qa:4c160e85504682efed9f34450e00f39a:B0,4c160e85504682efed9f34450e00f39a,B0,image+table,error,[],"[""guitar""]",HTTP_429,multimodel_20261203_v6_accounts8
+gemini-qa:4c160e85504682efed9f34450e00f39a:M02,4c160e85504682efed9f34450e00f39a,M02,image+table,error,[],"[""guitar""]",ANSWER_FORMAT_INVALID: explicit answer spans required,multimodel_20261203_v6_accounts9
+gemini-qa:c88c80704c7b43cdf39d3e8372d4519e:B0,c88c80704c7b43cdf39d3e8372d4519e,B0,image+table,error,[],"[""Atlantic""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts9
+gemini-qa:c88c80704c7b43cdf39d3e8372d4519e:M02,c88c80704c7b43cdf39d3e8372d4519e,M02,image+table,abstained,[],"[""Atlantic""]",,multimodel_20261203_v6_accounts9
+gemini-qa:90acd780afb2f818d93001d0bbd39951:B0,90acd780afb2f818d93001d0bbd39951,B0,image+text,error,[],"[""yes""]",ANSWER_FORMAT_INVALID: explicit answer spans required,multimodel_20261203_v6_accounts9
+gemini-qa:90acd780afb2f818d93001d0bbd39951:M02,90acd780afb2f818d93001d0bbd39951,M02,image+text,error,[],"[""yes""]",ANSWER_FORMAT_INVALID: explicit answer spans required,multimodel_20261203_v6_accounts9
+gemini-qa:16f832a8ae461b35dff86a41827b3179:B0,16f832a8ae461b35dff86a41827b3179,B0,image+text,abstained,[],"[""microphone""]",,multimodel_20261203_v6_accounts9
+gemini-qa:16f832a8ae461b35dff86a41827b3179:M02,16f832a8ae461b35dff86a41827b3179,M02,image+text,error,[],"[""microphone""]",HTTP_429,multimodel_20261203_v6_accounts9
+gemini-qa:1250357fe7efc2308c84e0c0b580e2c9:B0,1250357fe7efc2308c84e0c0b580e2c9,B0,image+text,error,[],"[""voiced by Kerry Shale"", ""a rock man who works at almost every establishment in Elmore, including the grocery store, the gas station convenience store and the DVD rental shop amongst other places""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts10
+gemini-qa:1250357fe7efc2308c84e0c0b580e2c9:M02,1250357fe7efc2308c84e0c0b580e2c9,M02,image+text,error,[],"[""voiced by Kerry Shale"", ""a rock man who works at almost every establishment in Elmore, including the grocery store, the gas station convenience store and the DVD rental shop amongst other places""]",ANSWER_FORMAT_INVALID: explicit answer spans required,multimodel_20261203_v6_accounts10
+gemini-qa:554e4799ddcc9e5a59972f4039f3ebce:B0,554e4799ddcc9e5a59972f4039f3ebce,B0,image+text,error,[],"[""December 13, 2016""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts10
+gemini-qa:554e4799ddcc9e5a59972f4039f3ebce:M02,554e4799ddcc9e5a59972f4039f3ebce,M02,image+text,error,[],"[""December 13, 2016""]",ANSWER_FORMAT_INVALID: explicit answer spans required,multimodel_20261203_v6_accounts10
+gemini-qa:8b8caa13c597e3c0b5656eb1ff1e816f:B0,8b8caa13c597e3c0b5656eb1ff1e816f,B0,image+text,error,[],"[""H. Jon Benjamin""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts10
+gemini-qa:8b8caa13c597e3c0b5656eb1ff1e816f:M02,8b8caa13c597e3c0b5656eb1ff1e816f,M02,image+text,error,[],"[""H. Jon Benjamin""]",ANSWER_FORMAT_INVALID: explicit answer spans required,multimodel_20261203_v6_accounts10
+gemini-qa:e42d2e5733ffd3fa455b3856ff513b10:B0,e42d2e5733ffd3fa455b3856ff513b10,B0,image+text,error,[],"[""Dylan Moran""]",HTTP_429,multimodel_20261203_v6_accounts10
+gemini-qa:e42d2e5733ffd3fa455b3856ff513b10:M02,e42d2e5733ffd3fa455b3856ff513b10,M02,image+text,answered,"[""Dylan Moran""]","[""Dylan Moran""]",,multimodel_20261203_v6_accounts11
+gemini-qa:4618495d154418695ae4b619edd802a1:B0,4618495d154418695ae4b619edd802a1,B0,image+text,error,[],"[""during indigenous rule in early antiquity""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts11
+gemini-qa:4618495d154418695ae4b619edd802a1:M02,4618495d154418695ae4b619edd802a1,M02,image+text,error,[],"[""during indigenous rule in early antiquity""]",ANSWER_FORMAT_INVALID: explicit answer spans required,multimodel_20261203_v6_accounts11
+gemini-qa:dae4bebd257843db6f24327b806485b2:B0,dae4bebd257843db6f24327b806485b2,B0,image+text,error,[],"[""eight""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts11
+gemini-qa:dae4bebd257843db6f24327b806485b2:M02,dae4bebd257843db6f24327b806485b2,M02,image+text,answered,"[""6""]","[""eight""]",,multimodel_20261203_v6_accounts11
+gemini-qa:28411052506c4009e3707aefe55fab15:B0,28411052506c4009e3707aefe55fab15,B0,image+text,error,[],"[""earring""]",CITATION_OUT_OF_SCOPE,multimodel_20261203_v6_accounts11
+gemini-qa:28411052506c4009e3707aefe55fab15:M02,28411052506c4009e3707aefe55fab15,M02,image+text,answered,"[""a hoop earring"", ""a single hoop earring"", ""an earring""]","[""earring""]",,multimodel_20261203_v6_accounts11
+gemini-qa:a41f7aca5f4e73407629564421b4fc28:B0,a41f7aca5f4e73407629564421b4fc28,B0,image+text,error,[],"[""guitar""]",HTTP_429,multimodel_20261203_v6_accounts11
+gemini-qa:a41f7aca5f4e73407629564421b4fc28:M02,a41f7aca5f4e73407629564421b4fc28,M02,image+text,abstained,[],"[""guitar""]",,multimodel_20261203_v6_accounts12

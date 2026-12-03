@@ -1,0 +1,52 @@
+{
+  "evaluation_type": "offline_rank_policy_replay",
+  "cases": 420,
+  "model_calls": 0,
+  "before_recall5": 0.658248299319728,
+  "after_recall5": 0.7467970521541951,
+  "changed": 250,
+  "improved": 68,
+  "worsened": 5,
+  "per_modality": {
+    "image": {
+      "cases": 60,
+      "before": 0.8277777777777777,
+      "after": 0.8277777777777777
+    },
+    "image+table": {
+      "cases": 60,
+      "before": 0.7035714285714286,
+      "after": 0.6845238095238095
+    },
+    "image+text": {
+      "cases": 60,
+      "before": 0.39861111111111114,
+      "after": 0.5291666666666667
+    },
+    "table": {
+      "cases": 60,
+      "before": 1.0,
+      "after": 1.0
+    },
+    "table+table": {
+      "cases": 60,
+      "before": 1.0,
+      "after": 1.0
+    },
+    "table+text": {
+      "cases": 60,
+      "before": 0.5027777777777778,
+      "after": 0.6361111111111111
+    },
+    "text": {
+      "cases": 60,
+      "before": 0.175,
+      "after": 0.55
+    }
+  },
+  "paired_question_bootstrap_delta_ci95": [
+    0.06672335600907028,
+    0.11082766439909296
+  ],
+  "limitations": "Known development questions; replayed archived ranks, not a fresh retrieval or held-out test. No evidence of QA improvement without model evaluation."
+}

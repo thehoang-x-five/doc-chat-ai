@@ -1,0 +1,8 @@
+{
+  "seed": 20261201,
+  "type": "software_checks_not_live_team_quality",
+  "cases": 500,
+  "passed": 500,
+  "failed": 0,
+  "cloud_calls": 0
+}

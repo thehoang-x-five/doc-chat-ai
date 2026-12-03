@@ -101,7 +101,10 @@ partition "2. Shared retrieval" #E8F5E9 {
     Modality-specific Agent tools preserve one eligible
     native table/image inside the existing top_k after
     lexical pinning/rerank; no extra retrieval/model call.
-    General semantic search keeps its existing ordering.
+    Without cross-encoder reranking or a required native modality,
+    keep one canonical text anchor agreed by sparse and vector top-3
+    when native assets occupy all slots. Replace only a repeated
+    modality; preserve the sole image/table and the existing top_k.
     The tool adapter also deduplicates by artifact_id,
     so separate assets with one parent Chunk survive.
   end note

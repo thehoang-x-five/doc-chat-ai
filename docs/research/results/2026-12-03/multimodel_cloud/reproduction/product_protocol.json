@@ -1,0 +1,100 @@
+{
+  "schema": "product-qa-revalidation-protocol:v3",
+  "cohort_id": "product-local-20261202-v2",
+  "client_date": "2026-12-02",
+  "status": "locked_before_generation",
+  "scope": "Bounded exploratory comparison of two new task wordings on known design materials; RAG, standalone Agent, real Team, and Team with worker peer-context/message ablation. Not a statistical superiority study.",
+  "model": "qwen3.5:9b",
+  "workspace_id": "08aa4504-b4e0-467a-929b-3984960a3098",
+  "agent_ids": {
+    "lead": "3954f24b-a9e1-4a1c-afc1-43c8b40014a6",
+    "requirements": "c844991d-796d-46ee-8cc9-080c8f97806a",
+    "data": "b245cf7c-aef4-4672-a15f-17d7308a2495",
+    "qa": "57ed3b9e-7c8c-468d-8f64-aa9632fa9a01"
+  },
+  "sources": [
+    "01_project_policy.md",
+    "02_requirements.docx",
+    "03_permissions.csv",
+    "04_data_dictionary.xlsx",
+    "05_design_review.pdf",
+    "06_superseded_draft.txt",
+    "07_erd.png",
+    "08_librarian_mockup.png"
+  ],
+  "pilot_order": [
+    [
+      "CMP-01",
+      "rag"
+    ],
+    [
+      "CMP-02",
+      "agent"
+    ],
+    [
+      "CMP-01",
+      "team"
+    ],
+    [
+      "CMP-02",
+      "team_nopeer"
+    ],
+    [
+      "CMP-02",
+      "rag"
+    ],
+    [
+      "CMP-01",
+      "agent"
+    ],
+    [
+      "CMP-02",
+      "team"
+    ],
+    [
+      "CMP-01",
+      "team_nopeer"
+    ]
+  ],
+  "root_budget": {
+    "max_input_tokens": 64000,
+    "max_output_tokens": 10000,
+    "max_tool_calls": 8,
+    "timeout_seconds": 240
+  },
+  "top_k": 5,
+  "max_agent_steps": 20,
+  "max_replans": 1,
+  "physical_send_cap": 300,
+  "physical_sends_before_this_cohort": 0,
+  "pilot_send_cap": 2000,
+  "authorized_batch_cap": 116,
+  "authorized_batch_global_start": 184,
+  "authorized_batch_calls_already_used": 26,
+  "stop_on_incomplete_case": false,
+  "automatic_retry": false,
+  "automatic_model_switch": false,
+  "rubric_weights": {
+    "correctness": 30,
+    "request_coverage": 25,
+    "evidence_support": 25,
+    "consistency": 10,
+    "constraints": 10
+  },
+  "authorization": "User requests full local rerun when cloud models fail; local inference only.",
+  "frozen_at_utc": "2026-12-01T06:34:58.218178+00:00",
+  "tasks_sha256": "095941f07af9cf93329863a84e36b220f4bfbfc09cf767049c6f4db40df00f8f",
+  "rubric_sha256": "f147926c455a41defae03b906d055cf0099dfcf6545dfa9abdc682222f651195",
+  "scoring_method": "Assistant source-audit rubric; not independent human/expert grading or causal inference",
+  "ablation": {
+    "mechanism": "Worker peer answer/mailbox/context and direct team messaging disabled in evaluation process only",
+    "retained": [
+      "same actual product Team scheduler and members",
+      "own source tools/evidence",
+      "task status board",
+      "lead task assignment and synthesis",
+      "all source, model and root limits"
+    ],
+    "attribution": "Peer-communication/context configuration only; not an isolated DAG or Critic ablation"
+  }
+}

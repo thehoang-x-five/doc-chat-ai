@@ -2,6 +2,8 @@
 
 ## Đợt Đánh Giá Sản Phẩm Đang Thực Hiện
 
+**Bổ sung 02/12:** [bản sửa truy hồi, phép đo replay và checkpoint Gemini](results/2026-12-02/gemini_followup/README.md). QA sau sửa chưa hoàn tất vì HTTP 429; điểm replay không thay các điểm benchmark QA đang lưu bên dưới.
+
 **Tiến độ hiện hành:** [bảng task](PRODUCT_EVALUATION_TASKS_2026_12_01.md), [số liệu và bản sửa hiện hành](results/2026-12-01/product_evaluation_followup_v29.json). **Snapshot trước sửa:** [ca phân công ba thành viên và sổ đếm](results/2026-12-01/product_gemini_coordination_followup.json), [pilot QA Gemini](results/2026-12-01/product_gemini100_followup.json). Các biên nhận bên dưới là snapshot riêng, không cộng thành điểm chất lượng. Kết quả Gemini không gộp với Opus; thông báo từ chối đã lưu không tính là nhiệm vụ hoàn tất.
 
 **Snapshot egress/cửa vào Opus:** [biên nhận](results/2026-12-01/product_egress_followup.json).

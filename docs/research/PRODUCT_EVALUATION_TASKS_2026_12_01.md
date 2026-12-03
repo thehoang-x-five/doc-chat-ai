@@ -7,8 +7,20 @@ khóa sau khi xác định chi phí và sửa các lỗi tái hiện trên tập
 
 ## Công việc
 
+### Cập nhật ngày 02/12/2026
+
+- [x] Sửa fusion khi ảnh/bảng chiếm toàn bộ top-k: giữ một đoạn văn bản thuộc top-3 của cả kênh từ khóa và vector; không tăng top-k, mở rộng nguồn hoặc bỏ kiểm chứng.
+- [x] Chạy 9 kiểm tra riêng cho bản sửa; hồi quy rộng có 148/150 đạt. Hai kiểm tra còn lại cũng thất bại trên mã trước sửa và được giữ nguyên biên nhận, không báo thành đạt.
+- [x] Chạy lại chính sách chọn nguồn trên 420 bảng xếp hạng đã lưu: Recall@5 từ 65,82% lên 74,68%; 68 câu tăng và 5 câu giảm. Đây là replay trên tập phát triển, chưa phải truy hồi mới toàn kho hoặc điểm QA mới.
+- [x] Kiểm truy hồi đọc-only trên ba yêu cầu và hai phiên bản: sáu kết quả giữ đúng phạm vi tài liệu và top-k; không gọi model. Đã nạp bản sửa vào API và worker Agent.
+- [x] Khóa lại 140 câu QA với thứ hạng nguồn sau sửa; giữ nguyên câu hỏi và tập ứng viên. Sửa lỗi UTF-8 trong khâu chuẩn bị trước khi gọi model, không thay nhãn đáp án.
+- [ ] Chạy QA, Critic và đối sánh sản phẩm sau sửa: chưa hoàn tất. Tổng đợt cloud mới có 24 lần gửi; hai cohort Daily dừng sau 20 và 3 lần gửi vì HTTP 503. Cohort Flash Lite Production dừng ở lần gửi đầu do HTTP 429 `RESOURCE_EXHAUSTED`; không retry hoặc gộp model/endpoint. Metadata còn quota không chứng minh tài khoản gửi yêu cầu đó được phép sinh ngay.
+- [ ] Xác nhận chất lượng trả lời sau sửa và đồng bộ số QA mới vào Excel khi đủ dữ liệu. Không lấy điểm replay thay điểm QA, Team hoặc hiệu quả người học.
+
+[Mã, dữ liệu và trạng thái tiếp tục](results/2026-12-02/gemini_followup/README.md).
+
 Thứ tự thực hiện: **T01/T02 → T03 pilot → T04 sửa và xác nhận → quay lại T03 → T05 đối sánh → T09 đồng bộ**.
-T06/T07 là nhánh cá nhân hóa; T08 không cần người chuyên môn và người học thật, có thể thay bằng mô phỏng và ghi nhận báo cáo vẫn ghi là người học thật.
+T06/T07 là nhánh cá nhân hóa. T08 cần người tham gia thật và quy trình đánh giá phù hợp; mô phỏng phải ghi rõ là mô phỏng, không thay cho bằng chứng tiến bộ trên người học thật.
 
 | Task | Trạng thái | Đầu ra và việc còn lại |
 | --- | --- | --- |

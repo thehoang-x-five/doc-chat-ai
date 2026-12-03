@@ -879,6 +879,8 @@ class HybridRetriever:
         )
         if rerank_enabled and combined:
             combined = await self._rerank_results(query, combined, top_k)
+        elif required_modality is None:
+            combined = self._preserve_text_anchor(native_candidates, combined, top_k)
         if required_modality is not None:
             combined = self._preserve_native_result(native_candidates, combined, top_k, required_modality)
             self.diagnostics["modality_requirement"] = {
@@ -894,6 +896,37 @@ class HybridRetriever:
         
         # Return top_k results
         return combined[:top_k]
+
+    @staticmethod
+    def _preserve_text_anchor(
+        candidates: List[HybridResult], ranked: List[HybridResult], top_k: int
+    ) -> List[HybridResult]:
+        """Keep one agreed text anchor when native artifacts occupy every slot."""
+        limit = max(1, int(top_k))
+        selected = ranked[:limit]
+        if limit < 2 or not selected:
+            return selected
+
+        def is_anchor(item):
+            return (
+                item.modality == "text"
+                and item.artifact_id is None
+                and 0 < (item.bm25_rank or 0) <= min(3, limit)
+                and 0 < (item.vector_rank or 0) <= min(3, limit)
+                and item.source_metadata.get("block_type") not in {"image", "picture", "figure", "table"}
+            )
+
+        if any(item.modality == "text" and item.artifact_id is None for item in selected):
+            return selected
+        anchor = next((item for item in candidates if is_anchor(item)), None)
+        if anchor is None:
+            return selected
+        # Do not remove the sole image/table source to make room for text.
+        replace = next((index for index in range(len(selected) - 1, -1, -1)
+            if sum(item.modality == selected[index].modality for item in selected) > 1), None)
+        if replace is None:
+            return selected
+        return [item for index, item in enumerate(selected) if index != replace] + [anchor]
 
     @staticmethod
     def _preserve_native_result(candidates, ranked, top_k, modality):

@@ -1,0 +1,8 @@
+{
+  "reason": "THREE_CONSECUTIVE_SERVICE_ERRORS_NOT_QUOTA",
+  "at_utc": "2026-12-02T07:32:17.656462+00:00",
+  "model": "gemini-3.1-flash-lite",
+  "physical_sends": 3,
+  "total_campaign_sends": 23,
+  "retry_performed": false
+}

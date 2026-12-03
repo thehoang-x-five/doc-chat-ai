@@ -1,0 +1,14 @@
+{
+  "type": "historical_error_analysis_not_new_inference",
+  "total_cases": 150,
+  "false_positive_responses": 38,
+  "flagged_factual_statuses": {
+    "contradicted": 36,
+    "insufficient": 47,
+    "unverifiable": 8
+  },
+  "new_model_calls": 0,
+  "labels_changed": false,
+  "predictions_changed": false,
+  "follow_up": "Review source coverage and claim-level evidence; do not equate absent evidence with explicit contradiction or relax the final citation gate."
+}

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="15.070" timestamp="2026-12-02T07:32:50.828150+00:00" hostname="466a3dfe7631"><testcase classname="test_native_multimodal_rag" name="test_native_rrf_preserves_artifact_identity_and_modality" time="1.937"><failure message="AssertionError: assert 3 == 2&#10; +  where 3 = len([HybridResult(chunk_id=UUID('621e5477-edab-4f4b-9275-f07ea79c5033'), document_id=UUID('14483002-2618-4f84-81cc-457a7e5...941d-17fa-4063-a045-bda37804737e'), graph_rank=None, vector_rank=None, bm25_rank=None, visual_rank=2, table_rank=None)])">def test_native_rrf_preserves_artifact_identity_and_modality():
+        chunk_id = uuid4()
+        artifact_id = uuid4()
+        result = SimpleNamespace(
+            chunk_id=chunk_id,
+            document_id=uuid4(),
+            document_title="Benchmark",
+            content="Model B 94.2%",
+            score=0.91,
+            modality="image",
+            artifact_id=artifact_id,
+            page_start=2,
+            page_end=2,
+            section_title="Results",
+            source_metadata={"artifact_id": str(artifact_id), "modality": "image"},
+            provenance=[{"page_start": 2, "object_key": "assets/chart.png"}],
+        )
+        second_artifact_id = uuid4()
+        second_result = SimpleNamespace(
+            **{
+                **vars(result),
+                "artifact_id": second_artifact_id,
+                "content": "Model A 91.8%",
+                "source_metadata": {
+                    "artifact_id": str(second_artifact_id),
+                    "modality": "image",
+                },
+                "provenance": [
+                    {"page_start": 2, "object_key": "assets/chart-detail.png"}
+                ],
+            }
+        )
+        parent_text_result = SimpleNamespace(
+            chunk_id=chunk_id,
+            document_id=result.document_id,
+            document_title="Benchmark",
+            content="The benchmark compares Models A and B.",
+            score=0.88,
+            page_start=2,
+            page_end=2,
+            section_title="Results",
+            source_metadata={"modality": "text"},
+            provenance=[{"page_start": 2}],
+        )
+        retriever = HybridRetriever.__new__(HybridRetriever)
+        retriever.graph_weight = 0.4
+        retriever.vector_weight = 0.4
+        retriever.bm25_weight = 0.2
+        retriever.visual_weight = 0.3
+        retriever.table_weight = 0.3
+    
+        fused = retriever._reciprocal_rank_fusion(
+            [], [parent_text_result], [], [result, second_result], []
+        )
+    
+&gt;       assert len(fused) == 2
+E       AssertionError: assert 3 == 2
+E        +  where 3 = len([HybridResult(chunk_id=UUID('621e5477-edab-4f4b-9275-f07ea79c5033'), document_id=UUID('14483002-2618-4f84-81cc-457a7e5...941d-17fa-4063-a045-bda37804737e'), graph_rank=None, vector_rank=None, bm25_rank=None, visual_rank=2, table_rank=None)])
+
+/tmp/experiment-20261127/runtime/tests/test_native_multimodal_rag.py:283: AssertionError</failure></testcase><testcase classname="agentic.test_evidence_and_critic" name="test_critic_retries_one_invalid_provider_contract_without_visual_payload" time="0.482"><failure message="AssertionError: assert False&#10; +  where False = isinstance([{'image_url': {'url': 'data:image/png;base64,aW1hZ2U='}, 'type': 'image_url'}, {'text': 'Question:\nWhat is supported...bove. An image is primary evidence; do not reject a visible claim merely because OCR text is sparse.', 'type': 'text'}], str)">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x72cb26525960&gt;
+
+    @pytest.mark.asyncio
+    async def test_critic_retries_one_invalid_provider_contract_without_visual_payload(monkeypatch):
+        class RepairingProvider:
+            def __init__(self):
+                self.calls = []
+    
+            async def generate_completion(self, messages, **_kwargs):
+                self.calls.append(messages[-1]["content"])
+                if len(self.calls) == 1:
+                    return "This is not JSON.", "cloudcode", "critic-model"
+                prompt = str(messages[-1]["content"])
+                claim_id = re.search(r'"claim_id": "([^"]+)"', prompt).group(1)
+                return json.dumps({
+                    "action": "accept",
+                    "confidence": 0.95,
+                    "summary": "Verified after contract repair.",
+                    "revised_answer": None,
+                    "follow_up_queries": [],
+                    "claims": [{
+                        "claim_id": claim_id,
+                        "status": "supported",
+                        "confidence": 0.95,
+                        "evidence_indices": [1],
+                        "reason_summary": "Directly supported.",
+                    }],
+                }), "cloudcode", "critic-model"
+    
+        provider = RepairingProvider()
+        monkeypatch.setattr(
+            "app.services.agents.critic_agent.get_ai_provider_manager",
+            lambda: provider,
+        )
+        tracker = BudgetTracker(
+            RunBudget(max_input_tokens=12000, max_output_tokens=4000)
+        )
+        context = ExecutionContext(
+            user_id=uuid4(),
+            workspace_id=uuid4(),
+            chat_mode="hybrid",
+        )
+    
+        result, _, _ = await CriticVerificationAgent(tracker).verify(
+            question="What is supported?",
+            draft="Ground truth is present [1].",
+            evidence=[_evidence("Ground truth is present.")],
+            context=context,
+            visual_parts=[{
+                "type": "image_url",
+                "image_url": {"url": "data:image/png;base64,aW1hZ2U="},
+            }],
+        )
+    
+        assert result.action == VerificationAction.ACCEPT
+        assert len(provider.calls) == 2
+        assert isinstance(provider.calls[0], list)
+&gt;       assert isinstance(provider.calls[1], str)
+E       AssertionError: assert False
+E        +  where False = isinstance([{'image_url': {'url': 'data:image/png;base64,aW1hZ2U='}, 'type': 'image_url'}, {'text': 'Question:\nWhat is supported...bove. An image is primary evidence; do not reject a visible claim merely because OCR text is sparse.', 'type': 'text'}], str)
+
+/tmp/experiment-20261127/runtime/tests/agentic/test_evidence_and_critic.py:835: AssertionError</failure></testcase></testsuite></testsuites>

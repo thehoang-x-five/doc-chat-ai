@@ -497,10 +497,9 @@ class AgentActor:
                     max(0, runtime.budget.max_output_tokens - runtime.tracker.usage.output_tokens)),
                 "limit_includes": "JSON syntax and all action fields, not just content",
                 "instruction": "Use a concise complete action within this per-call limit; the remaining root budget is not this call's output allowance.",
-                **({"max_finish_characters": max(1, int((min(self.agent.config.max_output_tokens,
+                "max_finish_characters": max(1, int((min(self.agent.config.max_output_tokens,
                     max(0, runtime.budget.max_output_tokens - runtime.tracker.usage.output_tokens)) - 48) * finish_char_factor)),
-                    "finish_scope": "Only assigned findings with necessary citations; omit repetition and state unfinished scope. Do not remove required facts just to claim completion."}
-                    if runtime.group else {})},
+                "finish_scope": "Only assigned findings with necessary citations; omit repetition and state unfinished scope. Do not remove required facts just to claim completion."},
             "remaining_tool_calls": runtime.budget.max_tool_calls - runtime.tracker.usage.tool_calls,
             "remaining_peer_calls": min(max(0, runtime.max_peer_calls - runtime.peer_calls),
                 max(0, runtime.budget.max_tool_calls - runtime.tracker.usage.tool_calls)),
@@ -539,22 +538,21 @@ class AgentActor:
                 for row in team["completed_public_work"]]}
             messages.append({"role": "user", "content": json.dumps({"team_reply": public_reply,
                 "required_output": "Choose your next action. Return exactly ONE JSON action matching inbox.action_schema, not this context object or free prose."}, ensure_ascii=False, separators=(",", ":"))})
-        if runtime.group:
-            limit = inbox["response_protocol"]["max_finish_characters"]
-            finish = inbox["action_schema"].get("$defs", {}).get("FinishAction", {}).get("properties", {}).get("content")
-            if finish is not None:
-                finish["maxLength"] = min(finish.get("maxLength", limit), limit)
-                messages[1]["content"] = json.dumps(inbox, ensure_ascii=False, separators=(",", ":"))
-            # Keep the current allowance after tool history and peer context, not buried in an old inbox.
-            messages.append({"role": "user", "content": json.dumps({"current_response_contract": {
-                "format": "Exactly one JSON action, no prefix, suffix or Markdown fence.",
-                "max_output_tokens": inbox["response_protocol"]["max_output_tokens_this_call"],
-                "max_finish_characters": limit,
-                "instruction": "For finish, return only concise assigned findings and their citations. "
-                    "Close the JSON now within this limit; do not write an introduction or restate the task. "
-                    "Include all required results if they fit; explicitly state any unfinished scope, never claim it completed.",
-                "finish_example": {"action": "finish", "content": "Concise supported findings [1]."}}},
-                ensure_ascii=False, separators=(",", ":"))})
+        limit = inbox["response_protocol"]["max_finish_characters"]
+        finish = inbox["action_schema"].get("$defs", {}).get("FinishAction", {}).get("properties", {}).get("content")
+        if finish is not None:
+            finish["maxLength"] = min(finish.get("maxLength", limit), limit)
+            messages[1]["content"] = json.dumps(inbox, ensure_ascii=False, separators=(",", ":"))
+        # Direct actors need the same current-call allowance as team actors.
+        messages.append({"role": "user", "content": json.dumps({"current_response_contract": {
+            "format": "Exactly one JSON action, no prefix, suffix or Markdown fence.",
+            "max_output_tokens": inbox["response_protocol"]["max_output_tokens_this_call"],
+            "max_finish_characters": limit,
+            "instruction": "For finish, return only concise assigned findings and their citations. "
+                "Close the JSON now within this limit; do not write an introduction or restate the task. "
+                "Include all required results if they fit; explicitly state any unfinished scope, never claim it completed.",
+            "finish_example": {"action": "finish", "content": "Concise supported findings [1]."}}},
+            ensure_ascii=False, separators=(",", ":"))})
         return messages
 
     def bound_skills(self):

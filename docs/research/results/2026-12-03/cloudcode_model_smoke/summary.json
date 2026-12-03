@@ -1,0 +1,50 @@
+{
+  "evaluation_type": "availability_smoke_not_quality_benchmark",
+  "checked_at_utc": "2026-12-02T18:20:14.337711+00:00",
+  "catalog_ids": 21,
+  "tested_ids": 17,
+  "statuses": {
+    "skipped_upstream_disabled": 4,
+    "answered_exactly": 9,
+    "http_error": 8
+  },
+  "successful_model_ids": [
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash-thinking",
+    "gemini-3-flash",
+    "gemini-3.1-flash-image",
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
+    "tab_flash_lite_preview",
+    "tab_jump_flash_lite_preview"
+  ],
+  "capacity_exhausted_ids": [
+    "gemini-3.8-flash-tiered",
+    "gemini-4-hydrogen-high",
+    "gemini-4-hydrogen-low",
+    "gemini-4-hydrogen-medium",
+    "gemini-4-hydrogen-sonar",
+    "gemini-4-hydrogen-tiered-high",
+    "gemini-4-hydrogen-tiered-xhigh",
+    "gemini-4-hydrogen-xhigh"
+  ],
+  "disabled_not_tested_ids": [
+    "claude-opus-5-5-disabled",
+    "claude-sonnet-5-5-disabled",
+    "gemini-4-carbon-disabled",
+    "gemini-4-neon-disabled"
+  ],
+  "quota_exhaustion_observed_in_this_run": false,
+  "endpoint": "Daily",
+  "same_authorized_account": true,
+  "physical_generation_sends": 17,
+  "automatic_retries": 0,
+  "input_scope": "Public arithmetic prompt only; no documents, private context or tools",
+  "limitations": [
+    "One attempt on one account per enabled ID at this time.",
+    "A response to 1+1 does not validate RAG, Agent, Team, vision or tool calling.",
+    "503 capacity exhaustion is not proof that account quota is depleted.",
+    "Disabled catalog IDs were not invoked."
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "event": "runner_finished",
+  "at_utc": "2026-12-03T08:02:01.442173+00:00",
+  "physical_sends": 1749,
+  "note": "Coverage and quality are distinct; no automatic all-pass or source edits"
+}

@@ -1,0 +1,9 @@
+{
+  "event": "completion_finished",
+  "at_utc": "2026-12-03T08:17:19.333622+00:00",
+  "recorded": 3,
+  "physical_sends": 3,
+  "circuits": {
+    "gemini-3.1-flash-image": "HTTP_429"
+  }
+}

@@ -1,0 +1,1 @@
+{"key": "gemini-qa:3bc404c4b8c89da28c5db3fb55821b3c:B0", "case_id": "3bc404c4b8c89da28c5db3fb55821b3c", "configuration": "B0", "modality": "text", "model": "gemini-3.1-flash-lite", "gold_answers": ["over 12 million"], "answers": [], "status": "error", "error_type": "RuntimeError", "error_code": "CLOUDCODE_429", "wall_seconds": 1.5637139650007157}

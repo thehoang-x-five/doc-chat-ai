@@ -1,0 +1,22 @@
+{
+  "software_tests": {
+    "run": 10,
+    "failures": 0,
+    "errors": 0
+  },
+  "scope_and_topk_checks": 6,
+  "new_generation_calls_during_validation": 0,
+  "replay_exactly_reproduced": true,
+  "archived_regression_xml": {
+    "candidate_regressions.xml": {
+      "tests": 150,
+      "failures": 2
+    },
+    "baseline_stale_tests.xml": {
+      "tests": 2,
+      "failures": 2
+    }
+  },
+  "cloud_incomplete": true,
+  "provider_429_checkpointed": true
+}

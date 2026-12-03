@@ -1,0 +1,18 @@
+{
+  "schema": "bounded-verification-receipt:v1",
+  "new_regressions": [
+    {"script": "test_multimodel_transport.py", "passed": 7, "failed": 0, "network_calls": 0},
+    {"script": "test_cloudcode_token_usage.py", "passed": 8, "failed": 0, "network_calls": 0},
+    {"script": "test_cloudcode_actor_json.py", "passed": 8, "failed": 0, "network_calls": 0}
+  ],
+  "source_syntax_check_passed": true,
+  "git_diff_check_passed": true,
+  "live_actor_json_payload_confirmed": true,
+  "live_payload_confirmation_scope": "Six Gemini text-model capability canaries, not complete Agent Team quality",
+  "ordinary_chat_format_unchanged_by_json_admission": true,
+  "production_service_restart_performed": false,
+  "evaluation_uses_fresh_python_process_with_updated_source": true,
+  "all_experiments_finished": false,
+  "all_answers_correct": null,
+  "human_learning_gain_measured": false
+}

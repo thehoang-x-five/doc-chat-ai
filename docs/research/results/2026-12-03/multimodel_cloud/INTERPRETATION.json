@@ -1,0 +1,13 @@
+{
+  "status": "stopped_incomplete",
+  "coverage_complete": false,
+  "quality_passed": null,
+  "human_learning_gain_measured": false,
+  "raw_routing_model_id_pinned_within_comparison": true,
+  "upstream_backend_version_independently_verified": false,
+  "production_auto_model_selection_evaluated": false,
+  "ui_provider_request_counters_include_raw_client_calls": false,
+  "main_review_workbook_replaced": false,
+  "note": "Model IDs are CloudCode routing identifiers, not a claim of seven independent architectures. Raw failures remain in the measured records. Product tasks have only two known development families. No held-out Team superiority or human learning effect is implied.",
+  "token_accounting_reference": "https://aistudio.google.com/api-reference/generate-content#Resource:GenerateContentResponse"
+}

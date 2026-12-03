@@ -1,0 +1,8 @@
+﻿attempted,constraints_passed,em_all_planned,errors_and_abstentions_are_zero,evaluated_method,excluded_misrouted_measurements,f1_all_planned,f1_valid,failed_constraint_counts,finished,fn,fp,method,model,phase,planned,precision_valid,recall_valid,scores_pending_full_coverage,statuses,synthetic_development_cases,tn,tp,valid
+70,,0.07142857142857142,True,,,0.07142857142857142,,,,,,B0,gemini-2.5-flash,qa,70,,,False,"{""abstained"": 52, ""error"": 12, ""answered"": 6}",,,,
+70,,0.14285714285714285,True,,,0.19485714285714287,,,,,,M02,gemini-2.5-flash,qa,70,,,False,"{""answered"": 22, ""error"": 38, ""abstained"": 10}",,,,
+47,,0.0,True,,,0.0,,,,,,B0,gemini-3.1-flash-image,qa,47,,,False,"{""error"": 44, ""abstained"": 3}",,,,
+46,,0.34782608695652173,True,,,0.3826086956521739,,,,,,M02,gemini-3.1-flash-image,qa,46,,,False,"{""answered"": 25, ""error"": 19, ""abstained"": 2}",,,,
+150,,,,,,,0.475,,,5,37,,gemini-2.5-flash-thinking,critic,150,0.3392857142857143,0.7916666666666666,,,,89,19,150
+32,26,,,LLM_only_baseline_not_product_Python_policy,,,,"{""action"": 6}",,,,,gemini-3.5-flash-lite,policy,32,,,,,True,,,
+,,,,,"[{""key"": ""CMP-01:agent"", ""measurement_attempt"": ""multimodel_20261203_v6_scoped1"", ""reason"": ""provider_or_model_mismatch""}, {""key"": ""CMP-02:team"", ""measurement_attempt"": ""multimodel_20261203_v6_scoped1"", ""reason"": ""provider_or_model_mismatch""}, {""key"": ""CMP-01:team_nopeer"", ""measurement_attempt"": ""multimodel_20261203_v6_scoped1"", ""reason"": ""provider_or_model_mismatch""}]",,,,8,,,,gemini-3-flash,product,8,,,,,,,,

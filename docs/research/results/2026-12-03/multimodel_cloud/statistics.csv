@@ -1,0 +1,33 @@
+﻿attempted,circuit,em_all_planned,f1_all_planned,fn,fp,group,method,model,not_attempted,passed_all_planned,planned,precision_valid,recall_valid,scores_pending_full_coverage,statuses,tp,valid
+38,,,,,,qa,B0,gemini-2.5-flash,102,,140,,,True,,,8
+37,,,,,,qa,M02,gemini-2.5-flash,103,,140,,,True,,,5
+150,,,,4,29,critic,,gemini-2.5-flash,,,150,0.40816326530612246,0.8333333333333334,,,20,150
+32,,,,,,policy_synthetic,,gemini-2.5-flash,,0.78125,32,,,,,,32
+5,,,,,,product_exploratory,,gemini-2.5-flash,,,8,,,,"{""published"": 3, ""controlled_refusal"": 1, ""execution_incomplete"": 1}",,
+0,,,,,,qa,B0,gemini-2.5-flash-lite,140,,140,,,True,,,0
+0,,,,,,qa,M02,gemini-2.5-flash-lite,140,,140,,,True,,,0
+150,,,,4,26,critic,,gemini-2.5-flash-lite,,,150,0.43478260869565216,0.8333333333333334,,,20,150
+32,,,,,,policy_synthetic,,gemini-2.5-flash-lite,,0.78125,32,,,,,,32
+8,,,,,,product_exploratory,,gemini-2.5-flash-lite,,,8,,,,"{""published"": 6, ""execution_incomplete"": 1, ""controlled_refusal"": 1}",,
+0,,,,,,qa,B0,gemini-2.5-flash-thinking,140,,140,,,True,,,0
+0,,,,,,qa,M02,gemini-2.5-flash-thinking,140,,140,,,True,,,0
+150,,,,5,37,critic,,gemini-2.5-flash-thinking,,,150,0.3392857142857143,0.7916666666666666,,,19,150
+32,,,,,,policy_synthetic,,gemini-2.5-flash-thinking,,0.84375,32,,,,,,32
+8,,,,,,product_exploratory,,gemini-2.5-flash-thinking,,,8,,,,"{""published"": 4, ""execution_incomplete"": 3, ""controlled_refusal"": 1}",,
+0,,,,,,qa,B0,gemini-3-flash,140,,140,,,True,,,0
+0,,,,,,qa,M02,gemini-3-flash,140,,140,,,True,,,0
+150,,,,5,31,critic,,gemini-3-flash,,,150,0.38,0.7916666666666666,,,19,150
+32,,,,,,policy_synthetic,,gemini-3-flash,,0.8125,32,,,,,,32
+5,,,,,,product_exploratory,,gemini-3-flash,,,8,,,,"{""published"": 4, ""execution_incomplete"": 1}",,
+0,,,,,,qa,B0,gemini-3.1-flash-lite,140,,140,,,True,,,0
+0,,,,,,qa,M02,gemini-3.1-flash-lite,140,,140,,,True,,,0
+150,,,,4,33,critic,,gemini-3.1-flash-lite,,,150,0.37735849056603776,0.8333333333333334,,,20,150
+32,,,,,,policy_synthetic,,gemini-3.1-flash-lite,,0.84375,32,,,,,,32
+8,,,,,,product_exploratory,,gemini-3.1-flash-lite,,,8,,,,"{""published"": 6, ""execution_incomplete"": 2}",,
+0,,,,,,qa,B0,gemini-3.5-flash-lite,140,,140,,,True,,,0
+0,,,,,,qa,M02,gemini-3.5-flash-lite,140,,140,,,True,,,0
+150,,,,2,13,critic,,gemini-3.5-flash-lite,,,150,0.43478260869565216,0.8333333333333334,,,10,90
+32,,,,,,policy_synthetic,,gemini-3.5-flash-lite,,0.8125,32,,,,,,32
+5,,,,,,product_exploratory,,gemini-3.5-flash-lite,,,8,,,,"{""published"": 4, ""execution_incomplete"": 1}",,
+0,,,,,,qa,B0,gemini-3.1-flash-image,120,,120,,,True,,,0
+0,,,,,,qa,M02,gemini-3.1-flash-image,120,,120,,,True,,,0

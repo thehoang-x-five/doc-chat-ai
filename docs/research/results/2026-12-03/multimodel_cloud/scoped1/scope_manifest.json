@@ -1,0 +1,359 @@
+{
+  "allocation": {
+    "qa": [
+      "gemini-2.5-flash",
+      "gemini-3.1-flash-image"
+    ],
+    "critic": [
+      "gemini-2.5-flash-thinking"
+    ],
+    "policy": [
+      "gemini-3.5-flash-lite"
+    ],
+    "product": [
+      "gemini-3-flash"
+    ]
+  },
+  "reason": "User clarified different models across independent experiments, fixed model within each comparison",
+  "qa_groups": {
+    "gemini-2.5-flash": {
+      "questions": 70,
+      "methods": [
+        "B0",
+        "M02"
+      ],
+      "planned_pairs": 140
+    },
+    "gemini-3.1-flash-image": {
+      "questions": 60,
+      "methods": [
+        "B0",
+        "M02"
+      ],
+      "planned_pairs": 120
+    }
+  },
+  "question_subsampling": {
+    "fraction": 0.5,
+    "seed": 20261203,
+    "method": "SHA256 rank within each modality, independent of answers and observed scores",
+    "selected_cases": [
+      {
+        "case_id": "47800dd3d7edae3069eb4e683d1889ef",
+        "modality": "image"
+      },
+      {
+        "case_id": "ab10cadf36dffc54555f88b60e3bb872",
+        "modality": "image"
+      },
+      {
+        "case_id": "edce1cb28fde76052cc42985c680b523",
+        "modality": "image"
+      },
+      {
+        "case_id": "8c382451f4725b39b3872df86a082def",
+        "modality": "image"
+      },
+      {
+        "case_id": "b8ea5f189700c54c49eb899a1a2f8c52",
+        "modality": "image"
+      },
+      {
+        "case_id": "a633f8c03d5b2c4badfc224dd3885cb2",
+        "modality": "image"
+      },
+      {
+        "case_id": "36664b6d27bbcbd4bb722f9286cea0bd",
+        "modality": "image"
+      },
+      {
+        "case_id": "1db882f16ee4721cc4c3fe9cf55e07e0",
+        "modality": "image"
+      },
+      {
+        "case_id": "7800141292d95a683a3aa9d8c82f70fb",
+        "modality": "image"
+      },
+      {
+        "case_id": "b5b87ce099c3495d98e01190b0a9fcb2",
+        "modality": "image"
+      },
+      {
+        "case_id": "d8a3cc4403fbcb2ea99382815730ddec",
+        "modality": "image+table"
+      },
+      {
+        "case_id": "45757c3fd9e6621f4caea1d7ec7393ad",
+        "modality": "image+table"
+      },
+      {
+        "case_id": "584bfd1dcf2966981029170f49f7f21b",
+        "modality": "image+table"
+      },
+      {
+        "case_id": "e1ea8011eba28c574bbd3bb7a2f2a80c",
+        "modality": "image+table"
+      },
+      {
+        "case_id": "3683bfbecf12a74cd7d6f7da9f8ab17a",
+        "modality": "image+table"
+      },
+      {
+        "case_id": "9eced682cbd98f4092774f46d88ea73e",
+        "modality": "image+table"
+      },
+      {
+        "case_id": "493ce9b7696dc9a3c048cbbe8930031c",
+        "modality": "image+table"
+      },
+      {
+        "case_id": "39728a1828cd710e4a5c12b7b61b02ad",
+        "modality": "image+table"
+      },
+      {
+        "case_id": "4c160e85504682efed9f34450e00f39a",
+        "modality": "image+table"
+      },
+      {
+        "case_id": "c88c80704c7b43cdf39d3e8372d4519e",
+        "modality": "image+table"
+      },
+      {
+        "case_id": "90acd780afb2f818d93001d0bbd39951",
+        "modality": "image+text"
+      },
+      {
+        "case_id": "16f832a8ae461b35dff86a41827b3179",
+        "modality": "image+text"
+      },
+      {
+        "case_id": "1250357fe7efc2308c84e0c0b580e2c9",
+        "modality": "image+text"
+      },
+      {
+        "case_id": "554e4799ddcc9e5a59972f4039f3ebce",
+        "modality": "image+text"
+      },
+      {
+        "case_id": "8b8caa13c597e3c0b5656eb1ff1e816f",
+        "modality": "image+text"
+      },
+      {
+        "case_id": "e42d2e5733ffd3fa455b3856ff513b10",
+        "modality": "image+text"
+      },
+      {
+        "case_id": "4618495d154418695ae4b619edd802a1",
+        "modality": "image+text"
+      },
+      {
+        "case_id": "dae4bebd257843db6f24327b806485b2",
+        "modality": "image+text"
+      },
+      {
+        "case_id": "28411052506c4009e3707aefe55fab15",
+        "modality": "image+text"
+      },
+      {
+        "case_id": "a41f7aca5f4e73407629564421b4fc28",
+        "modality": "image+text"
+      },
+      {
+        "case_id": "74e41eba24bcaeb1212cb23425f1e69e",
+        "modality": "table"
+      },
+      {
+        "case_id": "c1eabd2bd3a6406334a84f3ca59a70fc",
+        "modality": "table"
+      },
+      {
+        "case_id": "4dd88331f1412f92ab23bfb4751086a7",
+        "modality": "table"
+      },
+      {
+        "case_id": "89bdad82e1240d09b1c2e954fac8af06",
+        "modality": "table"
+      },
+      {
+        "case_id": "2fdbb493f37c99c2b657b3c79f4a739f",
+        "modality": "table"
+      },
+      {
+        "case_id": "6d80b8425beb0842a27b94e9e1ba9789",
+        "modality": "table"
+      },
+      {
+        "case_id": "8af54da208dbf3063ef8b735f1df7ac0",
+        "modality": "table"
+      },
+      {
+        "case_id": "354a1dc8f2dcd635af7dc9b20d507290",
+        "modality": "table"
+      },
+      {
+        "case_id": "fc0dd32f3aec0c348baa5aaae859ea38",
+        "modality": "table"
+      },
+      {
+        "case_id": "b696ae0b57ab0aab06d787cf1b11f8a2",
+        "modality": "table"
+      },
+      {
+        "case_id": "7bebc14d718c8f98ecb947a9730623d6",
+        "modality": "table+table"
+      },
+      {
+        "case_id": "f8b25e28d3bd7ac17e5ae748deff274b",
+        "modality": "table+table"
+      },
+      {
+        "case_id": "9f99a91dab7f4e40c2323aa0905459cb",
+        "modality": "table+table"
+      },
+      {
+        "case_id": "ae8a6762735ffea4098f1c85481cdb7d",
+        "modality": "table+table"
+      },
+      {
+        "case_id": "a4d29c91243f23164a57388ce1867602",
+        "modality": "table+table"
+      },
+      {
+        "case_id": "dd71a45a19c4ff4729a59590e473ff5e",
+        "modality": "table+table"
+      },
+      {
+        "case_id": "1b0e84de01dea9748903d8a8f7acb38e",
+        "modality": "table+table"
+      },
+      {
+        "case_id": "ea9e50cc3a231fae7181852020276b03",
+        "modality": "table+table"
+      },
+      {
+        "case_id": "e3e9397b98515fe59d2256edc92f061b",
+        "modality": "table+table"
+      },
+      {
+        "case_id": "315ff004c10e2adcfe9eef3eb647b1e6",
+        "modality": "table+table"
+      },
+      {
+        "case_id": "c44b64a3bfc1dfdc40a996e05d95cba8",
+        "modality": "table+text"
+      },
+      {
+        "case_id": "b04e2a433069b7b61cc8bb3ec3cf2a99",
+        "modality": "table+text"
+      },
+      {
+        "case_id": "8b890ad480a0beb0bf8683defb6e27c8",
+        "modality": "table+text"
+      },
+      {
+        "case_id": "267790b6206527dbf5d360b6e3eb22c9",
+        "modality": "table+text"
+      },
+      {
+        "case_id": "b28d5efd4c17fb8b96986823543c1fc1",
+        "modality": "table+text"
+      },
+      {
+        "case_id": "e473acd72a70e5ac6740e71f7a727771",
+        "modality": "table+text"
+      },
+      {
+        "case_id": "54e4a753600ab1ecc963dd11a5726116",
+        "modality": "table+text"
+      },
+      {
+        "case_id": "e9d115431bb3af91b67f8d57b3c8616a",
+        "modality": "table+text"
+      },
+      {
+        "case_id": "287040504a31a4770a12ccb07c36eb13",
+        "modality": "table+text"
+      },
+      {
+        "case_id": "51681320fc947dc1eac502e8e390a2b4",
+        "modality": "table+text"
+      },
+      {
+        "case_id": "3bc404c4b8c89da28c5db3fb55821b3c",
+        "modality": "text"
+      },
+      {
+        "case_id": "e829b6735912611c47ee53054102af38",
+        "modality": "text"
+      },
+      {
+        "case_id": "55dc90e2bcf722bb4e071dc0d2a7d483",
+        "modality": "text"
+      },
+      {
+        "case_id": "138c6dc638130b7f33d2b35a52c264fd",
+        "modality": "text"
+      },
+      {
+        "case_id": "04602cab4252a449b3fe980ec9161725",
+        "modality": "text"
+      },
+      {
+        "case_id": "e9fe583ce94693ec158210d74d8c9add",
+        "modality": "text"
+      },
+      {
+        "case_id": "a65c6b8a72a246b745e9cadb7d713972",
+        "modality": "text"
+      },
+      {
+        "case_id": "552a104da6851088d833f0d340234041",
+        "modality": "text"
+      },
+      {
+        "case_id": "88c7edebcc8bc095fb48f2f543ee1dfc",
+        "modality": "text"
+      },
+      {
+        "case_id": "07109f0009dce97e4553878495449160",
+        "modality": "text"
+      }
+    ],
+    "selected_cases_sha256": "b8e865df79f6f26f65d616741d722df2e0b00a595824c47121586180d9beda4e"
+  },
+  "no_replay_of_success_or_unknown_outcomes": true,
+  "source_quality_changes_before_completion": false,
+  "parent_attempts": [
+    "multimodel_20261203_v6",
+    "multimodel_20261203_v6_recovery1"
+  ],
+  "maximum_total_sends": 12000,
+  "pacing_seconds": {
+    "normal": 5,
+    "heavy": 8,
+    "503": [
+      12,
+      30,
+      60,
+      180
+    ]
+  },
+  "code_sha256": {
+    "scoped_multimodel_20261203.py": "33331c6efc7569f95bc48e225aad1be5b938247a00aa36543d2f0a75546578b0",
+    "scope_allocation_20261203.py": "13028611a29a50122d3919789bb1aa8ee8d5062bbe3e8788613d34a301bcbd51",
+    "recover_multimodel_20261203.py": "47ba46b59595cba322181165cbccca74a7e26101a4d49ecaa4855cf81674c718"
+  },
+  "parent_checkpoint_sha256": {
+    "events.jsonl": "5d2efebc30a95ce4017fca573b1dd7077324273f5c9d866d4d9d5a45bb32b645",
+    "gemini-2.5-flash/attempts.jsonl": "32574f40a1ab5a41e0ff09f0ae6715d4e2ea02316e0fae19ecd69cce50044b1a",
+    "gemini-2.5-flash/calls.jsonl": "4e9bfc11195db036cb7b8d8a78ac0209e869000ba91c8cae6a193534580907c2",
+    "gemini-2.5-flash/calls_started.jsonl": "c6dda5975586cea1033088155ed8f56dfaf1f8abb45db08966fa24a65f6b2ffb",
+    "gemini-2.5-flash/qa.jsonl": "88baed6cc0702c711538efde1cabf3bf9f2607cb9b01bd5887c363054321136f",
+    "gemini-3.5-flash-lite/attempts.jsonl": "42030760d2e9dbc34339d2d2e30820998c20c177f2cf865bca0070f004fba5ee",
+    "gemini-3.5-flash-lite/calls.jsonl": "1e3dd5088b508014d1bd1946de0f1274a39bcdb97e1f0bca11e1dd55dd45023b",
+    "gemini-3.5-flash-lite/calls_started.jsonl": "b121cb9337c330e72eb11307a1e99ceef8782672592418cf43e7adc8923212e7",
+    "gemini-3.5-flash-lite/critic.jsonl": "46cbf0f6d9efcd4a92794403db60b86245d797beeefbb0d48dce237de589c3ce",
+    "http_outcomes.jsonl": "4d0b0dd9922916203a2fbc5a5972ac095441ee6c7772351fddd17a39dba331f3",
+    "physical_sends.jsonl": "01d8ddb28e6a1f5449bc3ba9a0e0ec37f562589836d5ece1d3f69f824fbdaed5"
+  }
+}

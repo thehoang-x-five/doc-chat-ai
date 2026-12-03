@@ -1,0 +1,3 @@
+{"key": "gemini-policy:cold-calculus", "model": "gemini-3.1-flash-lite", "request_sha256": "6071ab705db157561ad9fe80d694988b0a6f9008c5498a1bea3b6a69f00bd749", "at_utc": "2026-12-02T07:32:11.459766+00:00"}
+{"key": "gemini-policy:one_attempt-calculus", "model": "gemini-3.1-flash-lite", "request_sha256": "f2afeb05c4baa60e3fec4362467fe918d690011a562cb5bc251c8efd97c69c31", "at_utc": "2026-12-02T07:32:15.380639+00:00"}
+{"key": "gemini-policy:unrelated-calculus", "model": "gemini-3.1-flash-lite", "request_sha256": "1c9b8964238919ade389461a390b718943c0e6ecb5a4ed0222456106df36b528", "at_utc": "2026-12-02T07:32:17.209806+00:00"}
